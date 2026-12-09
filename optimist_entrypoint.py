@@ -29,6 +29,7 @@ import optimist_features as features
 import optimist_hotfixes as hotfixes
 import optimist_ai_runtime as ai_runtime
 import optimist_group_memory as group_memory
+import optimist_persona as persona
 
 
 BOOT_TS = time.time()
@@ -51,6 +52,7 @@ hotfixes.install(app)
 group_memory.install(app, hotfixes)
 
 extension_router = Router(name="optimist_production_extensions")
+persona.install(app, extension_router)
 
 
 def _human_uptime(seconds: float) -> str:
@@ -123,7 +125,7 @@ async def cmd_status(message: types.Message):
         "🧠 Dialogue brain: <b>FREE-FIRST SEQUENTIAL FAILOVER</b>\n"
         "🗣 Group memory: <b>humans + bot replies</b>\n"
         f"🧪 Последний AI: <code>{last_ai}</code>\n"
-        f"🎭 Режимов: <b>{len(modes)}</b>\n\n"
+        f"🎭 Режимов: <b>{len(modes)}</b> · Persona engine: <b>adaptive v1</b>\n\n"
         "<b>Фактическая AI-маршрутизация</b>\n"
         f"{_model_lines()}\n\n"
         "🎨 <b>Image providers</b>\n"
@@ -175,7 +177,7 @@ async def cmd_diagnose(message: types.Message):
     lines.extend([
         "",
         "🧠 <b>Диалоговый движок</b>",
-        "🟢 sequential failover — следующая модель запускается только при пустом/ошибочном ответе предыдущей",
+        "🟢 sequential failover + targeted quality retry — резерв вызывается при сбое или очевидно шаблонном/эхо-ответе",
         f"🥇 primary Gemini: <code>{html.escape(os.getenv('OPTIMIST_GEMINI_CHAT_MODEL', app.GEMINI_MODEL))}</code>",
         f"🥈 secondary Cloudflare: <code>{html.escape(group_memory.CLOUDFLARE_DIALOGUE_MODEL)}</code>",
         f"🥉 OpenRouter free opt-in: <code>{'enabled' if group_memory.ALLOW_OPENROUTER_FREE_FALLBACK else 'disabled'}</code>",
