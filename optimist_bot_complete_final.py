@@ -47,6 +47,8 @@ from aiogram.types import (
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
+from optimist_persona import choose_ambient_action, ambient_cooldown_seconds
+
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 logger = logging.getLogger("OPTIMIST_COMPLETE_FINAL")
@@ -132,7 +134,7 @@ SETTINGS_FILE = "bot_settings_complete_final.json"
 DEFAULT_CHAT_SETTINGS = {
     "mood": "optimist",
     "response_length": "medium",
-    "activity_level": 0.10,
+    "activity_level": 0.25,
     "request_only": False,
     "sleep_mode": False,
     "allow_profanity": False,
@@ -147,6 +149,9 @@ DEFAULT_CHAT_SETTINGS = {
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
     "last_ambient_reply_ts": 0.0,
+    "ambient_daily_date": "",
+    "ambient_daily_count": 0,
+    "ambient_daily_cap": 4,
 }
 
 chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
@@ -1526,6 +1531,10 @@ async def show_summary_menu(call: CallbackQuery):
 async def summary_callback(call: CallbackQuery):
     hours = int(call.data.replace("summary_", ""))
     await call.answer("Составляю резюме...")
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
     summary = await build_summary(call.message.chat.id, hours)
     await call.message.edit_text(summary, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔙 Периоды", callback_data="summary_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")]
@@ -1534,6 +1543,10 @@ async def summary_callback(call: CallbackQuery):
 @router.callback_query(F.data == "rates_menu")
 async def rates_menu_callback(call: CallbackQuery):
     await call.answer("Получаю курсы...")
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
     rates = await get_rates()
     await call.message.edit_text(format_rates_message(rates), reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔄 Обновить", callback_data="rates_menu")],
@@ -1544,6 +1557,10 @@ async def rates_menu_callback(call: CallbackQuery):
 @router.callback_query(F.data == "my_rating_menu")
 async def my_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг...")
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
     text = await build_relationship_rating(call.message.chat.id, target_user_id=call.from_user.id)
     await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🌐 Рейтинг чата", callback_data="chat_rating_menu")],
@@ -1554,6 +1571,10 @@ async def my_rating_menu_callback(call: CallbackQuery):
 @router.callback_query(F.data == "chat_rating_menu")
 async def chat_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг чата...")
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
     text = await build_relationship_rating(call.message.chat.id, target_user_id=None)
     await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
@@ -2004,36 +2025,42 @@ async def main_handler(message: types.Message):
         await message.reply(f"🤫 Молчу {minutes} мин.")
         return
 
-    # Группа: режим только по запросу полностью запрещает самовольную активность.
+    # Самостоятельное поведение в группе. Сначала выбираем ОДНО действие:
+    # текстовый ответ имеет приоритет, реакции и стикеры не перехватывают его.
     if chat_id < 0 and not direct:
         if s.get("request_only", False):
             return
 
-        kind = detect_context_kind(text)
-        activity = max(0.0, min(1.0, float(s.get("activity_level", 0.1))))
+        activity = max(0.0, min(1.0, float(s.get("activity_level", 0.25))))
         sticker_chance = max(0.0, min(0.25, float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE))))
+        today = datetime.datetime.now(ZoneInfo(MORNING_TZ)).date().isoformat()
+        if s.get("ambient_daily_date") != today:
+            s["ambient_daily_date"] = today
+            s["ambient_daily_count"] = 0
 
-        # 1) Стикер — отдельная редкая логика. По умолчанию 5%, если стикеры в чате уже запомнены.
-        if s.get("stickers_enabled", True) and random() < sticker_chance:
-            sent = await send_context_sticker(message, kind)
-            if sent:
-                return
-
-        # 2) Реакция — не текстовый ответ, поэтому можно чаще, но строго в рамках активности.
-        if s.get("context_reactions", True) and random() < activity:
-            reacted = await set_context_reaction(message, kind)
-            if reacted:
-                return
-
-        # 3) Самостоятельно вступаем только в сообщения с явным разговорным крючком.
-        # Уровень активности теперь означает вероятность ответа на релевантную реплику,
-        # а не случайный шанс ответить на любое сообщение.
         now_ts = datetime.datetime.now().timestamp()
         last_ambient = float(s.get("last_ambient_reply_ts", 0.0) or 0.0)
-        if now_ts - last_ambient < 45 or not is_ambient_candidate(text):
+        daily_count = int(s.get("ambient_daily_count", 0) or 0)
+        daily_cap = max(0, min(20, int(s.get("ambient_daily_cap", 4) or 0)))
+        action = choose_ambient_action(
+            candidate=is_ambient_candidate(text),
+            activity=activity,
+            seconds_since_last_reply=max(0.0, now_ts - last_ambient),
+            daily_count=daily_count,
+            daily_cap=daily_cap,
+            stickers_enabled=bool(s.get("stickers_enabled", True)),
+            sticker_chance=sticker_chance,
+            reactions_enabled=bool(s.get("context_reactions", True)),
+            reaction_chance=0.12,
+            rng=random,
+        )
+        if action == "sticker":
+            await send_context_sticker(message, detect_context_kind(text))
             return
-        text_answer_chance = min(0.25, activity)
-        if random() >= text_answer_chance:
+        if action == "reaction":
+            await set_context_reaction(message, detect_context_kind(text))
+            return
+        if action != "reply":
             return
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
@@ -2047,7 +2074,14 @@ async def main_handler(message: types.Message):
     try:
         await message.reply(response)
         if chat_id < 0 and not direct:
-            s["last_ambient_reply_ts"] = datetime.datetime.now().timestamp()
+            sent_at = datetime.datetime.now(ZoneInfo(MORNING_TZ))
+            s["last_ambient_reply_ts"] = sent_at.timestamp()
+            today = sent_at.date().isoformat()
+            if s.get("ambient_daily_date") != today:
+                s["ambient_daily_date"] = today
+                s["ambient_daily_count"] = 0
+            s["ambient_daily_count"] = int(s.get("ambient_daily_count", 0) or 0) + 1
+            save_settings()
     except Exception as e:
         logger.error(f"reply error: {e}")
 
