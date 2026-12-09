@@ -1136,16 +1136,58 @@ def find_first_base64(obj: Any) -> Optional[str]:
 
 
 
+async def _download_public_provider_image(
+    session: aiohttp.ClientSession,
+    url: str,
+    *,
+    max_bytes: int = MAX_GENERATED_IMAGE_BYTES,
+) -> Optional[bytes]:
+    """Download a provider-returned image URL with manual redirects and DNS-safe connector."""
+    current_url = str(url or "").strip()
+    if not is_safe_public_image_url(current_url):
+        logger.warning("Rejected unsafe provider image URL")
+        return None
+    for redirect_number in range(4):
+        async with session.get(
+            current_url,
+            timeout=aiohttp.ClientTimeout(total=45, connect=8),
+            allow_redirects=False,
+        ) as resp:
+            if resp.status in {301, 302, 303, 307, 308}:
+                location = resp.headers.get("Location")
+                next_url = urllib.parse.urljoin(current_url, location or "")
+                if not location or not is_safe_public_image_url(next_url) or redirect_number >= 3:
+                    logger.warning("Rejected unsafe provider image redirect")
+                    return None
+                current_url = next_url
+                continue
+            final_url = str(getattr(resp, "url", current_url) or current_url)
+            if resp.status != 200 or not is_safe_public_image_url(final_url):
+                return None
+            content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if not content_type.startswith("image/"):
+                return None
+            raw = await resp.content.read(max_bytes + 1)
+            valid, _mime, error = validate_image_bytes(
+                raw, max_bytes=max_bytes, declared_mime=content_type
+            )
+            if not valid:
+                logger.warning("Rejected provider image download: %s", error)
+            return valid
+    return None
+
+
 async def pixazo_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
-    """Pixazo Flux/SDXL provider. Требует PIXAZO_API_KEY. Поддерживает разные форматы ответа."""
+    """Pixazo Flux provider with bounded response parsing and verified image downloads."""
     if not PIXAZO_API_KEY:
         return None
+    width, height = image_dimensions_for_prompt(prompt)
     negative = "low quality, blurry, deformed, bad anatomy, watermark, logo, text artifacts, extra fingers"
     final_prompt = f"{prompt}, {style or 'high quality'}"
     payload_variants = [
-        {"prompt": final_prompt, "negative_prompt": negative, "steps": 28, "width": 1024, "height": 1024, "guidance_scale": 7.5},
-        {"prompt": final_prompt, "negativePrompt": negative, "model": PIXAZO_MODEL, "width": 1024, "height": 1024},
-        {"prompt": final_prompt, "model": PIXAZO_MODEL, "num_images": 1, "size": "1024x1024"},
+        {"prompt": final_prompt, "negative_prompt": negative, "steps": 28, "width": width, "height": height, "guidance_scale": 7.5},
+        {"prompt": final_prompt, "negativePrompt": negative, "model": PIXAZO_MODEL, "width": width, "height": height},
+        {"prompt": final_prompt, "model": PIXAZO_MODEL, "num_images": 1, "size": f"{width}x{height}"},
     ]
     headers = {
         "Content-Type": "application/json",
@@ -1154,45 +1196,72 @@ async def pixazo_generate_image_bytes(prompt: str, style: str = "") -> Optional[
         "Authorization": f"Bearer {PIXAZO_API_KEY}",
     }
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
             for payload in payload_variants:
-                async with session.post(PIXAZO_ENDPOINT, json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=PIXAZO_TIMEOUT_SECONDS)) as resp:
-                    raw_bytes = await resp.read()
-                    content_type = (resp.headers.get("Content-Type") or "").lower()
+                async with session.post(
+                    PIXAZO_ENDPOINT,
+                    json=payload,
+                    headers=headers,
+                    timeout=aiohttp.ClientTimeout(total=PIXAZO_TIMEOUT_SECONDS, connect=8),
+                ) as resp:
                     if resp.status != 200:
-                        logger.warning(f"Pixazo image status {resp.status}: {raw_bytes[:300]!r}")
+                        raw_error = await resp.content.read(512)
+                        logger.warning("Pixazo image status %s: %r", resp.status, raw_error)
+                        continue
+                    content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                    raw_bytes = await resp.content.read(MAX_GENERATED_IMAGE_BYTES * 2 + 1)
+                    if len(raw_bytes) > MAX_GENERATED_IMAGE_BYTES * 2:
+                        logger.warning("Pixazo response exceeds safety limit")
                         continue
                     if content_type.startswith("image/"):
-                        return raw_bytes
-                    try:
-                        data = json.loads(raw_bytes.decode("utf-8", errors="ignore"))
-                    except Exception:
+                        valid, _mime, error = validate_image_bytes(
+                            raw_bytes,
+                            max_bytes=MAX_GENERATED_IMAGE_BYTES,
+                            declared_mime=content_type,
+                        )
+                        if valid:
+                            return valid
+                        logger.warning("Pixazo image rejected: %s", error)
                         continue
-                    url = find_first_url(data)
-                    if url:
-                        async with session.get(url, timeout=aiohttp.ClientTimeout(total=45)) as img_resp:
-                            if img_resp.status == 200:
-                                return await img_resp.read()
-                    b64 = find_first_base64(data)
-                    if b64:
-                        return base64.b64decode(b64.split(",")[-1])
-    except Exception as e:
-        logger.warning(f"Pixazo image error: {e}")
+                    try:
+                        data = json.loads(raw_bytes.decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError):
+                        logger.warning("Pixazo returned neither a valid image nor JSON")
+                        continue
+                image_url = find_first_url(data)
+                if image_url:
+                    downloaded = await _download_public_provider_image(session, image_url)
+                    if downloaded:
+                        return downloaded
+                encoded = find_first_base64(data)
+                if encoded:
+                    decoded, _mime, error = decode_base64_image(
+                        encoded, max_bytes=MAX_GENERATED_IMAGE_BYTES
+                    )
+                    if decoded:
+                        return decoded
+                    logger.warning("Pixazo base64 image rejected: %s", error)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("Pixazo image error: %s", exc)
     return None
 
 
 async def huggingface_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
-    """Hugging Face Inference Providers text-to-image. Требует HF_TOKEN."""
+    """Hugging Face Inference Providers with bounded output and verified downloads."""
     if not HF_TOKEN:
         return None
+    width, height = image_dimensions_for_prompt(prompt)
     endpoint = HF_IMAGE_ENDPOINT.format(model=urllib.parse.quote(HF_IMAGE_MODEL, safe=""))
+    is_schnell = "schnell" in HF_IMAGE_MODEL.lower()
     payload = {
         "inputs": f"{prompt}, {style or 'high quality, detailed'}",
         "parameters": {
-            "width": 1024,
-            "height": 1024,
-            "num_inference_steps": 4 if "schnell" in HF_IMAGE_MODEL.lower() else 25,
-            "guidance_scale": 0.0 if "schnell" in HF_IMAGE_MODEL.lower() else 7.0,
+            "width": width,
+            "height": height,
+            "num_inference_steps": 4 if is_schnell else 25,
+            "guidance_scale": 0.0 if is_schnell else 7.0,
             "negative_prompt": "watermark, logo, blurry, low quality, distorted, extra fingers, bad anatomy",
         },
         "options": {"wait_for_model": True},
@@ -1203,26 +1272,52 @@ async def huggingface_generate_image_bytes(prompt: str, style: str = "") -> Opti
         "Accept": "image/png",
     }
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.post(endpoint, json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=120)) as resp:
-                raw = await resp.read()
-                content_type = (resp.headers.get("Content-Type") or "").lower()
-                if resp.status == 200 and content_type.startswith("image/"):
-                    return raw
-                if resp.status == 200:
-                    try:
-                        data = json.loads(raw.decode("utf-8", errors="ignore"))
-                        url = find_first_url(data)
-                        if url:
-                            async with session.get(url, timeout=aiohttp.ClientTimeout(total=45)) as img_resp:
-                                if img_resp.status == 200:
-                                    return await img_resp.read()
-                    except Exception:
-                        pass
-                logger.warning(f"HF image {HF_IMAGE_MODEL} status {resp.status}: {raw[:300]!r}")
-    except Exception as e:
-        logger.warning(f"HF image error: {e}")
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
+            async with session.post(
+                endpoint,
+                json=payload,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=120, connect=8),
+            ) as resp:
+                status = resp.status
+                content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES * 2 + 1)
+            if len(raw) > MAX_GENERATED_IMAGE_BYTES * 2:
+                logger.warning("Hugging Face response exceeds safety limit")
+                return None
+            if status == 200 and content_type.startswith("image/"):
+                valid, _mime, error = validate_image_bytes(
+                    raw, max_bytes=MAX_GENERATED_IMAGE_BYTES, declared_mime=content_type
+                )
+                if valid:
+                    return valid
+                logger.warning("Hugging Face image rejected: %s", error)
+                return None
+            if status == 200:
+                try:
+                    data = json.loads(raw.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    data = {}
+                image_url = find_first_url(data)
+                if image_url:
+                    downloaded = await _download_public_provider_image(session, image_url)
+                    if downloaded:
+                        return downloaded
+                encoded = find_first_base64(data)
+                if encoded:
+                    decoded, _mime, error = decode_base64_image(
+                        encoded, max_bytes=MAX_GENERATED_IMAGE_BYTES
+                    )
+                    if decoded:
+                        return decoded
+                    logger.warning("Hugging Face base64 image rejected: %s", error)
+            logger.warning("HF image %s status %s: %r", HF_IMAGE_MODEL, status, raw[:300])
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("HF image error: %s", exc)
     return None
+
 
 
 async def generate_image(prompt: str, style: str = "", sticker_mode: bool = False) -> Tuple[Optional[bytes], Optional[str], str]:
