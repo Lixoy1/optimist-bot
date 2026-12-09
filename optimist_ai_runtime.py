@@ -10,7 +10,7 @@ import aiohttp
 
 CURRENT_GROQ_MODEL = os.getenv("OPTIMIST_GROQ_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b"
 CURRENT_GROQ_FAST_MODEL = os.getenv("OPTIMIST_GROQ_FAST_MODEL", "openai/gpt-oss-20b").strip() or "openai/gpt-oss-20b"
-CURRENT_GEMINI_TEXT_MODEL = os.getenv("OPTIMIST_GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+CURRENT_GEMINI_TEXT_MODEL = os.getenv("OPTIMIST_GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
 CURRENT_OPENROUTER_REASONING_MODEL = os.getenv(
     "OPTIMIST_OPENROUTER_REASONING_MODEL", "deepseek/deepseek-r1-0528:free"
 ).strip() or "deepseek/deepseek-r1-0528:free"
@@ -25,7 +25,7 @@ DEPRECATED_GROQ_MODELS = {
 LEGACY_OPENROUTER_REASONING_MODELS = {
     "deepseek/deepseek-r1:free",
 }
-LEGACY_GEMINI_TEXT_MODELS = {"gemini-2.5-flash"}
+LEGACY_GEMINI_TEXT_MODELS = {"gemini-2.5-flash", "gemini-3.5-flash-lite"}
 LEGACY_GEMINI_IMAGE_MODELS = {
     "gemini-2.5-flash-image-preview",
     "gemini-2.5-flash-image",
