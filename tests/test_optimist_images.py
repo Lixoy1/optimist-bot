@@ -574,3 +574,48 @@ def test_gemini_direct_image_function_also_enforces_paid_opt_in(monkeypatch):
     result = asyncio.run(hotfixes.gemini_generate_image_bytes(app, "a cat"))
     assert result is None
     assert "IMAGE_ALLOW_PAID_GEMINI=1" in hotfixes.image_diag_text()
+
+
+
+def test_download_reference_checks_server_file_size_before_streaming():
+    class FakeBot:
+        async def get_file(self, file_id):
+            return SimpleNamespace(
+                file_path="photos/huge.jpg",
+                file_size=image_utils.MAX_REFERENCE_IMAGE_BYTES + 1,
+            )
+
+        async def download_file(self, file_path, destination):
+            raise AssertionError("Server-side file size must be checked before streaming")
+
+    message = SimpleNamespace(
+        photo=[SimpleNamespace(file_id="large", file_size=12)],
+        document=None,
+        reply_to_message=None,
+    )
+    app = SimpleNamespace(bot=FakeBot(), logger=_logger())
+    image, mime, error = asyncio.run(hotfixes._download_reference_image(app, message))
+    assert image is None
+    assert mime is None
+    assert "10 МБ" in error
+
+
+def test_download_reference_stops_stream_when_actual_bytes_exceed_limit():
+    class FakeBot:
+        async def get_file(self, file_id):
+            return SimpleNamespace(file_path="photos/unknown-size.jpg")
+
+        async def download_file(self, file_path, destination):
+            destination.write(b"x" * 1024)
+            destination.write(b"x" * image_utils.MAX_REFERENCE_IMAGE_BYTES)
+
+    message = SimpleNamespace(
+        photo=[SimpleNamespace(file_id="unknown", file_size=0)],
+        document=None,
+        reply_to_message=None,
+    )
+    app = SimpleNamespace(bot=FakeBot(), logger=_logger())
+    image, mime, error = asyncio.run(hotfixes._download_reference_image(app, message))
+    assert image is None
+    assert mime is None
+    assert "10 МБ" in error
