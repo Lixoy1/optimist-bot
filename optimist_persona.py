@@ -21,6 +21,7 @@ DEFAULT_PERSONA_SETTINGS: Dict[str, Any] = {
     "profanity_level": "off",
     "ambient_daily_cap": 4,
     "ambient_daily_count": 0,
+    "reaction_chance": 0.12,
     "ambient_daily_date": "",
     "persona_settings_version": 1,
 }
@@ -84,6 +85,21 @@ PROFANITY_LEVELS = {
     "off": ("Без мата", "Не используй мат и грубые выражения."),
     "mild": ("Умеренно", "Редкий мат допустим как эмоциональное усиление, но не как оскорбление."),
     "free": ("Свободно", "Допускай разговорный мат, если он соответствует тону чата; не используй его для травли."),
+}
+REACTION_CHANCES = {
+    "0": ("Выкл.", 0.0),
+    "5": ("Редко", 0.05),
+    "12": ("Обычно", 0.12),
+    "20": ("Часто", 0.20),
+    "35": ("Очень часто", 0.35),
+}
+DAILY_CAPS = {
+    "0": "Без самостоятельных реплик",
+    "1": "1 реплика в сутки",
+    "2": "2 реплики в сутки",
+    "4": "4 реплики в сутки",
+    "6": "6 реплик в сутки",
+    "10": "10 реплик в сутки",
 }
 
 DETAIL_MARKERS = (
@@ -288,6 +304,15 @@ def _keyboard_for_style(app: Any, key: str, settings: Dict[str, Any]):
     elif key == "profanity":
         options = [(k, v[0]) for k, v in PROFANITY_LEVELS.items()]
         current = effective_profanity_level(settings)
+    elif key == "length":
+        options = [(k, v["name"]) for k, v in app.RESPONSE_LENGTHS.items()]
+        current = settings.get("response_length", "adaptive")
+    elif key == "daily_cap":
+        options = [(k, label) for k, label in DAILY_CAPS.items()]
+        current = str(_safe_int(settings.get("ambient_daily_cap", 4), 4))
+    elif key == "reaction_chance":
+        options = [(k, v[0]) for k, v in REACTION_CHANCES.items()]
+        current = str(int(round(float(settings.get("reaction_chance", 0.12)) * 100)))
     else:
         options, current = [], ""
     row = []
@@ -335,9 +360,21 @@ def install(app: Any, router: Any) -> None:
     def settings_keyboard_with_persona(chat_id: int):
         text, markup = original_settings_keyboard(chat_id)
         settings = app.chat_settings[str(chat_id)]
+        length_name = app.RESPONSE_LENGTHS.get(
+            settings.get("response_length", "adaptive"), app.RESPONSE_LENGTHS["adaptive"]
+        )["name"]
+        daily_cap = _safe_int(settings.get("ambient_daily_cap", 4), 4)
+        reaction_chance = max(0.0, min(0.50, float(settings.get("reaction_chance", 0.12))))
+        reaction_label = next(
+            (label for key, (label, value) in REACTION_CHANCES.items() if abs(value - reaction_chance) < 0.001),
+            f"{int(round(reaction_chance * 100))}%"
+        )
         extra = (
             "\n\n<b>🎭 Манера общения</b>\n"
             + _style_summary(settings)
+            + f"\n📏 Длина: <b>{length_name}</b>"
+            + f"\n🗣 Самостоятельных реплик в сутки: <b>{daily_cap}</b>"
+            + f"\n🎯 Частота реакций: <b>{reaction_label}</b>"
             + "\nДетальная настройка каждого параметра — отдельной кнопкой."
         )
         Button = app.InlineKeyboardButton
@@ -351,10 +388,13 @@ def install(app: Any, router: Any) -> None:
             navigation_row = rows.pop()
         rows.extend([
             [Button(text="🎭 Тон общения", callback_data="persona_menu:tone"),
-             Button(text="😂 Юмор", callback_data="persona_menu:humor")],
-            [Button(text="🧂 Сарказм", callback_data="persona_menu:sarcasm"),
-             Button(text="✨ Эмодзи", callback_data="persona_menu:emoji")],
-            [Button(text="🤬 Уровень мата", callback_data="persona_menu:profanity")],
+             Button(text="📏 Длина ответов", callback_data="persona_menu:length")],
+            [Button(text="😂 Юмор", callback_data="persona_menu:humor"),
+             Button(text="🧂 Сарказм", callback_data="persona_menu:sarcasm")],
+            [Button(text="✨ Эмодзи", callback_data="persona_menu:emoji"),
+             Button(text="🤬 Уровень мата", callback_data="persona_menu:profanity")],
+            [Button(text="🎯 Частота реакций", callback_data="persona_menu:reaction_chance"),
+             Button(text="🗣 Лимит реплик", callback_data="persona_menu:daily_cap")],
         ])
         if navigation_row:
             rows.append(navigation_row)
@@ -402,6 +442,9 @@ def install(app: Any, router: Any) -> None:
             "sarcasm": "Уровень сарказма",
             "emoji": "Частота эмодзи",
             "profanity": "Уровень мата",
+            "length": "Длина ответа",
+            "daily_cap": "Лимит самостоятельных реплик",
+            "reaction_chance": "Частота реакций",
         }
         if key not in labels:
             await call.answer("Неизвестная настройка", show_alert=True)
@@ -431,6 +474,9 @@ def install(app: Any, router: Any) -> None:
             "sarcasm": {str(k) for k in SARCASM_LEVELS},
             "emoji": {str(k) for k in EMOJI_LEVELS},
             "profanity": set(PROFANITY_LEVELS),
+            "length": set(app.RESPONSE_LENGTHS),
+            "daily_cap": set(DAILY_CAPS),
+            "reaction_chance": set(REACTION_CHANCES),
         }
         if key not in valid or raw_value not in valid[key]:
             await call.answer("Неизвестный вариант", show_alert=True)
@@ -441,10 +487,19 @@ def install(app: Any, router: Any) -> None:
             "sarcasm": "sarcasm_level",
             "emoji": "emoji_level",
             "profanity": "profanity_level",
+            "length": "response_length",
+            "daily_cap": "ambient_daily_cap",
+            "reaction_chance": "reaction_chance",
         }[key]
-        value: Any = int(raw_value) if key in {"humor", "sarcasm", "emoji"} else raw_value
-        if settings.get(field) == value and not (key == "profanity" and settings.get("allow_profanity")):
-            await call.answer("Уже установлено")
+        if key in {"humor", "sarcasm", "emoji", "daily_cap"}:
+            value: Any = int(raw_value)
+        elif key == "reaction_chance":
+            value = REACTION_CHANCES[raw_value][1]
+        else:
+            value = raw_value
+        legacy_prof_sync = key != "profanity" or settings.get("allow_profanity") == (value != "off")
+        if settings.get(field) == value and legacy_prof_sync:
+            await show_settings(call, "Уже установлено")
             return
         settings[field] = value
         if key == "profanity":
