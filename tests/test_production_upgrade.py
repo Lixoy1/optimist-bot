@@ -122,3 +122,32 @@ def test_railway_config_present_and_points_to_entrypoint():
     assert 'startCommand = "python optimist_entrypoint.py"' in cfg
     assert 'healthcheckPath = "/health"' in cfg
     assert 'restartPolicyType = "ALWAYS"' in cfg
+
+
+
+def test_group_history_keeps_exact_telegram_reply_target():
+    chat_id = -987654321
+    app.chat_stats.pop(str(chat_id), None)
+    app.update_chat_stats(
+        chat_id,
+        123,
+        "Вот именно",
+        user_name="Алекс",
+        username="alex",
+        reply_to_user_id=456,
+        reply_to_user_name="Лена",
+        message_id=1001,
+        reply_to_message_id=1000,
+        reply_to_message_text="Я вчера отправила заявку",
+    )
+    saved = app.get_recent_messages(chat_id, limit=1)[-1]
+    assert saved["message_id"] == 1001
+    assert saved["reply_to_message_id"] == 1000
+    assert saved["reply_to_message_text"] == "Я вчера отправила заявку"
+
+
+def test_ambient_chat_participation_requires_a_conversation_signal():
+    assert app.is_ambient_candidate("Как думаете, стоит попробовать?")
+    assert app.is_ambient_candidate("Вот это поворот, ахах 😂")
+    assert not app.is_ambient_candidate("Доброе утро всем")
+    assert not app.is_ambient_candidate("Ок")
