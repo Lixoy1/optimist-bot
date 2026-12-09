@@ -29,7 +29,7 @@ def test_stale_provider_models_are_migrated():
     assert app.GROQ_MODEL == "openai/gpt-oss-120b"
     assert app.GROQ_FAST_MODEL == "openai/gpt-oss-20b"
     assert app.OPENROUTER_REASONING_MODEL == "deepseek/deepseek-r1-0528:free"
-    assert app.GEMINI_MODEL == "gemini-3.5-flash-lite"
+    assert app.GEMINI_MODEL == "gemini-3.8-flash"
     assert app.GEMINI_IMAGE_MODEL == "gemini-3.1-flash-image"
 
 
@@ -37,7 +37,7 @@ def test_current_model_summary_is_explicit():
     app = SimpleNamespace(
         GROQ_MODEL="openai/gpt-oss-120b",
         GROQ_FAST_MODEL="openai/gpt-oss-20b",
-        GEMINI_MODEL="gemini-3.5-flash-lite",
+        GEMINI_MODEL="gemini-3.8-flash",
         GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
         OPENROUTER_MODEL="deepseek/deepseek-r1:free",
         OPENROUTER_REASONING_MODEL="deepseek/deepseek-r1-0528:free",
