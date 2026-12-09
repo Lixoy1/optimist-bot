@@ -149,7 +149,7 @@ def needs_reasoning(user_text: str, context: str = "", mood_key: str = "optimist
     """Use a thinking pass for analytical requests, not for every casual chat turn."""
     if mood_key == "investor_genius":
         return True
-    text = f"{user_text or ''} {context or ''}".lower()
+    text = (user_text or "").lower()
     return len((user_text or "").strip()) >= 320 or any(marker in text for marker in _REASONING_MARKERS)
 
 
@@ -157,7 +157,7 @@ def current_reply_context(item: Optional[Dict[str, Any]]) -> str:
     """Preserve the exact message a new Telegram reply is answering."""
     if not item:
         return ""
-    parent_text = (item.get("reply_to_message_text") or "").replace("\\n", " ").strip()
+    parent_text = (item.get("reply_to_message_text") or "").replace("\n", " ").strip()
     parent_author = (item.get("reply_to_user") or "участник").strip()
     parent_id = item.get("reply_to_message_id")
     if not parent_text and not parent_id:
@@ -402,7 +402,8 @@ async def _record_assistant_turn(app, chat_id: int, user_name: str, response: st
     if not isinstance(memory, list):
         memory = []
         app.chat_settings[cid]["assistant_memory"] = memory
-    latest = app.get_recent_messages(chat_id, limit=1)
+    get_recent = getattr(app, "get_recent_messages", None)
+    latest = get_recent(chat_id, limit=1) if callable(get_recent) else []
     source_message = latest[-1] if latest else {}
     memory.append({
         "text": response[:1800],
