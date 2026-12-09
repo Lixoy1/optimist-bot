@@ -11,6 +11,7 @@ Keeps the original monolithic bot untouched while fixing production issues:
 import asyncio
 import base64
 import html
+import ipaddress
 import io
 import json
 import os
@@ -250,6 +251,33 @@ async def smart_get_llm_response(app, user_text: str, chat_id: int, user_name: s
     return _fallback_response(user_name, user_text, mood_key)
 
 
+def _is_safe_public_image_url(url: str) -> bool:
+    """Reject clear SSRF vectors before fetching provider-returned image URLs."""
+    try:
+        parsed = urllib.parse.urlsplit(str(url or "").strip())
+        if parsed.scheme.lower() != "https" or not parsed.hostname:
+            return False
+        if parsed.username or parsed.password:
+            return False
+        if parsed.port not in (None, 443):
+            return False
+        host = parsed.hostname.rstrip(".").lower()
+        if host in {"localhost", "localhost.localdomain"} or host.endswith((".localhost", ".local", ".internal")):
+            return False
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError:
+            # DNS names are allowed only as fully-qualified public hostnames.
+            if "." not in host:
+                return False
+        else:
+            if not address.is_global:
+                return False
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
 async def _download_image(
     session: aiohttp.ClientSession,
     url: str,
@@ -258,8 +286,15 @@ async def _download_image(
     max_bytes: int = MAX_GENERATED_IMAGE_BYTES,
 ) -> Optional[bytes]:
     """Download only bounded, signature-verified raster image payloads."""
+    if not _is_safe_public_image_url(url):
+        _set_image_diag("image-download", "rejected unsafe or non-HTTPS image URL")
+        return None
     try:
         async with session.get(url, headers=headers or {}, timeout=aiohttp.ClientTimeout(total=90)) as resp:
+            final_url = str(getattr(resp, "url", url) or url)
+            if not _is_safe_public_image_url(final_url):
+                _set_image_diag("image-download", "redirected to unsafe or non-HTTPS URL")
+                return None
             if resp.status != 200:
                 _set_image_diag("image-download", f"HTTP {resp.status}")
                 return None
