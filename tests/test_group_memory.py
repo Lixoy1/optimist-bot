@@ -276,7 +276,8 @@ def test_assistant_reply_is_persisted_for_future_context():
     assert calls == ["saved"]
 
 
-def test_groq_probe_is_transparent_without_key():
+def test_groq_probe_is_transparent_without_key(monkeypatch):
+    monkeypatch.setattr(gm, "ALLOW_GROQ_FALLBACK", True)
     app = SimpleNamespace(GROQ_API_KEY=None)
     result = asyncio.run(gm.probe_groq_inference(app))
     assert result["Groq inference"]["ok"] is False
@@ -284,6 +285,7 @@ def test_groq_probe_is_transparent_without_key():
 
 
 def test_startup_readiness_accepts_one_real_working_model(monkeypatch):
+    monkeypatch.setattr(gm, "ALLOW_GROQ_FALLBACK", True)
     app = SimpleNamespace(GROQ_API_KEY="test-key", logger=_Logger())
 
     async def fake_probe(_app):
@@ -306,6 +308,7 @@ def test_startup_readiness_fails_when_required_and_key_missing(monkeypatch):
 
 
 def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
+    monkeypatch.setattr(gm, "ALLOW_GROQ_FALLBACK", True)
     app = SimpleNamespace(GROQ_API_KEY="test-key", logger=_Logger())
 
     async def fake_probe(_app):
@@ -368,3 +371,21 @@ def test_qwen_thinking_payload_does_not_send_unsupported_presence_penalty():
     assert payload["temperature"] == 1.0
     assert payload["top_p"] == 0.95
     assert "presence_penalty" not in payload
+
+
+
+def test_groq_diagnostics_do_not_consume_tokens_when_paid_fallback_is_disabled(monkeypatch):
+    monkeypatch.setattr(gm, "ALLOW_GROQ_FALLBACK", False)
+    app = SimpleNamespace(GROQ_API_KEY="configured-but-unused")
+    result = asyncio.run(gm.probe_groq_inference(app))
+    assert result["Groq inference"]["status"] is None
+    assert "no probe sent" in result["Groq inference"]["detail"]
+
+
+def test_startup_does_not_probe_paid_groq_when_free_first_is_active(monkeypatch):
+    monkeypatch.setattr(gm, "ALLOW_GROQ_FALLBACK", False)
+    monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", False)
+    app = SimpleNamespace(GROQ_API_KEY="configured-but-unused", logger=_Logger())
+    result = asyncio.run(gm.verify_startup_readiness(app))
+    assert result["Groq inference"]["status"] is None
+    assert "free-first route" in gm.AI_DIAGNOSTICS["startup_detail"]
