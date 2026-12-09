@@ -44,6 +44,7 @@ AI_RESPONSE_TEMPERATURE = min(1.0, max(0.0, float(os.getenv("AI_RESPONSE_TEMPERA
 POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
 POLLINATIONS_BASE_URL = os.getenv("POLLINATIONS_BASE_URL", "https://gen.pollinations.ai").rstrip("/")
 POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "black-forest-labs/flux.1-schnell").strip() or "black-forest-labs/flux.1-schnell"
+IMAGE_ALLOW_PAID_GEMINI = os.getenv("IMAGE_ALLOW_PAID_GEMINI", "0").strip().lower() in {"1", "true", "yes", "on"}
 IMAGE_GENERATION_TIMEOUT_SECONDS = max(30, min(600, int(os.getenv("IMAGE_GENERATION_TIMEOUT_SECONDS", "240"))))
 IMAGE_MAX_CONCURRENT = max(1, min(10, int(os.getenv("IMAGE_MAX_CONCURRENT", "5"))))
 _IMAGE_SEMAPHORE = None
@@ -341,6 +342,12 @@ async def gemini_generate_image_bytes(
     api_key = getattr(app, "GEMINI_API_KEY", None)
     if not api_key:
         _set_image_diag("Gemini Image", "GEMINI_API_KEY is not configured")
+        return None
+    if not IMAGE_ALLOW_PAID_GEMINI:
+        _set_image_diag(
+            "Gemini Image",
+            "paid image calls are disabled; set IMAGE_ALLOW_PAID_GEMINI=1 after reviewing Google pricing",
+        )
         return None
 
     model = (getattr(app, "GEMINI_IMAGE_MODEL", "") or "gemini-3.1-flash-image").strip()
@@ -651,7 +658,7 @@ def _provider_is_configured(app, provider: str) -> bool:
     if provider in {"pixazo", "pixazo-flux", "flux-schnell", "sdxl"}:
         return bool(getattr(app, "PIXAZO_API_KEY", None))
     if provider in {"gemini", "nano", "nanobanana", "nano-banana"}:
-        return bool(getattr(app, "GEMINI_API_KEY", None))
+        return bool(getattr(app, "GEMINI_API_KEY", None)) and IMAGE_ALLOW_PAID_GEMINI
     if provider in {"huggingface", "hf", "hf-inference", "hf_flux"}:
         return bool(getattr(app, "HF_TOKEN", None))
     if provider in {"pollinations", "pollination", "flux", "sd", "stable-diffusion"}:
@@ -675,6 +682,12 @@ async def _generate_image_unlimited(
         if not getattr(app, "GEMINI_API_KEY", None):
             _set_image_diag("Gemini Image edit", "reference editing requires GEMINI_API_KEY")
             return None, None, "Gemini Image edit unavailable"
+        if not IMAGE_ALLOW_PAID_GEMINI:
+            _set_image_diag(
+                "Gemini Image edit",
+                "paid image calls are disabled; set IMAGE_ALLOW_PAID_GEMINI=1 after reviewing Google pricing",
+            )
+            return None, None, "Gemini Image edit disabled (paid provider opt-in required)"
         image = await gemini_generate_image_bytes(
             app,
             prompt,
