@@ -487,10 +487,6 @@ def _configured_provider_order(app) -> List[str]:
             if provider and provider not in ordered:
                 ordered.append(provider)
 
-    # Gemini remains a sensible image fallback for an existing installation
-    # whose older IMAGE_PROVIDER variable does not mention it.
-    if getattr(app, "GEMINI_API_KEY", None) and "gemini" not in ordered:
-        ordered.insert(1 if ordered else 0, "gemini")
     return ordered
 
 
