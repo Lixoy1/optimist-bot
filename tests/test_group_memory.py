@@ -49,7 +49,7 @@ def _fake_app(mood="optimist"):
     return SimpleNamespace(
         chat_settings=settings,
         MOODS=moods,
-        RESPONSE_LENGTHS={"medium": {"rule": "Ответь одним компактным абзацем: 4-7 предложений.", "max_tokens": 550}},
+        RESPONSE_LENGTHS={"medium": {"rule": "Обычно ответь в 1-3 естественных предложениях.", "max_tokens": 550}},
         get_recent_messages=lambda chat_id, limit=100: humans[-limit:],
         clean_user_text_for_llm=lambda text: text.replace("Оптимист", "").strip(),
         ask_llm=generic_fallback,
@@ -70,9 +70,10 @@ def test_may_prompt_contract_is_preserved_without_classifier_bureaucracy():
     app = _fake_app("optimist")
     prompt = gm._legacy_system_prompt(app, "optimist", "Алекс", "Лена: привет")
     assert app.MOODS["optimist"]["prompt"] in prompt
-    assert "Ты общаешься в Telegram. Начинай ответ строго с @Алекс" in prompt
-    assert "НЕ повторяй фразу пользователя" in prompt
-    assert "Отвечай сразу по существу, учитывая контекст" in prompt
+    assert "Не начинай каждый ответ с имени или @упоминания" in prompt
+    assert "Короткая реплика обычно заслуживает короткого ответа" in prompt
+    assert "Подхватывай конкретные детали, шутки" in prompt
+    assert "Не пересказывай историю и не повторяй фразу пользователя" in prompt
     assert "Контекст последних сообщений" in prompt
     assert "Режим контекста" not in prompt
     assert "reset" not in prompt
@@ -91,20 +92,21 @@ def test_all_personality_temperatures_keep_logic_and_humor_headroom():
 def test_context_contains_people_reply_edges_and_bot_turns():
     text = gm.build_group_context([
         {"user": "Лена", "text": "Этот проект обещает 3 процента в день", "ts": 1},
-        {"user": "Алекс", "text": "Похоже на хайп", "reply_to_user": "Лена", "ts": 2},
+        {"user": "Алекс", "text": "Похоже на хайп", "reply_to_user": "Лена", "reply_to_message_id": 1, "reply_to_message_text": "Этот проект обещает 3 процента в день", "ts": 2},
         {"user": "Optimist Bot", "text": "Да, тут есть красные флаги", "is_bot": True, "reply_to_user": "Алекс", "ts": 3},
     ])
     assert "Лена: Этот проект" in text
-    assert "Алекс → Лена" in text
+    assert "Алекс ↳ ответ на Лена #1: «Этот проект обещает 3 процента в день»" in text
     assert "Optimist Bot → Алекс" in text
     assert "красные флаги" in text
 
 
 def test_qwen_dialogue_payload_is_non_thinking_and_hidden():
-    payload = gm._groq_payload("qwen/qwen3.6-27b", "system", "user", 550, 0.72)
+    payload = gm._groq_payload("qwen/qwen3.8-27b", "system", "user", 550, 0.72)
     assert payload["reasoning_effort"] == "none"
     assert payload["reasoning_format"] == "hidden"
     assert payload["top_p"] == 0.80
+    assert payload["presence_penalty"] == 1.5
     assert payload["max_completion_tokens"] == 550
 
 
@@ -134,7 +136,7 @@ def test_old_style_short_phrase_gets_full_group_transcript(monkeypatch):
 
     result = asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Живешь", -100, "Алекс"))
     assert "TikTok" in result
-    assert captured[0][0] == "qwen/qwen3.6-27b"
+    assert captured[0][0] == "qwen/qwen3.8-27b"
     system = captured[0][1]
     assert "Контекст последних сообщений" in system
     assert "Лена: Там обещают 3 процента в день" in system
@@ -248,13 +250,13 @@ def test_startup_readiness_accepts_one_real_working_model(monkeypatch):
 
     async def fake_probe(_app):
         return {
-            "Groq inference qwen/qwen3.6-27b": {"ok": True, "status": 200, "detail": "OK"},
+            "Groq inference qwen/qwen3.8-27b": {"ok": True, "status": 200, "detail": "OK"},
             "Groq inference openai/gpt-oss-120b": {"ok": False, "status": 429, "detail": "rate limited"},
         }
 
     monkeypatch.setattr(gm, "probe_groq_inference", fake_probe)
     result = asyncio.run(gm.verify_startup_readiness(app))
-    assert result["Groq inference qwen/qwen3.6-27b"]["ok"] is True
+    assert result["Groq inference qwen/qwen3.8-27b"]["ok"] is True
     assert gm.AI_DIAGNOSTICS["startup_ready"] is True
 
 
@@ -270,7 +272,7 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
 
     async def fake_probe(_app):
         return {
-            "Groq inference qwen/qwen3.6-27b": {"ok": False, "status": 401, "detail": "bad key"},
+            "Groq inference qwen/qwen3.8-27b": {"ok": False, "status": 401, "detail": "bad key"},
             "Groq inference openai/gpt-oss-120b": {"ok": False, "status": 401, "detail": "bad key"},
         }
 
@@ -278,3 +280,44 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
     monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", True)
     with pytest.raises(RuntimeError, match="Groq readiness failed"):
         asyncio.run(gm.verify_startup_readiness(app))
+
+
+
+def test_deprecated_qwen_dialogue_model_is_migrated(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_ALLOW_LEGACY_MODELS", "0")
+    assert gm.resolve_dialogue_model("qwen/qwen3.6-27b") == "qwen/qwen3.8-27b"
+
+
+def test_reasoning_is_selected_for_analytical_requests_not_chitchat():
+    assert gm.needs_reasoning("Почему это перестало работать?")
+    assert gm.needs_reasoning("Сравни два варианта и объясни разницу")
+    assert not gm.needs_reasoning("Ахах, ну да 😁")
+    assert not gm.needs_reasoning("Живёшь?")
+
+
+def test_current_reply_context_includes_the_quoted_parent_message():
+    result = gm.current_reply_context({
+        "reply_to_user": "Лена",
+        "reply_to_message_id": 391,
+        "reply_to_message_text": "Я вчера отправила заявку",
+    })
+    assert 'сообщению #391 от Лена: «Я вчера отправила заявку»' in result
+
+
+def test_model_outage_does_not_create_a_fake_conversational_reply(monkeypatch):
+    app = _fake_app("optimist")
+
+    async def no_fallback(*args, **kwargs):
+        return None
+
+    app.ask_llm = no_fallback
+
+    async def no_groq(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(gm, "groq_chat", no_groq)
+    hotfixes = SimpleNamespace(
+        _fallback_response=lambda *args: (_ for _ in ()).throw(AssertionError("static fallback must not be used"))
+    )
+    result = asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Проверка", -100, "Алекс"))
+    assert result == ""
