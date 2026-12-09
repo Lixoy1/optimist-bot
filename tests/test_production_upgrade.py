@@ -96,7 +96,7 @@ def test_pixazo_payload_matches_current_flux_klein_contract():
 def test_pollinations_uses_current_gen_endpoint():
     url = hotfixes._pollinations_url("cat in space")
     assert url.startswith("https://gen.pollinations.ai/image/")
-    assert "model=flux" in url
+    assert "model=black-forest-labs%2Fflux.1-schnell" in url
     assert "width=1024" in url
     assert "height=1024" in url
 
