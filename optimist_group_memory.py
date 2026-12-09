@@ -17,8 +17,10 @@ and resolves the topic itself, like the original implementation did.
 
 import asyncio
 import datetime
+import json
 import os
 import time
+import urllib.parse
 from typing import Any, Dict, List, Optional
 
 import aiohttp
@@ -30,10 +32,13 @@ GROUP_CONTEXT_MAX_MESSAGES = max(25, int(os.getenv("GROUP_CONTEXT_MAX_MESSAGES",
 GROUP_CONTEXT_MAX_CHARS = max(8000, int(os.getenv("GROUP_CONTEXT_MAX_CHARS", "18000")))
 ASSISTANT_MEMORY_MAX = max(30, int(os.getenv("ASSISTANT_MEMORY_MAX", "160")))
 
-# Qwen 3.6 was shut down for Groq Free/Developer access on 2026-09-14.
-# Qwen 3.8 is its direct successor; GPT-OSS 120B remains the stable fallback.
-DEFAULT_DIALOGUE_MODEL = "qwen/qwen3.8-27b"
-DEPRECATED_DIALOGUE_MODELS = {"qwen/qwen3.6-27b"}
+# Free-first model routing: Gemini 3.8 Flash, then Cloudflare GLM-4.7 Flash.
+DEFAULT_DIALOGUE_MODEL = "gemini-3.8-flash"
+CLOUDFLARE_DIALOGUE_MODEL = os.getenv("OPTIMIST_CLOUDFLARE_MODEL", "@cf/zai-org/glm-4.7-flash").strip() or "@cf/zai-org/glm-4.7-flash"
+OPENROUTER_FREE_MODEL = os.getenv(
+    "OPTIMIST_OPENROUTER_FREE_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free"
+).strip() or "nvidia/nemotron-3-ultra-550b-a55b:free"
+DEPRECATED_DIALOGUE_MODELS = {"qwen/qwen3.6-27b", "qwen/qwen3.8-27b"}
 
 
 def resolve_dialogue_model(configured: Optional[str] = None) -> str:
@@ -46,9 +51,12 @@ def resolve_dialogue_model(configured: Optional[str] = None) -> str:
     return raw
 
 
-LEGACY_DIALOGUE_MODEL = resolve_dialogue_model()
+# Groq models are retained only as an explicitly enabled, potentially paid fallback.
+LEGACY_DIALOGUE_MODEL = os.getenv("OPTIMIST_GROQ_FALLBACK_MODEL", "qwen/qwen3.8-27b").strip() or "qwen/qwen3.8-27b"
 GROUP_GROQ_FALLBACK_MODEL = os.getenv("GROUP_GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b"
-# Groq is preferred, but should not prevent startup when another configured provider can answer.
+ALLOW_GROQ_FALLBACK = os.getenv("OPTIMIST_ALLOW_GROQ_FALLBACK", "0").strip().lower() in {"1", "true", "yes", "on"}
+# OpenRouter's free NVIDIA endpoint forbids personal/confidential inputs; opt-in only.
+ALLOW_OPENROUTER_FREE_FALLBACK = os.getenv("OPTIMIST_ALLOW_OPENROUTER_FREE_FALLBACK", "0").strip().lower() in {"1", "true", "yes", "on"}
 REQUIRE_GROQ_READY = os.getenv("REQUIRE_GROQ_READY", "0").strip().lower() not in {"0", "false", "no", "off"}
 
 # Qwen's current non-thinking guidance favors lower temperature for coherence;
@@ -319,6 +327,180 @@ async def groq_chat(
         latency = int((time.monotonic() - started) * 1000)
         _set_ai_diag("Groq", model, None, latency, str(exc))
         app.logger.warning("Groq legacy brain %s error: %s", model, exc)
+    return None
+
+
+async def gemini_chat(
+    app,
+    model: str,
+    system_prompt: str,
+    user_text: str,
+    max_tokens: int,
+    temperature: float,
+    *,
+    reasoning: bool = False,
+) -> Optional[str]:
+    """Free-tier Gemini route. Google says free-tier content may improve its products."""
+    api_key = getattr(app, "GEMINI_API_KEY", None)
+    if not api_key or not model:
+        return None
+
+    started = time.monotonic()
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model, safe='')}:generateContent"
+    output_limit = max(3072, max_tokens) if reasoning else max(1536, max_tokens)
+    payload = {
+        "contents": [{
+            "role": "user",
+            "parts": [{"text": f"{system_prompt}\n\nТекущая реплика пользователя:\n{user_text}"}],
+        }],
+        "generationConfig": {
+            "temperature": _clamp_temperature(temperature),
+            "maxOutputTokens": output_limit,
+            "thinkingConfig": {"thinkingLevel": "high" if reasoning else "low"},
+        },
+    }
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                url,
+                headers={"x-goog-api-key": str(api_key), "Content-Type": "application/json"},
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=22, connect=5),
+            ) as resp:
+                raw = await resp.text()
+                latency = int((time.monotonic() - started) * 1000)
+                try:
+                    data = json.loads(raw)
+                except Exception:
+                    data = {}
+                candidates = data.get("candidates") or []
+                if resp.status == 200 and candidates:
+                    parts = (candidates[0].get("content") or {}).get("parts") or []
+                    answer = "\n".join(
+                        str(part.get("text", "")).strip()
+                        for part in parts
+                        if isinstance(part, dict) and part.get("text") and not part.get("thought")
+                    ).strip()
+                    if answer:
+                        _set_ai_diag("Gemini", model, resp.status, latency)
+                        return answer
+                detail = str(data.get("error", {}).get("message") or data.get("promptFeedback") or raw[:180])
+                _set_ai_diag("Gemini", model, resp.status, latency, detail)
+                app.logger.warning("Gemini dialogue %s -> %s: %s", model, resp.status, detail[:220])
+    except Exception as exc:
+        latency = int((time.monotonic() - started) * 1000)
+        _set_ai_diag("Gemini", model, None, latency, str(exc))
+        app.logger.warning("Gemini dialogue %s error: %s", model, exc)
+    return None
+
+
+async def cloudflare_chat(
+    app,
+    system_prompt: str,
+    user_text: str,
+    max_tokens: int,
+    temperature: float,
+    *,
+    reasoning: bool = False,
+) -> Optional[str]:
+    """Workers AI fallback; the selected GLM-4.7 Flash model advertises Zero Data Retention."""
+    account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
+    api_token = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
+    if not account_id or not api_token:
+        return None
+
+    model = CLOUDFLARE_DIALOGUE_MODEL
+    url = f"https://api.cloudflare.com/client/v4/accounts/{urllib.parse.quote(account_id, safe='')}/ai/v1/chat/completions"
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_text},
+        ],
+        "temperature": _clamp_temperature(temperature),
+        "max_tokens": max(2048 if reasoning else 1200, max_tokens),
+        "stream": False,
+    }
+    started = time.monotonic()
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                url,
+                headers={"Authorization": f"Bearer {api_token}", "Content-Type": "application/json"},
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=20, connect=5),
+            ) as resp:
+                raw = await resp.text()
+                latency = int((time.monotonic() - started) * 1000)
+                try:
+                    data = json.loads(raw)
+                except Exception:
+                    data = {}
+                answer = _extract_content(data) if resp.status == 200 else None
+                if answer:
+                    _set_ai_diag("Cloudflare Workers AI", model, resp.status, latency)
+                    return answer
+                detail = str(data.get("errors") or data.get("error") or raw[:180])
+                _set_ai_diag("Cloudflare Workers AI", model, resp.status, latency, detail)
+                app.logger.warning("Cloudflare dialogue %s -> %s: %s", model, resp.status, detail[:220])
+    except Exception as exc:
+        latency = int((time.monotonic() - started) * 1000)
+        _set_ai_diag("Cloudflare Workers AI", model, None, latency, str(exc))
+        app.logger.warning("Cloudflare dialogue %s error: %s", model, exc)
+    return None
+
+
+async def openrouter_free_chat(
+    app,
+    system_prompt: str,
+    user_text: str,
+    max_tokens: int,
+    temperature: float,
+) -> Optional[str]:
+    """Optional non-private-data fallback. Disabled by default for Telegram chats."""
+    api_key = getattr(app, "OPENROUTER_API_KEY", None)
+    if not ALLOW_OPENROUTER_FREE_FALLBACK or not api_key:
+        return None
+    model = OPENROUTER_FREE_MODEL
+    started = time.monotonic()
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": os.getenv("OPENROUTER_SITE_URL", "https://t.me/Optimist2_Bot"),
+                    "X-Title": os.getenv("OPENROUTER_APP_NAME", "Optimist Telegram Bot"),
+                },
+                json={
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_text},
+                    ],
+                    "temperature": _clamp_temperature(temperature),
+                    "max_tokens": max(2048, max_tokens),
+                },
+                timeout=aiohttp.ClientTimeout(total=24, connect=5),
+            ) as resp:
+                raw = await resp.text()
+                latency = int((time.monotonic() - started) * 1000)
+                try:
+                    data = json.loads(raw)
+                except Exception:
+                    data = {}
+                answer = _extract_content(data) if resp.status == 200 else None
+                if answer:
+                    _set_ai_diag("OpenRouter free", model, resp.status, latency)
+                    return answer
+                detail = str(data.get("error") or raw[:180])
+                _set_ai_diag("OpenRouter free", model, resp.status, latency, detail)
+                app.logger.warning("OpenRouter free %s -> %s: %s", model, resp.status, detail[:220])
+    except Exception as exc:
+        latency = int((time.monotonic() - started) * 1000)
+        _set_ai_diag("OpenRouter free", model, None, latency, str(exc))
+        app.logger.warning("OpenRouter free %s error: %s", model, exc)
     return None
 
 
