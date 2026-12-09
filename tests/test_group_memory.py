@@ -106,7 +106,7 @@ def test_qwen_dialogue_payload_is_non_thinking_and_hidden():
     assert payload["reasoning_effort"] == "none"
     assert payload["reasoning_format"] == "hidden"
     assert payload["top_p"] == 0.80
-    assert payload["presence_penalty"] == 1.5
+    assert "presence_penalty" not in payload
     assert payload["max_completion_tokens"] == 550
 
 
@@ -120,6 +120,7 @@ def test_gpt_oss_fallback_uses_supported_low_reasoning_contract():
 def test_reasoning_payload_can_be_raised_for_analytical_work():
     payload = gm._groq_payload("openai/gpt-oss-120b", "system", "user", 550, 0.55, reasoning=True)
     assert payload["reasoning_effort"] == "medium"
+    assert payload["temperature"] == 1.0
     assert payload["include_reasoning"] is False
 
 
@@ -321,3 +322,12 @@ def test_model_outage_does_not_create_a_fake_conversational_reply(monkeypatch):
     )
     result = asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Проверка", -100, "Алекс"))
     assert result == ""
+
+
+
+def test_qwen_thinking_payload_does_not_send_unsupported_presence_penalty():
+    payload = gm._groq_payload("qwen/qwen3.8-27b", "system", "user", 900, 0.72, reasoning=True)
+    assert payload["reasoning_effort"] == "medium"
+    assert payload["temperature"] == 1.0
+    assert payload["top_p"] == 0.95
+    assert "presence_penalty" not in payload
