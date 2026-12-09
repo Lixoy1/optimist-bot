@@ -78,7 +78,7 @@ Pollinations использует единый endpoint `https://gen.pollination
 - Для фото используется лимит Telegram photo upload; крупный результат отправляется документом.
 - Общий timeout ограничивает весь цепочный вызов, а не только отдельный HTTP запрос.
 - Одновременно допускается не более 5 image jobs по умолчанию (настраивается до 10); остальные ожидают semaphore-слот. Отмена/таймаут освобождает слот. `/status` показывает число активных и ожидающих задач.
-- Provider-returned image URLs принимаются только по HTTPS, без credentials и нестандартных портов; localhost/private IP и unsafe redirects отклоняются до скачивания.
+- Provider-returned image URLs принимаются только по HTTPS, без credentials и нестандартных портов; localhost/private IP и unsafe redirects отклоняются до скачивания. DNS resolver дополнительно проверяет каждый A/AAAA-адрес перед соединением и отклоняет весь ответ, если среди адресов есть непубличный IP; DNS cache отключён.
 - Gemini Image — отдельная платная возможность, выключенная по умолчанию; для включения нужен `IMAGE_ALLOW_PAID_GEMINI=1`.
 - Ошибка одного провайдера не блокирует следующий провайдер в обычной генерации.
 - Для референсного редактирования переход к обычной генерации запрещён, чтобы не потерять исходник незаметно.
@@ -100,7 +100,7 @@ Pollinations использует единый endpoint `https://gen.pollination
 - распознавание image signatures и соотношений сторон;
 - MIME mismatch и ограничения размера;
 - strict base64/data URI decoding;
-- SSRF-guard for provider URLs;
+- SSRF-guard for provider URLs, including DNS A/AAAA validation and per-hop redirect checks;
 - explicit paid Gemini Image opt-in;
 - concurrency semaphore and queue accounting;
 - filename по реальному формату;
