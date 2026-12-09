@@ -825,6 +825,22 @@ def _is_image_reference_message(message: Any) -> bool:
     return bool(document and str(getattr(document, "mime_type", "") or "").lower().startswith("image/"))
 
 
+class _ReferenceImageTooLarge(ValueError):
+    pass
+
+
+class _BoundedImageBuffer(io.BytesIO):
+    """BytesIO destination that refuses a Telegram download beyond the cap."""
+    def __init__(self, max_bytes: int):
+        super().__init__()
+        self.max_bytes = max(1, int(max_bytes))
+
+    def write(self, data):
+        if self.tell() + len(data) > self.max_bytes:
+            raise _ReferenceImageTooLarge("reference image exceeds download cap")
+        return super().write(data)
+
+
 async def _download_reference_image(app, message: types.Message):
     """Return (bytes, MIME, error); only explicit attached/replied images are used."""
     target = message if _is_image_reference_message(message) else getattr(message, "reply_to_message", None)
@@ -850,10 +866,13 @@ async def _download_reference_image(app, message: types.Message):
 
     try:
         file_info = await app.bot.get_file(file_id)
+        server_size = int(getattr(file_info, "file_size", 0) or 0)
+        if server_size and server_size > MAX_REFERENCE_IMAGE_BYTES:
+            return None, None, "Исходное изображение больше 10 МБ. Отправь файл меньшего размера."
         file_path = getattr(file_info, "file_path", None)
         if not file_path:
             return None, None, "Telegram не вернул путь к исходному изображению."
-        buffer = io.BytesIO()
+        buffer = _BoundedImageBuffer(MAX_REFERENCE_IMAGE_BYTES)
         await app.bot.download_file(file_path, destination=buffer)
         raw = buffer.getvalue()
         valid, mime, error = validate_image_bytes(
@@ -866,6 +885,8 @@ async def _download_reference_image(app, message: types.Message):
         return valid, mime, ""
     except asyncio.CancelledError:
         raise
+    except _ReferenceImageTooLarge:
+        return None, None, "Исходное изображение больше 10 МБ. Отправь фото меньшего размера."
     except Exception as exc:
         app.logger.warning("Reference image download failed: %s", exc)
         return None, None, "Не получилось скачать исходное фото из Telegram. Попробуй отправить его ещё раз."
