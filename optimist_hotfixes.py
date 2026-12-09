@@ -32,6 +32,8 @@ from optimist_image_utils import (
     decode_base64_image,
     image_filename,
     validate_image_bytes,
+    extract_aspect_ratio,
+    image_dimensions_for_prompt,
 )
 
 
@@ -89,21 +91,21 @@ def image_diag_text() -> str:
     return provider
 
 
-def _pixazo_payload(prompt: str) -> Dict[str, Any]:
+def _pixazo_payload(prompt: str, width: int = 1024, height: int = 1024) -> Dict[str, Any]:
     return {
         "prompt": prompt,
         "steps": 25,
-        "width": 1024,
-        "height": 1024,
+        "width": width,
+        "height": height,
     }
 
 
-def _pollinations_url(prompt: str) -> str:
+def _pollinations_url(prompt: str, width: int = 1024, height: int = 1024) -> str:
     encoded = urllib.parse.quote(prompt, safe="")
     return (
         f"{POLLINATIONS_BASE_URL}/image/{encoded}"
         f"?model={urllib.parse.quote(POLLINATIONS_IMAGE_MODEL, safe='')}"
-        "&width=1024&height=1024"
+        f"&width={int(width)}&height={int(height)}"
     )
 
 
@@ -315,10 +317,16 @@ async def gemini_generate_image_bytes(
         reference_mime = detected_mime
         full_prompt = build_reference_edit_prompt(prompt, style)
     else:
-        style_text = style or "high quality, detailed, square image"
+        style_text = style or "high quality, detailed"
+        aspect_ratio = extract_aspect_ratio(prompt)
+        composition = (
+            f"Use an aspect ratio of {aspect_ratio}."
+            if aspect_ratio else
+            "Use a square composition."
+        )
         full_prompt = (
             f"Create one image from this prompt: {prompt}. "
-            f"Visual style: {style_text}. Square composition, high quality, "
+            f"Visual style: {style_text}. {composition} High quality; "
             "no text unless explicitly requested."
         )
 
@@ -331,9 +339,13 @@ async def gemini_generate_image_bytes(
             }
         })
 
+    generation_config = {"responseModalities": ["TEXT", "IMAGE"]}
+    requested_ratio = extract_aspect_ratio(prompt)
+    if requested_ratio:
+        generation_config["imageConfig"] = {"aspectRatio": requested_ratio}
     payload = {
         "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+        "generationConfig": generation_config,
     }
 
     try:
@@ -409,6 +421,7 @@ async def gemini_generate_image_bytes(
 async def pixazo_generate_image_bytes(app, prompt: str, style: str = "") -> Optional[bytes]:
     if not app.PIXAZO_API_KEY:
         return None
+    width, height = image_dimensions_for_prompt(prompt)
     final_prompt = f"{prompt}, {style or 'high quality'}"
     headers = {
         "Content-Type": "application/json",
@@ -419,7 +432,7 @@ async def pixazo_generate_image_bytes(app, prompt: str, style: str = "") -> Opti
         async with aiohttp.ClientSession() as session:
             async with session.post(
                 app.PIXAZO_ENDPOINT,
-                json=_pixazo_payload(final_prompt),
+                json=_pixazo_payload(final_prompt, width, height),
                 headers=headers,
                 timeout=aiohttp.ClientTimeout(total=app.PIXAZO_TIMEOUT_SECONDS),
             ) as resp:
@@ -473,12 +486,13 @@ async def huggingface_generate_image_bytes(app, prompt: str, style: str = "") ->
         "https://router.huggingface.co/hf-inference/models/{model}",
     )
     endpoint = template.format(model=urllib.parse.quote(model, safe=""))
+    width, height = image_dimensions_for_prompt(prompt)
     is_schnell = "schnell" in str(model).lower()
     payload = {
         "inputs": f"{prompt}, {style or 'high quality, detailed'}",
         "parameters": {
-            "width": 1024,
-            "height": 1024,
+            "width": width,
+            "height": height,
             "num_inference_steps": 4 if is_schnell else 25,
             "guidance_scale": 0.0 if is_schnell else 7.0,
             "negative_prompt": "watermark, logo, blurry, low quality, distorted, extra fingers, bad anatomy",
@@ -547,7 +561,8 @@ async def pollinations_generate_image_bytes(app, prompt: str, style: str = "") -
     if not POLLINATIONS_API_KEY:
         return None
     full_prompt = f"{prompt}, {style or 'high quality, detailed'}"
-    url = _pollinations_url(full_prompt)
+    width, height = image_dimensions_for_prompt(prompt)
+    url = _pollinations_url(full_prompt, width, height)
     headers = {"Authorization": f"Bearer {POLLINATIONS_API_KEY}"}
     try:
         async with aiohttp.ClientSession() as session:
@@ -626,10 +641,13 @@ async def generate_image(
             return image, None, f"Gemini edit/{getattr(app, 'GEMINI_IMAGE_MODEL', 'gemini-3.1-flash-image')}"
         return None, None, "Gemini Image edit"
 
+    requested_ratio = extract_aspect_ratio(prompt)
     try:
         improved_prompt = await app.enhance_image_prompt(prompt, style, sticker_mode)
         if not improved_prompt or not str(improved_prompt).strip():
             improved_prompt = prompt
+        if requested_ratio and not extract_aspect_ratio(improved_prompt):
+            improved_prompt = f"{improved_prompt}. Compose in {requested_ratio} aspect ratio."
     except asyncio.CancelledError:
         raise
     except Exception as exc:
