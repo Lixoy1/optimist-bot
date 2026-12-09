@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from typing import Any, Callable, Dict, Optional, Tuple
 
+from aiogram import F
+
 
 DEFAULT_PERSONA_SETTINGS: Dict[str, Any] = {
     "response_length": "adaptive",
