@@ -97,7 +97,7 @@ def test_context_contains_people_reply_edges_and_bot_turns():
     ])
     assert "Лена: Этот проект" in text
     assert "Алекс ↳ ответ на Лена #1: «Этот проект обещает 3 процента в день»" in text
-    assert "Optimist Bot → Алекс" in text
+    assert "Optimist Bot ↳ ответ на Алекс" in text
     assert "красные флаги" in text
 
 
@@ -140,7 +140,7 @@ def test_old_style_short_phrase_gets_full_group_transcript(monkeypatch):
     system = captured[0][1]
     assert "Контекст последних сообщений" in system
     assert "Лена: Там обещают 3 процента в день" in system
-    assert "Optimist Bot → Алекс" in system
+    assert "Optimist Bot ↳ ответ на Алекс" in system
     assert "Режим контекста" not in system
 
 
