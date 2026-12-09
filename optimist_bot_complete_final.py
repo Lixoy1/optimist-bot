@@ -47,7 +47,7 @@ from aiogram.types import (
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
-from optimist_persona import choose_ambient_action, ambient_cooldown_seconds, consume_inline_keyboard
+from optimist_persona import choose_ambient_action, consume_inline_keyboard
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -1235,7 +1235,6 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     reactions = "✅ Вкл" if s.get("context_reactions") else "❌ Выкл"
     stickers = "✅ Вкл" if s.get("stickers_enabled") else "❌ Выкл"
     sticker_chance = get_sticker_chance_name(float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE)))
-    prof = "✅ Вкл" if s.get("allow_profanity") else "❌ Выкл"
     morning = "✅ Вкл" if s.get("morning_enabled") else "❌ Выкл"
     auto_summary = "✅ Вкл" if s.get("summary_schedule_enabled") else "❌ Выкл"
     summary_int = s.get("summary_interval_hours", 6)
@@ -1248,19 +1247,16 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"💤 Состояние: <b>{sleep}</b>\n"
         f"💬 Реакции на сообщения: <b>{reactions}</b>\n"
         f"🎭 Стикеры из чата: <b>{stickers}</b> / шанс <b>{sticker_chance}</b>\n"
-        f"🤬 Мат: <b>{prof}</b>\n"
         f"🌅 Утро: <b>{morning}</b>\n"
         f"📝 Авто-summary: <b>{auto_summary}</b> каждые {summary_int} ч"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length")],
         [InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
         [InlineKeyboardButton(text=f"🎯 Только по запросу: {request_only}", callback_data="toggle_request_only")],
         [InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
         [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions")],
         [InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
         [InlineKeyboardButton(text=f"🎲 Шанс стикера: {sticker_chance}", callback_data="sticker_chance_menu")],
-        [InlineKeyboardButton(text=f"🤬 Мат: {prof}", callback_data="toggle_profanity")],
         [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning")],
         [InlineKeyboardButton(text=f"📝 Авто-summary: {auto_summary}", callback_data="toggle_summary_schedule")],
         [InlineKeyboardButton(text=f"⏱ Интервал summary: {summary_int}ч", callback_data="summary_interval_menu")],
@@ -1479,6 +1475,7 @@ async def toggle_profanity(call: CallbackQuery):
         return
     s = chat_settings[str(call.message.chat.id)]
     s["allow_profanity"] = not s.get("allow_profanity", False)
+    s["profanity_level"] = "mild" if s["allow_profanity"] else "off"
     save_settings()
     await show_settings(call)
 
@@ -2048,7 +2045,7 @@ async def main_handler(message: types.Message):
             stickers_enabled=bool(s.get("stickers_enabled", True)),
             sticker_chance=sticker_chance,
             reactions_enabled=bool(s.get("context_reactions", True)),
-            reaction_chance=0.12,
+            reaction_chance=max(0.0, min(0.50, float(s.get("reaction_chance", 0.12)))),
             rng=random,
         )
         if action == "sticker":
