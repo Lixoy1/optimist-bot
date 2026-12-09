@@ -49,7 +49,7 @@ from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
 from optimist_persona import choose_ambient_action, consume_inline_keyboard, effective_user_activity, safe_edit_or_reply
-from optimist_image_utils import MAX_GENERATED_IMAGE_BYTES, decode_base64_image, image_dimensions_for_prompt, is_safe_public_image_url, validate_image_bytes
+from optimist_image_utils import MAX_GENERATED_IMAGE_BYTES, create_public_https_connector, decode_base64_image, image_dimensions_for_prompt, is_safe_public_image_url, validate_image_bytes
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -993,7 +993,7 @@ async def ai_horde_generate_image_bytes(
         "Content-Type": "application/json",
     }
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
             async with session.post("https://aihorde.net/api/v2/generate/async", json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=30)) as resp:
                 raw = await resp.text()
                 if resp.status not in {200, 202}:
