@@ -1,0 +1,128 @@
+"""Image payload validation helpers shared by image providers and Telegram handlers.
+
+No image decoder dependency is required: formats are identified by their file
+signatures, base64 is decoded strictly, and callers receive bounded payloads.
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import re
+from typing import Optional, Tuple
+
+
+MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024
+MAX_GENERATED_IMAGE_BYTES = 20 * 1024 * 1024
+
+_IMAGE_SIGNATURES = (
+    (b"\x89PNG\r\n\x1a\n", "image/png", "png"),
+    (b"\xff\xd8\xff", "image/jpeg", "jpg"),
+    (b"GIF87a", "image/gif", "gif"),
+    (b"GIF89a", "image/gif", "gif"),
+)
+_EXTENSIONS = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/webp": "webp",
+    "image/gif": "gif",
+    "image/heic": "heic",
+    "image/heif": "heif",
+    "image/avif": "avif",
+}
+
+
+def detect_image_mime(data: bytes) -> Optional[str]:
+    """Return a MIME type only when the payload has a recognized image signature."""
+    if not isinstance(data, (bytes, bytearray, memoryview)) or not data:
+        return None
+    raw = bytes(data)
+    for signature, mime, _extension in _IMAGE_SIGNATURES:
+        if raw.startswith(signature):
+            return mime
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    if len(raw) >= 12 and raw[4:8] == b"ftyp":
+        brand = raw[8:12].lower()
+        if brand in {b"heic", b"heix", b"hevc", b"hevx"}:
+            return "image/heic"
+        if brand == b"mif1":
+            return "image/heif"
+        if brand == b"avif":
+            return "image/avif"
+    return None
+
+
+def validate_image_bytes(
+    data: bytes,
+    *,
+    max_bytes: int = MAX_GENERATED_IMAGE_BYTES,
+    declared_mime: Optional[str] = None,
+) -> Tuple[Optional[bytes], Optional[str], str]:
+    """Validate byte size, file signature and optional MIME agreement."""
+    if not isinstance(data, (bytes, bytearray, memoryview)):
+        return None, None, "payload is not bytes"
+    raw = bytes(data)
+    if not raw:
+        return None, None, "empty image payload"
+    if len(raw) > max(1, int(max_bytes)):
+        return None, None, f"image is too large ({len(raw)} bytes)"
+    detected = detect_image_mime(raw)
+    if not detected:
+        return None, None, "payload does not have a supported image signature"
+    declared = (declared_mime or "").split(";", 1)[0].strip().lower()
+    if declared.startswith("image/") and declared not in {detected, "image/jpg"}:
+        # Some services label JPEG as image/jpg; do not allow unrelated MIME claims.
+        if not (declared == "image/jpg" and detected == "image/jpeg"):
+            return None, None, f"image MIME mismatch ({declared} vs {detected})"
+    return raw, detected, ""
+
+
+def decode_base64_image(value: str, *, max_bytes: int = MAX_GENERATED_IMAGE_BYTES):
+    """Decode a raw base64 string or data URI and validate the resulting image."""
+    if not isinstance(value, str) or not value.strip():
+        return None, None, "empty base64 image"
+    payload = value.strip()
+    declared_mime = None
+    if payload.lower().startswith("data:"):
+        header, separator, body = payload.partition(",")
+        if not separator or ";base64" not in header.lower():
+            return None, None, "unsupported image data URI"
+        declared_mime = header[5:].split(";", 1)[0].lower()
+        payload = body
+    payload = re.sub(r"\s+", "", payload)
+    # Reject obviously oversized inputs before allocating decoded bytes.
+    if len(payload) > (max_bytes * 4 // 3) + 16:
+        return None, None, "base64 image is too large"
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError):
+        return None, None, "invalid base64 image"
+    return validate_image_bytes(raw, max_bytes=max_bytes, declared_mime=declared_mime)
+
+
+def image_filename(data: bytes, stem: str = "optimist_image") -> str:
+    """Choose a Telegram upload extension from the actual byte signature."""
+    mime = detect_image_mime(data)
+    extension = _EXTENSIONS.get(mime or "", "bin")
+    return f"{stem}.{extension}"
+
+
+def build_reference_edit_prompt(prompt: str, style: str = "") -> str:
+    """Make identity-preserving edit intent explicit without promising perfect likeness."""
+    request = (prompt or "").strip()
+    style_text = (style or "").strip()
+    return (
+        "Edit the supplied reference image according to the user's requested changes. "
+        "Treat the reference as the source of truth for the people and objects already present. "
+        "If a person is visible, preserve that same person's recognizable identity and facial "
+        "appearance: face shape, eyes, eyebrows, nose, lips, skin tone, age cues and natural texture. "
+        "Do not replace the person, invent a different face, beautify, reshape facial features, or "
+        "change the person's identity. Change only the elements explicitly requested by the user; "
+        "keep all unmentioned facial and identity details as close to the reference as possible. "
+        "Do not add extra people or remove existing people unless asked. "
+        f"Requested edit: {request}. "
+        f"Requested visual style: {style_text or 'natural, realistic and faithful to the reference'}. "
+        "Keep the composition coherent and photorealistic unless the user explicitly asks for an "
+        "illustration or stylization. If an artistic style conflicts with preserving identity, "
+        "prioritize identity and the specifically requested edit."
+    )
