@@ -53,6 +53,7 @@ Pollinations использует единый endpoint `https://gen.pollination
 | `IMAGE_MAX_CONCURRENT` | Максимум параллельных image jobs; default 5, диапазон 1–10 |
 | `GEMINI_API_KEY` | Gemini Image, а также text-to-image prompt helper |
 | `GEMINI_IMAGE_MODEL` | По умолчанию `gemini-3.1-flash-image` |
+| `IMAGE_ALLOW_PAID_GEMINI` | `0` по умолчанию; установить `1` только после проверки прайса и принятия расходов |
 | `PIXAZO_API_KEY` | Pixazo |
 | `HF_TOKEN` | Hugging Face Inference Providers |
 | `HF_IMAGE_MODEL` | Hugging Face image model |
@@ -61,6 +62,12 @@ Pollinations использует единый endpoint `https://gen.pollination
 | `POLLINATIONS_IMAGE_MODEL` | По умолчанию `black-forest-labs/flux.1-schnell` |
 
 Ни один API key не хранится в репозитории. Pollinations key должен иметь разрешение на image generation и подходящий бюджет. Hugging Face token должен иметь разрешение Inference Providers. Gemini Image и платные модели могут тарифицироваться по условиям провайдера.
+
+### Стоимость Gemini Image
+
+В актуальном прайсе Google для `gemini-3.1-flash-image` **Free Tier недоступен**. Standard generation output эквивалентен примерно $0.045 за 0.5K, $0.067 за 1K, $0.101 за 2K и $0.151 за 4K изображение; входные текстовые/изображенческие токены считаются отдельно. Более дешёвая `gemini-3.1-flash-lite-image` также не имеет Free Tier; 1K image указан примерно $0.0336. Стоимость и доступность могут измениться — смотри официальный [прайс Gemini API](https://ai.google.dev/gemini-api/docs/pricing).
+
+Поэтому один лишь `GEMINI_API_KEY` **не включает** генерацию или редактирование через Gemini Image. Нужен отдельный явный opt-in `IMAGE_ALLOW_PAID_GEMINI=1`. При значении `0` бот пропускает Gemini Image и не может выполнять референсное редактирование; он не будет неожиданно использовать платную модель.
 
 ## 5. Форматы, лимиты и защита
 
@@ -72,6 +79,7 @@ Pollinations использует единый endpoint `https://gen.pollination
 - Общий timeout ограничивает весь цепочный вызов, а не только отдельный HTTP запрос.
 - Одновременно допускается не более 5 image jobs по умолчанию (настраивается до 10); остальные ожидают semaphore-слот. Отмена/таймаут освобождает слот. `/status` показывает число активных и ожидающих задач.
 - Provider-returned image URLs принимаются только по HTTPS, без credentials и нестандартных портов; localhost/private IP и unsafe redirects отклоняются до скачивания.
+- Gemini Image — отдельная платная возможность, выключенная по умолчанию; для включения нужен `IMAGE_ALLOW_PAID_GEMINI=1`.
 - Ошибка одного провайдера не блокирует следующий провайдер в обычной генерации.
 - Для референсного редактирования переход к обычной генерации запрещён, чтобы не потерять исходник незаметно.
 
@@ -93,6 +101,7 @@ Pollinations использует единый endpoint `https://gen.pollination
 - MIME mismatch и ограничения размера;
 - strict base64/data URI decoding;
 - SSRF-guard for provider URLs;
+- explicit paid Gemini Image opt-in;
 - concurrency semaphore and queue accounting;
 - filename по реальному формату;
 - identity-preserving edit prompt;
