@@ -25,6 +25,8 @@ from typing import Any, Dict, List, Optional
 
 import aiohttp
 
+from optimist_persona import response_quality_retry_needed
+
 
 # The old code used CONTEXT_MAX_MESSAGES=25 human messages. This unified window
 # is a little larger because it now also includes the bot's own replies.
@@ -525,14 +527,30 @@ async def free_first_ask_llm(
     answer = await gemini_chat(
         app, gemini_model, system_prompt, user_text, max_tokens, temperature, reasoning=reasoning
     )
-    if answer:
+    primary_answer = answer
+    if answer and not response_quality_retry_needed(answer, user_text):
         return answer
 
-    answer = await cloudflare_chat(
-        app, system_prompt, user_text, max_tokens, temperature, reasoning=reasoning
-    )
+    # Retry a clearly generic or echoed non-empty answer once on the secondary.
+    # If the retry is unavailable, preserve the original rather than returning nothing.
     if answer:
-        return answer
+        quality_prompt = (
+            f"{system_prompt}\n\n"
+            "Предыдущий вариант оказался слишком общим или не ответил на суть. "
+            "Сформулируй новый самостоятельный ответ строго по контексту и запросу. "
+            "Не упоминай проверку и не пересказывай предыдущий вариант."
+        )
+        improved = await cloudflare_chat(
+            app, quality_prompt, user_text, max_tokens, temperature, reasoning=reasoning
+        )
+        if improved and not response_quality_retry_needed(improved, user_text):
+            return improved
+    else:
+        answer = await cloudflare_chat(
+            app, system_prompt, user_text, max_tokens, temperature, reasoning=reasoning
+        )
+        if answer:
+            return answer
 
     if ALLOW_OPENROUTER_FREE_FALLBACK:
         answer = await openrouter_free_chat(app, system_prompt, user_text, max_tokens, temperature)
@@ -544,10 +562,10 @@ async def free_first_ask_llm(
             answer = await groq_chat(
                 app, model, system_prompt, user_text, max_tokens, temperature, reasoning=reasoning
             )
-            if answer:
+            if answer and not response_quality_retry_needed(answer, user_text):
                 return answer
 
-    return None
+    return primary_answer or answer
 
 
 async def legacy_get_llm_response(app, hotfixes, user_text: str, chat_id: int, user_name: str) -> str:
@@ -556,10 +574,14 @@ async def legacy_get_llm_response(app, hotfixes, user_text: str, chat_id: int, u
     settings = app.chat_settings[cid]
     mood_key = settings.get("mood", "optimist")
 
-    length = app.RESPONSE_LENGTHS.get(
-        settings.get("response_length", "medium"),
-        app.RESPONSE_LENGTHS["medium"],
-    )
+    profile_resolver = getattr(app, "get_response_profile", None)
+    if callable(profile_resolver):
+        length = profile_resolver(user_text, settings)
+    else:
+        length = app.RESPONSE_LENGTHS.get(
+            settings.get("response_length", "medium"),
+            app.RESPONSE_LENGTHS["medium"],
+        )
     allow_prof = settings.get("allow_profanity", False)
     prof_rule = (
         "Мат можно использовать умеренно, если он уместен."
@@ -572,11 +594,14 @@ async def legacy_get_llm_response(app, hotfixes, user_text: str, chat_id: int, u
     reply_context = current_reply_context(latest[-1] if latest else None)
     cleaned = app.clean_user_text_for_llm(user_text)
     reply_context_block = f"{reply_context}\n" if reply_context else ""
+    persona_rules_builder = getattr(app, "build_persona_turn_rules", None)
+    persona_rules = persona_rules_builder(settings, is_group=chat_id < 0) if callable(persona_rules_builder) else ""
     system_prompt = (
         f"{_legacy_system_prompt(app, mood_key, user_name, context)}\n"
         f"{reply_context_block}"
         f"{length['rule']}\n"
-        f"{prof_rule}"
+        f"{prof_rule}\n"
+        f"{persona_rules}"
     )
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
     reasoning = needs_reasoning(cleaned, context, mood_key)
