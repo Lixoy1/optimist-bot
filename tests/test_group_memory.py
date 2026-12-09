@@ -444,3 +444,17 @@ def test_quality_retry_preserves_primary_answer_when_secondary_fails(monkeypatch
 
     result = asyncio.run(gm.free_first_ask_llm(app, "system", "Разбери проект.", 550))
     assert result == "Чем могу помочь?"
+
+
+
+def test_provider_output_limits_respect_adaptive_short_medium_and_long_modes():
+    assert gm.provider_output_limit(220) == 256
+    assert gm.provider_output_limit(550) == 550
+    assert gm.provider_output_limit(1200) == 1200
+
+
+def test_provider_output_limits_keep_reasoning_budget_without_forcing_long_normal_replies():
+    assert gm.provider_output_limit(220, reasoning=True) == 1024
+    assert gm.provider_output_limit(550, reasoning=True) == 1024
+    assert gm.provider_output_limit(1200, reasoning=True) == 1200
+    assert gm.provider_output_limit(-1) == 256
