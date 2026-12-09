@@ -368,7 +368,7 @@ def test_gemini_text_to_image_does_not_send_an_empty_or_fake_reference(monkeypat
     session = _FakeSession([
         _FakeResponse(200, __import__("json").dumps(response_json).encode("utf-8")),
     ])
-    monkeypatch.setattr(hotfixes.aiohttp, "ClientSession", lambda: session)
+    monkeypatch.setattr(hotfixes.aiohttp, "ClientSession", lambda *args, **kwargs: session)
     app = SimpleNamespace(
         GEMINI_API_KEY="test-gemini-key",
         GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
