@@ -407,3 +407,61 @@ def test_bounded_image_download_rejects_html_and_accepts_real_jpeg():
     ))
     assert bad is None
     assert good == JPEG
+
+
+
+@pytest.mark.parametrize(
+    "prompt,ratio,size",
+    [
+        ("portrait poster, aspect ratio 4:5", "4:5", (895, 1120)),
+        ("wide YouTube banner 16:9", "16:9", (1344, 756)),
+        ("vertical story 9/16", "9:16", (756, 1344)),
+        ("square avatar", None, (1024, 1024)),
+    ],
+)
+def test_aspect_ratio_parser_and_provider_dimensions(prompt, ratio, size):
+    assert image_utils.extract_aspect_ratio(prompt) == ratio
+    assert image_utils.image_dimensions_for_prompt(prompt) == size
+
+
+def test_pollinations_url_uses_explicit_portrait_dimensions():
+    url = hotfixes._pollinations_url(
+        "portrait poster",
+        *image_utils.image_dimensions_for_prompt("portrait poster 4:5"),
+    )
+    assert "width=895" in url
+    assert "height=1120" in url
+
+
+def test_gemini_text_to_image_passes_explicit_aspect_ratio_to_api(monkeypatch):
+    image_b64 = base64.b64encode(PNG).decode("ascii")
+    response_json = {
+        "candidates": [{
+            "content": {
+                "parts": [{
+                    "inlineData": {
+                        "mimeType": "image/png",
+                        "data": image_b64,
+                    }
+                }]
+            }
+        }]
+    }
+    session = _FakeSession([
+        _FakeResponse(200, __import__("json").dumps(response_json).encode("utf-8")),
+    ])
+    monkeypatch.setattr(hotfixes.aiohttp, "ClientSession", lambda: session)
+    app = SimpleNamespace(
+        GEMINI_API_KEY="test-gemini-key",
+        GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
+        logger=_logger(),
+    )
+
+    result = asyncio.run(hotfixes.gemini_generate_image_bytes(
+        app,
+        "Create a poster in vertical 4:5 format",
+    ))
+    assert result == PNG
+    payload = session.calls[0][1]["json"]
+    assert payload["generationConfig"]["imageConfig"]["aspectRatio"] == "4:5"
+    assert "Use an aspect ratio of 4:5" in payload["contents"][0]["parts"][0]["text"]
