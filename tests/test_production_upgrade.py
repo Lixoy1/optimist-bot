@@ -265,7 +265,7 @@ def test_image_prompt_enhancer_has_local_fallback_when_llm_is_unavailable(monkey
 
 
 def test_standalone_bot_pollinations_path_uses_current_bearer_endpoint(monkeypatch):
-    jpeg = b"\\xff\\xd8\\xffstandalone-pollinations-test"
+    jpeg = b"\xff\xd8\xffstandalone-pollinations-test"
 
     class Content:
         def __init__(self, body):
