@@ -465,3 +465,33 @@ def test_gemini_text_to_image_passes_explicit_aspect_ratio_to_api(monkeypatch):
     payload = session.calls[0][1]["json"]
     assert payload["generationConfig"]["imageConfig"]["aspectRatio"] == "4:5"
     assert "Use an aspect ratio of 4:5" in payload["contents"][0]["parts"][0]["text"]
+
+
+
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://cdn.example.com/image.png", True),
+        ("http://cdn.example.com/image.png", False),
+        ("https://localhost/image.png", False),
+        ("https://127.0.0.1/image.png", False),
+        ("https://10.0.0.5/image.png", False),
+        ("https://169.254.169.254/latest/meta-data", False),
+        ("https://user:pass@cdn.example.com/image.png", False),
+        ("https://cdn.example.com:8443/image.png", False),
+        ("file:///etc/passwd", False),
+    ],
+)
+def test_provider_image_url_ssrf_guard(url, expected):
+    assert hotfixes._is_safe_public_image_url(url) is expected
+
+
+def test_download_image_rejects_non_https_and_local_urls_before_network_call():
+    class ForbiddenSession:
+        def get(self, *args, **kwargs):
+            raise AssertionError("Unsafe URL must be rejected before the HTTP request")
+
+    assert asyncio.run(hotfixes._download_image(
+        ForbiddenSession(),
+        "http://127.0.0.1/private",
+    )) is None
