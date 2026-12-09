@@ -172,3 +172,19 @@ def test_personal_ambient_mode_is_chat_and_user_scoped(monkeypatch):
     assert app._get_user_ambient_mode(chat_id, 111) == "auto"
     assert app.chat_settings[str(chat_id)]["ambient_user_modes"] == {"222": "chatty"}
     assert app._get_user_ambient_mode(other_chat_id, 222) == "auto"
+
+
+
+def test_new_chat_settings_do_not_share_nested_mutable_defaults():
+    first = -987654324
+    second = -987654325
+    app.chat_settings.pop(str(first), None)
+    app.chat_settings.pop(str(second), None)
+
+    first_settings = app.chat_settings[str(first)]
+    second_settings = app.chat_settings[str(second)]
+    first_settings["ambient_user_modes"]["555"] = "quiet"
+    first_settings["horoscope_cache"]["daily"] = {"text": "first chat"}
+
+    assert second_settings["ambient_user_modes"] == {}
+    assert second_settings["horoscope_cache"] == {}
