@@ -339,14 +339,18 @@ def install(app: Any, router: Any) -> None:
     for mood_key, prompt in PERSONA_PROMPTS.items():
         if mood_key in app.MOODS:
             app.MOODS[mood_key]["prompt"] = prompt
-    app.RESPONSE_LENGTHS = {
+    # Mutate the existing dictionary in place: legacy functions in the large
+    # bot module resolve its original global object, not the app attribute.
+    existing_response_lengths = dict(app.RESPONSE_LENGTHS)
+    app.RESPONSE_LENGTHS.clear()
+    app.RESPONSE_LENGTHS.update({
         "adaptive": {
             "name": "Адаптивная",
             "max_tokens": 550,
             "rule": "Подбирай длину ответа по смыслу сообщения.",
         },
-        **app.RESPONSE_LENGTHS,
-    }
+        **existing_response_lengths,
+    })
     app.PERSONA_SETTINGS = DEFAULT_PERSONA_SETTINGS
     app.get_response_profile = lambda text, settings: adaptive_response_profile(
         text, settings, app.RESPONSE_LENGTHS
