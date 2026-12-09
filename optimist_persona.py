@@ -211,6 +211,20 @@ def build_turn_directives(settings: Dict[str, Any], is_group: bool = False) -> s
     ))
 
 
+def effective_user_activity(settings: Dict[str, Any], user_id: int, base_activity: float) -> float:
+    """Apply a per-member quiet/chatty preference without changing group defaults."""
+    level = max(0.0, min(1.0, float(base_activity)))
+    modes = settings.get("ambient_user_modes", {})
+    if not isinstance(modes, dict):
+        return level
+    mode = modes.get(str(user_id), "auto")
+    if mode == "quiet":
+        return 0.0
+    if mode == "chatty":
+        return min(1.0, level * 1.5)
+    return level
+
+
 def ambient_cooldown_seconds(activity: float) -> int:
     """Lower activity waits longer; even full activity has a 15-minute floor."""
     level = max(0.0, min(1.0, float(activity)))
