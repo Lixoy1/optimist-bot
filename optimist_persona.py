@@ -295,6 +295,9 @@ def install(app: Any, router: Any) -> None:
     app._optimist_persona_installed = True
 
     app.DEFAULT_CHAT_SETTINGS.update(DEFAULT_PERSONA_SETTINGS)
+    for mood_key, prompt in PERSONA_PROMPTS.items():
+        if mood_key in app.MOODS:
+            app.MOODS[mood_key]["prompt"] = prompt
     app.RESPONSE_LENGTHS = {
         "adaptive": {
             "name": "Адаптивная",
@@ -443,7 +446,7 @@ def response_quality_retry_needed(answer: str, user_text: str) -> bool:
     boilerplate = (
         "чем могу помочь", "я здесь, чтобы помочь", "я готов помочь",
         "повторите ваш запрос", "пожалуйста, уточните ваш вопрос",
-        "как искусственный интеллект", "я не могу ответить на этот вопрос",
+        "как искусственный интеллект",
     )
     if len(response) < 150 and any(phrase in response for phrase in boilerplate):
         return True
