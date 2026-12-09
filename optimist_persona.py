@@ -533,6 +533,15 @@ def response_quality_retry_needed(answer: str, user_text: str) -> bool:
     )
     if len(response) < 150 and any(phrase in response for phrase in boilerplate):
         return True
+    # A concise refusal can be the correct and safe answer, including to a
+    # detailed request. Never route it to a second provider as a "quality" issue.
+    refusal_markers = (
+        "не могу помочь", "не могу с этим помочь", "не буду помогать",
+        "не могу предоставить", "не могу объяснить, как", "не могу содействовать",
+        "не могу выполнить", "не могу дать инструкции",
+    )
+    if any(marker in response for marker in refusal_markers):
+        return False
     if len(response) < 45 and (_contains_any(prompt, DETAIL_MARKERS) or len(prompt) > 160):
         return True
     return False
