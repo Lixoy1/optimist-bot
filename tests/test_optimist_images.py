@@ -668,3 +668,48 @@ def test_cancelled_queued_image_job_does_not_leak_semaphore_or_waiter_count(monk
     finally:
         hotfixes.IMAGE_MAX_CONCURRENT = old_limit
         hotfixes._IMAGE_SEMAPHORE = old_semaphore
+
+
+
+def test_pollinations_request_uses_bearer_auth_canonical_model_and_requested_dimensions(monkeypatch):
+    class Response:
+        status = 200
+        headers = {"Content-Type": "image/jpeg"}
+        content = _FakeContent(JPEG)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    class Session:
+        calls = []
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def get(self, url, headers=None, timeout=None):
+            self.calls.append({"url": url, "headers": headers, "timeout": timeout})
+            return Response()
+
+    session = Session()
+    monkeypatch.setattr(hotfixes.aiohttp, "ClientSession", lambda: session)
+    monkeypatch.setattr(hotfixes, "POLLINATIONS_API_KEY", "pollinations-test-key")
+    monkeypatch.setattr(hotfixes, "POLLINATIONS_IMAGE_MODEL", "black-forest-labs/flux.1-schnell")
+
+    result = asyncio.run(hotfixes.pollinations_generate_image_bytes(
+        SimpleNamespace(logger=_logger()),
+        "vertical poster 4:5",
+    ))
+    assert result == JPEG
+    assert len(session.calls) == 1
+    call = session.calls[0]
+    assert call["headers"]["Authorization"] == "Bearer pollinations-test-key"
+    assert "model=black-forest-labs%2Fflux.1-schnell" in call["url"]
+    assert "width=895" in call["url"]
+    assert "height=1120" in call["url"]
+    assert call["timeout"].total == 120
