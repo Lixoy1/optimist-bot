@@ -262,3 +262,67 @@ def test_image_prompt_enhancer_has_local_fallback_when_llm_is_unavailable(monkey
     assert "Сохрани белый фон" in result
     assert "minimalist" in result
     assert "4:5" in result
+
+
+def test_standalone_bot_pollinations_path_uses_current_bearer_endpoint(monkeypatch):
+    class Response:
+        status = 200
+        headers = {"Content-Type": "image/jpeg"}
+        content = _FakeContent(JPEG)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    class Session:
+        calls = []
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def get(self, url, headers=None, timeout=None):
+            self.calls.append({"url": url, "headers": headers})
+            return Response()
+
+    session = Session()
+    monkeypatch.setattr(app.aiohttp, "ClientSession", lambda: session)
+    monkeypatch.setattr(app, "POLLINATIONS_API_KEY", "standalone-polli-key")
+    monkeypatch.setattr(app, "POLLINATIONS_IMAGE_MODEL", "black-forest-labs/flux.1-schnell")
+    result = asyncio.run(app.pollinations_generate_image_bytes("portrait poster 4:5"))
+    assert result == JPEG
+    assert len(session.calls) == 1
+    call = session.calls[0]
+    assert call["url"].startswith("https://gen.pollinations.ai/image/")
+    assert "model=black-forest-labs%2Fflux.1-schnell" in call["url"]
+    assert "width=895" in call["url"]
+    assert "height=1120" in call["url"]
+    assert call["headers"]["Authorization"] == "Bearer standalone-polli-key"
+
+
+def test_standalone_bot_pollinations_is_disabled_without_api_key(monkeypatch):
+    class ForbiddenSession:
+        def __init__(self):
+            self.called = False
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def get(self, *args, **kwargs):
+            self.called = True
+            raise AssertionError("Pollinations should not be called without a key")
+
+    session = ForbiddenSession()
+    monkeypatch.setattr(app.aiohttp, "ClientSession", lambda: session)
+    monkeypatch.setattr(app, "POLLINATIONS_API_KEY", "")
+    result = asyncio.run(app.pollinations_generate_image_bytes("cat"))
+    assert result is None
+    assert session.called is False
+
