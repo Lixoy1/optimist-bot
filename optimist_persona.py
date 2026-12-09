@@ -273,6 +273,25 @@ def choose_ambient_action(
     return "none"
 
 
+async def safe_edit_or_reply(call: Any, text: str, reply_markup: Any = None) -> str:
+    """Edit a menu message, or send a fresh one if Telegram says it is no longer editable."""
+    try:
+        await call.message.edit_text(text, reply_markup=reply_markup)
+        return "edited"
+    except Exception as exc:
+        detail = str(exc).lower()
+        if "message is not modified" in detail:
+            return "unchanged"
+        if any(marker in detail for marker in (
+            "message to edit not found",
+            "message can't be edited",
+            "message_id_invalid",
+        )):
+            await call.message.answer(text, reply_markup=reply_markup)
+            return "resent"
+        raise
+
+
 async def consume_inline_keyboard(call: Any) -> bool:
     """Remove a one-shot keyboard immediately after a callback is accepted."""
     try:
@@ -436,12 +455,7 @@ def install(app: Any, router: Any) -> None:
         return bool(await app.require_admin_callback(call))
 
     async def safe_edit(call: Any, text: str, reply_markup: Any = None) -> None:
-        try:
-            await call.message.edit_text(text, reply_markup=reply_markup)
-        except Exception as exc:
-            # Rapid repeat taps can cause Telegram's harmless "message is not modified".
-            if "message is not modified" not in str(exc).lower():
-                raise
+        await safe_edit_or_reply(call, text, reply_markup)
 
     async def show_settings(call: Any, notice: str = "Настройки обновлены") -> None:
         text, markup = app.settings_keyboard(call.message.chat.id)
