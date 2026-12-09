@@ -1549,10 +1549,7 @@ async def summary_callback(call: CallbackQuery):
 @router.callback_query(F.data == "rates_menu")
 async def rates_menu_callback(call: CallbackQuery):
     await call.answer("Получаю курсы...")
-    try:
-        await call.message.edit_reply_markup(reply_markup=None)
-    except Exception:
-        pass
+    await consume_inline_keyboard(call)
     rates = await get_rates()
     await call.message.edit_text(format_rates_message(rates), reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔄 Обновить", callback_data="rates_menu")],
