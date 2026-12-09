@@ -9,7 +9,10 @@ import base64
 import ipaddress
 import binascii
 import re
+import socket
 from typing import Optional, Tuple
+
+import aiohttp
 
 
 MAX_REFERENCE_IMAGE_BYTES = 10 * 1024 * 1024
@@ -47,6 +50,9 @@ def is_safe_public_image_url(url: str) -> bool:
         host = parsed.hostname.rstrip(".").lower()
         if host in {"localhost", "localhost.localdomain"} or host.endswith((".localhost", ".local", ".internal")):
             return False
+        # Reject numeric shorthand hostnames such as 127.1 and integer IPv4 forms.
+        if re.fullmatch(r"[0-9.]+", host):
+            return False
         try:
             address = ipaddress.ip_address(host)
         except ValueError:
@@ -58,6 +64,37 @@ def is_safe_public_image_url(url: str) -> bool:
         return True
     except (TypeError, ValueError):
         return False
+
+
+class PublicOnlyResolver(aiohttp.abc.AbstractResolver):
+    """Resolve DNS normally, but never return a non-global address to aiohttp."""
+
+    def __init__(self):
+        self._delegate = aiohttp.resolver.DefaultResolver()
+
+    async def resolve(self, host, port=0, family=socket.AF_INET):
+        resolved = await self._delegate.resolve(host, port, family)
+        if not resolved:
+            raise OSError(f"DNS returned no addresses for {host}")
+        for item in resolved:
+            try:
+                address = ipaddress.ip_address(item["host"])
+            except (KeyError, ValueError) as exc:
+                raise OSError(f"DNS returned an invalid address for {host}") from exc
+            if not address.is_global:
+                raise OSError(f"DNS for {host} returned a non-public address")
+        return resolved
+
+    async def close(self):
+        await self._delegate.close()
+
+
+def create_public_https_connector() -> aiohttp.TCPConnector:
+    """Disable DNS caching and validate every resolved address before connecting."""
+    return aiohttp.TCPConnector(
+        resolver=PublicOnlyResolver(),
+        use_dns_cache=False,
+    )
 
 
 def detect_image_mime(data: bytes) -> Optional[str]:
