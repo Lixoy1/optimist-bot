@@ -678,7 +678,10 @@ async def generate_image(
                 image = await pollinations_generate_image_bytes(app, improved_prompt, style)
                 provider_name = f"Pollinations/{POLLINATIONS_IMAGE_MODEL}"
             elif provider in {"horde", "ai_horde", "stablehorde", "stable-horde"}:
-                image = await app.ai_horde_generate_image_bytes(improved_prompt, style)
+                width, height = image_dimensions_for_prompt(improved_prompt)
+                image = await app.ai_horde_generate_image_bytes(
+                    improved_prompt, style, width=width, height=height
+                )
                 provider_name = f"AI Horde/{getattr(app, 'AI_HORDE_MODEL', 'default')}"
             if not image:
                 continue
