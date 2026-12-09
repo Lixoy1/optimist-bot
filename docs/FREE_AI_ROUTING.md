@@ -21,8 +21,9 @@ Set these under Railway → service → Variables:
 | `OPTIMIST_CLOUDFLARE_MODEL` | `@cf/zai-org/glm-4.7-flash` |
 | `OPTIMIST_ALLOW_OPENROUTER_FREE_FALLBACK` | `0` |
 | `OPTIMIST_ALLOW_GROQ_FALLBACK` | `0` |
+| `REQUIRE_GROQ_READY` | `0` |
 
-Do not paste tokens into source files, commits, chat messages, or this document. Keep the two opt-in fallback flags at `0` unless you have deliberately reviewed the privacy and cost trade-offs.
+Do not paste tokens into source files, commits, chat messages, or this document. Keep the two opt-in fallback flags at `0` and `REQUIRE_GROQ_READY=0` unless you have deliberately reviewed the privacy and cost trade-offs. A stale `REQUIRE_GROQ_READY=1` is ignored while the paid Groq fallback remains disabled.
 
 If Gemini is configured but returns an error, the bot tries Cloudflare. If Cloudflare credentials are absent, it is skipped without delaying the reply. A provider returning a non-empty answer stops the chain, so only one model should answer a single incoming message.
 
