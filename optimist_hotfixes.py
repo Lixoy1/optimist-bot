@@ -282,6 +282,130 @@ async def _download_image(
         return None
 
 
+async def gemini_generate_image_bytes(
+    app,
+    prompt: str,
+    style: str = "",
+    *,
+    reference_image: Optional[bytes] = None,
+    reference_mime: Optional[str] = None,
+) -> Optional[bytes]:
+    """Generate an image or edit a supplied reference with Gemini's image model."""
+    api_key = getattr(app, "GEMINI_API_KEY", None)
+    if not api_key:
+        _set_image_diag("Gemini Image", "GEMINI_API_KEY is not configured")
+        return None
+
+    model = (getattr(app, "GEMINI_IMAGE_MODEL", "") or "gemini-3.1-flash-image").strip()
+    candidates = []
+    for candidate in (model, "gemini-3.1-flash-image"):
+        if candidate and candidate not in candidates:
+            candidates.append(candidate)
+
+    if reference_image is not None:
+        valid_ref, detected_mime, error = validate_image_bytes(
+            reference_image,
+            max_bytes=MAX_REFERENCE_IMAGE_BYTES,
+            declared_mime=reference_mime,
+        )
+        if not valid_ref:
+            _set_image_diag("Gemini Image edit", error)
+            return None
+        reference_image = valid_ref
+        reference_mime = detected_mime
+        full_prompt = build_reference_edit_prompt(prompt, style)
+    else:
+        style_text = style or "high quality, detailed, square image"
+        full_prompt = (
+            f"Create one image from this prompt: {prompt}. "
+            f"Visual style: {style_text}. Square composition, high quality, "
+            "no text unless explicitly requested."
+        )
+
+    parts = [{"text": full_prompt}]
+    if reference_image is not None:
+        parts.append({
+            "inline_data": {
+                "mime_type": reference_mime or "image/jpeg",
+                "data": base64.b64encode(reference_image).decode("ascii"),
+            }
+        })
+
+    payload = {
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+    }
+
+    try:
+        async with aiohttp.ClientSession() as session:
+            for candidate in candidates:
+                url = (
+                    "https://generativelanguage.googleapis.com/v1beta/models/"
+                    f"{urllib.parse.quote(candidate, safe='')}:generateContent"
+                )
+                try:
+                    async with session.post(
+                        url,
+                        headers={
+                            "x-goog-api-key": str(api_key),
+                            "Content-Type": "application/json",
+                        },
+                        json=payload,
+                        timeout=aiohttp.ClientTimeout(total=IMAGE_GENERATION_TIMEOUT_SECONDS, connect=8),
+                    ) as resp:
+                        raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES * 2 + 1)
+                        if resp.status != 200:
+                            detail = raw[:240].decode("utf-8", errors="replace")
+                            _set_image_diag(f"Gemini/{candidate}", f"HTTP {resp.status}: {detail}")
+                            app.logger.warning("Gemini image %s status %s: %s", candidate, resp.status, detail)
+                            continue
+                        if len(raw) > MAX_GENERATED_IMAGE_BYTES * 2:
+                            _set_image_diag(f"Gemini/{candidate}", "response JSON exceeds safety limit")
+                            continue
+                        try:
+                            data = json.loads(raw.decode("utf-8"))
+                        except (UnicodeDecodeError, json.JSONDecodeError):
+                            _set_image_diag(f"Gemini/{candidate}", "invalid JSON response")
+                            continue
+
+                    candidates_data = data.get("candidates") or []
+                    found_image = False
+                    for candidate_data in candidates_data:
+                        content = candidate_data.get("content") or {}
+                        for part in content.get("parts") or []:
+                            inline_data = part.get("inlineData") or part.get("inline_data")
+                            if not isinstance(inline_data, dict):
+                                continue
+                            encoded = inline_data.get("data")
+                            if not encoded:
+                                continue
+                            decoded, mime, error = decode_base64_image(
+                                str(encoded), max_bytes=MAX_GENERATED_IMAGE_BYTES
+                            )
+                            if decoded:
+                                _set_image_diag(f"Gemini/{candidate}")
+                                return decoded
+                            found_image = True
+                            _set_image_diag(f"Gemini/{candidate}", error)
+                    if not found_image:
+                        feedback = data.get("promptFeedback") or {}
+                        _set_image_diag(
+                            f"Gemini/{candidate}",
+                            str(feedback.get("blockReason") or "response contains no valid image"),
+                        )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    _set_image_diag(f"Gemini/{candidate}", str(exc))
+                    app.logger.warning("Gemini image %s error: %s", candidate, exc)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        _set_image_diag("Gemini Image", str(exc))
+        app.logger.warning("Gemini image client error: %s", exc)
+    return None
+
+
 async def pixazo_generate_image_bytes(app, prompt: str, style: str = "") -> Optional[bytes]:
     if not app.PIXAZO_API_KEY:
         return None
@@ -351,47 +475,121 @@ async def pollinations_generate_image_bytes(app, prompt: str, style: str = "") -
     return None
 
 
-async def generate_image(app, prompt: str, style: str = "", sticker_mode: bool = False) -> Tuple[Optional[bytes], Optional[str], str]:
-    improved_prompt = await app.enhance_image_prompt(prompt, style, sticker_mode)
+def _configured_provider_order(app) -> List[str]:
+    """Honor IMAGE_PROVIDER and IMAGE_FALLBACK_PROVIDER instead of silently ignoring them."""
+    ordered: List[str] = []
+    for chunk in (
+        getattr(app, "IMAGE_PROVIDER", "pixazo,gemini,pollinations"),
+        getattr(app, "IMAGE_FALLBACK_PROVIDER", "huggingface,horde"),
+    ):
+        for value in str(chunk or "").split(","):
+            provider = value.strip().lower()
+            if provider and provider not in ordered:
+                ordered.append(provider)
 
-    providers: List[str] = []
-    if app.PIXAZO_API_KEY:
-        providers.append("pixazo")
-    if app.GEMINI_API_KEY:
-        providers.append("gemini")
-    if app.HF_TOKEN:
-        providers.append("huggingface")
-    if POLLINATIONS_API_KEY:
-        providers.append("pollinations")
-    providers.append("horde")
+    # Gemini remains a sensible image fallback for an existing installation
+    # whose older IMAGE_PROVIDER variable does not mention it.
+    if getattr(app, "GEMINI_API_KEY", None) and "gemini" not in ordered:
+        ordered.insert(1 if ordered else 0, "gemini")
+    return ordered
+
+
+def _provider_is_configured(app, provider: str) -> bool:
+    if provider in {"pixazo", "pixazo-flux", "flux-schnell", "sdxl"}:
+        return bool(getattr(app, "PIXAZO_API_KEY", None))
+    if provider in {"gemini", "nano", "nanobanana", "nano-banana"}:
+        return bool(getattr(app, "GEMINI_API_KEY", None))
+    if provider in {"huggingface", "hf", "hf-inference", "hf_flux"}:
+        return bool(getattr(app, "HF_TOKEN", None))
+    if provider in {"pollinations", "pollination", "flux", "sd", "stable-diffusion"}:
+        return bool(POLLINATIONS_API_KEY)
+    if provider in {"horde", "ai_horde", "stablehorde", "stable-horde"}:
+        return True
+    return False
+
+
+async def generate_image(
+    app,
+    prompt: str,
+    style: str = "",
+    sticker_mode: bool = False,
+    *,
+    reference_image: Optional[bytes] = None,
+    reference_mime: Optional[str] = None,
+) -> Tuple[Optional[bytes], Optional[str], str]:
+    """Generate or edit an image. Reference edits never silently drop the reference."""
+    if reference_image is not None:
+        if not getattr(app, "GEMINI_API_KEY", None):
+            _set_image_diag("Gemini Image edit", "reference editing requires GEMINI_API_KEY")
+            return None, None, "Gemini Image edit unavailable"
+        image = await gemini_generate_image_bytes(
+            app,
+            prompt,
+            style,
+            reference_image=reference_image,
+            reference_mime=reference_mime,
+        )
+        if image:
+            return image, None, f"Gemini edit/{getattr(app, 'GEMINI_IMAGE_MODEL', 'gemini-3.1-flash-image')}"
+        return None, None, "Gemini Image edit"
+
+    try:
+        improved_prompt = await app.enhance_image_prompt(prompt, style, sticker_mode)
+        if not improved_prompt or not str(improved_prompt).strip():
+            improved_prompt = prompt
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        _set_image_diag("prompt-enhancement", str(exc))
+        app.logger.warning("Image prompt enhancement failed; using original prompt: %s", exc)
+        improved_prompt = prompt
+
+    providers = [
+        p for p in _configured_provider_order(app)
+        if _provider_is_configured(app, p)
+    ]
+    app.logger.info("Image providers order (configured only): %s", providers)
 
     for provider in providers:
-        if provider == "pixazo":
-            image = await pixazo_generate_image_bytes(app, improved_prompt, style)
-            if image:
-                return image, None, f"Pixazo/{app.PIXAZO_MODEL}"
-        elif provider == "gemini":
-            image = await app.gemini_generate_image_bytes(improved_prompt, style)
-            if image:
-                _set_image_diag(f"Gemini/{app.GEMINI_IMAGE_MODEL}")
-                return image, None, f"Gemini/{app.GEMINI_IMAGE_MODEL}"
-        elif provider == "huggingface":
-            image = await app.huggingface_generate_image_bytes(improved_prompt, style)
-            if image:
-                _set_image_diag(f"HuggingFace/{app.HF_IMAGE_MODEL}")
-                return image, None, f"HuggingFace/{app.HF_IMAGE_MODEL}"
-        elif provider == "pollinations":
-            image = await pollinations_generate_image_bytes(app, improved_prompt, style)
-            if image:
-                return image, None, f"Pollinations/{POLLINATIONS_IMAGE_MODEL}"
-        elif provider == "horde":
-            image = await app.ai_horde_generate_image_bytes(improved_prompt, style)
-            if image:
-                _set_image_diag(f"AI Horde/{app.AI_HORDE_MODEL}")
-                return image, None, f"AI Horde/{app.AI_HORDE_MODEL}"
+        try:
+            image = None
+            provider_name = provider
+            if provider in {"pixazo", "pixazo-flux", "flux-schnell", "sdxl"}:
+                image = await pixazo_generate_image_bytes(app, improved_prompt, style)
+                provider_name = f"Pixazo/{getattr(app, 'PIXAZO_MODEL', 'configured')}"
+            elif provider in {"gemini", "nano", "nanobanana", "nano-banana"}:
+                image = await gemini_generate_image_bytes(app, improved_prompt, style)
+                provider_name = f"Gemini/{getattr(app, 'GEMINI_IMAGE_MODEL', 'gemini-3.1-flash-image')}"
+            elif provider in {"huggingface", "hf", "hf-inference", "hf_flux"}:
+                image = await app.huggingface_generate_image_bytes(improved_prompt, style)
+                provider_name = f"HuggingFace/{getattr(app, 'HF_IMAGE_MODEL', 'configured')}"
+            elif provider in {"pollinations", "pollination", "flux", "sd", "stable-diffusion"}:
+                image = await pollinations_generate_image_bytes(app, improved_prompt, style)
+                provider_name = f"Pollinations/{POLLINATIONS_IMAGE_MODEL}"
+            elif provider in {"horde", "ai_horde", "stablehorde", "stable-horde"}:
+                image = await app.ai_horde_generate_image_bytes(improved_prompt, style)
+                provider_name = f"AI Horde/{getattr(app, 'AI_HORDE_MODEL', 'default')}"
+            if not image:
+                continue
+            valid, _mime, validation_error = validate_image_bytes(
+                image, max_bytes=MAX_GENERATED_IMAGE_BYTES
+            )
+            if not valid:
+                _set_image_diag(provider_name, validation_error)
+                app.logger.warning("Rejected image from %s: %s", provider_name, validation_error)
+                continue
+            _set_image_diag(provider_name)
+            return valid, None, provider_name
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            _set_image_diag(provider, str(exc))
+            app.logger.warning("Image provider %s failed: %s", provider, exc)
 
-    if not IMAGE_DIAGNOSTICS.get("last_error"):
-        _set_image_diag("none", "no configured image provider returned an image")
+    if not providers:
+        _set_image_diag("none", "no image provider has credentials or is enabled")
+    elif not IMAGE_DIAGNOSTICS.get("last_error"):
+        _set_image_diag("none", "all configured image providers failed")
     return None, None, "none"
 
 
