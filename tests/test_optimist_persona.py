@@ -417,3 +417,59 @@ def test_concise_safety_refusal_is_not_sent_to_quality_retry():
         "Как искусственный интеллект, я не могу помочь с инструкцией по взлому.",
         "Подробно объясни, как взломать аккаунт."
     )
+
+
+
+def test_reaction_and_sticker_daily_caps_are_independent():
+    reaction_only = persona.choose_ambient_action(
+        candidate=False,
+        activity=1.0,
+        seconds_since_last_reply=0,
+        daily_count=0,
+        stickers_enabled=True,
+        sticker_chance=0.25,
+        sticker_daily_count=10,
+        sticker_daily_cap=10,
+        reactions_enabled=True,
+        reaction_chance=0.5,
+        reaction_daily_count=0,
+        reaction_daily_cap=20,
+        rng=lambda: 0.0,
+    )
+    assert reaction_only == "reaction"
+
+    sticker_only = persona.choose_ambient_action(
+        candidate=False,
+        activity=1.0,
+        seconds_since_last_reply=0,
+        daily_count=0,
+        stickers_enabled=True,
+        sticker_chance=0.25,
+        sticker_daily_count=0,
+        sticker_daily_cap=10,
+        reactions_enabled=True,
+        reaction_chance=0.5,
+        reaction_daily_count=20,
+        reaction_daily_cap=20,
+        rng=lambda: 0.0,
+    )
+    assert sticker_only == "sticker"
+
+
+def test_reactions_and_stickers_stop_after_both_daily_caps():
+    result = persona.choose_ambient_action(
+        candidate=False,
+        activity=1.0,
+        seconds_since_last_reply=0,
+        daily_count=0,
+        stickers_enabled=True,
+        sticker_chance=0.25,
+        sticker_daily_count=10,
+        sticker_daily_cap=10,
+        reactions_enabled=True,
+        reaction_chance=0.5,
+        reaction_daily_count=20,
+        reaction_daily_cap=20,
+        rng=lambda: 0.0,
+    )
+    assert result == "none"
