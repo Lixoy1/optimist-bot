@@ -933,7 +933,7 @@ async def pollinations_generate_image_bytes(
         f"&width={width}&height={height}"
     )
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
             async with session.get(
                 url,
                 headers={"Authorization": f"Bearer {POLLINATIONS_API_KEY}"},
