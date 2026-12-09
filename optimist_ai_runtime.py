@@ -10,6 +10,7 @@ import aiohttp
 
 CURRENT_GROQ_MODEL = os.getenv("OPTIMIST_GROQ_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b"
 CURRENT_GROQ_FAST_MODEL = os.getenv("OPTIMIST_GROQ_FAST_MODEL", "openai/gpt-oss-20b").strip() or "openai/gpt-oss-20b"
+CURRENT_GEMINI_TEXT_MODEL = os.getenv("OPTIMIST_GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 CURRENT_OPENROUTER_REASONING_MODEL = os.getenv(
     "OPTIMIST_OPENROUTER_REASONING_MODEL", "deepseek/deepseek-r1-0528:free"
 ).strip() or "deepseek/deepseek-r1-0528:free"
@@ -24,6 +25,7 @@ DEPRECATED_GROQ_MODELS = {
 LEGACY_OPENROUTER_REASONING_MODELS = {
     "deepseek/deepseek-r1:free",
 }
+LEGACY_GEMINI_TEXT_MODELS = {"gemini-2.5-flash"}
 LEGACY_GEMINI_IMAGE_MODELS = {
     "gemini-2.5-flash-image-preview",
     "gemini-2.5-flash-image",
@@ -44,6 +46,10 @@ def install(app) -> None:
     old_reasoning = getattr(app, "OPENROUTER_REASONING_MODEL", "")
     if not allow_legacy and old_reasoning in LEGACY_OPENROUTER_REASONING_MODELS:
         app.OPENROUTER_REASONING_MODEL = CURRENT_OPENROUTER_REASONING_MODEL
+
+    old_gemini_text = getattr(app, "GEMINI_MODEL", "")
+    if not allow_legacy and old_gemini_text in LEGACY_GEMINI_TEXT_MODELS:
+        app.GEMINI_MODEL = CURRENT_GEMINI_TEXT_MODEL
 
     old_image = getattr(app, "GEMINI_IMAGE_MODEL", "")
     if not allow_legacy and old_image in LEGACY_GEMINI_IMAGE_MODELS:
@@ -106,20 +112,28 @@ async def probe_apis(app) -> Dict[str, Dict[str, Any]]:
         else:
             result["Groq"] = {"ok": False, "status": None, "detail": "key not configured"}
 
-        # Gemini: list models using API-key header and verify both text + image IDs exist.
+        # Gemini: inspect each configured model directly. Listing all models and
+        # searching a truncated response caused false negatives for later entries.
         if getattr(app, "GEMINI_API_KEY", None):
-            status, body = await _get(
+            headers = {"x-goog-api-key": str(app.GEMINI_API_KEY)}
+            text_model = str(getattr(app, "GEMINI_MODEL", "")).strip()
+            image_model = str(getattr(app, "GEMINI_IMAGE_MODEL", "")).strip()
+            text_status, text_body = await _get(
                 session,
-                "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
-                {"x-goog-api-key": str(app.GEMINI_API_KEY)},
-            )
-            text_model = str(getattr(app, "GEMINI_MODEL", ""))
-            image_model = str(getattr(app, "GEMINI_IMAGE_MODEL", ""))
-            models_ok = status == 200 and text_model in body and image_model in body
+                f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(text_model, safe='')}",
+                headers,
+            ) if text_model else (0, "text model not configured")
+            image_status, image_body = await _get(
+                session,
+                f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(image_model, safe='')}",
+                headers,
+            ) if image_model else (0, "image model not configured")
+            models_ok = text_status == 200 and image_status == 200
             result["Gemini"] = {
                 "ok": models_ok,
-                "status": status,
-                "detail": f"text={text_model}, image={image_model}" if models_ok else (body[:120] or "models unavailable"),
+                "status": text_status if text_status != 200 else image_status,
+                "detail": f"text={text_model} ({text_status}), image={image_model} ({image_status})"
+                if models_ok else f"text={text_body[:80]}; image={image_body[:80]}",
             }
         else:
             result["Gemini"] = {"ok": False, "status": None, "detail": "key not configured"}
@@ -152,11 +166,12 @@ async def probe_apis(app) -> Dict[str, Dict[str, Any]]:
                 },
             )
             model = str(getattr(app, "GITHUB_MODELS_MODEL", ""))
-            model_ok = status == 200 and model in body
+            # The endpoint is a paginated catalog, not an inference test; a 500-char
+            # preview cannot prove that a model near the end of the catalog is missing.
             result["GitHub Models"] = {
-                "ok": model_ok,
+                "ok": status == 200,
                 "status": status,
-                "detail": model if model_ok else (body[:120] or "model unavailable"),
+                "detail": f"catalog reachable; configured model={model}" if status == 200 else (body[:120] or "catalog unavailable"),
             }
         else:
             result["GitHub Models"] = {"ok": False, "status": None, "detail": "token not configured"}
