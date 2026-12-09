@@ -268,3 +268,139 @@ def test_consume_inline_keyboard_tolerates_stale_or_already_removed_markup():
     call = SimpleNamespace(message=Message())
     from asyncio import run
     assert run(persona.consume_inline_keyboard(call)) is False
+
+
+
+def test_persona_callback_persists_values_and_replaces_submenu_keyboard():
+    from asyncio import run
+
+    class Router:
+        def __init__(self):
+            self.handlers = {}
+
+        def callback_query(self, *args, **kwargs):
+            def decorator(fn):
+                self.handlers[fn.__name__] = fn
+                return fn
+            return decorator
+
+    class Button:
+        def __init__(self, text, callback_data):
+            self.text = text
+            self.callback_data = callback_data
+
+    class Markup:
+        def __init__(self, inline_keyboard):
+            self.inline_keyboard = inline_keyboard
+
+    class Message:
+        def __init__(self):
+            self.chat = SimpleNamespace(id=-100)
+            self.text = ""
+            self.reply_markup = None
+
+        async def edit_text(self, text, reply_markup=None):
+            self.text = text
+            self.reply_markup = reply_markup
+
+    class Call:
+        def __init__(self, data):
+            self.data = data
+            self.message = Message()
+            self.from_user = SimpleNamespace(id=1)
+            self.answers = []
+
+        async def answer(self, text="", **kwargs):
+            self.answers.append(text)
+
+    app = SimpleNamespace(
+        DEFAULT_CHAT_SETTINGS={},
+        RESPONSE_LENGTHS={
+            "short": {"name": "Короткий", "max_tokens": 220, "rule": "short"},
+            "medium": {"name": "Средний", "max_tokens": 550, "rule": "medium"},
+            "long": {"name": "Развёрнутый", "max_tokens": 950, "rule": "long"},
+        },
+        MOODS={key: {"prompt": "old"} for key in persona.PERSONA_PROMPTS},
+        InlineKeyboardButton=Button,
+        InlineKeyboardMarkup=Markup,
+        chat_settings=defaultdict(dict),
+        settings_keyboard=lambda _chat_id: (
+            "base settings",
+            Markup([[Button("Назад", "back_to_menu"), Button("Закрыть", "close_menu")]]),
+        ),
+        save_count=0,
+        save_settings=lambda: None,
+    )
+
+    async def allowed(_call):
+        return True
+
+    app.require_admin_callback = allowed
+    router = Router()
+    persona.install(app, router)
+    app.chat_settings["-100"].update(dict(app.DEFAULT_CHAT_SETTINGS))
+
+    # Set humor to the boldest level.
+    call = Call("persona_set:humor:3")
+    run(router.handlers["set_persona_option"](call))
+    assert app.chat_settings["-100"]["humor_level"] == 3
+    assert "Манера общения" in call.message.text
+    visible_callbacks = [
+        item.callback_data
+        for row in call.message.reply_markup.inline_keyboard
+        for item in row
+    ]
+    assert "persona_menu:humor" in visible_callbacks
+    assert "persona_set:humor:3" not in visible_callbacks
+    assert call.answers[-1] == "Стиль сохранён"
+
+    # Response length, daily cap and reaction frequency are independent controls.
+    length_call = Call("persona_set:length:long")
+    run(router.handlers["set_persona_option"](length_call))
+    assert app.chat_settings["-100"]["response_length"] == "long"
+
+    cap_call = Call("persona_set:daily_cap:6")
+    run(router.handlers["set_persona_option"](cap_call))
+    assert app.chat_settings["-100"]["ambient_daily_cap"] == 6
+
+    reaction_call = Call("persona_set:reaction_chance:20")
+    run(router.handlers["set_persona_option"](reaction_call))
+    assert app.chat_settings["-100"]["reaction_chance"] == 0.20
+
+
+def test_persona_install_mutates_original_response_lengths_dictionary_in_place():
+    class Router:
+        def callback_query(self, *args, **kwargs):
+            return lambda fn: fn
+
+    class Button:
+        def __init__(self, **kwargs):
+            pass
+
+    class Markup:
+        def __init__(self, **kwargs):
+            self.inline_keyboard = kwargs["inline_keyboard"]
+
+    lengths = {
+        "short": {"name": "Короткий", "max_tokens": 200, "rule": "short"},
+        "medium": {"name": "Средний", "max_tokens": 500, "rule": "medium"},
+        "long": {"name": "Развёрнутый", "max_tokens": 900, "rule": "long"},
+    }
+    app = SimpleNamespace(
+        DEFAULT_CHAT_SETTINGS={},
+        RESPONSE_LENGTHS=lengths,
+        MOODS={key: {"prompt": ""} for key in persona.PERSONA_PROMPTS},
+        InlineKeyboardButton=Button,
+        InlineKeyboardMarkup=Markup,
+        chat_settings=defaultdict(dict),
+        settings_keyboard=lambda _chat_id: ("", Markup(inline_keyboard=[])),
+        require_admin_callback=None,
+        save_settings=lambda: None,
+    )
+    async def allowed(_call):
+        return True
+    app.require_admin_callback = allowed
+    persona.install(app, Router())
+    assert "adaptive" in lengths
+    assert app.RESPONSE_LENGTHS is lengths
+    assert list(lengths) == ["adaptive", "short", "medium", "long"]
