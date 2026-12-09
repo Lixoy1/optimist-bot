@@ -1560,10 +1560,7 @@ async def rates_menu_callback(call: CallbackQuery):
 @router.callback_query(F.data == "my_rating_menu")
 async def my_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг...")
-    try:
-        await call.message.edit_reply_markup(reply_markup=None)
-    except Exception:
-        pass
+    await consume_inline_keyboard(call)
     text = await build_relationship_rating(call.message.chat.id, target_user_id=call.from_user.id)
     await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🌐 Рейтинг чата", callback_data="chat_rating_menu")],
@@ -1574,10 +1571,7 @@ async def my_rating_menu_callback(call: CallbackQuery):
 @router.callback_query(F.data == "chat_rating_menu")
 async def chat_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг чата...")
-    try:
-        await call.message.edit_reply_markup(reply_markup=None)
-    except Exception:
-        pass
+    await consume_inline_keyboard(call)
     text = await build_relationship_rating(call.message.chat.id, target_user_id=None)
     await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
