@@ -49,6 +49,7 @@ from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
 from optimist_persona import choose_ambient_action, consume_inline_keyboard, effective_user_activity, safe_edit_or_reply
+from optimist_image_utils import MAX_GENERATED_IMAGE_BYTES, decode_base64_image, image_dimensions_for_prompt, validate_image_bytes
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -914,14 +915,25 @@ async def pollinations_image_url(prompt: str, style: str = "realistic, high deta
     return f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model={POLLINATIONS_IMAGE_MODEL}&safe=false&nologo=true&enhance=true"
 
 
-async def ai_horde_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
-    """Бесплатная community-генерация через AI Horde / Stable Diffusion. Может быть медленной."""
+async def ai_horde_generate_image_bytes(
+    prompt: str,
+    style: str = "",
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+) -> Optional[bytes]:
+    """Community-generation through AI Horde, with bounded output and ratio-aware dimensions."""
+    requested_width, requested_height = image_dimensions_for_prompt(prompt)
+    width = width or requested_width
+    height = height or requested_height
+    # Stable Horde works best with multiples of 64 and a 256–2048 dimension range.
+    width = max(256, min(2048, int(round(int(width) / 64) * 64)))
+    height = max(256, min(2048, int(round(int(height) / 64) * 64)))
     payload = {
         "prompt": f"{prompt}, {style or 'high quality, detailed'}",
         "params": {
             "n": 1,
-            "width": 1024,
-            "height": 1024,
+            "width": width,
+            "height": height,
             "steps": 28,
             "cfg_scale": 7.5,
             "sampler_name": "k_euler_a",
@@ -966,8 +978,17 @@ async def ai_horde_generate_image_bytes(prompt: str, style: str = "") -> Optiona
                     if img.startswith("http://") or img.startswith("https://"):
                         async with session.get(img, timeout=aiohttp.ClientTimeout(total=30)) as img_resp:
                             if img_resp.status == 200:
-                                return await img_resp.read()
-                    return base64.b64decode(img)
+                                raw_image = await img_resp.content.read(MAX_GENERATED_IMAGE_BYTES + 1)
+                                valid, _mime, _error = validate_image_bytes(
+                                    raw_image,
+                                    max_bytes=MAX_GENERATED_IMAGE_BYTES,
+                                    declared_mime=(img_resp.headers.get("Content-Type") or "").split(";", 1)[0],
+                                )
+                                return valid
+                    raw_image, _mime, _error = decode_base64_image(
+                        img, max_bytes=MAX_GENERATED_IMAGE_BYTES
+                    )
+                    return raw_image
                 if data.get("done") is True:
                     return None
     except Exception as e:
