@@ -1188,18 +1188,35 @@ DRAW_PREFIXES = [
     "сгенерируй стикер",
     "покажи картинку",
 ]
+EDIT_PREFIXES = [
+    "отредактируй фото",
+    "отредактируй изображение",
+    "измени фото",
+    "измени изображение",
+    "измени фон",
+    "поменяй фон",
+    "замени фон",
+    "убери фон",
+]
 
 
 def parse_draw_prompt(text: str) -> Tuple[str, str, bool]:
-    raw = text.strip()
+    raw = (text or "").strip()
     lower = raw.lower()
     sticker_mode = "стикер" in lower
-    prompt = raw
-    for prefix in DRAW_PREFIXES:
-        if lower.startswith(prefix):
-            prompt = raw[len(prefix):].strip()
-            break
     style = "sticker, clean background, high quality" if sticker_mode else "realistic, high detail, high quality"
+
+    # Editing verbs are semantic instructions, not command wrappers. Preserve
+    # them in full so "поменяй фон" does not degrade into the fragment "на море".
+    if any(lower.startswith(prefix) for prefix in EDIT_PREFIXES):
+        prompt = raw
+    else:
+        prompt = raw
+        for prefix in DRAW_PREFIXES:
+            if lower.startswith(prefix):
+                prompt = raw[len(prefix):].strip()
+                break
+
     if " в стиле " in prompt.lower():
         parts = re.split(r"\s+в стиле\s+", prompt, maxsplit=1, flags=re.IGNORECASE)
         if len(parts) == 2:
