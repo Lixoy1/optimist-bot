@@ -222,3 +222,42 @@ def test_draw_prefix_and_sticker_mode_remain_compatible():
     assert prompt == "весёлый енот"
     assert "sticker" in style
     assert sticker_mode is True
+
+
+
+def test_image_prompt_enhancer_preserves_explicit_constraints_and_calls_llm_once(monkeypatch):
+    calls = []
+
+    async def fake_ask_llm(system, user, max_tokens, temperature):
+        calls.append((system, user, max_tokens, temperature))
+        return "A single woman in the exact same red coat, standing before a white brick wall, vertical portrait."
+
+    monkeypatch.setattr(app, "ask_llm", fake_ask_llm)
+    result = asyncio.run(app.enhance_image_prompt(
+        "Одна женщина в красном пальто перед белой кирпичной стеной, вертикальный портрет 4:5.",
+        "natural photo",
+    ))
+    assert len(calls) == 1
+    assert "Preserve the user's exact intent" in calls[0][0]
+    assert "Never replace a specified background" in calls[0][0]
+    assert "Do not add people, animals" in calls[0][0]
+    assert "A single woman" in result
+    assert "no watermark" in result
+
+
+def test_image_prompt_enhancer_has_local_fallback_when_llm_is_unavailable(monkeypatch):
+    calls = []
+
+    async def unavailable(system, user, max_tokens, temperature):
+        calls.append(user)
+        return None
+
+    monkeypatch.setattr(app, "ask_llm", unavailable)
+    result = asyncio.run(app.enhance_image_prompt(
+        "Сохрани белый фон, не добавляй людей, сделай вертикальный постер 4:5.",
+        "minimalist",
+    ))
+    assert len(calls) == 1
+    assert "Сохрани белый фон" in result
+    assert "minimalist" in result
+    assert "4:5" in result
