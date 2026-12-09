@@ -152,6 +152,8 @@ DEFAULT_CHAT_SETTINGS = {
     "ambient_daily_date": "",
     "ambient_daily_count": 0,
     "ambient_daily_cap": 4,
+    "ambient_reaction_daily_count": 0,
+    "ambient_sticker_daily_count": 0,
     "ambient_user_modes": {},
 }
 
@@ -2106,6 +2108,8 @@ async def main_handler(message: types.Message):
         if s.get("ambient_daily_date") != today:
             s["ambient_daily_date"] = today
             s["ambient_daily_count"] = 0
+            s["ambient_reaction_daily_count"] = 0
+            s["ambient_sticker_daily_count"] = 0
 
         now_ts = datetime.datetime.now().timestamp()
         last_ambient = float(s.get("last_ambient_reply_ts", 0.0) or 0.0)
@@ -2119,15 +2123,25 @@ async def main_handler(message: types.Message):
             daily_cap=daily_cap,
             stickers_enabled=bool(s.get("stickers_enabled", True)),
             sticker_chance=sticker_chance,
+            sticker_daily_count=int(s.get("ambient_sticker_daily_count", 0) or 0),
+            sticker_daily_cap=10,
             reactions_enabled=bool(s.get("context_reactions", True)),
             reaction_chance=max(0.0, min(0.50, float(s.get("reaction_chance", 0.12)))),
+            reaction_daily_count=int(s.get("ambient_reaction_daily_count", 0) or 0),
+            reaction_daily_cap=20,
             rng=random,
         )
         if action == "sticker":
-            await send_context_sticker(message, detect_context_kind(text))
+            sent_sticker = await send_context_sticker(message, detect_context_kind(text))
+            if sent_sticker:
+                s["ambient_sticker_daily_count"] = int(s.get("ambient_sticker_daily_count", 0) or 0) + 1
+                save_settings()
             return
         if action == "reaction":
-            await set_context_reaction(message, detect_context_kind(text))
+            reacted = await set_context_reaction(message, detect_context_kind(text))
+            if reacted:
+                s["ambient_reaction_daily_count"] = int(s.get("ambient_reaction_daily_count", 0) or 0) + 1
+                save_settings()
             return
         if action != "reply":
             return
@@ -2149,6 +2163,8 @@ async def main_handler(message: types.Message):
             if s.get("ambient_daily_date") != today:
                 s["ambient_daily_date"] = today
                 s["ambient_daily_count"] = 0
+                s["ambient_reaction_daily_count"] = 0
+                s["ambient_sticker_daily_count"] = 0
             s["ambient_daily_count"] = int(s.get("ambient_daily_count", 0) or 0) + 1
             save_settings()
     except Exception as e:
