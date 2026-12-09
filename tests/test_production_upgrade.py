@@ -265,10 +265,19 @@ def test_image_prompt_enhancer_has_local_fallback_when_llm_is_unavailable(monkey
 
 
 def test_standalone_bot_pollinations_path_uses_current_bearer_endpoint(monkeypatch):
+    jpeg = b"\\xff\\xd8\\xffstandalone-pollinations-test"
+
+    class Content:
+        def __init__(self, body):
+            self.body = body
+
+        async def read(self, limit=-1):
+            return self.body if limit is None or limit < 0 else self.body[:limit]
+
     class Response:
         status = 200
         headers = {"Content-Type": "image/jpeg"}
-        content = _FakeContent(JPEG)
+        content = Content(jpeg)
 
         async def __aenter__(self):
             return self
@@ -290,11 +299,11 @@ def test_standalone_bot_pollinations_path_uses_current_bearer_endpoint(monkeypat
             return Response()
 
     session = Session()
-    monkeypatch.setattr(app.aiohttp, "ClientSession", lambda: session)
+    monkeypatch.setattr(app.aiohttp, "ClientSession", lambda *args, **kwargs: session)
     monkeypatch.setattr(app, "POLLINATIONS_API_KEY", "standalone-polli-key")
     monkeypatch.setattr(app, "POLLINATIONS_IMAGE_MODEL", "black-forest-labs/flux.1-schnell")
     result = asyncio.run(app.pollinations_generate_image_bytes("portrait poster 4:5"))
-    assert result == JPEG
+    assert result == jpeg
     assert len(session.calls) == 1
     call = session.calls[0]
     assert call["url"].startswith("https://gen.pollinations.ai/image/")
