@@ -619,3 +619,52 @@ def test_download_reference_stops_stream_when_actual_bytes_exceed_limit():
     assert image is None
     assert mime is None
     assert "10 МБ" in error
+
+
+
+def test_cancelled_queued_image_job_does_not_leak_semaphore_or_waiter_count(monkeypatch):
+    old_limit = hotfixes.IMAGE_MAX_CONCURRENT
+    old_semaphore = hotfixes._IMAGE_SEMAPHORE
+
+    async def scenario():
+        entered = asyncio.Event()
+        release = asyncio.Event()
+
+        async def fake_core(app, prompt, style="", sticker_mode=False, *, reference_image=None, reference_mime=None):
+            if prompt == "hold":
+                entered.set()
+                await release.wait()
+            return JPEG, None, "test-provider"
+
+        monkeypatch.setattr(hotfixes, "_generate_image_unlimited", fake_core)
+        app = SimpleNamespace()
+        first = asyncio.create_task(hotfixes.generate_image(app, "hold"))
+        await entered.wait()
+
+        waiting = asyncio.create_task(hotfixes.generate_image(app, "cancel while queued"))
+        for _ in range(50):
+            if hotfixes._IMAGE_WAITING == 1:
+                break
+            await asyncio.sleep(0.001)
+        assert hotfixes._IMAGE_WAITING == 1
+
+        waiting.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiting
+        assert hotfixes._IMAGE_WAITING == 0
+        assert hotfixes._IMAGE_ACTIVE == 1
+
+        release.set()
+        assert (await first)[0] == JPEG
+        assert hotfixes._IMAGE_ACTIVE == 0
+        assert hotfixes._IMAGE_WAITING == 0
+
+        assert (await hotfixes.generate_image(app, "after cancellation"))[0] == JPEG
+
+    try:
+        hotfixes.IMAGE_MAX_CONCURRENT = 1
+        hotfixes._IMAGE_SEMAPHORE = None
+        asyncio.run(scenario())
+    finally:
+        hotfixes.IMAGE_MAX_CONCURRENT = old_limit
+        hotfixes._IMAGE_SEMAPHORE = old_semaphore
