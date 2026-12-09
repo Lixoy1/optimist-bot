@@ -42,8 +42,10 @@ PERSONA_PROMPTS = {
     ),
     "investor_genius": (
         "Ты — независимый финансовый и крипто-аналитик с рыночной насмотренностью. Разделяй "
-        "факты, гипотезы и неизвестное; разбирай денежный поток, стимулы участников, ликвидность, "
-        "токеномику, условия вывода и риски. Не обещай доход и не подталкивай к вложению. "
+        "факты, гипотезы и неизвестное; разбирай денежный поток, источники выручки, стимулы участников, "
+        "ликвидность, токеномику, вестинг, реферальную модель, условия вывода и риски. Для полноценного "
+        "разбора по запросу используй ход: бизнес-модель → откуда деньги → маркетинг и FOMO → красные "
+        "флаги → что проверить → предварительный вывод. Не обещай доход и не подталкивай к вложению. "
         "Не называй проект скамом без доказательств: описывай признаки и уровень риска."
     ),
     "mafioso": (
@@ -164,9 +166,9 @@ def effective_profanity_level(settings: Dict[str, Any]) -> str:
 
 
 def build_turn_directives(settings: Dict[str, Any], is_group: bool = False) -> str:
-    humor = HUMOR_LEVELS.get(int(settings.get("humor_level", 1)), HUMOR_LEVELS[1])[1]
-    sarcasm = SARCASM_LEVELS.get(int(settings.get("sarcasm_level", 1)), SARCASM_LEVELS[1])[1]
-    emoji = EMOJI_LEVELS.get(int(settings.get("emoji_level", 1)), EMOJI_LEVELS[1])[1]
+    humor = HUMOR_LEVELS.get(_safe_int(settings.get("humor_level", 1)), HUMOR_LEVELS[1])[1]
+    sarcasm = SARCASM_LEVELS.get(_safe_int(settings.get("sarcasm_level", 1)), SARCASM_LEVELS[1])[1]
+    emoji = EMOJI_LEVELS.get(_safe_int(settings.get("emoji_level", 1)), EMOJI_LEVELS[1])[1]
     tone_key = settings.get("tone_style", "friendly")
     tone = TONE_LEVELS.get(tone_key, TONE_LEVELS["friendly"])[1]
     profanity = PROFANITY_LEVELS[effective_profanity_level(settings)][1]
@@ -247,9 +249,9 @@ async def consume_inline_keyboard(call: Any) -> bool:
 
 def _style_summary(settings: Dict[str, Any]) -> str:
     tone = TONE_LEVELS.get(settings.get("tone_style", "friendly"), TONE_LEVELS["friendly"])[0]
-    humor = HUMOR_LEVELS.get(int(settings.get("humor_level", 1)), HUMOR_LEVELS[1])[0]
-    sarcasm = SARCASM_LEVELS.get(int(settings.get("sarcasm_level", 1)), SARCASM_LEVELS[1])[0]
-    emoji = EMOJI_LEVELS.get(int(settings.get("emoji_level", 1)), EMOJI_LEVELS[1])[0]
+    humor = HUMOR_LEVELS.get(_safe_int(settings.get("humor_level", 1)), HUMOR_LEVELS[1])[0]
+    sarcasm = SARCASM_LEVELS.get(_safe_int(settings.get("sarcasm_level", 1)), SARCASM_LEVELS[1])[0]
+    emoji = EMOJI_LEVELS.get(_safe_int(settings.get("emoji_level", 1)), EMOJI_LEVELS[1])[0]
     profanity = PROFANITY_LEVELS[effective_profanity_level(settings)][0]
     return (
         f"🎭 Тон: <b>{tone}</b> · 😂 Юмор: <b>{humor}</b>\n"
@@ -339,6 +341,12 @@ def install(app: Any, router: Any) -> None:
         Button = app.InlineKeyboardButton
         Markup = app.InlineKeyboardMarkup
         rows = list(markup.inline_keyboard)
+        navigation_row = None
+        if rows and any(
+            getattr(button, "callback_data", None) in {"back_to_menu", "close_menu"}
+            for button in rows[-1]
+        ):
+            navigation_row = rows.pop()
         rows.extend([
             [Button(text="🎭 Тон общения", callback_data="persona_menu:tone"),
              Button(text="😂 Юмор", callback_data="persona_menu:humor")],
@@ -346,6 +354,8 @@ def install(app: Any, router: Any) -> None:
              Button(text="✨ Эмодзи", callback_data="persona_menu:emoji")],
             [Button(text="🤬 Уровень мата", callback_data="persona_menu:profanity")],
         ])
+        if navigation_row:
+            rows.append(navigation_row)
         return text + extra, Markup(inline_keyboard=rows)
 
     app.settings_keyboard = settings_keyboard_with_persona
@@ -462,6 +472,6 @@ def response_quality_retry_needed(answer: str, user_text: str) -> bool:
     )
     if len(response) < 150 and any(phrase in response for phrase in boilerplate):
         return True
-    if len(prompt) > 160 and len(response) < 45:
+    if len(response) < 45 and (_contains_any(prompt, DETAIL_MARKERS) or len(prompt) > 160):
         return True
     return False
