@@ -177,7 +177,7 @@ def test_settings_install_adds_adaptive_mode_and_style_buttons():
         InlineKeyboardButton=Button,
         InlineKeyboardMarkup=Markup,
         chat_settings=defaultdict(dict),
-        settings_keyboard=lambda _chat_id: ("base settings", Markup([[Button("old", "old")]])),
+        settings_keyboard=lambda _chat_id: ("base settings", Markup([[Button("old", "old")], [Button("Назад", "back_to_menu"), Button("Закрыть", "close_menu")]])),
         require_admin_callback=None,
         save_settings=lambda: None,
     )
