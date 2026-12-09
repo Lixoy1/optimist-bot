@@ -146,6 +146,7 @@ DEFAULT_CHAT_SETTINGS = {
     "summary_schedule_enabled": False,
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
+    "last_ambient_reply_ts": 0.0,
 }
 
 chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
@@ -220,6 +221,9 @@ def update_chat_stats(
     username: str = "",
     reply_to_user_id: Optional[int] = None,
     reply_to_user_name: str = "",
+    message_id: Optional[int] = None,
+    reply_to_message_id: Optional[int] = None,
+    reply_to_message_text: str = "",
 ):
     cid = str(chat_id)
     stats = chat_stats[cid]
@@ -234,8 +238,11 @@ def update_chat_stats(
         "user": user_name[:80],
         "username": username[:80],
         "user_id": user_id,
+        "message_id": message_id,
         "reply_to_user_id": reply_to_user_id,
         "reply_to_user": reply_to_user_name[:80],
+        "reply_to_message_id": reply_to_message_id,
+        "reply_to_message_text": (reply_to_message_text or "")[:500],
         "ts": datetime.datetime.now().timestamp(),
     })
     if len(stats["messages"]) > SUMMARY_MAX_MESSAGES:
@@ -287,7 +294,7 @@ MOODS = {
 
 RESPONSE_LENGTHS = {
     "short": {"name": "Короткий", "max_tokens": 220, "rule": "Ответь очень коротко: 1-2 предложения."},
-    "medium": {"name": "Средний", "max_tokens": 550, "rule": "Ответь одним компактным абзацем: 4-7 предложений."},
+    "medium": {"name": "Средний", "max_tokens": 550, "rule": "Обычно ответь в 1-3 естественных предложениях. Для простого small talk достаточно одной короткой реплики; разворачивайся только когда вопрос или тема этого требуют."},
     "long": {"name": "Развёрнутый", "max_tokens": 950, "rule": "Дай развёрнутый ответ: 2-3 абзаца."},
 }
 
@@ -690,6 +697,31 @@ def detect_context_kind(text: str) -> str:
     if words & NEGATIVE_WORDS:
         return "negative"
     return "neutral"
+
+
+_AMBIENT_INVITATIONS = (
+    "как думаете", "что скажете", "кто знает", "кто сталкивался",
+    "посоветуйте", "подскажите", "есть идеи", "как вам", "что делать",
+    "что выбрать", "угадайте", "прикиньте", "представляете",
+)
+_AMBIENT_SOCIAL_CUES = (
+    "ахах", "хаха", "😂", "🤣", "😭", "жесть", "вот это", "охуеть",
+    "пиздец", "кайф", "обидно", "рад сообщить", "не могу",
+)
+
+
+def is_ambient_candidate(text: str) -> bool:
+    """Cheap signal filter: do not ask an LLM to judge every group message."""
+    value = (text or "").strip().lower()
+    if len(value) < 8:
+        return False
+    if "?" in value or any(phrase in value for phrase in _AMBIENT_INVITATIONS):
+        return True
+    if len(value) >= 20 and any(cue in value for cue in _AMBIENT_SOCIAL_CUES):
+        return True
+    if len(value) >= 70 and detect_context_kind(value) in {"positive", "negative"}:
+        return True
+    return False
 
 
 async def set_context_reaction(message: types.Message, kind: Optional[str] = None) -> bool:
@@ -1911,9 +1943,15 @@ async def main_handler(message: types.Message):
 
     reply_to_user_id = None
     reply_to_user_name = ""
-    if message.reply_to_message and message.reply_to_message.from_user:
-        reply_to_user_id = message.reply_to_message.from_user.id
-        reply_to_user_name = message.reply_to_message.from_user.first_name or "участник"
+    reply_to_message_id = None
+    reply_to_message_text = ""
+    if message.reply_to_message:
+        parent = message.reply_to_message
+        if parent.from_user:
+            reply_to_user_id = parent.from_user.id
+            reply_to_user_name = parent.from_user.first_name or "участник"
+        reply_to_message_id = parent.message_id
+        reply_to_message_text = parent.text or parent.caption or ""
     update_chat_stats(
         chat_id,
         message.from_user.id,
@@ -1922,7 +1960,14 @@ async def main_handler(message: types.Message):
         username=message.from_user.username or "",
         reply_to_user_id=reply_to_user_id,
         reply_to_user_name=reply_to_user_name,
+        message_id=message.message_id,
+        reply_to_message_id=reply_to_message_id,
+        reply_to_message_text=reply_to_message_text,
     )
+    # Group history used to live only in RAM unless the bot replied or another
+    # scheduled task saved settings. Flush periodically so restarts do not erase context.
+    if chat_stats[cid]["total_messages"] % 10 == 0:
+        await asyncio.to_thread(save_settings)
 
     if any(trigger in lower for trigger in ABOUT_TRIGGERS):
         await message.reply(ABOUT_BOT_TEXT)
@@ -1980,15 +2025,29 @@ async def main_handler(message: types.Message):
             if reacted:
                 return
 
-        # 3) Самовольный текстовый ответ — самый редкий, чтобы бот не флудил.
-        text_answer_chance = min(0.12, activity * 0.25)
+        # 3) Самостоятельно вступаем только в сообщения с явным разговорным крючком.
+        # Уровень активности теперь означает вероятность ответа на релевантную реплику,
+        # а не случайный шанс ответить на любое сообщение.
+        now_ts = datetime.datetime.now().timestamp()
+        last_ambient = float(s.get("last_ambient_reply_ts", 0.0) or 0.0)
+        if now_ts - last_ambient < 45 or not is_ambient_candidate(text):
+            return
+        text_answer_chance = min(0.25, activity)
         if random() >= text_answer_chance:
             return
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
     response = await get_llm_response(text, chat_id, user_name)
+    if not response:
+        if direct:
+            await message.reply(
+                "Сейчас AI-провайдеры не ответили. Не буду подсовывать шаблон вместо нормального ответа — попробуй ещё раз чуть позже."
+            )
+        return
     try:
         await message.reply(response)
+        if chat_id < 0 and not direct:
+            s["last_ambient_reply_ts"] = datetime.datetime.now().timestamp()
     except Exception as e:
         logger.error(f"reply error: {e}")
 
