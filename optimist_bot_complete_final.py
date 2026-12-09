@@ -47,7 +47,7 @@ from aiogram.types import (
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
-from optimist_persona import choose_ambient_action, consume_inline_keyboard
+from optimist_persona import choose_ambient_action, consume_inline_keyboard, effective_user_activity
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -152,6 +152,7 @@ DEFAULT_CHAT_SETTINGS = {
     "ambient_daily_date": "",
     "ambient_daily_count": 0,
     "ambient_daily_cap": 4,
+    "ambient_user_modes": {},
 }
 
 chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
@@ -1329,6 +1330,7 @@ HELP_TEXT = (
     "🎭 Стикеры: запоминаю стикеры чата и могу отправлять подходящий по контексту; шанс настраивается в меню.\n"
     "🎭 Манера: отдельно настраиваются тон, длина ответа, юмор, сарказм, эмодзи и уровень мата.\n"
     "📊 Активность: отдельно настраиваются вероятность текстовых реплик, дневной лимит и частота реакций.\n"
+    "🤫 Лично для себя: /quiet, /chatty или /ambient auto.\n"
     "💡 В группе я отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
 )
 
@@ -1928,6 +1930,66 @@ def is_wake_command(text: str) -> bool:
     lower = text.lower().strip()
     return bool(re.search(r"\bоптимист\b.*\b(проснись|вставай|пробуждайся|хватит спать)\b", lower))
 
+# ==================== ПЕРСОНАЛЬНОЕ УПРАВЛЕНИЕ АКТИВНОСТЬЮ ====================
+def _set_user_ambient_mode(chat_id: int, user_id: int, mode: str) -> None:
+    settings = chat_settings[str(chat_id)]
+    modes = settings.get("ambient_user_modes")
+    if not isinstance(modes, dict):
+        modes = {}
+        settings["ambient_user_modes"] = modes
+    if mode == "auto":
+        modes.pop(str(user_id), None)
+    else:
+        modes[str(user_id)] = mode
+    save_settings()
+
+
+def _get_user_ambient_mode(chat_id: int, user_id: int) -> str:
+    modes = chat_settings[str(chat_id)].get("ambient_user_modes", {})
+    if not isinstance(modes, dict):
+        return "auto"
+    mode = modes.get(str(user_id), "auto")
+    return mode if mode in {"auto", "quiet", "chatty"} else "auto"
+
+
+@router.message(Command("quiet"))
+async def cmd_personal_quiet(message: types.Message):
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Команда /quiet работает в группе и влияет только на твоё участие в ней.")
+        return
+    _set_user_ambient_mode(message.chat.id, message.from_user.id, "quiet")
+    await message.reply("🤫 Для тебя включена личная тишина: не буду сам вступать в разговор и ставить реакции на твои сообщения. На прямое обращение к Оптимисту отвечу.")
+
+
+@router.message(Command("chatty"))
+async def cmd_personal_chatty(message: types.Message):
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Команда /chatty работает в группе и влияет только на твоё участие в ней.")
+        return
+    _set_user_ambient_mode(message.chat.id, message.from_user.id, "chatty")
+    await message.reply("🗣 Для тебя включён активный режим: шанс самостоятельного ответа выше в полтора раза, но общий лимит и паузы группы остаются.")
+
+
+@router.message(Command("ambient"))
+async def cmd_personal_ambient(message: types.Message):
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Команда /ambient работает в группе. Используй /ambient auto, чтобы вернуть общие настройки.")
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    requested = parts[1].strip().lower() if len(parts) > 1 else ""
+    if requested and requested not in {"auto", "quiet", "chatty"}:
+        await message.reply("Используй: /ambient auto, /ambient quiet или /ambient chatty.")
+        return
+    if requested:
+        _set_user_ambient_mode(message.chat.id, message.from_user.id, requested)
+    current = _get_user_ambient_mode(message.chat.id, message.from_user.id)
+    labels = {"auto": "Общий режим чата", "quiet": "Личная тишина", "chatty": "Повышенная активность"}
+    await message.reply(
+        f"🎛 Твой режим: <b>{labels[current]}</b>\\n"
+        "Команды: /quiet — тише, /chatty — активнее, /ambient auto — сбросить персональную настройку."
+    )
+
+
 # ==================== ОСНОВНОЙ ОБРАБОТЧИК ====================
 @router.message()
 async def main_handler(message: types.Message):
@@ -2036,6 +2098,9 @@ async def main_handler(message: types.Message):
             return
 
         activity = max(0.0, min(1.0, float(s.get("activity_level", 0.25))))
+        activity = effective_user_activity(s, message.from_user.id, activity)
+        if activity <= 0.0:
+            return
         sticker_chance = max(0.0, min(0.25, float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE))))
         today = datetime.datetime.now(ZoneInfo(MORNING_TZ)).date().isoformat()
         if s.get("ambient_daily_date") != today:
