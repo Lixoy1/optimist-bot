@@ -188,3 +188,37 @@ def test_new_chat_settings_do_not_share_nested_mutable_defaults():
 
     assert second_settings["ambient_user_modes"] == {}
     assert second_settings["horoscope_cache"] == {}
+
+
+
+def test_photo_edit_commands_preserve_full_edit_instruction():
+    cases = [
+        "отредактируй фото: замени куртку на чёрный пиджак",
+        "отредактируй изображение, оставь лицо без изменений",
+        "измени фото: сделай фон летним",
+        "измени изображение: убери лишний предмет",
+        "измени фон на море",
+        "поменяй фон на горы",
+        "замени фон на светлую студию",
+        "убери фон, оставь человека",
+    ]
+    for command in cases:
+        normalized = hotfixes.normalize_draw_text(command)
+        assert normalized is not None, command
+        prompt, style, sticker_mode = app.parse_draw_prompt(normalized)
+        assert prompt == command, (command, prompt)
+        assert sticker_mode is False
+
+
+def test_draw_prefix_still_strips_only_the_generation_command():
+    prompt, style, sticker_mode = app.parse_draw_prompt("нарисуй мне рыжего кота в космосе")
+    assert prompt == "рыжего кота в космосе"
+    assert sticker_mode is False
+    assert "realistic" in style
+
+
+def test_draw_prefix_and_sticker_mode_remain_compatible():
+    prompt, style, sticker_mode = app.parse_draw_prompt("сгенерируй стикер весёлый енот")
+    assert prompt == "весёлый енот"
+    assert "sticker" in style
+    assert sticker_mode is True
