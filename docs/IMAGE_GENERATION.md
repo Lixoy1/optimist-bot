@@ -50,6 +50,7 @@ Pollinations использует единый endpoint `https://gen.pollination
 | `IMAGE_PROVIDER` | Приоритетная последовательность, например `pixazo,gemini,pollinations` |
 | `IMAGE_FALLBACK_PROVIDER` | Резервная последовательность, например `huggingface,horde` |
 | `IMAGE_GENERATION_TIMEOUT_SECONDS` | Общий лимит одной генерации; default 240, диапазон 30–600 |
+| `IMAGE_MAX_CONCURRENT` | Максимум параллельных image jobs; default 5, диапазон 1–10 |
 | `GEMINI_API_KEY` | Gemini Image, а также text-to-image prompt helper |
 | `GEMINI_IMAGE_MODEL` | По умолчанию `gemini-3.1-flash-image` |
 | `PIXAZO_API_KEY` | Pixazo |
@@ -69,6 +70,8 @@ Pollinations использует единый endpoint `https://gen.pollination
 - Base64 декодируется в строгом режиме; невалидный или текстовый payload не принимается как изображение.
 - Для фото используется лимит Telegram photo upload; крупный результат отправляется документом.
 - Общий timeout ограничивает весь цепочный вызов, а не только отдельный HTTP запрос.
+- Одновременно допускается не более 5 image jobs по умолчанию (настраивается до 10); остальные ожидают semaphore-слот. Отмена/таймаут освобождает слот. `/status` показывает число активных и ожидающих задач.
+- Provider-returned image URLs принимаются только по HTTPS, без credentials и нестандартных портов; localhost/private IP и unsafe redirects отклоняются до скачивания.
 - Ошибка одного провайдера не блокирует следующий провайдер в обычной генерации.
 - Для референсного редактирования переход к обычной генерации запрещён, чтобы не потерять исходник незаметно.
 
@@ -89,6 +92,8 @@ Pollinations использует единый endpoint `https://gen.pollination
 - распознавание image signatures и соотношений сторон;
 - MIME mismatch и ограничения размера;
 - strict base64/data URI decoding;
+- SSRF-guard for provider URLs;
+- concurrency semaphore and queue accounting;
 - filename по реальному формату;
 - identity-preserving edit prompt;
 - порядок и конфигурацию провайдеров;
