@@ -606,12 +606,67 @@ def _recent_messages_for_hours(app, chat_id: int, hours: int) -> List[Dict[str, 
     return [m for m in messages if float(m.get("ts", 0)) >= cutoff]
 
 
+def _is_image_reference_message(message: Any) -> bool:
+    if message is None:
+        return False
+    if getattr(message, "photo", None):
+        return True
+    document = getattr(message, "document", None)
+    return bool(document and str(getattr(document, "mime_type", "") or "").lower().startswith("image/"))
+
+
+async def _download_reference_image(app, message: types.Message):
+    """Return (bytes, MIME, error); only explicit attached/replied images are used."""
+    target = message if _is_image_reference_message(message) else getattr(message, "reply_to_message", None)
+    if not _is_image_reference_message(target):
+        return None, None, ""
+
+    photo_sizes = getattr(target, "photo", None) or []
+    document = getattr(target, "document", None)
+    if photo_sizes:
+        source = max(photo_sizes, key=lambda item: int(getattr(item, "file_size", 0) or 0))
+        file_id = source.file_id
+        known_size = int(getattr(source, "file_size", 0) or 0)
+        declared_mime = None
+    elif document:
+        file_id = document.file_id
+        known_size = int(getattr(document, "file_size", 0) or 0)
+        declared_mime = getattr(document, "mime_type", None)
+    else:
+        return None, None, ""
+
+    if known_size and known_size > MAX_REFERENCE_IMAGE_BYTES:
+        return None, None, "Исходное изображение больше 10 МБ. Отправь его как обычное фото или файл меньшего размера."
+
+    try:
+        file_info = await app.bot.get_file(file_id)
+        file_path = getattr(file_info, "file_path", None)
+        if not file_path:
+            return None, None, "Telegram не вернул путь к исходному изображению."
+        buffer = io.BytesIO()
+        await app.bot.download_file(file_path, destination=buffer)
+        raw = buffer.getvalue()
+        valid, mime, error = validate_image_bytes(
+            raw,
+            max_bytes=MAX_REFERENCE_IMAGE_BYTES,
+            declared_mime=declared_mime,
+        )
+        if not valid:
+            return None, None, f"Не удалось прочитать исходное изображение: {error}."
+        return valid, mime, ""
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        app.logger.warning("Reference image download failed: %s", exc)
+        return None, None, "Не получилось скачать исходное фото из Telegram. Попробуй отправить его ещё раз."
+
+
 def build_runtime_router(app) -> Router:
     router = Router(name="optimist_runtime_intents")
 
-    @router.message(F.text.func(lambda text: bool(normalize_draw_text(text or ""))))
-    async def natural_draw(message: types.Message):
-        normalized = normalize_draw_text(message.text or "")
+    async def _handle_draw(message: types.Message):
+        raw_text = message.text or message.caption or ""
+        normalized = normalize_draw_text(raw_text)
         if not normalized:
             return
         prompt, style, sticker_mode = app.parse_draw_prompt(normalized)
@@ -619,35 +674,99 @@ def build_runtime_router(app) -> Router:
             await message.reply("🖼️ Что нарисовать? Например: <code>Оптимист, нарисуй кота в киберпанке</code>")
             return
 
-        status = await message.reply(f"🎨 Рисую: <b>{html.escape(prompt)}</b>")
-        image_bytes, image_url, provider = await app.generate_image(prompt, style, sticker_mode=sticker_mode)
+        reference_image, reference_mime, reference_error = await _download_reference_image(app, message)
+        if reference_error:
+            await message.reply(f"⚠️ {html.escape(reference_error)}")
+            return
+
+        is_edit = reference_image is not None
+        status_text = (
+            f"🪄 Редактирую фото: <b>{html.escape(prompt)}</b>"
+            if is_edit else
+            f"🎨 Рисую: <b>{html.escape(prompt)}</b>"
+        )
+        status = await message.reply(status_text)
+
+        try:
+            image_bytes, image_url, provider = await asyncio.wait_for(
+                app.generate_image(
+                    prompt,
+                    style,
+                    sticker_mode=sticker_mode,
+                    reference_image=reference_image,
+                    reference_mime=reference_mime,
+                ),
+                timeout=IMAGE_GENERATION_TIMEOUT_SECONDS,
+            )
+        except asyncio.TimeoutError:
+            _set_image_diag("image-generation", f"overall timeout after {IMAGE_GENERATION_TIMEOUT_SECONDS}s")
+            image_bytes, image_url, provider = None, None, "timeout"
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            _set_image_diag("image-generation", str(exc))
+            app.logger.exception("Image generation failed")
+            image_bytes, image_url, provider = None, None, "error"
+
+        caption = f"✨ {html.escape(prompt)}\n<i>{html.escape(provider)}</i>"
+        sent = False
         if image_bytes:
             try:
-                img = BufferedInputFile(image_bytes, filename="optimist_image.png")
-                await app.bot.send_photo(message.chat.id, img, caption=f"✨ {html.escape(prompt)}\n<i>{html.escape(provider)}</i>")
-                try:
-                    await status.delete()
-                except Exception:
-                    pass
-                return
+                filename = image_filename(image_bytes)
+                upload = BufferedInputFile(image_bytes, filename=filename)
+                mime = validate_image_bytes(image_bytes)[1]
+                if len(image_bytes) > 9 * 1024 * 1024 or mime not in {"image/jpeg", "image/png"}:
+                    await app.bot.send_document(message.chat.id, upload, caption=caption)
+                else:
+                    await app.bot.send_photo(message.chat.id, upload, caption=caption)
+                sent = True
             except Exception as exc:
-                app.logger.warning("runtime image send error: %s", exc)
-        if image_url:
+                app.logger.warning("Image send_photo failed; trying document upload: %s", exc)
+                try:
+                    upload = BufferedInputFile(image_bytes, filename=image_filename(image_bytes))
+                    await app.bot.send_document(message.chat.id, upload, caption=caption)
+                    sent = True
+                except Exception as document_exc:
+                    app.logger.warning("Image send_document failed: %s", document_exc)
+
+        if not sent and image_url:
             try:
-                await app.bot.send_photo(message.chat.id, image_url, caption=f"✨ {html.escape(prompt)}\n<i>{html.escape(provider)}</i>")
-                try:
-                    await status.delete()
-                except Exception:
-                    pass
-                return
+                await app.bot.send_photo(message.chat.id, image_url, caption=caption)
+                sent = True
             except Exception as exc:
-                app.logger.warning("runtime image URL send error: %s", exc)
-        try:
-            await status.edit_text(
-                "😔 Генератор изображения не ответил. Отправь <code>/status</code> — там будет последняя ошибка image-provider."
+                app.logger.warning("Image URL send error: %s", exc)
+
+        if sent:
+            try:
+                await status.delete()
+            except Exception:
+                pass
+            return
+
+        diagnostic = html.escape(image_diag_text())
+        if is_edit and not getattr(app, "GEMINI_API_KEY", None):
+            failure = (
+                "⚠️ Для редактирования исходного фото нужна настроенная Gemini Image API. "
+                "Я не буду незаметно игнорировать фото и выдавать обычную генерацию за редактирование."
             )
+        else:
+            failure = (
+                "😔 Не получилось получить или отправить изображение. "
+                f"Последняя диагностика: <code>{diagnostic}</code>. "
+                "Попробуй ещё раз или проверь /status."
+            )
+        try:
+            await status.edit_text(failure)
         except Exception:
-            await message.reply("😔 Генератор изображения не ответил. Проверь <code>/status</code>.")
+            await message.reply(failure)
+
+    @router.message(F.text.func(lambda text: bool(normalize_draw_text(text or ""))))
+    async def natural_draw_text(message: types.Message):
+        await _handle_draw(message)
+
+    @router.message(F.caption.func(lambda text: bool(normalize_draw_text(text or ""))))
+    async def natural_draw_caption(message: types.Message):
+        await _handle_draw(message)
 
     @router.message(Command("missed", "catchup"))
     async def clean_missed(message: types.Message):
