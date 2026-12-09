@@ -565,3 +565,21 @@ def response_quality_retry_needed(answer: str, user_text: str) -> bool:
     if len(response) < 45 and (_contains_any(prompt, DETAIL_MARKERS) or len(prompt) > 160):
         return True
     return False
+
+
+
+def test_per_member_ambient_modes_are_isolated_and_reversible():
+    settings = {
+        "activity_level": 0.25,
+        "ambient_user_modes": {"101": "quiet", "202": "chatty"},
+    }
+    assert persona.effective_user_activity(settings, 101, 0.25) == 0.0
+    assert persona.effective_user_activity(settings, 202, 0.25) == 0.375
+    assert persona.effective_user_activity(settings, 303, 0.25) == 0.25
+    assert persona.effective_user_activity(settings, 202, 0.0) == 0.0
+
+
+def test_per_member_chatty_mode_never_exceeds_full_probability():
+    settings = {"ambient_user_modes": {"101": "chatty"}}
+    assert persona.effective_user_activity(settings, 101, 0.8) == 1.0
+    assert persona.effective_user_activity(settings, 101, 1.0) == 1.0
