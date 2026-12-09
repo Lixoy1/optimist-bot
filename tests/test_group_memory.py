@@ -400,3 +400,47 @@ def test_stale_require_groq_ready_setting_cannot_block_free_first_startup(monkey
     result = asyncio.run(gm.verify_startup_readiness(app))
     assert result["Groq inference"]["status"] is None
     assert "not applicable" in gm.AI_DIAGNOSTICS["startup_detail"]
+
+
+
+def test_generic_primary_answer_gets_one_quality_retry_on_secondary(monkeypatch):
+    app = _fake_app("optimist")
+    calls = []
+
+    async def primary(*args, **kwargs):
+        calls.append("primary")
+        return "Чем могу помочь?"
+
+    async def secondary(_app, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+        calls.append("secondary")
+        assert "слишком общим" in system_prompt
+        return "Для сравнения начни с нагрузки, стоимости хранения, доступности и способа обработки обновлений."
+
+    monkeypatch.setattr(gm, "gemini_chat", primary)
+    monkeypatch.setattr(gm, "cloudflare_chat", secondary)
+    monkeypatch.setattr(gm, "ALLOW_OPENROUTER_FREE_FALLBACK", False)
+    monkeypatch.setattr(gm, "ALLOW_GROQ_FALLBACK", False)
+
+    result = asyncio.run(gm.free_first_ask_llm(
+        app, "system instructions", "Сравни две архитектуры для Telegram-бота.", 550
+    ))
+    assert result.startswith("Для сравнения")
+    assert calls == ["primary", "secondary"]
+
+
+def test_quality_retry_preserves_primary_answer_when_secondary_fails(monkeypatch):
+    app = _fake_app("optimist")
+
+    async def primary(*args, **kwargs):
+        return "Чем могу помочь?"
+
+    async def secondary(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(gm, "gemini_chat", primary)
+    monkeypatch.setattr(gm, "cloudflare_chat", secondary)
+    monkeypatch.setattr(gm, "ALLOW_OPENROUTER_FREE_FALLBACK", False)
+    monkeypatch.setattr(gm, "ALLOW_GROQ_FALLBACK", False)
+
+    result = asyncio.run(gm.free_first_ask_llm(app, "system", "Разбери проект.", 550))
+    assert result == "Чем могу помочь?"
