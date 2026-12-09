@@ -1330,7 +1330,7 @@ HELP_TEXT = (
     "🎭 Стикеры: запоминаю стикеры чата и могу отправлять подходящий по контексту; шанс настраивается в меню.\n"
     "🎭 Манера: отдельно настраиваются тон, длина ответа, юмор, сарказм, эмодзи и уровень мата.\n"
     "📊 Активность: отдельно настраиваются вероятность текстовых реплик, дневной лимит и частота реакций.\n"
-    "🤫 Лично для себя: /quiet, /chatty или /ambient auto.\n"
+    "🤫 Лично для себя: /quiet — тише; /chatty — активнее; /ambient auto — сбросить настройку.\n"
     "💡 В группе я отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
 )
 
@@ -1957,6 +1957,9 @@ async def cmd_personal_quiet(message: types.Message):
     if message.chat.type not in {"group", "supergroup"}:
         await message.reply("Команда /quiet работает в группе и влияет только на твоё участие в ней.")
         return
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
+        return
     _set_user_ambient_mode(message.chat.id, message.from_user.id, "quiet")
     await message.reply("🤫 Для тебя включена личная тишина: не буду сам вступать в разговор и ставить реакции на твои сообщения. На прямое обращение к Оптимисту отвечу.")
 
@@ -1966,6 +1969,9 @@ async def cmd_personal_chatty(message: types.Message):
     if message.chat.type not in {"group", "supergroup"}:
         await message.reply("Команда /chatty работает в группе и влияет только на твоё участие в ней.")
         return
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
+        return
     _set_user_ambient_mode(message.chat.id, message.from_user.id, "chatty")
     await message.reply("🗣 Для тебя включён активный режим: шанс самостоятельного ответа выше в полтора раза, но общий лимит и паузы группы остаются.")
 
@@ -1974,6 +1980,9 @@ async def cmd_personal_chatty(message: types.Message):
 async def cmd_personal_ambient(message: types.Message):
     if message.chat.type not in {"group", "supergroup"}:
         await message.reply("Команда /ambient работает в группе. Используй /ambient auto, чтобы вернуть общие настройки.")
+        return
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
         return
     parts = (message.text or "").split(maxsplit=1)
     requested = parts[1].strip().lower() if len(parts) > 1 else ""
