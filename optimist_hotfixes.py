@@ -45,6 +45,10 @@ POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
 POLLINATIONS_BASE_URL = os.getenv("POLLINATIONS_BASE_URL", "https://gen.pollinations.ai").rstrip("/")
 POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "black-forest-labs/flux.1-schnell").strip() or "black-forest-labs/flux.1-schnell"
 IMAGE_GENERATION_TIMEOUT_SECONDS = max(30, min(600, int(os.getenv("IMAGE_GENERATION_TIMEOUT_SECONDS", "240"))))
+IMAGE_MAX_CONCURRENT = max(1, min(10, int(os.getenv("IMAGE_MAX_CONCURRENT", "5"))))
+_IMAGE_SEMAPHORE = None
+_IMAGE_ACTIVE = 0
+_IMAGE_WAITING = 0
 
 IMAGE_DIAGNOSTICS: Dict[str, Any] = {
     "last_provider": "none",
@@ -92,6 +96,10 @@ def image_diag_text() -> str:
     if error:
         return f"{provider}: {error}"
     return provider
+
+
+def image_runtime_text() -> str:
+    return f"{_IMAGE_ACTIVE}/{IMAGE_MAX_CONCURRENT} active · {_IMAGE_WAITING} waiting"
 
 
 def _pixazo_payload(prompt: str, width: int = 1024, height: int = 1024) -> Dict[str, Any]:
@@ -653,7 +661,7 @@ def _provider_is_configured(app, provider: str) -> bool:
     return False
 
 
-async def generate_image(
+async def _generate_image_unlimited(
     app,
     prompt: str,
     style: str = "",
@@ -742,6 +750,44 @@ async def generate_image(
     elif not IMAGE_DIAGNOSTICS.get("last_error"):
         _set_image_diag("none", "all configured image providers failed")
     return None, None, "none"
+
+
+async def generate_image(
+    app,
+    prompt: str,
+    style: str = "",
+    sticker_mode: bool = False,
+    *,
+    reference_image: Optional[bytes] = None,
+    reference_mime: Optional[str] = None,
+) -> Tuple[Optional[bytes], Optional[str], str]:
+    """Fairly queue image jobs and bound external-provider concurrency."""
+    global _IMAGE_SEMAPHORE, _IMAGE_ACTIVE, _IMAGE_WAITING
+    if _IMAGE_SEMAPHORE is None:
+        _IMAGE_SEMAPHORE = asyncio.Semaphore(IMAGE_MAX_CONCURRENT)
+    semaphore = _IMAGE_SEMAPHORE
+    _IMAGE_WAITING += 1
+    acquired = False
+    try:
+        await semaphore.acquire()
+        acquired = True
+        _IMAGE_WAITING = max(0, _IMAGE_WAITING - 1)
+        _IMAGE_ACTIVE += 1
+        try:
+            return await _generate_image_unlimited(
+                app,
+                prompt,
+                style,
+                sticker_mode,
+                reference_image=reference_image,
+                reference_mime=reference_mime,
+            )
+        finally:
+            _IMAGE_ACTIVE = max(0, _IMAGE_ACTIVE - 1)
+            semaphore.release()
+    finally:
+        if not acquired:
+            _IMAGE_WAITING = max(0, _IMAGE_WAITING - 1)
 
 
 def _telegram_html_from_llm(text: str) -> str:
