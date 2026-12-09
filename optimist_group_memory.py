@@ -215,14 +215,13 @@ def _groq_payload(
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_text},
         ],
-        "temperature": _clamp_temperature(temperature),
+        "temperature": _clamp_temperature(1.0 if model.startswith("qwen/") and reasoning else temperature),
         "max_completion_tokens": max_tokens,
     }
     if model.startswith("qwen/"):
         payload["reasoning_effort"] = "medium" if reasoning else "none"
         payload["reasoning_format"] = "hidden"
         payload["top_p"] = 0.95 if reasoning else 0.80
-        payload["presence_penalty"] = 1.5
     elif model.startswith("openai/gpt-oss"):
         payload["reasoning_effort"] = "medium" if reasoning else "low"
         payload["include_reasoning"] = False
