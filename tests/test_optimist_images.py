@@ -190,3 +190,72 @@ def test_no_image_credentials_reports_no_provider_instead_of_falling_through_unc
     result = asyncio.run(hotfixes.generate_image(app, "draw"))
     assert result == (None, None, "none")
     assert "no image provider" in hotfixes.image_diag_text()
+
+
+
+def test_download_reference_photo_uses_largest_telegram_photo_and_validates_bytes():
+    class FakeBot:
+        def __init__(self):
+            self.requested_file_id = None
+
+        async def get_file(self, file_id):
+            self.requested_file_id = file_id
+            return SimpleNamespace(file_path="photos/source.jpg")
+
+        async def download_file(self, file_path, destination):
+            assert file_path == "photos/source.jpg"
+            destination.write(JPEG)
+
+    small = SimpleNamespace(file_id="small", file_size=20)
+    large = SimpleNamespace(file_id="large", file_size=len(JPEG) + 10)
+    message = SimpleNamespace(photo=[small, large], document=None, reply_to_message=None)
+    bot = FakeBot()
+    app = SimpleNamespace(bot=bot, logger=_logger())
+
+    image, mime, error = asyncio.run(hotfixes._download_reference_image(app, message))
+    assert image == JPEG
+    assert mime == "image/jpeg"
+    assert error == ""
+    assert bot.requested_file_id == "large"
+
+
+def test_download_reference_photo_rejects_file_size_over_limit_before_download():
+    class FakeBot:
+        async def get_file(self, file_id):
+            raise AssertionError("Oversized sources must be rejected before the download")
+
+    too_large = SimpleNamespace(file_id="large", file_size=image_utils.MAX_REFERENCE_IMAGE_BYTES + 1)
+    message = SimpleNamespace(photo=[too_large], document=None, reply_to_message=None)
+    app = SimpleNamespace(bot=FakeBot(), logger=_logger())
+    image, mime, error = asyncio.run(hotfixes._download_reference_image(app, message))
+    assert image is None
+    assert mime is None
+    assert "10 МБ" in error
+
+
+def test_download_reference_photo_rejects_non_image_payload():
+    class FakeBot:
+        async def get_file(self, file_id):
+            return SimpleNamespace(file_path="photos/not-image.bin")
+
+        async def download_file(self, file_path, destination):
+            destination.write(b"plain text, not an image")
+
+    message = SimpleNamespace(
+        photo=[SimpleNamespace(file_id="bad", file_size=24)],
+        document=None,
+        reply_to_message=None,
+    )
+    app = SimpleNamespace(bot=FakeBot(), logger=_logger())
+    image, mime, error = asyncio.run(hotfixes._download_reference_image(app, message))
+    assert image is None
+    assert mime is None
+    assert "не удалось прочитать" in error.lower()
+
+
+def test_runtime_router_registers_text_and_photo_caption_draw_intents():
+    app = SimpleNamespace()
+    router = hotfixes.build_runtime_router(app)
+    callback_names = {handler.callback.__name__ for handler in router.message.handlers}
+    assert "natural_draw_text" in callback_names
+    assert "natural_draw_caption" in callback_names
