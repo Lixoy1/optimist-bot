@@ -539,35 +539,38 @@ async def legacy_get_llm_response(app, hotfixes, user_text: str, chat_id: int, u
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
     reasoning = needs_reasoning(cleaned, context, mood_key)
 
-    # Qwen 3.8 handles natural conversation first; GPT-OSS is the stable quality fallback.
-    for model in [LEGACY_DIALOGUE_MODEL, GROUP_GROQ_FALLBACK_MODEL]:
-        answer = await groq_chat(
-            app,
-            model,
-            system_prompt,
-            cleaned,
-            length["max_tokens"],
-            temperature,
-            reasoning=reasoning,
-        )
+    # Sequential failover: one provider at a time. The next model is called only
+    # when the previous provider is absent, rate-limited, unavailable, times out,
+    # or returns an empty completion. This prevents duplicate replies and avoids
+    # paying for several models on every message.
+    gemini_model = (os.getenv("OPTIMIST_GEMINI_CHAT_MODEL", "") or getattr(app, "GEMINI_MODEL", "") or DEFAULT_DIALOGUE_MODEL).strip()
+    providers = [
+        ("Gemini 3.8 Flash", lambda: gemini_chat(
+            app, gemini_model, system_prompt, cleaned, length["max_tokens"], temperature, reasoning=reasoning
+        )),
+        ("Cloudflare GLM-4.7 Flash", lambda: cloudflare_chat(
+            app, system_prompt, cleaned, length["max_tokens"], temperature, reasoning=reasoning
+        )),
+    ]
+
+    if ALLOW_OPENROUTER_FREE_FALLBACK:
+        providers.append(("OpenRouter free (opt-in)", lambda: openrouter_free_chat(
+            app, system_prompt, cleaned, length["max_tokens"], temperature
+        )))
+
+    if ALLOW_GROQ_FALLBACK:
+        for model in [LEGACY_DIALOGUE_MODEL, GROUP_GROQ_FALLBACK_MODEL]:
+            providers.append((f"Groq paid fallback {model}", lambda model=model: groq_chat(
+                app, model, system_prompt, cleaned, length["max_tokens"], temperature, reasoning=reasoning
+            )))
+
+    for label, call in providers:
+        answer = await call()
         if answer:
+            app.logger.info("Dialogue answered by %s", label)
             return answer
 
-    # Preserve Gemini/OpenRouter/GitHub Models and the old Groq chain as a final
-    # resilience layer if both direct dialogue models fail transiently.
-    answer = await app.ask_llm(
-        system_prompt,
-        cleaned,
-        length["max_tokens"],
-        temperature=temperature,
-        reasoning=reasoning,
-    )
-    if answer:
-        _set_ai_diag("fallback-chain", "configured", 200, 0)
-        return answer
-    # Do not impersonate a real conversational turn with a canned phrase.
-    # The caller can show a transparent temporary-unavailable notice on direct requests.
-    _set_ai_diag("none", "none", None, 0, "all configured providers failed")
+    _set_ai_diag("none", "none", None, 0, "all configured free/opt-in providers failed")
     return ""
 
 
