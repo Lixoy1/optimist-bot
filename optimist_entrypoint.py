@@ -133,6 +133,11 @@ async def cmd_status(message: types.Message):
         f"{_provider_state('GEMINI_API_KEY')} Gemini Image\n"
         f"{_provider_state('HF_TOKEN') if os.getenv('HF_TOKEN') else _provider_state('HUGGINGFACE_API_KEY')} Hugging Face\n"
         f"{_provider_state('POLLINATIONS_API_KEY')} Pollinations\n"
+        f"🔢 Primary order: <code>{html.escape(app.IMAGE_PROVIDER)}</code>\n"
+        f"🔁 Fallback order: <code>{html.escape(app.IMAGE_FALLBACK_PROVIDER)}</code>\n"
+        f"⏱ Image timeout: <b>{hotfixes.IMAGE_GENERATION_TIMEOUT_SECONDS}s</b>\n"
+        f"🧠 Gemini Image model: <code>{html.escape(app.GEMINI_IMAGE_MODEL)}</code>\n"
+        f"🌼 Pollinations model: <code>{html.escape(hotfixes.POLLINATIONS_IMAGE_MODEL)}</code>\n"
         f"🧪 Последняя попытка: <code>{last_image}</code>\n\n"
         f"⏱ Uptime: <b>{uptime}</b>\n"
         f"💬 Сообщений в этом чате: <b>{stats.get('total_messages', 0)}</b>\n"
@@ -191,7 +196,21 @@ async def cmd_diagnose(message: types.Message):
     for key, name in ai_runtime.mode_contract(app).items():
         lines.append(f"🟢 <code>{html.escape(key)}</code> — {html.escape(name)}")
 
-    lines.extend(["", "<b>Активные модели</b>", _model_lines()])
+    image_order = f"{app.IMAGE_PROVIDER} → {app.IMAGE_FALLBACK_PROVIDER}"
+    lines.extend([
+        "",
+        "🖼 <b>Image generation</b>",
+        f"🔢 Provider order: <code>{html.escape(image_order)}</code>",
+        f"⏱ Total timeout: <b>{hotfixes.IMAGE_GENERATION_TIMEOUT_SECONDS}s</b>",
+        f"🧠 Gemini Image: <code>{html.escape(app.GEMINI_IMAGE_MODEL)}</code> "
+        f"({'configured' if os.getenv('GEMINI_API_KEY') else 'key missing'})",
+        f"🌼 Pollinations: <code>{html.escape(hotfixes.POLLINATIONS_IMAGE_MODEL)}</code> "
+        f"({'configured' if os.getenv('POLLINATIONS_API_KEY') else 'key missing'})",
+        f"📎 Last image: <code>{html.escape(hotfixes.image_diag_text())}</code>",
+        "",
+        "<b>Активные модели</b>",
+        _model_lines(),
+    ])
     final_text = "\n".join(lines)
     try:
         await status.edit_text(final_text)
