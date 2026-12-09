@@ -233,6 +233,18 @@ def choose_ambient_action(
     return "none"
 
 
+async def consume_inline_keyboard(call: Any) -> bool:
+    """Remove a one-shot keyboard immediately after a callback is accepted."""
+    try:
+        await call.message.edit_reply_markup(reply_markup=None)
+        return True
+    except Exception as exc:
+        # A stale or already-consumed callback should not break the action.
+        if "message is not modified" in str(exc).lower():
+            return False
+        return False
+
+
 def _style_summary(settings: Dict[str, Any]) -> str:
     tone = TONE_LEVELS.get(settings.get("tone_style", "friendly"), TONE_LEVELS["friendly"])[0]
     humor = HUMOR_LEVELS.get(int(settings.get("humor_level", 1)), HUMOR_LEVELS[1])[0]
