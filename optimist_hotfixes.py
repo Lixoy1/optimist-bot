@@ -35,6 +35,7 @@ from optimist_image_utils import (
     extract_aspect_ratio,
     image_dimensions_for_prompt,
     is_safe_public_image_url,
+    create_public_https_connector,
 )
 
 
@@ -405,7 +406,7 @@ async def gemini_generate_image_bytes(
     }
 
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
             for candidate in candidates:
                 url = (
                     "https://generativelanguage.googleapis.com/v1beta/models/"
