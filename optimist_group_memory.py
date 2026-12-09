@@ -211,6 +211,16 @@ def _clamp_temperature(value: float) -> float:
     return max(0.0, min(1.0, float(value)))
 
 
+def provider_output_limit(max_tokens: int, *, reasoning: bool = False) -> int:
+    """Respect the selected reply length while keeping a small reasoning budget."""
+    floor = 1024 if reasoning else 256
+    try:
+        requested = int(max_tokens)
+    except (TypeError, ValueError):
+        requested = floor
+    return max(floor, requested)
+
+
 def _groq_payload(
     model: str,
     system_prompt: str,
@@ -353,7 +363,7 @@ async def gemini_chat(
 
     started = time.monotonic()
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{urllib.parse.quote(model, safe='')}:generateContent"
-    output_limit = max(3072, max_tokens) if reasoning else max(1536, max_tokens)
+    output_limit = provider_output_limit(max_tokens, reasoning=reasoning)
     payload = {
         "contents": [{
             "role": "user",
@@ -424,7 +434,7 @@ async def cloudflare_chat(
             {"role": "user", "content": user_text},
         ],
         "temperature": _clamp_temperature(temperature),
-        "max_tokens": max(2048 if reasoning else 1200, max_tokens),
+        "max_tokens": provider_output_limit(max_tokens, reasoning=reasoning),
         "stream": False,
     }
     started = time.monotonic()
@@ -486,7 +496,7 @@ async def openrouter_free_chat(
                         {"role": "user", "content": user_text},
                     ],
                     "temperature": _clamp_temperature(temperature),
-                    "max_tokens": max(2048, max_tokens),
+                    "max_tokens": provider_output_limit(max_tokens, reasoning=False),
                 },
                 timeout=aiohttp.ClientTimeout(total=24, connect=5),
             ) as resp:
