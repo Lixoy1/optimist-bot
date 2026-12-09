@@ -423,15 +423,24 @@ async def pixazo_generate_image_bytes(app, prompt: str, style: str = "") -> Opti
                 headers=headers,
                 timeout=aiohttp.ClientTimeout(total=app.PIXAZO_TIMEOUT_SECONDS),
             ) as resp:
-                raw = await resp.read()
-                content_type = (resp.headers.get("Content-Type") or "").lower()
+                raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES * 2 + 1)
+                content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                if len(raw) > MAX_GENERATED_IMAGE_BYTES * 2:
+                    _set_image_diag("Pixazo", "response exceeds safety limit")
+                    return None
                 if resp.status != 200:
                     _set_image_diag("Pixazo", f"HTTP {resp.status}")
                     app.logger.warning("Pixazo image status %s: %r", resp.status, raw[:300])
                     return None
                 if content_type.startswith("image/"):
-                    _set_image_diag(f"Pixazo/{app.PIXAZO_MODEL}")
-                    return raw
+                    valid, _mime, error = validate_image_bytes(
+                        raw, max_bytes=MAX_GENERATED_IMAGE_BYTES, declared_mime=content_type
+                    )
+                    if valid:
+                        _set_image_diag(f"Pixazo/{app.PIXAZO_MODEL}")
+                        return valid
+                    _set_image_diag("Pixazo", error)
+                    return None
                 try:
                     data = json.loads(raw.decode("utf-8", errors="ignore"))
                 except Exception:
@@ -452,6 +461,88 @@ async def pixazo_generate_image_bytes(app, prompt: str, style: str = "") -> Opti
     return None
 
 
+async def huggingface_generate_image_bytes(app, prompt: str, style: str = "") -> Optional[bytes]:
+    """Bounded Hugging Face Inference Providers text-to-image request."""
+    token = getattr(app, "HF_TOKEN", None)
+    if not token:
+        return None
+    model = getattr(app, "HF_IMAGE_MODEL", "black-forest-labs/FLUX.1-schnell")
+    template = getattr(
+        app,
+        "HF_IMAGE_ENDPOINT",
+        "https://router.huggingface.co/hf-inference/models/{model}",
+    )
+    endpoint = template.format(model=urllib.parse.quote(model, safe=""))
+    is_schnell = "schnell" in str(model).lower()
+    payload = {
+        "inputs": f"{prompt}, {style or 'high quality, detailed'}",
+        "parameters": {
+            "width": 1024,
+            "height": 1024,
+            "num_inference_steps": 4 if is_schnell else 25,
+            "guidance_scale": 0.0 if is_schnell else 7.0,
+            "negative_prompt": "watermark, logo, blurry, low quality, distorted, extra fingers, bad anatomy",
+        },
+        "options": {"wait_for_model": True},
+    }
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "Accept": "image/png",
+    }
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                endpoint,
+                json=payload,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=120, connect=8),
+            ) as resp:
+                raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES * 2 + 1)
+                content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                if len(raw) > MAX_GENERATED_IMAGE_BYTES * 2:
+                    _set_image_diag(f"HuggingFace/{model}", "response exceeds safety limit")
+                    return None
+                if resp.status == 200 and content_type.startswith("image/"):
+                    valid, _mime, error = validate_image_bytes(
+                        raw, max_bytes=MAX_GENERATED_IMAGE_BYTES, declared_mime=content_type
+                    )
+                    if valid:
+                        _set_image_diag(f"HuggingFace/{model}")
+                        return valid
+                    _set_image_diag(f"HuggingFace/{model}", error)
+                    return None
+                if resp.status == 200:
+                    try:
+                        data = json.loads(raw.decode("utf-8", errors="ignore"))
+                    except Exception:
+                        data = {}
+                    url = app.find_first_url(data)
+                    if url:
+                        image = await _download_image(session, url)
+                        if image:
+                            _set_image_diag(f"HuggingFace/{model}")
+                            return image
+                    encoded = app.find_first_base64(data)
+                    if encoded:
+                        image, _mime, error = decode_base64_image(
+                            encoded, max_bytes=MAX_GENERATED_IMAGE_BYTES
+                        )
+                        if image:
+                            _set_image_diag(f"HuggingFace/{model}")
+                            return image
+                        _set_image_diag(f"HuggingFace/{model}", error)
+                detail = raw[:240].decode("utf-8", errors="replace")
+                _set_image_diag(f"HuggingFace/{model}", f"HTTP {resp.status}: {detail}")
+                app.logger.warning("Hugging Face image status %s: %s", resp.status, detail)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        _set_image_diag(f"HuggingFace/{model}", str(exc))
+        app.logger.warning("Hugging Face image error: %s", exc)
+    return None
+
+
 async def pollinations_generate_image_bytes(app, prompt: str, style: str = "") -> Optional[bytes]:
     if not POLLINATIONS_API_KEY:
         return None
@@ -461,11 +552,17 @@ async def pollinations_generate_image_bytes(app, prompt: str, style: str = "") -
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=120)) as resp:
-                raw = await resp.read()
-                content_type = (resp.headers.get("Content-Type") or "").lower()
-                if resp.status == 200 and content_type.startswith("image/") and raw:
-                    _set_image_diag(f"Pollinations/{POLLINATIONS_IMAGE_MODEL}")
-                    return raw
+                raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES + 1)
+                content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                if resp.status == 200 and content_type.startswith("image/"):
+                    valid, _mime, error = validate_image_bytes(
+                        raw, max_bytes=MAX_GENERATED_IMAGE_BYTES, declared_mime=content_type
+                    )
+                    if valid:
+                        _set_image_diag(f"Pollinations/{POLLINATIONS_IMAGE_MODEL}")
+                        return valid
+                    _set_image_diag("Pollinations", error)
+                    return None
                 body = raw[:220].decode("utf-8", errors="ignore")
                 _set_image_diag("Pollinations", f"HTTP {resp.status}: {body}")
                 app.logger.warning("Pollinations image status %s: %r", resp.status, raw[:300])
@@ -852,9 +949,13 @@ def install(app) -> None:
             reference_mime=reference_mime,
         )
 
+    async def _huggingface_image(prompt: str, style: str = ""):
+        return await huggingface_generate_image_bytes(app, prompt, style)
+
     app.get_llm_response = _smart
     app.generate_image = _image
     app.gemini_generate_image_bytes = _gemini_image
+    app.huggingface_generate_image_bytes = _huggingface_image
 
     if not _RUNTIME_ROUTER_INSTALLED:
         app.dp.include_router(build_runtime_router(app))
