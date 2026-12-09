@@ -473,3 +473,62 @@ def test_reactions_and_stickers_stop_after_both_daily_caps():
         rng=lambda: 0.0,
     )
     assert result == "none"
+
+
+
+def test_safe_edit_or_reply_edits_current_menu_when_possible():
+    from asyncio import run
+
+    class Message:
+        def __init__(self):
+            self.edited = None
+            self.resent = None
+
+        async def edit_text(self, text, reply_markup=None):
+            self.edited = (text, reply_markup)
+
+        async def answer(self, text, reply_markup=None):
+            self.resent = (text, reply_markup)
+
+    message = Message()
+    call = SimpleNamespace(message=message)
+    marker = object()
+    result = run(persona.safe_edit_or_reply(call, "updated", marker))
+    assert result == "edited"
+    assert message.edited == ("updated", marker)
+    assert message.resent is None
+
+
+def test_safe_edit_or_reply_resends_menu_when_old_message_is_not_editable():
+    from asyncio import run
+
+    class Message:
+        def __init__(self):
+            self.resent = None
+
+        async def edit_text(self, text, reply_markup=None):
+            raise RuntimeError("Bad Request: message to edit not found")
+
+        async def answer(self, text, reply_markup=None):
+            self.resent = (text, reply_markup)
+
+    message = Message()
+    call = SimpleNamespace(message=message)
+    marker = object()
+    result = run(persona.safe_edit_or_reply(call, "fresh menu", marker))
+    assert result == "resent"
+    assert message.resent == ("fresh menu", marker)
+
+
+def test_safe_edit_or_reply_does_not_hide_unexpected_telegram_errors():
+    from asyncio import run
+
+    class Message:
+        async def edit_text(self, text, reply_markup=None):
+            raise RuntimeError("Telegram server is temporarily unavailable")
+
+        async def answer(self, text, reply_markup=None):
+            raise AssertionError("Unexpected errors must not be converted into a new message")
+
+    with pytest.raises(RuntimeError, match="temporarily unavailable"):
+        run(persona.safe_edit_or_reply(SimpleNamespace(message=Message()), "text"))
