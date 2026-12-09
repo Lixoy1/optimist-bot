@@ -882,10 +882,16 @@ async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool 
         "no watermark, no logo, no unintended text"
     )
     system = (
-        "You are a professional prompt engineer for FLUX/Stable Diffusion/Imagen. "
-        "Translate the user idea to English and rewrite it as one powerful image prompt. "
-        "Add concrete visual details: subject, composition, lighting, camera, mood, background, quality. "
-        "Do not add text/watermarks unless explicitly requested. Return only the final prompt."
+        "You are a careful professional prompt engineer for FLUX, Stable Diffusion and Imagen. "
+        "Translate the user's idea to clear English and return one production-ready image prompt. "
+        "Preserve the user's exact intent and every explicit constraint: subject count, identity cues, "
+        "pose, clothing, object placement, background, setting, colors, camera angle, lighting, aspect "
+        "ratio and requested art style. Never replace a specified background with a different one. "
+        "Do not add people, animals, logos, props, text, watermarks or story elements unless requested. "
+        "Do not remove requested details or contradict negative instructions. "
+        "You may clarify visual wording and add only restrained technical quality details where the "
+        "user left them unspecified. Keep named people, brands and quoted text unchanged. "
+        "Return only the final prompt with no explanation."
     )
     user = f"User idea: {prompt}\nStyle: {style}\nExtra: {sticker_rule}"
 
