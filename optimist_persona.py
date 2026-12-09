@@ -240,8 +240,12 @@ def choose_ambient_action(
     daily_cap: int = 4,
     stickers_enabled: bool = True,
     sticker_chance: float = 0.05,
+    sticker_daily_count: int = 0,
+    sticker_daily_cap: int = 10,
     reactions_enabled: bool = True,
     reaction_chance: float = 0.12,
+    reaction_daily_count: int = 0,
+    reaction_daily_cap: int = 20,
     rng: Callable[[], float],
 ) -> str:
     """Choose one group action; a sticker/reaction can never steal a selected text reply."""
@@ -258,11 +262,13 @@ def choose_ambient_action(
         return "reply"
 
     sticker_rate = max(0.0, min(0.25, float(sticker_chance)))
-    if stickers_enabled and sticker_rate > 0 and rng() < sticker_rate:
+    can_send_sticker = sticker_daily_count < max(0, int(sticker_daily_cap))
+    if stickers_enabled and can_send_sticker and sticker_rate > 0 and rng() < sticker_rate:
         return "sticker"
 
     reaction_rate = max(0.0, min(0.50, float(reaction_chance)))
-    if reactions_enabled and reaction_rate > 0 and rng() < reaction_rate:
+    can_react = reaction_daily_count < max(0, int(reaction_daily_cap))
+    if reactions_enabled and can_react and reaction_rate > 0 and rng() < reaction_rate:
         return "reaction"
     return "none"
 
