@@ -302,6 +302,7 @@ def test_startup_readiness_accepts_one_real_working_model(monkeypatch):
 
 def test_startup_readiness_fails_when_required_and_key_missing(monkeypatch):
     app = SimpleNamespace(GROQ_API_KEY=None, logger=_Logger())
+    monkeypatch.setattr(gm, "ALLOW_GROQ_FALLBACK", True)
     monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", True)
     with pytest.raises(RuntimeError, match="GROQ_API_KEY"):
         asyncio.run(gm.verify_startup_readiness(app))
@@ -389,3 +390,13 @@ def test_startup_does_not_probe_paid_groq_when_free_first_is_active(monkeypatch)
     result = asyncio.run(gm.verify_startup_readiness(app))
     assert result["Groq inference"]["status"] is None
     assert "free-first route" in gm.AI_DIAGNOSTICS["startup_detail"]
+
+
+
+def test_stale_require_groq_ready_setting_cannot_block_free_first_startup(monkeypatch):
+    monkeypatch.setattr(gm, "ALLOW_GROQ_FALLBACK", False)
+    monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", True)
+    app = SimpleNamespace(GROQ_API_KEY=None, logger=_Logger())
+    result = asyncio.run(gm.verify_startup_readiness(app))
+    assert result["Groq inference"]["status"] is None
+    assert "not applicable" in gm.AI_DIAGNOSTICS["startup_detail"]
