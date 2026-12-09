@@ -363,6 +363,12 @@ def install(app: Any, router: Any) -> None:
 
     def settings_keyboard_with_persona(chat_id: int):
         text, markup = original_settings_keyboard(chat_id)
+        # The legacy settings summary still contains a length line; the persona
+        # summary below owns the single source of truth for the adaptive/fixed mode.
+        text = "\\n".join(
+            line for line in text.split("\\n")
+            if not line.startswith("📝 Длина ответов:")
+        )
         settings = app.chat_settings[str(chat_id)]
         length_name = app.RESPONSE_LENGTHS.get(
             settings.get("response_length", "adaptive"), app.RESPONSE_LENGTHS["adaptive"]
