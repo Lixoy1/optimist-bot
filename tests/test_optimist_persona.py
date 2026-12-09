@@ -196,6 +196,7 @@ def test_settings_install_adds_adaptive_mode_and_style_buttons():
     callback_data = [button.callback_data for row in keyboard.inline_keyboard for button in row]
     assert "Адаптивная" == app.RESPONSE_LENGTHS["adaptive"]["name"]
     assert "Манера общения" in text
+    assert text.count("Длина") == 1
     assert "persona_menu:tone" in callback_data
     assert "persona_menu:humor" in callback_data
     assert "persona_menu:sarcasm" in callback_data
