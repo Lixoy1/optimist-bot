@@ -48,7 +48,7 @@ from aiogram.types import (
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
-from optimist_persona import choose_ambient_action, consume_inline_keyboard, effective_user_activity
+from optimist_persona import choose_ambient_action, consume_inline_keyboard, effective_user_activity, safe_edit_or_reply
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -1355,7 +1355,7 @@ async def close_menu(call: CallbackQuery):
 
 @router.callback_query(F.data == "help_menu")
 async def help_menu(call: CallbackQuery):
-    await call.message.edit_text(HELP_TEXT, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, HELP_TEXT, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")]
     ]))
     await call.answer()
@@ -1370,7 +1370,7 @@ async def change_mood(call: CallbackQuery):
         return
     chat_settings[str(call.message.chat.id)]["mood"] = mood_key
     save_settings()
-    await call.message.edit_text(f"✅ Режим изменён на {MOODS[mood_key]['name']}", reply_markup=None)
+    await safe_edit_or_reply(call, f"✅ Режим изменён на {MOODS[mood_key]['name']}", reply_markup=None)
     await call.answer()
     if MENU_DELETE_SECONDS > 0:
         asyncio.create_task(delete_message_later(call.message.chat.id, call.message.message_id, MENU_DELETE_SECONDS))
@@ -1380,14 +1380,14 @@ async def show_settings(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
     text, kb = settings_keyboard(call.message.chat.id)
-    await call.message.edit_text(text, reply_markup=kb)
+    await safe_edit_or_reply(call, text, reply_markup=kb)
     await call.answer()
 
 @router.callback_query(F.data == "activity_menu")
 async def show_activity_menu(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    await call.message.edit_text(
+    await safe_edit_or_reply(call, 
         "📊 <b>Активность без обращения</b>\n\n"
         "0% — не вступаю самостоятельно и не ставлю реакции/стикеры.\n"
         "10% — низкая вероятность текстового ответа на подходящую реплику.\n"
@@ -1461,7 +1461,7 @@ async def toggle_stickers(call: CallbackQuery):
 async def show_sticker_chance_menu(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    await call.message.edit_text(
+    await safe_edit_or_reply(call, 
         "🎲 <b>Шанс отправки стикера без обращения</b>\n\n"
         "По умолчанию 5%. Бот сначала запоминает стикеры, которые участники кидают в чат, "
         "а потом иногда отправляет подходящий по эмоции стикер.",
@@ -1517,7 +1517,7 @@ async def toggle_summary_schedule(call: CallbackQuery):
 async def summary_interval_menu(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    await call.message.edit_text("⏱ <b>Выбери интервал авто-summary</b>", reply_markup=summary_interval_keyboard())
+    await safe_edit_or_reply(call, "⏱ <b>Выбери интервал авто-summary</b>", reply_markup=summary_interval_keyboard())
     await call.answer()
 
 @router.callback_query(F.data.startswith("set_summary_interval_"))
@@ -1531,12 +1531,12 @@ async def set_summary_interval(call: CallbackQuery):
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(call: CallbackQuery):
-    await call.message.edit_text("🎭 <b>Меню Оптимиста</b>", reply_markup=main_menu_keyboard())
+    await safe_edit_or_reply(call, "🎭 <b>Меню Оптимиста</b>", reply_markup=main_menu_keyboard())
     await call.answer()
 
 @router.callback_query(F.data == "summary_menu")
 async def show_summary_menu(call: CallbackQuery):
-    await call.message.edit_text("📝 <b>За какой период сделать резюме?</b>", reply_markup=summary_keyboard())
+    await safe_edit_or_reply(call, "📝 <b>За какой период сделать резюме?</b>", reply_markup=summary_keyboard())
     await call.answer()
 
 @router.callback_query(F.data.startswith("summary_"))
@@ -1545,7 +1545,7 @@ async def summary_callback(call: CallbackQuery):
     await call.answer("Составляю резюме...")
     await consume_inline_keyboard(call)
     summary = await build_summary(call.message.chat.id, hours)
-    await call.message.edit_text(summary, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, summary, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔙 Периоды", callback_data="summary_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")]
     ]))
 
@@ -1554,7 +1554,7 @@ async def rates_menu_callback(call: CallbackQuery):
     await call.answer("Получаю курсы...")
     await consume_inline_keyboard(call)
     rates = await get_rates()
-    await call.message.edit_text(format_rates_message(rates), reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, format_rates_message(rates), reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔄 Обновить", callback_data="rates_menu")],
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ]))
@@ -1565,7 +1565,7 @@ async def my_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг...")
     await consume_inline_keyboard(call)
     text = await build_relationship_rating(call.message.chat.id, target_user_id=call.from_user.id)
-    await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🌐 Рейтинг чата", callback_data="chat_rating_menu")],
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ]))
@@ -1576,7 +1576,7 @@ async def chat_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг чата...")
     await consume_inline_keyboard(call)
     text = await build_relationship_rating(call.message.chat.id, target_user_id=None)
-    await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ]))
