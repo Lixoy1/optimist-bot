@@ -163,7 +163,7 @@ def test_investor_mode_uses_free_first_primary_with_high_reasoning(monkeypatch):
             "user": user_text,
             "reasoning": reasoning,
         })
-        return "investor reasoning"
+        return "Investor reasoning: сначала проверяю источник выручки, реальные внешние платежи, условия вывода, ликвидность и устойчивость спроса, а затем отделяю подтверждённые данные от рекламных обещаний."
 
     async def unexpected_paid_provider(*args, **kwargs):
         raise AssertionError("paid/secondary provider should not run after Gemini answered")
@@ -175,7 +175,7 @@ def test_investor_mode_uses_free_first_primary_with_high_reasoning(monkeypatch):
 
     result = asyncio.run(group_memory.legacy_get_llm_response(app, hotfixes, "разбери проект", -100, "alex"))
 
-    assert result == "investor reasoning"
+    assert result.startswith("Investor reasoning:")
     assert captured["model"] == "gemini-3.8-flash"
     assert captured["reasoning"] is True
     assert "INVESTOR-PROMPT" in captured["system"]
