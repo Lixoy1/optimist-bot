@@ -8,7 +8,10 @@ Keeps the original monolithic bot untouched while fixing production issues:
 - cleaner /missed formatting.
 """
 
+import asyncio
+import base64
 import html
+import io
 import json
 import os
 import re
@@ -22,13 +25,23 @@ from aiogram import F, Router, types
 from aiogram.filters import Command
 from aiogram.types import BufferedInputFile
 
+from optimist_image_utils import (
+    MAX_GENERATED_IMAGE_BYTES,
+    MAX_REFERENCE_IMAGE_BYTES,
+    build_reference_edit_prompt,
+    decode_base64_image,
+    image_filename,
+    validate_image_bytes,
+)
+
 
 SMART_CONTEXT_MAX_MESSAGES = max(10, int(os.getenv("SMART_CONTEXT_MAX_MESSAGES", "24")))
 SMART_CONTEXT_MAX_CHARS = max(4000, int(os.getenv("SMART_CONTEXT_MAX_CHARS", "12000")))
 AI_RESPONSE_TEMPERATURE = min(1.0, max(0.0, float(os.getenv("AI_RESPONSE_TEMPERATURE", "0.58"))))
 POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
 POLLINATIONS_BASE_URL = os.getenv("POLLINATIONS_BASE_URL", "https://gen.pollinations.ai").rstrip("/")
-POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux").strip() or "flux"
+POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "black-forest-labs/flux.1-schnell").strip() or "black-forest-labs/flux.1-schnell"
+IMAGE_GENERATION_TIMEOUT_SECONDS = max(30, min(600, int(os.getenv("IMAGE_GENERATION_TIMEOUT_SECONDS", "240"))))
 
 IMAGE_DIAGNOSTICS: Dict[str, Any] = {
     "last_provider": "none",
@@ -233,15 +246,39 @@ async def smart_get_llm_response(app, user_text: str, chat_id: int, user_name: s
     return _fallback_response(user_name, user_text, mood_key)
 
 
-async def _download_image(session: aiohttp.ClientSession, url: str, headers: Optional[Dict[str, str]] = None) -> Optional[bytes]:
+async def _download_image(
+    session: aiohttp.ClientSession,
+    url: str,
+    headers: Optional[Dict[str, str]] = None,
+    *,
+    max_bytes: int = MAX_GENERATED_IMAGE_BYTES,
+) -> Optional[bytes]:
+    """Download only bounded, signature-verified raster image payloads."""
     try:
         async with session.get(url, headers=headers or {}, timeout=aiohttp.ClientTimeout(total=90)) as resp:
-            raw = await resp.read()
-            content_type = (resp.headers.get("Content-Type") or "").lower()
-            if resp.status == 200 and content_type.startswith("image/") and raw:
-                return raw
+            if resp.status != 200:
+                _set_image_diag("image-download", f"HTTP {resp.status}")
+                return None
+            declared = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if not declared.startswith("image/"):
+                _set_image_diag("image-download", f"unexpected content type: {declared or 'missing'}")
+                return None
+            content_length = resp.headers.get("Content-Length")
+            if content_length:
+                try:
+                    if int(content_length) > max_bytes:
+                        _set_image_diag("image-download", f"image too large: {content_length} bytes")
+                        return None
+                except ValueError:
+                    pass
+            raw = await resp.content.read(max_bytes + 1)
+            valid, _mime, error = validate_image_bytes(raw, max_bytes=max_bytes, declared_mime=declared)
+            if valid:
+                return valid
+            _set_image_diag("image-download", error)
             return None
-    except Exception:
+    except Exception as exc:
+        _set_image_diag("image-download", str(exc))
         return None
 
 
@@ -472,11 +509,39 @@ def install(app) -> None:
     async def _smart(user_text: str, chat_id: int, user_name: str) -> str:
         return await smart_get_llm_response(app, user_text, chat_id, user_name)
 
-    async def _image(prompt: str, style: str = "", sticker_mode: bool = False):
-        return await generate_image(app, prompt, style, sticker_mode)
+    async def _image(
+        prompt: str,
+        style: str = "",
+        sticker_mode: bool = False,
+        reference_image: Optional[bytes] = None,
+        reference_mime: Optional[str] = None,
+    ):
+        return await generate_image(
+            app,
+            prompt,
+            style,
+            sticker_mode,
+            reference_image=reference_image,
+            reference_mime=reference_mime,
+        )
+
+    async def _gemini_image(
+        prompt: str,
+        style: str = "",
+        reference_image: Optional[bytes] = None,
+        reference_mime: Optional[str] = None,
+    ):
+        return await gemini_generate_image_bytes(
+            app,
+            prompt,
+            style,
+            reference_image=reference_image,
+            reference_mime=reference_mime,
+        )
 
     app.get_llm_response = _smart
     app.generate_image = _image
+    app.gemini_generate_image_bytes = _gemini_image
 
     if not _RUNTIME_ROUTER_INSTALLED:
         app.dp.include_router(build_runtime_router(app))
