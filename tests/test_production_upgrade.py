@@ -335,3 +335,84 @@ def test_standalone_bot_pollinations_is_disabled_without_api_key(monkeypatch):
     assert result is None
     assert session.called is False
 
+
+
+
+def test_standalone_gemini_image_is_paid_opt_in_even_with_api_key(monkeypatch):
+    monkeypatch.setattr(app, "GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr(app, "IMAGE_ALLOW_PAID_GEMINI", False)
+
+    async def forbidden(*args, **kwargs):
+        raise AssertionError("Translation/API calls must not run while paid images are disabled")
+
+    monkeypatch.setattr(app, "translate_to_english_for_image", forbidden)
+    result = asyncio.run(app.gemini_generate_image_bytes("draw a cat"))
+    assert result is None
+
+
+def test_standalone_pixazo_rejects_invalid_image_payload(monkeypatch):
+    class Content:
+        async def read(self, limit=-1):
+            body = b"<html>not an image</html>"
+            return body if limit is None or limit < 0 else body[:limit]
+
+    class Response:
+        status = 200
+        headers = {"Content-Type": "image/png"}
+        content = Content()
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def post(self, *args, **kwargs):
+            return Response()
+
+    monkeypatch.setattr(app, "PIXAZO_API_KEY", "test-pixazo-key")
+    monkeypatch.setattr(app, "PIXAZO_ENDPOINT", "https://api.pixazo.example/generate")
+    monkeypatch.setattr(app.aiohttp, "ClientSession", lambda *args, **kwargs: Session())
+    result = asyncio.run(app.pixazo_generate_image_bytes("draw a cat"))
+    assert result is None
+
+
+def test_standalone_huggingface_rejects_invalid_image_payload(monkeypatch):
+    class Content:
+        async def read(self, limit=-1):
+            body = b"<html>not an image</html>"
+            return body if limit is None or limit < 0 else body[:limit]
+
+    class Response:
+        status = 200
+        headers = {"Content-Type": "image/png"}
+        content = Content()
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def post(self, *args, **kwargs):
+            return Response()
+
+    monkeypatch.setattr(app, "HF_TOKEN", "test-hf-token")
+    monkeypatch.setattr(app, "HF_IMAGE_ENDPOINT", "https://api.huggingface.example/{model}")
+    monkeypatch.setattr(app.aiohttp, "ClientSession", lambda *args, **kwargs: Session())
+    result = asyncio.run(app.huggingface_generate_image_bytes("draw a cat"))
+    assert result is None
