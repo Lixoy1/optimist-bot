@@ -11,7 +11,6 @@ Keeps the original monolithic bot untouched while fixing production issues:
 import asyncio
 import base64
 import html
-import ipaddress
 import io
 import json
 import os
@@ -35,6 +34,7 @@ from optimist_image_utils import (
     validate_image_bytes,
     extract_aspect_ratio,
     image_dimensions_for_prompt,
+    is_safe_public_image_url,
 )
 
 
@@ -260,33 +260,6 @@ async def smart_get_llm_response(app, user_text: str, chat_id: int, user_name: s
     return _fallback_response(user_name, user_text, mood_key)
 
 
-def _is_safe_public_image_url(url: str) -> bool:
-    """Reject clear SSRF vectors before fetching provider-returned image URLs."""
-    try:
-        parsed = urllib.parse.urlsplit(str(url or "").strip())
-        if parsed.scheme.lower() != "https" or not parsed.hostname:
-            return False
-        if parsed.username or parsed.password:
-            return False
-        if parsed.port not in (None, 443):
-            return False
-        host = parsed.hostname.rstrip(".").lower()
-        if host in {"localhost", "localhost.localdomain"} or host.endswith((".localhost", ".local", ".internal")):
-            return False
-        try:
-            address = ipaddress.ip_address(host)
-        except ValueError:
-            # DNS names are allowed only as fully-qualified public hostnames.
-            if "." not in host:
-                return False
-        else:
-            if not address.is_global:
-                return False
-        return True
-    except (TypeError, ValueError):
-        return False
-
-
 async def _download_image(
     session: aiohttp.ClientSession,
     url: str,
@@ -294,40 +267,71 @@ async def _download_image(
     *,
     max_bytes: int = MAX_GENERATED_IMAGE_BYTES,
 ) -> Optional[bytes]:
-    """Download only bounded, signature-verified raster image payloads."""
-    if not _is_safe_public_image_url(url):
+    """Download a bounded, verified image; validate every redirect before following it."""
+    current_url = str(url or "").strip()
+    if not is_safe_public_image_url(current_url):
         _set_image_diag("image-download", "rejected unsafe or non-HTTPS image URL")
         return None
-    try:
-        async with session.get(url, headers=headers or {}, timeout=aiohttp.ClientTimeout(total=90)) as resp:
-            final_url = str(getattr(resp, "url", url) or url)
-            if not _is_safe_public_image_url(final_url):
-                _set_image_diag("image-download", "redirected to unsafe or non-HTTPS URL")
-                return None
-            if resp.status != 200:
-                _set_image_diag("image-download", f"HTTP {resp.status}")
-                return None
-            declared = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
-            if not declared.startswith("image/"):
-                _set_image_diag("image-download", f"unexpected content type: {declared or 'missing'}")
-                return None
-            content_length = resp.headers.get("Content-Length")
-            if content_length:
-                try:
-                    if int(content_length) > max_bytes:
-                        _set_image_diag("image-download", f"image too large: {content_length} bytes")
+
+    for redirect_number in range(4):
+        try:
+            async with session.get(
+                current_url,
+                headers=headers or {},
+                timeout=aiohttp.ClientTimeout(total=90),
+                allow_redirects=False,
+            ) as resp:
+                if resp.status in {301, 302, 303, 307, 308}:
+                    location = resp.headers.get("Location")
+                    if not location:
+                        _set_image_diag("image-download", "redirect has no Location header")
                         return None
-                except ValueError:
-                    pass
-            raw = await resp.content.read(max_bytes + 1)
-            valid, _mime, error = validate_image_bytes(raw, max_bytes=max_bytes, declared_mime=declared)
-            if valid:
-                return valid
-            _set_image_diag("image-download", error)
+                    next_url = urllib.parse.urljoin(current_url, location)
+                    if not is_safe_public_image_url(next_url):
+                        _set_image_diag("image-download", "rejected unsafe or non-HTTPS redirect")
+                        return None
+                    if redirect_number >= 3:
+                        _set_image_diag("image-download", "too many redirects")
+                        return None
+                    current_url = next_url
+                    continue
+
+                final_url = str(getattr(resp, "url", current_url) or current_url)
+                if not is_safe_public_image_url(final_url):
+                    _set_image_diag("image-download", "response URL is unsafe or non-HTTPS")
+                    return None
+                if resp.status != 200:
+                    _set_image_diag("image-download", f"HTTP {resp.status}")
+                    return None
+
+                declared = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                if not declared.startswith("image/"):
+                    _set_image_diag("image-download", f"unexpected content type: {declared or 'missing'}")
+                    return None
+                content_length = resp.headers.get("Content-Length")
+                if content_length:
+                    try:
+                        if int(content_length) > max_bytes:
+                            _set_image_diag("image-download", f"image too large: {content_length} bytes")
+                            return None
+                    except ValueError:
+                        pass
+                raw = await resp.content.read(max_bytes + 1)
+                valid, _mime, error = validate_image_bytes(
+                    raw, max_bytes=max_bytes, declared_mime=declared
+                )
+                if valid:
+                    return valid
+                _set_image_diag("image-download", error)
+                return None
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            _set_image_diag("image-download", str(exc))
             return None
-    except Exception as exc:
-        _set_image_diag("image-download", str(exc))
-        return None
+
+    _set_image_diag("image-download", "too many redirects")
+    return None
 
 
 async def gemini_generate_image_bytes(
