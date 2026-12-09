@@ -152,24 +152,34 @@ def test_fallback_is_transparent_not_motivational_template():
     assert "Живой" in hotfixes._fallback_response("Алекс", "Как ты?", "optimist")
 
 
-def test_legacy_brain_preserves_specialized_investor_reasoning_flow():
+def test_investor_mode_uses_free_first_primary_with_high_reasoning(monkeypatch):
     app, _ = _fake_chat_app("investor_genius")
-    calls = []
+    captured = {}
 
-    async def specialized(user_text, chat_id, user_name):
-        calls.append((user_text, chat_id, user_name))
+    async def fake_gemini(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+        captured.update({
+            "model": model,
+            "system": system_prompt,
+            "user": user_text,
+            "reasoning": reasoning,
+        })
         return "investor reasoning"
 
-    previous = group_memory._BASE_GET_LLM
-    try:
-        group_memory._BASE_GET_LLM = specialized
-        result = asyncio.run(group_memory.legacy_get_llm_response(app, hotfixes, "разбери проект", -100, "alex"))
-    finally:
-        group_memory._BASE_GET_LLM = previous
+    async def unexpected_paid_provider(*args, **kwargs):
+        raise AssertionError("paid/secondary provider should not run after Gemini answered")
+
+    monkeypatch.setattr(group_memory, "gemini_chat", fake_gemini)
+    monkeypatch.setattr(group_memory, "cloudflare_chat", unexpected_paid_provider)
+    monkeypatch.setattr(group_memory, "ALLOW_OPENROUTER_FREE_FALLBACK", False)
+    monkeypatch.setattr(group_memory, "ALLOW_GROQ_FALLBACK", False)
+
+    result = asyncio.run(group_memory.legacy_get_llm_response(app, hotfixes, "разбери проект", -100, "alex"))
 
     assert result == "investor reasoning"
-    assert calls == [("разбери проект", -100, "alex")]
-
+    assert captured["model"] == "gemini-3.8-flash"
+    assert captured["reasoning"] is True
+    assert "INVESTOR-PROMPT" in captured["system"]
+    assert captured["user"] == "разбери проект"
 
 def test_mode_contract_contains_all_five_modes():
     app, _ = _fake_chat_app("optimist")
