@@ -324,7 +324,7 @@ def test_gemini_reference_edit_posts_source_image_and_falls_forward_to_stable_mo
         _FakeResponse(404, b'{"error":{"message":"model not found"}}'),
         _FakeResponse(200, __import__("json").dumps(response_json).encode("utf-8")),
     ])
-    monkeypatch.setattr(hotfixes.aiohttp, "ClientSession", lambda: session)
+    monkeypatch.setattr(hotfixes.aiohttp, "ClientSession", lambda *args, **kwargs: session)
     app = SimpleNamespace(
         GEMINI_API_KEY="test-gemini-key",
         GEMINI_IMAGE_MODEL="gemini-2.5-flash-image",
@@ -745,3 +745,67 @@ def test_download_image_does_not_follow_redirect_to_private_address():
     assert len(session.urls) == 1
     assert session.urls[0][1] is False
 
+
+
+
+def test_public_only_dns_resolver_accepts_public_ips(monkeypatch):
+    class FakeResolver:
+        async def resolve(self, host, port=0, family=0):
+            return [{"host": "8.8.8.8", "hostname": host, "port": port, "family": 2, "proto": 0, "flags": 0}]
+
+        async def close(self):
+            pass
+
+    monkeypatch.setattr(image_utils.aiohttp.resolver, "DefaultResolver", FakeResolver)
+    resolver = image_utils.PublicOnlyResolver()
+    result = asyncio.run(resolver.resolve("cdn.example.com", 443))
+    assert result[0]["host"] == "8.8.8.8"
+    asyncio.run(resolver.close())
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "127.0.0.1",
+        "10.1.2.3",
+        "169.254.169.254",
+        "::1",
+        "fc00::1",
+    ],
+)
+def test_public_only_dns_resolver_rejects_non_global_dns_results(monkeypatch, address):
+    class FakeResolver:
+        async def resolve(self, host, port=0, family=0):
+            return [{"host": address, "hostname": host, "port": port, "family": 2, "proto": 0, "flags": 0}]
+
+        async def close(self):
+            pass
+
+    monkeypatch.setattr(image_utils.aiohttp.resolver, "DefaultResolver", FakeResolver)
+    resolver = image_utils.PublicOnlyResolver()
+    with pytest.raises(OSError, match="non-public"):
+        asyncio.run(resolver.resolve("attacker.example", 443))
+    asyncio.run(resolver.close())
+
+
+def test_public_only_dns_resolver_rejects_mixed_public_and_private_answers(monkeypatch):
+    class FakeResolver:
+        async def resolve(self, host, port=0, family=0):
+            return [
+                {"host": "8.8.8.8", "hostname": host, "port": port, "family": 2, "proto": 0, "flags": 0},
+                {"host": "10.0.0.2", "hostname": host, "port": port, "family": 2, "proto": 0, "flags": 0},
+            ]
+
+        async def close(self):
+            pass
+
+    monkeypatch.setattr(image_utils.aiohttp.resolver, "DefaultResolver", FakeResolver)
+    resolver = image_utils.PublicOnlyResolver()
+    with pytest.raises(OSError, match="non-public"):
+        asyncio.run(resolver.resolve("mixed.example", 443))
+    asyncio.run(resolver.close())
+
+
+def test_public_url_guard_rejects_numeric_shortcut_hosts():
+    assert not image_utils.is_safe_public_image_url("https://127.1/image.jpg")
+    assert not image_utils.is_safe_public_image_url("https://2130706433/image.jpg")
