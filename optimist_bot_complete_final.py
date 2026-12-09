@@ -49,7 +49,7 @@ from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
 from optimist_persona import choose_ambient_action, consume_inline_keyboard, effective_user_activity, safe_edit_or_reply
-from optimist_image_utils import MAX_GENERATED_IMAGE_BYTES, create_public_https_connector, decode_base64_image, image_dimensions_for_prompt, is_safe_public_image_url, validate_image_bytes
+from optimist_image_utils import MAX_GENERATED_IMAGE_BYTES, create_public_https_connector, decode_base64_image, extract_aspect_ratio, image_dimensions_for_prompt, is_safe_public_image_url, validate_image_bytes
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -77,6 +77,7 @@ POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
 POLLINATIONS_BASE_URL = os.getenv("POLLINATIONS_BASE_URL", "https://gen.pollinations.ai").rstrip("/")
 POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "black-forest-labs/flux.1-schnell").strip() or "black-forest-labs/flux.1-schnell"
 GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
+IMAGE_ALLOW_PAID_GEMINI = os.getenv("IMAGE_ALLOW_PAID_GEMINI", "0").strip().lower() in {"1", "true", "yes", "on"}
 AI_HORDE_API_KEY = os.getenv("AI_HORDE_API_KEY", "0000000000")
 AI_HORDE_MODEL = os.getenv("AI_HORDE_MODEL", "stable_diffusion_xl")
 AI_HORDE_TIMEOUT_SECONDS = int(os.getenv("AI_HORDE_TIMEOUT_SECONDS", "120"))
@@ -817,56 +818,83 @@ async def translate_to_english_for_image(text: str) -> str:
 
 
 async def gemini_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
-    """Генерация изображения через Gemini/Nano Banana. Возвращает bytes PNG/JPEG или None."""
+    """Standalone Gemini Image provider; paid use is explicitly disabled by default."""
     if not GEMINI_API_KEY:
         return None
+    if not IMAGE_ALLOW_PAID_GEMINI:
+        logger.info("Gemini Image skipped: set IMAGE_ALLOW_PAID_GEMINI=1 after reviewing pricing")
+        return None
 
-    en_prompt = await translate_to_english_for_image(prompt)
-    style_text = style or "high quality, detailed, square image"
+    width, height = image_dimensions_for_prompt(prompt)
+    requested_ratio = extract_aspect_ratio(prompt)
+    style_text = style or "high quality, detailed"
+    composition = f"Use an aspect ratio of {requested_ratio}." if requested_ratio else "Use a square composition."
     full_prompt = (
-        f"Create one image from this prompt: {en_prompt}. "
-        f"Style: {style_text}. Square composition, high quality, no text unless explicitly requested."
+        f"Create one image from this prompt: {prompt}. "
+        f"Style: {style_text}. {composition} High quality, no text unless explicitly requested."
     )
 
     model_candidates = []
-    for model in [GEMINI_IMAGE_MODEL, "gemini-3.1-flash-image-preview", "gemini-2.5-flash-image"]:
+    for model in [GEMINI_IMAGE_MODEL, "gemini-3.1-flash-image"]:
         if model and model not in model_candidates:
             model_candidates.append(model)
 
+    generation_config = {"responseModalities": ["TEXT", "IMAGE"]}
+    if requested_ratio:
+        generation_config["imageConfig"] = {"aspectRatio": requested_ratio}
     payload = {
         "contents": [{"parts": [{"text": full_prompt}]}],
-        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+        "generationConfig": generation_config,
     }
 
-    async with aiohttp.ClientSession() as session:
-        for model in model_candidates:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-            try:
-                async with session.post(
-                    url,
-                    headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=90),
-                ) as resp:
-                    raw = await resp.text()
-                    if resp.status != 200:
-                        logger.warning(f"Gemini image {model} status {resp.status}: {raw[:300]}")
-                        continue
-                    data = json.loads(raw)
-
-                for cand in data.get("candidates", []):
-                    content = cand.get("content") or {}
-                    for part in content.get("parts", []):
-                        inline_data = part.get("inlineData") or part.get("inline_data")
-                        if not inline_data:
+    try:
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
+            for model in model_candidates:
+                url = (
+                    "https://generativelanguage.googleapis.com/v1beta/models/"
+                    f"{urllib.parse.quote(model, safe='')}:generateContent"
+                )
+                try:
+                    async with session.post(
+                        url,
+                        headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+                        json=payload,
+                        timeout=aiohttp.ClientTimeout(total=120, connect=8),
+                    ) as resp:
+                        if resp.status != 200:
+                            raw = await resp.content.read(512)
+                            logger.warning("Gemini image %s status %s: %r", model, resp.status, raw)
                             continue
-                        image_b64 = inline_data.get("data")
-                        if image_b64:
-                            return base64.b64decode(image_b64)
-                logger.warning(f"Gemini image {model}: ответ без inlineData")
-            except Exception as e:
-                logger.warning(f"Gemini image {model} error: {e}")
+                        raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES * 2 + 1)
+                        if len(raw) > MAX_GENERATED_IMAGE_BYTES * 2:
+                            logger.warning("Gemini image %s response exceeds safety limit", model)
+                            continue
+                        data = json.loads(raw.decode("utf-8"))
+                    for cand in data.get("candidates", []):
+                        content = cand.get("content") or {}
+                        for part in content.get("parts", []):
+                            inline_data = part.get("inlineData") or part.get("inline_data")
+                            if not isinstance(inline_data, dict):
+                                continue
+                            image_b64 = inline_data.get("data")
+                            if image_b64:
+                                image, _mime, error = decode_base64_image(
+                                    str(image_b64), max_bytes=MAX_GENERATED_IMAGE_BYTES
+                                )
+                                if image:
+                                    return image
+                                logger.warning("Gemini image %s payload rejected: %s", model, error)
+                    logger.warning("Gemini image %s: response without valid inlineData", model)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    logger.warning("Gemini image %s error: %s", model, exc)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("Gemini image client error: %s", exc)
     return None
+
 
 
 async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool = False) -> str:
