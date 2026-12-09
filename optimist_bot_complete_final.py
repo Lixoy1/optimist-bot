@@ -2332,6 +2332,9 @@ async def on_startup():
         BotCommand(command="summary", description="Резюме чата за N часов"),
         BotCommand(command="analyze", description="Мафиозный анализ чата"),
         BotCommand(command="horoscope", description="Гороскоп на сегодня"),
+        BotCommand(command="quiet", description="Личная тишина в этой группе"),
+        BotCommand(command="chatty", description="Повысить свою активность в группе"),
+        BotCommand(command="ambient", description="Проверить или сбросить свой режим активности"),
     ]
     await bot.set_my_commands(commands)
 
