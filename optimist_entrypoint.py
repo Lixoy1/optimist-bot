@@ -80,16 +80,18 @@ def _provider_state(env_name: str) -> str:
 
 def _model_lines() -> str:
     models = ai_runtime.effective_models(app)
-    startup = "🟢 ready" if group_memory.AI_DIAGNOSTICS.get("startup_ready") else "🔴 not-ready"
+    cloudflare_ready = bool(os.getenv("CLOUDFLARE_ACCOUNT_ID") and os.getenv("CLOUDFLARE_API_TOKEN"))
+    openrouter_opt_in = group_memory.ALLOW_OPENROUTER_FREE_FALLBACK
+    groq_opt_in = group_memory.ALLOW_GROQ_FALLBACK
     return (
-        f"💬 Groq dialogue: <code>{html.escape(group_memory.LEGACY_DIALOGUE_MODEL)}</code>\n"
-        f"🧠 Groq quality fallback: <code>{html.escape(group_memory.GROUP_GROQ_FALLBACK_MODEL)}</code>\n"
-        f"⚡ Groq legacy fast fallback: <code>{html.escape(models['groq_fast'])}</code>\n"
-        f"✅ Groq startup: <b>{startup}</b>\n"
-        f"✨ Gemini: <code>{html.escape(models['gemini'])}</code>\n"
-        f"🖼 Gemini Image: <code>{html.escape(models['gemini_image'])}</code>\n"
-        f"🧩 OpenRouter reasoning: <code>{html.escape(models['openrouter_reasoning'])}</code>\n"
-        f"🐙 GitHub Models: <code>{html.escape(models['github'])}</code>"
+        f"🥇 Primary: <code>{html.escape(os.getenv('OPTIMIST_GEMINI_CHAT_MODEL', models['gemini']))}</code> (Gemini)\n"
+        f"🥈 Secondary: <code>{html.escape(group_memory.CLOUDFLARE_DIALOGUE_MODEL)}</code> "
+        f"({'🟢 configured' if cloudflare_ready else '⚪ not configured'})\n"
+        f"🥉 OpenRouter free: <code>{html.escape(group_memory.OPENROUTER_FREE_MODEL)}</code> "
+        f"({'🟢 opt-in' if openrouter_opt_in else '⚪ disabled'})\n"
+        f"💳 Groq paid fallback: <b>{'🟢 opt-in' if groq_opt_in else '⚪ disabled'}</b> "
+        f"(<code>{html.escape(group_memory.LEGACY_DIALOGUE_MODEL)}</code> / <code>{html.escape(group_memory.GROUP_GROQ_FALLBACK_MODEL)}</code>)\n"
+        f"🖼 Gemini Image: <code>{html.escape(models['gemini_image'])}</code>"
     )
 
 
@@ -113,11 +115,12 @@ async def cmd_status(message: types.Message):
     text = (
         "🤖 <b>OPTIMIST STATUS</b>\n\n"
         f"{telegram_state} Telegram API\n"
-        f"{_provider_state('GROQ_API_KEY')} Groq\n"
-        f"{_provider_state('GEMINI_API_KEY')} Gemini\n"
-        f"{_provider_state('OPENROUTER_API_KEY')} OpenRouter\n"
+        f"{_provider_state('GEMINI_API_KEY')} Gemini primary\n"
+        f"{'🟢' if os.getenv('CLOUDFLARE_ACCOUNT_ID') and os.getenv('CLOUDFLARE_API_TOKEN') else '⚪'} Cloudflare secondary\n"
+        f"{'🟢' if group_memory.ALLOW_GROQ_FALLBACK and os.getenv('GROQ_API_KEY') else '⚪'} Groq paid fallback\n"
+        f"{'🟢' if group_memory.ALLOW_OPENROUTER_FREE_FALLBACK and os.getenv('OPENROUTER_API_KEY') else '⚪'} OpenRouter opt-in\n"
         f"{_provider_state('GITHUB_MODELS_TOKEN') if os.getenv('GITHUB_MODELS_TOKEN') else _provider_state('GITHUB_TOKEN')} GitHub Models\n"
-        "🧠 Dialogue brain: <b>LEGACY BROAD CONTEXT</b>\n"
+        "🧠 Dialogue brain: <b>FREE-FIRST SEQUENTIAL FAILOVER</b>\n"
         "🗣 Group memory: <b>humans + bot replies</b>\n"
         f"🧪 Последний AI: <code>{last_ai}</code>\n"
         f"🎭 Режимов: <b>{len(modes)}</b>\n\n"
@@ -172,11 +175,14 @@ async def cmd_diagnose(message: types.Message):
     lines.extend([
         "",
         "🧠 <b>Диалоговый движок</b>",
-        "🟢 legacy broad transcript — без reset/followup/ambient классификаторов",
-        f"🟢 dialogue: <code>{html.escape(group_memory.LEGACY_DIALOGUE_MODEL)}</code>",
-        f"🟢 quality fallback: <code>{html.escape(group_memory.GROUP_GROQ_FALLBACK_MODEL)}</code>",
+        "🟢 sequential failover — следующая модель запускается только при пустом/ошибочном ответе предыдущей",
+        f"🥇 primary Gemini: <code>{html.escape(os.getenv('OPTIMIST_GEMINI_CHAT_MODEL', app.GEMINI_MODEL))}</code>",
+        f"🥈 secondary Cloudflare: <code>{html.escape(group_memory.CLOUDFLARE_DIALOGUE_MODEL)}</code>",
+        f"🥉 OpenRouter free opt-in: <code>{'enabled' if group_memory.ALLOW_OPENROUTER_FREE_FALLBACK else 'disabled'}</code>",
+        f"💳 Groq fallback opt-in: <code>{'enabled' if group_memory.ALLOW_GROQ_FALLBACK else 'disabled'}</code>",
         f"🟢 context window: <b>{group_memory.GROUP_CONTEXT_MAX_MESSAGES}</b> turns",
-        f"{'🟢' if group_memory.AI_DIAGNOSTICS.get('startup_ready') else '🔴'} startup Groq readiness: <code>{html.escape(str(group_memory.AI_DIAGNOSTICS.get('startup_detail') or 'unknown'))}</code>",
+        f"🟢 primary: Gemini API key {'configured' if os.getenv('GEMINI_API_KEY') else 'missing'}",
+        f"{'🟢' if os.getenv('CLOUDFLARE_ACCOUNT_ID') and os.getenv('CLOUDFLARE_API_TOKEN') else '⚪'} Cloudflare credentials {'configured' if os.getenv('CLOUDFLARE_ACCOUNT_ID') and os.getenv('CLOUDFLARE_API_TOKEN') else 'not configured'}",
         "",
         "🎭 <b>Режимы</b>",
     ])
