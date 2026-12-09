@@ -6,6 +6,7 @@ signatures, base64 is decoded strictly, and callers receive bounded payloads.
 from __future__ import annotations
 
 import base64
+import ipaddress
 import binascii
 import re
 from typing import Optional, Tuple
@@ -29,6 +30,34 @@ _EXTENSIONS = {
     "image/heif": "heif",
     "image/avif": "avif",
 }
+
+
+def is_safe_public_image_url(url: str) -> bool:
+    """Reject clear SSRF vectors before fetching provider-returned image URLs."""
+    try:
+        from urllib.parse import urlsplit
+
+        parsed = urlsplit(str(url or "").strip())
+        if parsed.scheme.lower() != "https" or not parsed.hostname:
+            return False
+        if parsed.username or parsed.password:
+            return False
+        if parsed.port not in (None, 443):
+            return False
+        host = parsed.hostname.rstrip(".").lower()
+        if host in {"localhost", "localhost.localdomain"} or host.endswith((".localhost", ".local", ".internal")):
+            return False
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError:
+            if "." not in host:
+                return False
+        else:
+            if not address.is_global:
+                return False
+        return True
+    except (TypeError, ValueError):
+        return False
 
 
 def detect_image_mime(data: bytes) -> Optional[str]:
