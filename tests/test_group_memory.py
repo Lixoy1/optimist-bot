@@ -120,7 +120,7 @@ def test_gpt_oss_fallback_uses_supported_low_reasoning_contract():
 def test_reasoning_payload_can_be_raised_for_analytical_work():
     payload = gm._groq_payload("openai/gpt-oss-120b", "system", "user", 550, 0.55, reasoning=True)
     assert payload["reasoning_effort"] == "medium"
-    assert payload["temperature"] == 1.0
+    assert payload["temperature"] == 0.55
     assert payload["include_reasoning"] is False
 
 
