@@ -1,0 +1,192 @@
+from types import SimpleNamespace
+import asyncio
+import base64
+
+import pytest
+
+import optimist_image_utils as image_utils
+import optimist_hotfixes as hotfixes
+
+
+JPEG = b"\xff\xd8\xff" + b"optimist-test-image"
+PNG = b"\x89PNG\r\n\x1a\n" + b"optimist-test-image"
+
+
+def _logger():
+    class Logger:
+        def info(self, *args, **kwargs):
+            pass
+
+        def warning(self, *args, **kwargs):
+            pass
+
+        def exception(self, *args, **kwargs):
+            pass
+    return Logger()
+
+
+def test_image_mime_detection_uses_file_signature_not_extension():
+    assert image_utils.detect_image_mime(JPEG) == "image/jpeg"
+    assert image_utils.detect_image_mime(PNG) == "image/png"
+    assert image_utils.detect_image_mime(b"this is not an image") is None
+
+
+def test_image_validation_rejects_empty_oversized_and_mime_mismatch_payloads():
+    assert image_utils.validate_image_bytes(b"") == (None, None, "empty image payload")
+    assert image_utils.validate_image_bytes(JPEG, max_bytes=2)[0] is None
+    valid, mime, error = image_utils.validate_image_bytes(JPEG, declared_mime="image/png")
+    assert valid is None
+    assert "MIME mismatch" in error
+    valid, mime, error = image_utils.validate_image_bytes(JPEG, declared_mime="image/jpeg")
+    assert valid == JPEG
+    assert mime == "image/jpeg"
+    assert error == ""
+
+
+def test_base64_decoder_accepts_data_uri_and_checks_decoded_image():
+    encoded = base64.b64encode(PNG).decode("ascii")
+    valid, mime, error = image_utils.decode_base64_image(
+        f"data:image/png;base64,{encoded}"
+    )
+    assert valid == PNG
+    assert mime == "image/png"
+    assert error == ""
+
+
+def test_base64_decoder_rejects_invalid_base64_and_non_image_data():
+    assert image_utils.decode_base64_image("###")[0] is None
+    text_payload = base64.b64encode(b"not an image").decode("ascii")
+    assert image_utils.decode_base64_image(text_payload)[0] is None
+
+
+def test_filename_extension_is_based_on_bytes_not_provider_claim():
+    assert image_utils.image_filename(JPEG) == "optimist_image.jpg"
+    assert image_utils.image_filename(PNG, "cover") == "cover.png"
+    assert image_utils.image_filename(b"unknown") == "optimist_image.bin"
+
+
+def test_reference_edit_prompt_locks_identity_and_limits_changes():
+    prompt = image_utils.build_reference_edit_prompt(
+        "Замени куртку на чёрный пиджак, фон оставь прежним.",
+        "natural photo",
+    )
+    assert "preserve that same person's recognizable identity" in prompt
+    assert "Do not replace the person" in prompt
+    assert "Change only the elements explicitly requested" in prompt
+    assert "Замени куртку" in prompt
+    assert "natural photo" in prompt
+
+
+def test_provider_order_respects_primary_and_fallback_configuration():
+    app = SimpleNamespace(
+        IMAGE_PROVIDER="huggingface, pixazo, huggingface",
+        IMAGE_FALLBACK_PROVIDER="horde,pollinations",
+    )
+    assert hotfixes._configured_provider_order(app) == [
+        "huggingface", "pixazo", "horde", "pollinations"
+    ]
+
+
+def test_provider_configuration_requires_credentials_for_keyed_providers():
+    app = SimpleNamespace(
+        PIXAZO_API_KEY=None,
+        GEMINI_API_KEY="gemini-key",
+        HF_TOKEN="hf-key",
+    )
+    assert not hotfixes._provider_is_configured(app, "pixazo")
+    assert hotfixes._provider_is_configured(app, "gemini")
+    assert hotfixes._provider_is_configured(app, "huggingface")
+    assert hotfixes._provider_is_configured(app, "horde")
+
+
+def test_reference_edit_never_drops_reference_or_calls_text_prompt_enhancer(monkeypatch):
+    app = SimpleNamespace(
+        GEMINI_API_KEY="test-key",
+        GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
+        logger=_logger(),
+        enhance_image_prompt=lambda *args: (_ for _ in ()).throw(
+            AssertionError("reference edits must not use the text-only enhancer")
+        ),
+    )
+    calls = []
+
+    async def fake_gemini(_app, prompt, style="", *, reference_image=None, reference_mime=None):
+        calls.append((prompt, style, reference_image, reference_mime))
+        return JPEG
+
+    monkeypatch.setattr(hotfixes, "gemini_generate_image_bytes", fake_gemini)
+    result = asyncio.run(hotfixes.generate_image(
+        app,
+        "Поменяй куртку",
+        "realistic",
+        reference_image=JPEG,
+        reference_mime="image/jpeg",
+    ))
+    assert result[0] == JPEG
+    assert result[1] is None
+    assert result[2].startswith("Gemini edit/")
+    assert len(calls) == 1
+    assert calls[0][2] == JPEG
+    assert calls[0][3] == "image/jpeg"
+
+
+def test_reference_edit_without_gemini_fails_explicitly_without_text_only_fallback(monkeypatch):
+    app = SimpleNamespace(
+        GEMINI_API_KEY=None,
+        logger=_logger(),
+        enhance_image_prompt=lambda *args: "should not run",
+    )
+    called = False
+
+    async def forbidden(*args, **kwargs):
+        nonlocal called
+        called = True
+        return JPEG
+
+    monkeypatch.setattr(hotfixes, "gemini_generate_image_bytes", forbidden)
+    result = asyncio.run(hotfixes.generate_image(app, "edit", reference_image=JPEG))
+    assert result[0] is None
+    assert "Gemini Image edit unavailable" in result[2]
+    assert called is False
+
+
+def test_image_provider_chain_uses_configured_order_and_skips_corrupt_bytes(monkeypatch):
+    app = SimpleNamespace(
+        IMAGE_PROVIDER="huggingface,pixazo",
+        IMAGE_FALLBACK_PROVIDER="horde",
+        PIXAZO_API_KEY="pixazo-key",
+        PIXAZO_MODEL="flux-schnell",
+        GEMINI_API_KEY="gemini-key",
+        HF_TOKEN="hf-key",
+        HF_IMAGE_MODEL="test-model",
+        AI_HORDE_MODEL="test-horde",
+        logger=_logger(),
+        enhance_image_prompt=lambda *args: asyncio.sleep(0, result="improved"),
+        huggingface_generate_image_bytes=lambda *args: asyncio.sleep(0, result=b"corrupt response"),
+        ai_horde_generate_image_bytes=lambda *args: asyncio.sleep(0, result=None),
+    )
+    monkeypatch.setattr(hotfixes, "POLLINATIONS_API_KEY", "")
+
+    async def pixazo(_app, prompt, style=""):
+        return JPEG
+
+    monkeypatch.setattr(hotfixes, "pixazo_generate_image_bytes", pixazo)
+    result = asyncio.run(hotfixes.generate_image(app, "draw a cat"))
+    assert result[0] == JPEG
+    assert result[2].startswith("Pixazo/")
+
+
+def test_no_image_credentials_reports_no_provider_instead_of_falling_through_unconfigured_pollinations(monkeypatch):
+    app = SimpleNamespace(
+        IMAGE_PROVIDER="pixazo,gemini,huggingface,pollinations",
+        IMAGE_FALLBACK_PROVIDER="",
+        PIXAZO_API_KEY=None,
+        GEMINI_API_KEY=None,
+        HF_TOKEN=None,
+        logger=_logger(),
+        enhance_image_prompt=lambda *args: asyncio.sleep(0, result="improved"),
+    )
+    monkeypatch.setattr(hotfixes, "POLLINATIONS_API_KEY", "")
+    result = asyncio.run(hotfixes.generate_image(app, "draw"))
+    assert result == (None, None, "none")
+    assert "no image provider" in hotfixes.image_diag_text()
