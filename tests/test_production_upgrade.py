@@ -156,7 +156,9 @@ def test_ambient_chat_participation_requires_a_conversation_signal():
 
 def test_personal_ambient_mode_is_chat_and_user_scoped(monkeypatch):
     chat_id = -987654322
+    other_chat_id = -987654323
     app.chat_settings.pop(str(chat_id), None)
+    app.chat_settings.pop(str(other_chat_id), None)
     monkeypatch.setattr(app, "save_settings", lambda: None)
 
     app._set_user_ambient_mode(chat_id, 111, "quiet")
@@ -169,4 +171,4 @@ def test_personal_ambient_mode_is_chat_and_user_scoped(monkeypatch):
     app._set_user_ambient_mode(chat_id, 111, "auto")
     assert app._get_user_ambient_mode(chat_id, 111) == "auto"
     assert app.chat_settings[str(chat_id)]["ambient_user_modes"] == {"222": "chatty"}
-    assert app._get_user_ambient_mode(-987654323, 222) == "auto"
+    assert app._get_user_ambient_mode(other_chat_id, 222) == "auto"
