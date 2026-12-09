@@ -276,7 +276,10 @@ def ai_diag_text() -> str:
     status = AI_DIAGNOSTICS.get("last_status")
     latency = AI_DIAGNOSTICS.get("last_latency_ms") or 0
     error = AI_DIAGNOSTICS.get("last_error") or ""
-    ready = "ready" if AI_DIAGNOSTICS.get("startup_ready") else "not-ready"
+    ready = (
+        "not-required" if not ALLOW_GROQ_FALLBACK and not REQUIRE_GROQ_READY
+        else ("ready" if AI_DIAGNOSTICS.get("startup_ready") else "not-ready")
+    )
     base = f"{provider}/{model}"
     if status:
         base += f" HTTP {status}"
@@ -609,7 +612,9 @@ async def _record_assistant_turn(app, chat_id: int, user_name: str, response: st
 
 
 async def probe_groq_inference(app) -> Dict[str, Dict[str, Any]]:
-    """Real completion probes using the same models as the production brain."""
+    """Probe paid Groq only when its fallback is explicitly enabled."""
+    if not ALLOW_GROQ_FALLBACK:
+        return {"Groq inference": {"ok": False, "status": None, "detail": "paid fallback disabled; no probe sent"}}
     if not getattr(app, "GROQ_API_KEY", None):
         return {"Groq inference": {"ok": False, "status": None, "detail": "key not configured"}}
 
@@ -659,7 +664,12 @@ async def probe_groq_inference(app) -> Dict[str, Dict[str, Any]]:
 
 
 async def verify_startup_readiness(app) -> Dict[str, Dict[str, Any]]:
-    """Railway readiness gate: prove at least one real Groq completion works."""
+    """Run paid Groq readiness checks only when explicitly required or enabled."""
+    if not ALLOW_GROQ_FALLBACK and not REQUIRE_GROQ_READY:
+        AI_DIAGNOSTICS["startup_ready"] = False
+        AI_DIAGNOSTICS["startup_detail"] = "Groq paid fallback disabled; free-first route is not blocked"
+        return {"Groq inference": {"ok": False, "status": None, "detail": "paid fallback disabled; no probe sent"}}
+
     if not getattr(app, "GROQ_API_KEY", None):
         AI_DIAGNOSTICS["startup_ready"] = False
         AI_DIAGNOSTICS["startup_detail"] = "GROQ_API_KEY missing"
@@ -698,10 +708,9 @@ def install(app, hotfixes) -> None:
     app.get_llm_response = _legacy_brain
     app.on_startup = _startup_with_ai_readiness
     app.logger.info(
-        "🧠 Legacy brain installed: transcript=%s turns, dialogue=%s, fallback=%s, humor-temp=%.2f, Groq-ready=%s",
+        "🧠 Free-first brain installed: transcript=%s turns, primary=Gemini, secondary=Cloudflare/%s, OpenRouter-opt-in=%s, Groq-paid-opt-in=%s",
         GROUP_CONTEXT_MAX_MESSAGES,
-        LEGACY_DIALOGUE_MODEL,
-        GROUP_GROQ_FALLBACK_MODEL,
-        MODE_TEMPERATURES["humor"],
-        REQUIRE_GROQ_READY,
+        CLOUDFLARE_DIALOGUE_MODEL,
+        ALLOW_OPENROUTER_FREE_FALLBACK,
+        ALLOW_GROQ_FALLBACK,
     )
