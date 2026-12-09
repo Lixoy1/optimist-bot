@@ -201,6 +201,9 @@ def test_settings_install_adds_adaptive_mode_and_style_buttons():
     assert "persona_menu:sarcasm" in callback_data
     assert "persona_menu:emoji" in callback_data
     assert "persona_menu:profanity" in callback_data
+    assert "persona_menu:length" in callback_data
+    assert "persona_menu:daily_cap" in callback_data
+    assert "persona_menu:reaction_chance" in callback_data
     assert callback_data[-2:] == ["back_to_menu", "close_menu"]
     assert app.MOODS["optimist"]["prompt"] == persona.PERSONA_PROMPTS["optimist"]
     assert "cycle_response_length" in router.handlers
