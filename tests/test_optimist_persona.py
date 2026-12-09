@@ -238,3 +238,29 @@ def test_install_is_idempotent_for_same_app_instance():
     first_keyboard = app.settings_keyboard
     persona.install(app, router)
     assert app.settings_keyboard is first_keyboard
+
+
+
+def test_consume_inline_keyboard_removes_old_buttons():
+    class Message:
+        def __init__(self):
+            self.kwargs = None
+
+        async def edit_reply_markup(self, **kwargs):
+            self.kwargs = kwargs
+
+    call = SimpleNamespace(message=Message())
+    from asyncio import run
+    result = run(persona.consume_inline_keyboard(call))
+    assert result is True
+    assert call.message.kwargs == {"reply_markup": None}
+
+
+def test_consume_inline_keyboard_tolerates_stale_or_already_removed_markup():
+    class Message:
+        async def edit_reply_markup(self, **kwargs):
+            raise RuntimeError("Bad Request: message is not modified")
+
+    call = SimpleNamespace(message=Message())
+    from asyncio import run
+    assert run(persona.consume_inline_keyboard(call)) is False
