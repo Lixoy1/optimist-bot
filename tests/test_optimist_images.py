@@ -259,3 +259,151 @@ def test_runtime_router_registers_text_and_photo_caption_draw_intents():
     callback_names = {handler.callback.__name__ for handler in router.message.handlers}
     assert "natural_draw_text" in callback_names
     assert "natural_draw_caption" in callback_names
+
+
+
+class _FakeContent:
+    def __init__(self, body):
+        self.body = body
+
+    async def read(self, limit=-1):
+        if limit is None or limit < 0:
+            return self.body
+        return self.body[:limit]
+
+
+class _FakeResponse:
+    def __init__(self, status, body, headers=None):
+        self.status = status
+        self.content = _FakeContent(body)
+        self.headers = headers or {}
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+
+class _FakeSession:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return False
+
+    def post(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        return self.responses.pop(0)
+
+
+def test_gemini_reference_edit_posts_source_image_and_falls_forward_to_stable_model(monkeypatch):
+    image_b64 = base64.b64encode(JPEG).decode("ascii")
+    response_json = {
+        "candidates": [{
+            "content": {
+                "parts": [{
+                    "inlineData": {
+                        "mimeType": "image/jpeg",
+                        "data": image_b64,
+                    }
+                }]
+            }
+        }]
+    }
+    session = _FakeSession([
+        _FakeResponse(404, b'{"error":{"message":"model not found"}}'),
+        _FakeResponse(200, __import__("json").dumps(response_json).encode("utf-8")),
+    ])
+    monkeypatch.setattr(hotfixes.aiohttp, "ClientSession", lambda: session)
+    app = SimpleNamespace(
+        GEMINI_API_KEY="test-gemini-key",
+        GEMINI_IMAGE_MODEL="gemini-2.5-flash-image",
+        logger=_logger(),
+    )
+
+    result = asyncio.run(hotfixes.gemini_generate_image_bytes(
+        app,
+        "Поменяй фон",
+        "natural",
+        reference_image=JPEG,
+        reference_mime="image/jpeg",
+    ))
+
+    assert result == JPEG
+    assert len(session.calls) == 2
+    assert "gemini-2.5-flash-image:generateContent" in session.calls[0][0]
+    assert "gemini-3.1-flash-image:generateContent" in session.calls[1][0]
+    sent_payload = session.calls[0][1]["json"]
+    parts = sent_payload["contents"][0]["parts"]
+    assert "preserve that same person's recognizable identity" in parts[0]["text"]
+    assert parts[1]["inline_data"]["mime_type"] == "image/jpeg"
+    assert base64.b64decode(parts[1]["inline_data"]["data"]) == JPEG
+
+
+def test_gemini_text_to_image_does_not_send_an_empty_or_fake_reference(monkeypatch):
+    image_b64 = base64.b64encode(PNG).decode("ascii")
+    response_json = {
+        "candidates": [{
+            "content": {
+                "parts": [{
+                    "inlineData": {
+                        "mimeType": "image/png",
+                        "data": image_b64,
+                    }
+                }]
+            }
+        }]
+    }
+    session = _FakeSession([
+        _FakeResponse(200, __import__("json").dumps(response_json).encode("utf-8")),
+    ])
+    monkeypatch.setattr(hotfixes.aiohttp, "ClientSession", lambda: session)
+    app = SimpleNamespace(
+        GEMINI_API_KEY="test-gemini-key",
+        GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
+        logger=_logger(),
+    )
+
+    result = asyncio.run(hotfixes.gemini_generate_image_bytes(app, "A cat in space"))
+    assert result == PNG
+    assert len(session.calls) == 1
+    parts = session.calls[0][1]["json"]["contents"][0]["parts"]
+    assert len(parts) == 1
+    assert "text" in parts[0]
+
+
+def test_bounded_image_download_rejects_html_and_accepts_real_jpeg():
+    class FakeSession:
+        def __init__(self, response):
+            self.response = response
+
+        def get(self, url, headers=None, timeout=None):
+            return self.response
+
+    class FakeResponse:
+        def __init__(self, body, content_type):
+            self.status = 200
+            self.headers = {"Content-Type": content_type}
+            self.content = _FakeContent(body)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    bad = asyncio.run(hotfixes._download_image(
+        FakeSession(FakeResponse(b"<html>not an image</html>", "image/png")),
+        "https://example.test/not-an-image",
+    ))
+    good = asyncio.run(hotfixes._download_image(
+        FakeSession(FakeResponse(JPEG, "image/jpeg")),
+        "https://example.test/image.jpg",
+    ))
+    assert bad is None
+    assert good == JPEG
