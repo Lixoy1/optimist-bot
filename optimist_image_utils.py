@@ -126,3 +126,39 @@ def build_reference_edit_prompt(prompt: str, style: str = "") -> str:
         "illustration or stylization. If an artistic style conflicts with preserving identity, "
         "prioritize identity and the specifically requested edit."
     )
+
+
+
+SUPPORTED_ASPECT_RATIOS = {
+    "1:1": (1024, 1024),
+    "3:2": (1248, 832),
+    "2:3": (832, 1248),
+    "3:4": (864, 1152),
+    "4:3": (1152, 864),
+    "4:5": (895, 1120),
+    "5:4": (1120, 895),
+    "9:16": (756, 1344),
+    "16:9": (1344, 756),
+    "21:9": (1493, 640),
+    "1:4": (512, 2048),
+    "4:1": (2048, 512),
+    "1:8": (352, 2816),
+    "8:1": (2816, 352),
+}
+
+
+def extract_aspect_ratio(prompt: str) -> Optional[str]:
+    """Find an explicitly requested ratio supported by current Gemini image API presets."""
+    text = (prompt or "").lower().replace("／", "/")
+    for ratio in SUPPORTED_ASPECT_RATIOS:
+        colon = re.escape(ratio)
+        slash = re.escape(ratio.replace(":", "/"))
+        if re.search(rf"(?<!\d)(?:{colon}|{slash})(?!\d)", text):
+            return ratio
+    return None
+
+
+def image_dimensions_for_prompt(prompt: str) -> Tuple[int, int]:
+    """Return a 1K-class width/height pair; default remains square."""
+    ratio = extract_aspect_ratio(prompt)
+    return SUPPORTED_ASPECT_RATIOS.get(ratio or "1:1", (1024, 1024))
