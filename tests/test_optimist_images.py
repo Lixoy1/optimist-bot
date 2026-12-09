@@ -87,19 +87,23 @@ def test_provider_order_respects_primary_and_fallback_configuration():
     ]
 
 
-def test_provider_configuration_requires_credentials_for_keyed_providers():
+def test_provider_configuration_requires_credentials_and_paid_opt_in_for_gemini(monkeypatch):
     app = SimpleNamespace(
         PIXAZO_API_KEY=None,
         GEMINI_API_KEY="gemini-key",
         HF_TOKEN="hf-key",
     )
     assert not hotfixes._provider_is_configured(app, "pixazo")
+    monkeypatch.setattr(hotfixes, "IMAGE_ALLOW_PAID_GEMINI", False)
+    assert not hotfixes._provider_is_configured(app, "gemini")
+    monkeypatch.setattr(hotfixes, "IMAGE_ALLOW_PAID_GEMINI", True)
     assert hotfixes._provider_is_configured(app, "gemini")
     assert hotfixes._provider_is_configured(app, "huggingface")
     assert hotfixes._provider_is_configured(app, "horde")
 
 
 def test_reference_edit_never_drops_reference_or_calls_text_prompt_enhancer(monkeypatch):
+    monkeypatch.setattr(hotfixes, "IMAGE_ALLOW_PAID_GEMINI", True)
     app = SimpleNamespace(
         GEMINI_API_KEY="test-key",
         GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
@@ -302,6 +306,7 @@ class _FakeSession:
 
 
 def test_gemini_reference_edit_posts_source_image_and_falls_forward_to_stable_model(monkeypatch):
+    monkeypatch.setattr(hotfixes, "IMAGE_ALLOW_PAID_GEMINI", True)
     image_b64 = base64.b64encode(JPEG).decode("ascii")
     response_json = {
         "candidates": [{
@@ -346,6 +351,7 @@ def test_gemini_reference_edit_posts_source_image_and_falls_forward_to_stable_mo
 
 
 def test_gemini_text_to_image_does_not_send_an_empty_or_fake_reference(monkeypatch):
+    monkeypatch.setattr(hotfixes, "IMAGE_ALLOW_PAID_GEMINI", True)
     image_b64 = base64.b64encode(PNG).decode("ascii")
     response_json = {
         "candidates": [{
@@ -434,6 +440,7 @@ def test_pollinations_url_uses_explicit_portrait_dimensions():
 
 
 def test_gemini_text_to_image_passes_explicit_aspect_ratio_to_api(monkeypatch):
+    monkeypatch.setattr(hotfixes, "IMAGE_ALLOW_PAID_GEMINI", True)
     image_b64 = base64.b64encode(PNG).decode("ascii")
     response_json = {
         "candidates": [{
@@ -531,3 +538,39 @@ def test_image_generation_semaphore_bounds_parallel_provider_calls(monkeypatch):
     finally:
         hotfixes.IMAGE_MAX_CONCURRENT = old_limit
         hotfixes._IMAGE_SEMAPHORE = old_semaphore
+
+
+
+def test_gemini_paid_image_calls_are_disabled_by_default_even_with_api_key(monkeypatch):
+    monkeypatch.setattr(hotfixes, "IMAGE_ALLOW_PAID_GEMINI", False)
+    app = SimpleNamespace(
+        GEMINI_API_KEY="test-gemini-key",
+        GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
+        logger=_logger(),
+    )
+    called = False
+
+    async def forbidden(*args, **kwargs):
+        nonlocal called
+        called = True
+        return JPEG
+
+    monkeypatch.setattr(hotfixes, "gemini_generate_image_bytes", forbidden)
+    result = asyncio.run(hotfixes.generate_image(
+        app, "измени фон", reference_image=JPEG, reference_mime="image/jpeg"
+    ))
+    assert result[0] is None
+    assert "paid provider opt-in required" in result[2]
+    assert called is False
+
+
+def test_gemini_direct_image_function_also_enforces_paid_opt_in(monkeypatch):
+    monkeypatch.setattr(hotfixes, "IMAGE_ALLOW_PAID_GEMINI", False)
+    app = SimpleNamespace(
+        GEMINI_API_KEY="test-gemini-key",
+        GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
+        logger=_logger(),
+    )
+    result = asyncio.run(hotfixes.gemini_generate_image_bytes(app, "a cat"))
+    assert result is None
+    assert "IMAGE_ALLOW_PAID_GEMINI=1" in hotfixes.image_diag_text()
