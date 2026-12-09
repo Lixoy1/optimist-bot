@@ -136,6 +136,7 @@ async def cmd_status(message: types.Message):
         f"🔢 Primary order: <code>{html.escape(app.IMAGE_PROVIDER)}</code>\n"
         f"🔁 Fallback order: <code>{html.escape(app.IMAGE_FALLBACK_PROVIDER)}</code>\n"
         f"⏱ Image timeout: <b>{hotfixes.IMAGE_GENERATION_TIMEOUT_SECONDS}s</b>\n"
+        f"⚙️ Image workers: <b>{hotfixes.image_runtime_text()}</b>\n"
         f"🧠 Gemini Image model: <code>{html.escape(app.GEMINI_IMAGE_MODEL)}</code>\n"
         f"🌼 Pollinations model: <code>{html.escape(hotfixes.POLLINATIONS_IMAGE_MODEL)}</code>\n"
         f"🧪 Последняя попытка: <code>{last_image}</code>\n\n"
@@ -202,6 +203,7 @@ async def cmd_diagnose(message: types.Message):
         "🖼 <b>Image generation</b>",
         f"🔢 Provider order: <code>{html.escape(image_order)}</code>",
         f"⏱ Total timeout: <b>{hotfixes.IMAGE_GENERATION_TIMEOUT_SECONDS}s</b>",
+        f"⚙️ Image workers: <b>{hotfixes.image_runtime_text()}</b>",
         f"🧠 Gemini Image: <code>{html.escape(app.GEMINI_IMAGE_MODEL)}</code> "
         f"({'configured' if os.getenv('GEMINI_API_KEY') else 'key missing'})",
         f"🌼 Pollinations: <code>{html.escape(hotfixes.POLLINATIONS_IMAGE_MODEL)}</code> "
