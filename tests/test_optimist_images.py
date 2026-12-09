@@ -388,7 +388,7 @@ def test_bounded_image_download_rejects_html_and_accepts_real_jpeg():
         def __init__(self, response):
             self.response = response
 
-        def get(self, url, headers=None, timeout=None):
+        def get(self, url, headers=None, timeout=None, **kwargs):
             return self.response
 
     class FakeResponse:
@@ -490,7 +490,7 @@ def test_gemini_text_to_image_passes_explicit_aspect_ratio_to_api(monkeypatch):
     ],
 )
 def test_provider_image_url_ssrf_guard(url, expected):
-    assert hotfixes._is_safe_public_image_url(url) is expected
+    assert image_utils.is_safe_public_image_url(url) is expected
 
 
 def test_download_image_rejects_non_https_and_local_urls_before_network_call():
@@ -713,3 +713,34 @@ def test_pollinations_request_uses_bearer_auth_canonical_model_and_requested_dim
     assert "width=895" in call["url"]
     assert "height=1120" in call["url"]
     assert call["timeout"].total == 120
+
+
+
+def test_download_image_does_not_follow_redirect_to_private_address():
+    class RedirectResponse:
+        status = 302
+        headers = {"Location": "http://169.254.169.254/latest/meta-data"}
+        content = _FakeContent(b"")
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    class Session:
+        def __init__(self):
+            self.urls = []
+
+        def get(self, url, headers=None, timeout=None, allow_redirects=True):
+            self.urls.append((url, allow_redirects))
+            return RedirectResponse()
+
+    session = Session()
+    result = asyncio.run(hotfixes._download_image(
+        session,
+        "https://cdn.example.com/image.jpg",
+    ))
+    assert result is None
+    assert len(session.urls) == 1
+    assert session.urls[0][1] is False
