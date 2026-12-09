@@ -130,7 +130,8 @@ async def cmd_status(message: types.Message):
         f"{_model_lines()}\n\n"
         "🎨 <b>Image providers</b>\n"
         f"{_provider_state('PIXAZO_API_KEY')} Pixazo\n"
-        f"{_provider_state('GEMINI_API_KEY')} Gemini Image\n"
+        f"{_provider_state('GEMINI_API_KEY')} Gemini Image key\n"
+        f"💳 Gemini Image paid calls: <b>{'enabled' if hotfixes.IMAGE_ALLOW_PAID_GEMINI else 'disabled (safe default)'}</b>\n"
         f"{_provider_state('HF_TOKEN') if os.getenv('HF_TOKEN') else _provider_state('HUGGINGFACE_API_KEY')} Hugging Face\n"
         f"{_provider_state('POLLINATIONS_API_KEY')} Pollinations\n"
         f"🔢 Primary order: <code>{html.escape(app.IMAGE_PROVIDER)}</code>\n"
@@ -205,7 +206,8 @@ async def cmd_diagnose(message: types.Message):
         f"⏱ Total timeout: <b>{hotfixes.IMAGE_GENERATION_TIMEOUT_SECONDS}s</b>",
         f"⚙️ Image workers: <b>{hotfixes.image_runtime_text()}</b>",
         f"🧠 Gemini Image: <code>{html.escape(app.GEMINI_IMAGE_MODEL)}</code> "
-        f"({'configured' if os.getenv('GEMINI_API_KEY') else 'key missing'})",
+        f"({'configured' if os.getenv('GEMINI_API_KEY') else 'key missing'}; "
+        f"{'paid enabled' if hotfixes.IMAGE_ALLOW_PAID_GEMINI else 'paid disabled'})",
         f"🌼 Pollinations: <code>{html.escape(hotfixes.POLLINATIONS_IMAGE_MODEL)}</code> "
         f"({'configured' if os.getenv('POLLINATIONS_API_KEY') else 'key missing'})",
         f"📎 Last image: <code>{html.escape(hotfixes.image_diag_text())}</code>",
