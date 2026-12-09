@@ -867,15 +867,18 @@ async def gemini_generate_image_bytes(prompt: str, style: str = "") -> Optional[
 
 
 async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool = False) -> str:
-    """Невидимо улучшает запрос пользователя для генерации картинки.
+    """Невидимо улучшает запрос, не подменяя заданную пользователем сцену и стиль.
 
-    Важно: улучшенный prompt не показывается пользователю.
-    Сначала пробуем Groq/Gemini, потом бесплатный Pollinations text, потом локальный усилитель.
+    Важно: улучшенный prompt не показывается пользователю. Используется одна попытка
+    LLM-улучшения; при её недоступности включается локальная сборка без второго вызова.
     """
-    sticker_rule = "It must look like a Telegram sticker, clean silhouette, expressive emotion, simple background." if sticker_mode else ""
+    sticker_rule = (
+        "Telegram sticker, clean readable silhouette, expressive emotion, simple uncluttered background."
+        if sticker_mode else ""
+    )
     base_quality = (
-        "masterpiece, high quality, detailed, sharp focus, professional composition, "
-        "beautiful lighting, rich colors, clean background, no watermark, no logo, no extra text"
+        "high-quality rendering, coherent composition, clear subject, crisp details, "
+        "no watermark, no logo, no unintended text"
     )
     system = (
         "You are a professional prompt engineer for FLUX/Stable Diffusion/Imagen. "
@@ -893,26 +896,9 @@ async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool 
             logger.info(f"Image prompt improved by LLM: {final_prompt[:300]}")
             return final_prompt
 
-    # Бесплатная попытка улучшить/перевести через Pollinations text API без ключа.
-    try:
-        polli_task = (
-            "Translate to English and improve this image prompt for FLUX/Stable Diffusion. "
-            "Return only the final prompt, no explanations. User idea: " + prompt +
-            f". Style: {style}. {sticker_rule}"
-        )
-        url = "https://text.pollinations.ai/" + urllib.parse.quote(polli_task)
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url, timeout=aiohttp.ClientTimeout(total=20)) as resp:
-                if resp.status == 200:
-                    text = (await resp.text()).strip().strip('"')
-                    if 10 <= len(text) <= 1200 and "<!DOCTYPE" not in text:
-                        final_prompt = f"{text}, {base_quality}"
-                        logger.info(f"Image prompt improved by Pollinations text: {final_prompt[:300]}")
-                        return final_prompt
-    except Exception as e:
-        logger.info(f"Pollinations prompt improve failed: {e}")
-
-    en_prompt = await translate_to_english_for_image(prompt)
+    # Avoid the retired text.pollinations.ai endpoint and a second LLM call here.
+    # A provider outage should not multiply latency or make image generation fail.
+    en_prompt = prompt.strip()
     final_prompt = (
         f"Subject: {en_prompt}. Style: {style or 'realistic, cinematic'}. "
         f"{sticker_rule} {base_quality}"
