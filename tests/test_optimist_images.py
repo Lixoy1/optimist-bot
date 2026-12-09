@@ -495,3 +495,39 @@ def test_download_image_rejects_non_https_and_local_urls_before_network_call():
         ForbiddenSession(),
         "http://127.0.0.1/private",
     )) is None
+
+
+
+def test_image_generation_semaphore_bounds_parallel_provider_calls(monkeypatch):
+    old_limit = hotfixes.IMAGE_MAX_CONCURRENT
+    old_semaphore = hotfixes._IMAGE_SEMAPHORE
+
+    async def scenario():
+        active = 0
+        peak = 0
+
+        async def fake_core(app, prompt, style="", sticker_mode=False, *, reference_image=None, reference_mime=None):
+            nonlocal active, peak
+            active += 1
+            peak = max(peak, active)
+            await asyncio.sleep(0.01)
+            active -= 1
+            return JPEG, None, "test-provider"
+
+        monkeypatch.setattr(hotfixes, "_generate_image_unlimited", fake_core)
+        app = SimpleNamespace()
+        results = await asyncio.gather(*[
+            hotfixes.generate_image(app, f"prompt-{index}") for index in range(7)
+        ])
+        assert peak == 2
+        assert all(result[0] == JPEG for result in results)
+        assert hotfixes.image_runtime_text().startswith("0/2 active")
+        assert "0 waiting" in hotfixes.image_runtime_text()
+
+    try:
+        hotfixes.IMAGE_MAX_CONCURRENT = 2
+        hotfixes._IMAGE_SEMAPHORE = None
+        asyncio.run(scenario())
+    finally:
+        hotfixes.IMAGE_MAX_CONCURRENT = old_limit
+        hotfixes._IMAGE_SEMAPHORE = old_semaphore
