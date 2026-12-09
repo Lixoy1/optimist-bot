@@ -80,6 +80,7 @@ AI_DIAGNOSTICS: Dict[str, Any] = {
 }
 
 _BASE_GET_LLM = None
+_BASE_ASK_LLM = None
 _BASE_STARTUP = None
 
 
@@ -507,15 +508,53 @@ async def openrouter_free_chat(
     return None
 
 
+async def free_first_ask_llm(
+    app,
+    system_prompt: str,
+    user_text: str,
+    max_tokens: int,
+    temperature: float = 0.8,
+    reasoning: bool = False,
+) -> Optional[str]:
+    """Shared sequential free-first chain for summaries, reports and legacy app features."""
+    gemini_model = (
+        os.getenv("OPTIMIST_GEMINI_CHAT_MODEL", "")
+        or getattr(app, "GEMINI_MODEL", "")
+        or DEFAULT_DIALOGUE_MODEL
+    ).strip()
+    answer = await gemini_chat(
+        app, gemini_model, system_prompt, user_text, max_tokens, temperature, reasoning=reasoning
+    )
+    if answer:
+        return answer
+
+    answer = await cloudflare_chat(
+        app, system_prompt, user_text, max_tokens, temperature, reasoning=reasoning
+    )
+    if answer:
+        return answer
+
+    if ALLOW_OPENROUTER_FREE_FALLBACK:
+        answer = await openrouter_free_chat(app, system_prompt, user_text, max_tokens, temperature)
+        if answer:
+            return answer
+
+    if ALLOW_GROQ_FALLBACK:
+        for model in [LEGACY_DIALOGUE_MODEL, GROUP_GROQ_FALLBACK_MODEL]:
+            answer = await groq_chat(
+                app, model, system_prompt, user_text, max_tokens, temperature, reasoning=reasoning
+            )
+            if answer:
+                return answer
+
+    return None
+
+
 async def legacy_get_llm_response(app, hotfixes, user_text: str, chat_id: int, user_name: str) -> str:
     """Restore the original broad-context, low-micromanagement reply contract."""
     cid = str(chat_id)
     settings = app.chat_settings[cid]
     mood_key = settings.get("mood", "optimist")
-
-    # The old investor mode already contains a purpose-built reasoning flow.
-    if mood_key == "investor_genius" and _BASE_GET_LLM is not None:
-        return await _BASE_GET_LLM(user_text, chat_id, user_name)
 
     length = app.RESPONSE_LENGTHS.get(
         settings.get("response_length", "medium"),
@@ -542,36 +581,16 @@ async def legacy_get_llm_response(app, hotfixes, user_text: str, chat_id: int, u
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
     reasoning = needs_reasoning(cleaned, context, mood_key)
 
-    # Sequential failover: one provider at a time. The next model is called only
-    # when the previous provider is absent, rate-limited, unavailable, times out,
-    # or returns an empty completion. This prevents duplicate replies and avoids
-    # paying for several models on every message.
-    gemini_model = (os.getenv("OPTIMIST_GEMINI_CHAT_MODEL", "") or getattr(app, "GEMINI_MODEL", "") or DEFAULT_DIALOGUE_MODEL).strip()
-    providers = [
-        ("Gemini 3.8 Flash", lambda: gemini_chat(
-            app, gemini_model, system_prompt, cleaned, length["max_tokens"], temperature, reasoning=reasoning
-        )),
-        ("Cloudflare GLM-4.7 Flash", lambda: cloudflare_chat(
-            app, system_prompt, cleaned, length["max_tokens"], temperature, reasoning=reasoning
-        )),
-    ]
-
-    if ALLOW_OPENROUTER_FREE_FALLBACK:
-        providers.append(("OpenRouter free (opt-in)", lambda: openrouter_free_chat(
-            app, system_prompt, cleaned, length["max_tokens"], temperature
-        )))
-
-    if ALLOW_GROQ_FALLBACK:
-        for model in [LEGACY_DIALOGUE_MODEL, GROUP_GROQ_FALLBACK_MODEL]:
-            providers.append((f"Groq paid fallback {model}", lambda model=model: groq_chat(
-                app, model, system_prompt, cleaned, length["max_tokens"], temperature, reasoning=reasoning
-            )))
-
-    for label, call in providers:
-        answer = await call()
-        if answer:
-            app.logger.info("Dialogue answered by %s", label)
-            return answer
+    answer = await free_first_ask_llm(
+        app,
+        system_prompt,
+        cleaned,
+        length["max_tokens"],
+        temperature=temperature,
+        reasoning=reasoning,
+    )
+    if answer:
+        return answer
 
     _set_ai_diag("none", "none", None, 0, "all configured free/opt-in providers failed")
     return ""
@@ -689,12 +708,27 @@ async def verify_startup_readiness(app) -> Dict[str, Dict[str, Any]]:
 
 
 def install(app, hotfixes) -> None:
-    """Install one legacy-style brain and a real Groq startup readiness gate."""
-    global _BASE_GET_LLM, _BASE_STARTUP
+    """Install the shared free-first router for conversation and non-conversation LLM features."""
+    global _BASE_GET_LLM, _BASE_ASK_LLM, _BASE_STARTUP
     if _BASE_GET_LLM is None:
         _BASE_GET_LLM = app.get_llm_response
+    if _BASE_ASK_LLM is None:
+        _BASE_ASK_LLM = app.ask_llm
     if _BASE_STARTUP is None:
         _BASE_STARTUP = app.on_startup
+
+    async def _free_first_ask_llm(
+        system_prompt: str,
+        user_text: str,
+        max_tokens: int,
+        temperature: float = 0.8,
+        reasoning: bool = False,
+    ) -> Optional[str]:
+        return await free_first_ask_llm(
+            app, system_prompt, user_text, max_tokens, temperature=temperature, reasoning=reasoning
+        )
+
+    app.ask_llm = _free_first_ask_llm
 
     async def _legacy_brain(user_text: str, chat_id: int, user_name: str) -> str:
         response = await legacy_get_llm_response(app, hotfixes, user_text, chat_id, user_name)
