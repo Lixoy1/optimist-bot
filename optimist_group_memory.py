@@ -278,7 +278,7 @@ def ai_diag_text() -> str:
     latency = AI_DIAGNOSTICS.get("last_latency_ms") or 0
     error = AI_DIAGNOSTICS.get("last_error") or ""
     ready = (
-        "not-required" if not ALLOW_GROQ_FALLBACK and not REQUIRE_GROQ_READY
+        "not-required" if not ALLOW_GROQ_FALLBACK
         else ("ready" if AI_DIAGNOSTICS.get("startup_ready") else "not-ready")
     )
     base = f"{provider}/{model}"
@@ -684,9 +684,9 @@ async def probe_groq_inference(app) -> Dict[str, Dict[str, Any]]:
 
 async def verify_startup_readiness(app) -> Dict[str, Dict[str, Any]]:
     """Run paid Groq readiness checks only when explicitly required or enabled."""
-    if not ALLOW_GROQ_FALLBACK and not REQUIRE_GROQ_READY:
+    if not ALLOW_GROQ_FALLBACK:
         AI_DIAGNOSTICS["startup_ready"] = False
-        AI_DIAGNOSTICS["startup_detail"] = "Groq paid fallback disabled; free-first route is not blocked"
+        AI_DIAGNOSTICS["startup_detail"] = "Groq paid fallback disabled; Groq readiness gate is not applicable"
         return {"Groq inference": {"ok": False, "status": None, "detail": "paid fallback disabled; no probe sent"}}
 
     if not getattr(app, "GROQ_API_KEY", None):
