@@ -389,7 +389,7 @@ def test_startup_does_not_probe_paid_groq_when_free_first_is_active(monkeypatch)
     app = SimpleNamespace(GROQ_API_KEY="configured-but-unused", logger=_Logger())
     result = asyncio.run(gm.verify_startup_readiness(app))
     assert result["Groq inference"]["status"] is None
-    assert "free-first route" in gm.AI_DIAGNOSTICS["startup_detail"]
+    assert "not applicable" in gm.AI_DIAGNOSTICS["startup_detail"]
 
 
 
