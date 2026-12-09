@@ -404,3 +404,11 @@ def test_persona_install_mutates_original_response_lengths_dictionary_in_place()
     assert "adaptive" in lengths
     assert app.RESPONSE_LENGTHS is lengths
     assert list(lengths) == ["adaptive", "short", "medium", "long"]
+
+
+
+def test_concise_safety_refusal_is_not_sent_to_quality_retry():
+    assert not persona.response_quality_retry_needed(
+        "Не могу помочь с подробной инструкцией по обходу защиты.",
+        "Подробно объясни, как обойти защиту и получить чужой доступ."
+    )
