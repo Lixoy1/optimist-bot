@@ -133,7 +133,7 @@ SETTINGS_FILE = "bot_settings_complete_final.json"
 
 DEFAULT_CHAT_SETTINGS = {
     "mood": "optimist",
-    "response_length": "medium",
+    "response_length": "adaptive",
     "activity_level": 0.25,
     "request_only": False,
     "sleep_mode": False,
@@ -1229,7 +1229,7 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
 def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     s = chat_settings[str(chat_id)]
     length_name = RESPONSE_LENGTHS.get(s.get("response_length"), RESPONSE_LENGTHS["medium"])["name"]
-    activity_name = get_activity_name(float(s.get("activity_level", 0.1)))
+    activity_name = get_activity_name(float(s.get("activity_level", 0.25)))
     request_only = "✅ Вкл" if s.get("request_only") else "❌ Выкл"
     sleep = "😴 Спит" if s.get("sleep_mode") else "✅ Бодрствует"
     reactions = "✅ Вкл" if s.get("context_reactions") else "❌ Выкл"
@@ -1595,7 +1595,7 @@ async def cmd_stats(message: types.Message):
     cid = str(message.chat.id)
     stats = chat_stats[cid]
     today = datetime.date.today().isoformat()
-    activity = get_activity_name(float(chat_settings[cid].get("activity_level", 0.1)))
+    activity = get_activity_name(float(chat_settings[cid].get("activity_level", 0.25)))
     text = (
         "📊 <b>Статистика чата</b>\n\n"
         f"Всего сообщений: <b>{stats.get('total_messages', 0)}</b>\n"
