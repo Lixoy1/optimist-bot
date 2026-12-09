@@ -19,6 +19,7 @@
 import os
 import json
 import asyncio
+import copy
 import logging
 import urllib.parse
 import datetime
@@ -157,7 +158,7 @@ DEFAULT_CHAT_SETTINGS = {
     "ambient_user_modes": {},
 }
 
-chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
+chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: copy.deepcopy(DEFAULT_CHAT_SETTINGS))
 chat_stats: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: {
     "total_messages": 0,
     "participants": set(),
@@ -175,7 +176,7 @@ def load_settings():
             data = json.load(f)
 
         for cid, s in data.get("chat_settings", {}).items():
-            merged = dict(DEFAULT_CHAT_SETTINGS)
+            merged = copy.deepcopy(DEFAULT_CHAT_SETTINGS)
             merged.update(s)
             chat_settings[cid].update(merged)
 
