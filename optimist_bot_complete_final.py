@@ -47,7 +47,7 @@ from aiogram.types import (
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
-from optimist_persona import choose_ambient_action, ambient_cooldown_seconds
+from optimist_persona import choose_ambient_action, ambient_cooldown_seconds, consume_inline_keyboard
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -1531,10 +1531,7 @@ async def show_summary_menu(call: CallbackQuery):
 async def summary_callback(call: CallbackQuery):
     hours = int(call.data.replace("summary_", ""))
     await call.answer("Составляю резюме...")
-    try:
-        await call.message.edit_reply_markup(reply_markup=None)
-    except Exception:
-        pass
+    await consume_inline_keyboard(call)
     summary = await build_summary(call.message.chat.id, hours)
     await call.message.edit_text(summary, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔙 Периоды", callback_data="summary_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")]
