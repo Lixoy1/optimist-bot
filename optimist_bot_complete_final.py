@@ -73,7 +73,9 @@ GITHUB_REASONING_MODEL = os.getenv("GITHUB_REASONING_MODEL", "deepseek/DeepSeek-
 
 IMAGE_PROVIDER = os.getenv("IMAGE_PROVIDER", "pixazo,gemini,pollinations").lower().strip()
 IMAGE_FALLBACK_PROVIDER = os.getenv("IMAGE_FALLBACK_PROVIDER", "huggingface,horde,pollinations").lower().strip()
-POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux").lower().strip()
+POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
+POLLINATIONS_BASE_URL = os.getenv("POLLINATIONS_BASE_URL", "https://gen.pollinations.ai").rstrip("/")
+POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "black-forest-labs/flux.1-schnell").strip() or "black-forest-labs/flux.1-schnell"
 GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
 AI_HORDE_API_KEY = os.getenv("AI_HORDE_API_KEY", "0000000000")
 AI_HORDE_MODEL = os.getenv("AI_HORDE_MODEL", "stable_diffusion_xl")
@@ -914,11 +916,46 @@ async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool 
     return final_prompt
 
 
-async def pollinations_image_url(prompt: str, style: str = "realistic, high detail") -> str:
-    """Бесплатный fallback: URL-картинка Pollinations/FLUX без API-ключа."""
-    full = f"{prompt}, {style}"
-    encoded = urllib.parse.quote(full)
-    return f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model={POLLINATIONS_IMAGE_MODEL}&safe=false&nologo=true&enhance=true"
+async def pollinations_generate_image_bytes(
+    prompt: str,
+    style: str = "realistic, high detail",
+) -> Optional[bytes]:
+    """Legacy standalone path now uses the current authenticated Pollinations API."""
+    if not POLLINATIONS_API_KEY:
+        logger.info("Pollinations skipped: POLLINATIONS_API_KEY is not configured")
+        return None
+    full_prompt = f"{prompt}, {style}"
+    width, height = image_dimensions_for_prompt(prompt)
+    encoded = urllib.parse.quote(full_prompt, safe="")
+    url = (
+        f"{POLLINATIONS_BASE_URL}/image/{encoded}"
+        f"?model={urllib.parse.quote(POLLINATIONS_IMAGE_MODEL, safe='')}"
+        f"&width={width}&height={height}"
+    )
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                url,
+                headers={"Authorization": f"Bearer {POLLINATIONS_API_KEY}"},
+                timeout=aiohttp.ClientTimeout(total=120, connect=8),
+            ) as resp:
+                if resp.status != 200:
+                    raw = await resp.content.read(512)
+                    logger.warning("Pollinations image status %s: %r", resp.status, raw)
+                    return None
+                content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES + 1)
+                valid, _mime, error = validate_image_bytes(
+                    raw, max_bytes=MAX_GENERATED_IMAGE_BYTES, declared_mime=content_type
+                )
+                if valid:
+                    return valid
+                logger.warning("Pollinations image rejected: %s", error)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("Pollinations image error: %s", exc)
+    return None
 
 
 async def ai_horde_generate_image_bytes(
@@ -1186,11 +1223,11 @@ async def generate_image(prompt: str, style: str = "", sticker_mode: bool = Fals
             if image_bytes:
                 return image_bytes, None, f"HuggingFace/{HF_IMAGE_MODEL}"
         elif provider in {"pollinations", "pollination", "flux", "sd", "stable-diffusion"}:
-            try:
-                url = await pollinations_image_url(improved_prompt, style or "high quality, detailed")
-                return None, url, f"Pollinations/{POLLINATIONS_IMAGE_MODEL}"
-            except Exception as e:
-                logger.warning(f"Pollinations image error: {e}")
+            image_bytes = await pollinations_generate_image_bytes(
+                improved_prompt, style or "high quality, detailed"
+            )
+            if image_bytes:
+                return image_bytes, None, f"Pollinations/{POLLINATIONS_IMAGE_MODEL}"
         elif provider in {"horde", "ai_horde", "stablehorde", "stable-horde"}:
             image_bytes = await ai_horde_generate_image_bytes(improved_prompt, style)
             if image_bytes:
