@@ -49,7 +49,7 @@ from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
 from optimist_persona import choose_ambient_action, consume_inline_keyboard, effective_user_activity, safe_edit_or_reply
-from optimist_image_utils import MAX_GENERATED_IMAGE_BYTES, decode_base64_image, image_dimensions_for_prompt, validate_image_bytes
+from optimist_image_utils import MAX_GENERATED_IMAGE_BYTES, decode_base64_image, image_dimensions_for_prompt, is_safe_public_image_url, validate_image_bytes
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -982,15 +982,34 @@ async def ai_horde_generate_image_bytes(
                     if not img:
                         return None
                     if img.startswith("http://") or img.startswith("https://"):
-                        async with session.get(img, timeout=aiohttp.ClientTimeout(total=30)) as img_resp:
-                            if img_resp.status == 200:
-                                raw_image = await img_resp.content.read(MAX_GENERATED_IMAGE_BYTES + 1)
-                                valid, _mime, _error = validate_image_bytes(
-                                    raw_image,
-                                    max_bytes=MAX_GENERATED_IMAGE_BYTES,
-                                    declared_mime=(img_resp.headers.get("Content-Type") or "").split(";", 1)[0],
-                                )
-                                return valid
+                        image_url = img
+                        for redirect_number in range(4):
+                            if not is_safe_public_image_url(image_url):
+                                logger.warning("AI Horde returned unsafe image URL; refusing download")
+                                break
+                            async with session.get(
+                                image_url,
+                                timeout=aiohttp.ClientTimeout(total=30),
+                                allow_redirects=False,
+                            ) as img_resp:
+                                if img_resp.status in {301, 302, 303, 307, 308}:
+                                    location = img_resp.headers.get("Location")
+                                    next_url = urllib.parse.urljoin(image_url, location or "")
+                                    if not location or not is_safe_public_image_url(next_url) or redirect_number >= 3:
+                                        logger.warning("AI Horde returned unsafe image redirect; refusing download")
+                                        break
+                                    image_url = next_url
+                                    continue
+                                final_url = str(getattr(img_resp, "url", image_url) or image_url)
+                                if img_resp.status == 200 and is_safe_public_image_url(final_url):
+                                    raw_image = await img_resp.content.read(MAX_GENERATED_IMAGE_BYTES + 1)
+                                    valid, _mime, _error = validate_image_bytes(
+                                        raw_image,
+                                        max_bytes=MAX_GENERATED_IMAGE_BYTES,
+                                        declared_mime=(img_resp.headers.get("Content-Type") or "").split(";", 1)[0],
+                                    )
+                                    return valid
+                                break
                     raw_image, _mime, _error = decode_base64_image(
                         img, max_bytes=MAX_GENERATED_IMAGE_BYTES
                     )
