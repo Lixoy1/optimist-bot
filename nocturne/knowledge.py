@@ -391,7 +391,7 @@ class GameKnowledge:
         url = html.escape(f"{repository.rstrip('/')}/tree/{revision}", quote=True)
         date_text = f" · снимок {html.escape(imported_on)}" if imported_on else ""
         return (
-            "\\n\\n<b>Источник карточек:</b> "
+            "\n\n<b>Источник карточек:</b> "
             f'<a href="{url}">архив игрового калькулятора</a> · '
             f'ревизия <code>{html.escape(revision[:12])}</code>{date_text}.'
         )
@@ -439,7 +439,7 @@ class GameKnowledge:
             lines.append("• " + escaped_label + " · " + ", ".join(details))
         if not lines:
             return ""
-        return "\\n\\n<b>Материалы по теме:</b>\\n" + "\\n".join(lines)
+        return "\n\n<b>Материалы по теме:</b>\n" + "\n".join(lines)
 
     def format_guide_context(self, docs: list[dict[str, Any]]) -> str:
         blocks = []
