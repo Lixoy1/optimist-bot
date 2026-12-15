@@ -16,7 +16,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandStart
-from aiogram.types import FSInputFile, Message, BotCommand, ReplyParameters
+from aiogram.types import BufferedInputFile, FSInputFile, Message, BotCommand, ReplyParameters
 
 from .config import Settings
 from .easter_eggs import EasterEggEngine
@@ -26,7 +26,10 @@ from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .sync import GuideSyncEngine
-from .profile_import import parse_player_export, ProfileImportError, MAX_EXPORT_BYTES
+from .profile_import import (
+    parse_player_export, build_player_export, parse_snapshot_timestamp,
+    ProfileImportError, MAX_EXPORT_BYTES,
+)
 from .memory import extract_game_memory_candidates
 from .player_advisor import build_player_plan
 
@@ -80,6 +83,7 @@ class NocturneApplication:
             BotCommand(command="guide", description="Найти игровой гайд"),
             BotCommand(command="sources", description="Источники локальной базы"),
             BotCommand(command="profile", description="Мой игровой профиль"),
+            BotCommand(command="exportprofile", description="Экспортировать игровой профиль"),
             BotCommand(command="status", description="Состояние AI-провайдера"),
             BotCommand(command="groupstatus", description="Проверить чтение групп и тем"),
             BotCommand(command="myid", description="Показать Telegram ID для админ-доступа"),
@@ -121,6 +125,7 @@ class NocturneApplication:
                 "/groupstatus — проверка прав чтения в группе и форумных тем\n"
                 "/updates — последние подтверждённые обновления базы\n"
                 "/profile — твой игровой профиль (только личный чат)\n"
+                "/exportprofile — скачать JSON-копию игрового профиля\n"
                 "/plan — анализ состава и ресурсов (личный чат)\n"
                 "/setprofile — обновить сервер, уровень, цель и фокус\n"
                 "Отправь .json в личный чат — импортировать игровой профиль\n"
@@ -444,9 +449,34 @@ class NocturneApplication:
                 await self._reply_message(message, "Не удалось скачать или обработать файл. Проверь JSON и попробуй ещё раз.")
                 return
 
+            source_updated_at = profile.pop("updated_at", None)
+            source_field_timestamps = profile.pop("field_updated_at", {})
             server = profile.pop("server", None)
             region = profile.pop("region", None)
             level = profile.pop("level", None)
+
+            # Null means "not supplied", matching the store's partial-update semantics.
+            profile = {key: value for key, value in profile.items() if value is not None}
+            imported_fields = set(profile)
+            if server is not None:
+                imported_fields.add("server")
+            if region is not None:
+                imported_fields.add("region")
+            if level is not None:
+                imported_fields.add("level")
+
+            field_timestamp_overrides = {}
+            for field in imported_fields:
+                timestamp_text = source_field_timestamps.get(field, source_updated_at)
+                field_timestamp_overrides[field] = (
+                    parse_snapshot_timestamp(timestamp_text, field=field)
+                    if timestamp_text is not None
+                    else None
+                )
+            profile["_import_timestamp_fields"] = sorted(
+                field for field, stamp in field_timestamp_overrides.items()
+                if stamp is not None
+            )
             profile["import_source"] = "user_supplied_json"
             profile["imported_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             self.store.save_player_profile(
@@ -457,6 +487,7 @@ class NocturneApplication:
                 region=region,
                 level=level,
                 extra=profile,
+                field_timestamp_overrides=field_timestamp_overrides,
             )
             counts = [
                 f"Смотрителей: {len(profile.get('wardens', []))}",
@@ -469,7 +500,7 @@ class NocturneApplication:
                 f"Сервер: <b>{html.escape(str(server or 'не указан'))}</b> · "
                 f"уровень: <b>{html.escape(str(level or 'не указан'))}</b>\n"
                 + " · ".join(counts)
-                + "\nПосмотреть профиль: /profile. Обновить отдельные поля: /setprofile."
+                + "\nПосмотреть профиль: /profile · скачать копию: /exportprofile. Обновить поля: /setprofile."
             )
 
         @self.dispatcher.message(Command("remember"))
@@ -714,6 +745,30 @@ class NocturneApplication:
             report = build_player_plan(profile, self.knowledge, self.calculator)
             await self._reply_message(message, report)
 
+        @self.dispatcher.message(Command("exportprofile"))
+        async def export_profile_command(message: Message) -> None:
+            if not message.from_user:
+                return
+            if message.chat.type != "private":
+                await self._reply_message(message, "Экспорт игрового профиля доступен только в личном чате.")
+                return
+            profile = self.store.get_player_profile(message.chat.id, message.from_user.id)
+            if not profile:
+                await self._reply_message(message, "Профиль пока пуст. Заполни его через /setprofile или импортируй JSON.")
+                return
+            try:
+                export_data = build_player_export(profile)
+            except ProfileImportError as exc:
+                await self._reply_message(message, html.escape(str(exc)))
+                return
+            await message.answer_document(
+                BufferedInputFile(export_data, filename="nocturne-player-profile.json"),
+                caption=(
+                    "Твоя копия игрового профиля. В файл не входят личные заметки, "
+                    "служебные метки и внутренние данные Ноктюрна."
+                ),
+            )
+
         @self.dispatcher.message(Command("profile"))
         async def profile_command(message: Message) -> None:
             if not message.from_user:
@@ -949,36 +1004,71 @@ class NocturneApplication:
                         if extra.get(key):
                             lines.append(f"{key}: {str(extra[key])[:300]}")
                     field_dates = extra.get("_field_updated_at")
-                    if isinstance(field_dates, dict):
-                        freshness_labels = {
-                            "blood": "запас крови",
-                            "resources": "ресурсы",
-                            "wardens": "Смотрители",
-                            "lovers": "Партнёры",
-                            "items": "предметы",
-                            "event": "событие",
-                            "focus": "основной атрибут",
-                            "goal": "игровая цель",
-                            "warden": "основной Смотритель",
-                            "level": "уровень аккаунта",
-                            "server": "сервер",
-                        }
-                        freshness_lines = []
-                        for field, stamp in field_dates.items():
-                            if field not in freshness_labels or not isinstance(stamp, (int, float)):
-                                continue
-                            age_hours = max(0, (time.time() - float(stamp)) / 3600)
-                            updated = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(stamp))
-                            stale = field in {"blood", "resources", "wardens", "lovers", "items", "event"} and age_hours > 24
-                            status = " · СТАРЫЙ СНИМОК, перепроверь" if stale else ""
+                    if not isinstance(field_dates, dict):
+                        field_dates = {}
+                    freshness_labels = {
+                        "blood": "запас крови",
+                        "resources": "ресурсы",
+                        "wardens": "Смотрители",
+                        "lovers": "Партнёры",
+                        "items": "предметы",
+                        "event": "событие",
+                        "focus": "основной атрибут",
+                        "goal": "игровая цель",
+                        "warden": "основной Смотритель",
+                        "level": "уровень аккаунта",
+                        "server": "сервер",
+                    }
+                    dynamic_fields = set()
+                    if "blood" in extra or (
+                        isinstance(extra.get("resources"), dict)
+                        and "blood" in extra["resources"]
+                    ):
+                        dynamic_fields.add("blood")
+                    for field in ("resources", "wardens", "lovers", "items", "event"):
+                        if field in extra and extra[field] is not None:
+                            dynamic_fields.add(field)
+
+                    # Old imports used the local upload time as the snapshot time.
+                    # Ignore those fabricated dates unless the source supplied one.
+                    if extra.get("import_source") == "user_supplied_json":
+                        known_fields = extra.get("_import_timestamp_fields")
+                        if isinstance(known_fields, list):
+                            field_dates = {
+                                key: stamp for key, stamp in field_dates.items()
+                                if key in known_fields
+                            }
+                        else:
+                            try:
+                                legacy_stamp = parse_snapshot_timestamp(extra.get("updated_at"))
+                                field_dates = {key: legacy_stamp for key in dynamic_fields}
+                            except ProfileImportError:
+                                field_dates = {}
+
+                    freshness_lines = []
+                    for field, stamp in field_dates.items():
+                        if field not in freshness_labels:
+                            continue
+                        if not isinstance(stamp, (int, float)) or isinstance(stamp, bool) or stamp <= 0:
+                            continue
+                        age_hours = max(0, (time.time() - float(stamp)) / 3600)
+                        updated = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(stamp))
+                        stale = field in {"blood", "resources", "wardens", "lovers", "items", "event"} and age_hours > 24
+                        status = " · СТАРЫЙ СНИМОК, перепроверь" if stale else ""
+                        freshness_lines.append(
+                            f"- {freshness_labels[field]} обновлено: {updated}{status}"
+                        )
+                    for field in sorted(dynamic_fields):
+                        stamp = field_dates.get(field)
+                        if not isinstance(stamp, (int, float)) or isinstance(stamp, bool) or stamp <= 0:
                             freshness_lines.append(
-                                f"- {freshness_labels[field]} обновлено: {updated}{status}"
+                                f"- {freshness_labels[field]}: ДАТА СНИМКА НЕИЗВЕСТНА, не считать актуальным"
                             )
-                        if freshness_lines:
-                            lines.append(
-                                "ДАТЫ И АКТУАЛЬНОСТЬ ПОЛЕЙ (динамические данные старше 24 ч. считать устаревшими):\n"
-                                + "\n".join(freshness_lines)
-                            )
+                    if freshness_lines:
+                        lines.append(
+                            "ДАТЫ И АКТУАЛЬНОСТЬ ПОЛЕЙ (динамические данные старше 24 ч. считать устаревшими):\n"
+                            + "\n".join(freshness_lines)
+                        )
                     for key in ("resources", "wardens", "lovers", "items"):
                         value = extra.get(key)
                         if value:
