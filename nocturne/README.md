@@ -57,6 +57,7 @@ No API key or Telegram token is stored in this repository.
 - /approve id / /reject id — review a guide candidate (administrator).
 - /updates — latest approved knowledge versions.
 - /profile / /setprofile — manage your private game profile.
+- /plan — inspect your saved Warden roster against the archive and estimate the next blood transition.
 - /remember / /memory / /forget id — opt-in private player memory.
 
 The same archive facts and known costs are injected into normal dialogue when an entity or
@@ -73,9 +74,20 @@ See docs/GUIDE_SYNC.md. Configure NOCTURNE_ADMIN_USER_IDS after running /myid.
 
 ## Private player memory
 
-Players can explicitly save personal strategic notes and an editable game profile. Memory is
-only available in private bot chats, is isolated by chat/user ID, can be listed and deleted,
-and is never injected into group replies. See docs/PLAYER_MEMORY.md.
+Players can explicitly save personal strategic notes and an editable game profile. Clear game
+facts in private dialogue can be suggested for memory, but are never saved without `/save ID`.
+Use `/discard ID`, `/memory` and `/forget ID` to control these records. Memory is only available
+in private bot chats, is isolated by chat/user ID, can be listed and deleted, and is never
+injected into group replies. See docs/PLAYER_MEMORY.md.
+
+## Personal player plan
+
+The private `/plan` command compares an imported Warden roster with the archived character
+catalogue, totals the catalogue's available talent-star sets by attribute, and checks the next
+blood transition when a saved level and blood reserve are present. It labels exact HAR
+observations separately from historical workbook estimates. Catalogue talent stars are
+potential entries in the archive, not the player's current invested levels or a universal
+power ranking. See `player_advisor.py`.
 
 ## Character Easter egg
 
