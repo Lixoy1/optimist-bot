@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 MAX_EXPORT_BYTES = 512_000
@@ -30,6 +31,11 @@ ALLOWED_TOP_LEVEL = {
     "lovers",
     "items",
     "updated_at",
+    "field_updated_at",
+}
+PROFILE_DATA_FIELDS = {
+    "server", "region", "level", "focus", "goal", "warden", "blood",
+    "event", "resources", "wardens", "lovers", "items",
 }
 
 
@@ -115,6 +121,23 @@ def parse_player_export(raw: bytes) -> dict[str, Any]:
         if isinstance(level, bool) or not isinstance(level, int) or not 1 <= level <= 100_000:
             raise ProfileImportError("Уровень должен быть целым числом от 1 до 100000.")
 
+    if cleaned.get("updated_at") is not None:
+        parse_snapshot_timestamp(cleaned["updated_at"])
+
+    if "field_updated_at" in cleaned:
+        stamps = cleaned["field_updated_at"]
+        if not isinstance(stamps, dict):
+            raise ProfileImportError("Поле field_updated_at должно быть объектом.")
+        if len(stamps) > len(PROFILE_DATA_FIELDS):
+            raise ProfileImportError("Слишком много временных меток профиля.")
+        unknown_fields = sorted(set(stamps) - PROFILE_DATA_FIELDS)
+        if unknown_fields:
+            raise ProfileImportError(
+                "Неизвестные поля в field_updated_at: " + ", ".join(unknown_fields[:8])
+            )
+        for field, stamp in stamps.items():
+            parse_snapshot_timestamp(stamp, field=field)
+
     if "blood" in cleaned and cleaned["blood"] is not None:
         blood = cleaned["blood"]
         if isinstance(blood, bool) or not isinstance(blood, (int, float)) or blood < 0:
@@ -141,3 +164,71 @@ def parse_player_export(raw: bytes) -> dict[str, Any]:
                 raise ProfileImportError(f"Все элементы {key} должны быть объектами.")
 
     return cleaned
+
+
+
+def parse_snapshot_timestamp(value: Any, *, field: str = "updated_at") -> float:
+    """Parse an explicit timezone-aware ISO-8601 timestamp from a profile export."""
+    if not isinstance(value, str) or not value.strip():
+        raise ProfileImportError(f"Временная метка {field} должна быть ISO-датой с часовым поясом.")
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ProfileImportError(
+            f"Некорректная дата в поле {field}; используй ISO-8601 с часовым поясом."
+        ) from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ProfileImportError(
+            f"В поле {field} должен быть указан часовой пояс, например Z или +03:00."
+        )
+    return parsed.timestamp()
+
+
+def build_player_export(profile_row: dict[str, Any]) -> bytes:
+    """Build a safe, round-trippable JSON export of game data, excluding private notes and internals."""
+    if not isinstance(profile_row, dict):
+        raise ProfileImportError("Игровой профиль не найден.")
+
+    payload: dict[str, Any] = {"schema_version": 1}
+    for key in ("server", "region", "level"):
+        value = profile_row.get(key)
+        if value is not None:
+            payload[key] = str(value) if key in {"server", "region"} else value
+
+    try:
+        extra = json.loads(profile_row.get("profile_json") or "{}")
+    except (TypeError, ValueError) as exc:
+        raise ProfileImportError("Сохранённый профиль повреждён и не может быть экспортирован.") from exc
+    if not isinstance(extra, dict):
+        raise ProfileImportError("Сохранённый профиль имеет неверный формат.")
+
+    for key in ("focus", "goal", "warden", "blood", "event", "resources", "wardens", "lovers", "items"):
+        if key in extra and extra[key] is not None:
+            payload[key] = extra[key]
+
+    raw_timestamps = extra.get("_field_updated_at")
+    if isinstance(raw_timestamps, dict):
+        exported_timestamps: dict[str, str] = {}
+        for field, stamp in raw_timestamps.items():
+            if field not in PROFILE_DATA_FIELDS:
+                continue
+            if isinstance(stamp, bool) or not isinstance(stamp, (int, float)) or stamp <= 0:
+                continue
+            try:
+                exported_timestamps[field] = (
+                    datetime.fromtimestamp(float(stamp), tz=timezone.utc)
+                    .replace(microsecond=0)
+                    .isoformat()
+                    .replace("+00:00", "Z")
+                )
+            except (OverflowError, OSError, ValueError):
+                continue
+        if exported_timestamps:
+            payload["field_updated_at"] = exported_timestamps
+
+    # Reuse the same strict schema and nested sensitive-key checks as the importer.
+    normalized = parse_player_export(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
+    data = json.dumps(normalized, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
+    if len(data) > MAX_EXPORT_BYTES:
+        raise ProfileImportError("Профиль слишком большой для безопасного экспорта (лимит 512 КБ).")
+    return data
