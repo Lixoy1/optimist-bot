@@ -19,7 +19,7 @@ _PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], Callable[[str], str]], ..
         "Игровой сервер",
         "server",
         re.compile(
-            r"(?:мой\s+сервер|играю\s+на\s+сервере|на\s+сервере)\s*[:#№]?\s*(\d{1,6})\b",
+            r"(?:мой\s+сервер|играю\s+на\s+сервере|я\s+играю\s+на\s+сервере|я\s+на)\s*[:#№]?\s*(\d{1,6})\s*(?:сервере?)?\b",
             re.IGNORECASE,
         ),
         lambda value: f"Сервер: {value}",
@@ -29,7 +29,7 @@ _PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], Callable[[str], str]], ..
         "Уровень аккаунта",
         "level",
         re.compile(
-            r"(?:мой\s+уровень|уровень\s+аккаунта)\s*[:#№]?\s*(\d{1,5})\b",
+            r"(?:мой\s+уровень|уровень\s+аккаунта|у\s+меня\s+уровень)\s*[:#№]?\s*(\d{1,5})\b",
             re.IGNORECASE,
         ),
         lambda value: f"Уровень аккаунта: {value}",
@@ -39,7 +39,7 @@ _PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], Callable[[str], str]], ..
         "Основной атрибут",
         "focus",
         re.compile(
-            r"(?:мой\s+основной\s+атрибут|основной\s+фокус|мой\s+фокус)\s*[:=—-]?\s*"
+            r"(?:мой\s+основной\s+атрибут|мой\s+основной\s+фокус|мой\s+фокус)\s*[:=—-]?\s*"
             r"(интеллект|сила|харизма|воля|intellect|strength|allure|spirit)\b",
             re.IGNORECASE,
         ),
@@ -50,7 +50,7 @@ _PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], Callable[[str], str]], ..
         "Основной Смотритель",
         "warden",
         re.compile(
-            r"(?:мой\s+основной\s+смотритель|основной\s+смотритель)\s*[:=—-]?\s*"
+            r"(?:мой\s+основной\s+смотритель|у\s+меня\s+основной\s+смотритель)\s*[:=—-]?\s*"
             r"([A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё'’ -]{1,35})",
             re.IGNORECASE,
         ),
@@ -61,7 +61,7 @@ _PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], Callable[[str], str]], ..
         "Игровая цель",
         "goal",
         re.compile(
-            r"(?:моя\s+цель\s*(?:в\s+игре)?|цель\s+в\s+игре|"
+            r"(?:моя\s+цель\s*(?:в\s+игре)?|"
             r"коплю|собираю|откладываю|хочу\s+накопить)\s*[:=—-]?\s*"
             r"([^.!?\n]{3,180})",
             re.IGNORECASE,
