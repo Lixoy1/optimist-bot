@@ -50,6 +50,7 @@ No API key or Telegram token is stored in this repository.
 - /sources — curated source links and locally indexed material.
 - /profile — inspect your private player profile and saved game facts.
 - /setprofile — update selected profile fields without replacing other fields.
+- /exportprofile — download a safe JSON copy of the game profile; private notes are excluded.
 - Send a JSON profile export in private chat to import your roster and resources.
 - /status — provider, catalogue, calculator and image-cache health.
 - /groupstatus — check Telegram Privacy Mode prerequisites and forum-topic access.
