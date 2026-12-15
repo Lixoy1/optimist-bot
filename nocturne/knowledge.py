@@ -76,6 +76,7 @@ class GameKnowledge:
                 str(row.get("id", "")),
                 str(row.get("name", "")),
                 str(row.get("name_ru", "")),
+                self._display_name(kind, row),
                 *self._aliases_for(kind, str(row.get("name", ""))),
             ]
             if any(self._normalise(name) == needle for name in names if name):
@@ -114,6 +115,10 @@ class GameKnowledge:
         localized = entity.get("name_ru")
         if localized:
             return str(localized)
+        name_section = {"wardens": "warden", "lovers": "lover"}.get(kind, kind)
+        names_block = self._names.get(name_section, {}) if isinstance(self._names, dict) else {}
+        if isinstance(names_block, dict) and original in names_block:
+            return str(names_block[original])
         aliases = self._aliases_for(kind, original)
         if aliases:
             return aliases[0]
