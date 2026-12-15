@@ -948,6 +948,37 @@ class NocturneApplication:
                     for key in ("focus", "goal", "warden", "blood", "event"):
                         if extra.get(key):
                             lines.append(f"{key}: {str(extra[key])[:300]}")
+                    field_dates = extra.get("_field_updated_at")
+                    if isinstance(field_dates, dict):
+                        freshness_labels = {
+                            "blood": "запас крови",
+                            "resources": "ресурсы",
+                            "wardens": "Смотрители",
+                            "lovers": "Партнёры",
+                            "items": "предметы",
+                            "event": "событие",
+                            "focus": "основной атрибут",
+                            "goal": "игровая цель",
+                            "warden": "основной Смотритель",
+                            "level": "уровень аккаунта",
+                            "server": "сервер",
+                        }
+                        freshness_lines = []
+                        for field, stamp in field_dates.items():
+                            if field not in freshness_labels or not isinstance(stamp, (int, float)):
+                                continue
+                            age_hours = max(0, (time.time() - float(stamp)) / 3600)
+                            updated = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(stamp))
+                            stale = field in {"blood", "resources", "wardens", "lovers", "items", "event"} and age_hours > 24
+                            status = " · СТАРЫЙ СНИМОК, перепроверь" if stale else ""
+                            freshness_lines.append(
+                                f"- {freshness_labels[field]}: {updated}{status}"
+                            )
+                        if freshness_lines:
+                            lines.append(
+                                "ДАТЫ И АКТУАЛЬНОСТЬ ПОЛЕЙ (динамические данные старше 24 ч. считать устаревшими):\n"
+                                + "\n".join(freshness_lines)
+                            )
                     for key in ("resources", "wardens", "lovers", "items"):
                         value = extra.get(key)
                         if value:
