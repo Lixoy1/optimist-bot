@@ -34,7 +34,7 @@ class ReminderScheduleTests(unittest.TestCase):
             [(event.event_id, event.default_time) for event in DEFAULT_EVENTS],
             [("behemoth", "20:00"), ("underworld", "12:00")],
         )
-        self.assertIn("20:00 МСК", format_schedule())
+        self.assertIn("20:00–21:00 МСК", format_schedule())
         self.assertIn("Тёмная пропасть — Бегемот", format_schedule())
         self.assertIn("20:00–21:00 МСК", format_schedule())
         self.assertIn("12:00 МСК", format_schedule())
