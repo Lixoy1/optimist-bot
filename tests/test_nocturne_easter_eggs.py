@@ -10,7 +10,8 @@ class EasterEggTests(unittest.TestCase):
 
     def test_polina_current_telegram_handle_triggers_memory(self):
         for handle in ("@Poli_Mixa", "Poli-Mixa", "polimixa"):
-            result = self.engine.maybe_react(
+            engine = EasterEggEngine(rng=random.Random(4), cooldown_seconds=60)
+            result = engine.maybe_react(
                 f"{handle} опять появилась в чате", now=1000
             )
             self.assertIsNotNone(result, handle)
