@@ -1,7 +1,7 @@
 """Daily game-event reminders for NOCTURNE.
 
-The two initial times are provisional user-provided defaults, not verified
-official game schedule data. All times are interpreted as Europe/Moscow.
+Event times are recorded from the user-provided in-game schedule and announcement.
+All times are interpreted as Europe/Moscow.
 """
 from __future__ import annotations
 
@@ -20,13 +20,18 @@ LATE_DELIVERY_GRACE_SECONDS = 120
 class GameEvent:
     event_id: str
     title: str
-    default_time: str
+    default_time: str | None
     aliases: tuple[str, ...] = ()
 
 
 DEFAULT_EVENTS = (
-    GameEvent("behemoth", "Битва с Бегемотом", "20:00", ("бегемот", "behemoth", "begemot")),
-    GameEvent("underworld", "Нижний мир", "11:00", ("нижний мир", "underworld")),
+    GameEvent(
+        "behemoth",
+        "Тёмная пропасть — Бегемот",
+        "20:00",
+        ("бегемот", "behemoth", "begemot", "темная пропасть", "тёмная пропасть"),
+    ),
+    GameEvent("underworld", "Нижний мир", "12:00", ("нижний мир", "underworld")),
 )
 EVENTS_BY_ID = {event.event_id: event for event in DEFAULT_EVENTS}
 
@@ -53,8 +58,10 @@ def normalize_event_time(value: str) -> str:
     return parsed.strftime("%H:%M")
 
 
-def get_event_time(event: GameEvent, overrides: dict[str, str]) -> str:
+def get_event_time(event: GameEvent, overrides: dict[str, str]) -> str | None:
     value = overrides.get(event.event_id, event.default_time)
+    if value is None:
+        return None
     try:
         return normalize_event_time(value)
     except ValueError:
@@ -77,7 +84,12 @@ def format_schedule(overrides: dict[str, str] | None = None) -> str:
     lines = []
     for event in DEFAULT_EVENTS:
         event_time = get_event_time(event, overrides)
-        lines.append(f"• {event.title} — <b>{event_time} МСК</b> ежедневно")
+        if event_time is None:
+            lines.append(f"• {event.title} — <i>время пока не подтверждено</i>")
+        elif event.event_id == "behemoth" and event_time == "20:00":
+            lines.append(f"• {event.title} — <b>{event_time}–21:00 МСК</b>")
+        else:
+            lines.append(f"• {event.title} — <b>{event_time} МСК</b>")
     return "\n".join(lines)
 
 
@@ -97,6 +109,8 @@ async def run_reminder_loop(bot, store, logger: logging.Logger) -> None:
             overrides = store.get_reminder_overrides(chat_id)
             for event in DEFAULT_EVENTS:
                 event_time = get_event_time(event, overrides)
+                if event_time is None:
+                    continue
                 scheduled = event_due_at(event_time, now)
                 if scheduled is None:
                     continue
