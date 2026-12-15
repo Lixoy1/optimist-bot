@@ -388,7 +388,8 @@ class GameKnowledge:
     def find_entities_in_text(self, text: str, limit: int = 4) -> list[tuple[str, dict[str, Any]]]:
         """Resolve catalogue names in Russian case forms without guessing ambiguous matches."""
         haystack = self._word_tokens(text)
-        if not haystack:
+        raw_text = (text or "").casefold()
+        if not haystack and not re.search(r"(?<!\\d)\\d{3,}(?!\\d)", raw_text):
             return []
         found: list[tuple[str, dict[str, Any]]] = []
         seen: set[tuple[str, int]] = set()
@@ -399,8 +400,13 @@ class GameKnowledge:
                 identity = (kind, entity_id)
                 if identity in seen:
                     continue
-                matched = False
+                matched = bool(re.search(
+                    r"(?<!\\d)" + re.escape(str(entity_id)) + r"(?!\\d)",
+                    raw_text,
+                ))
                 for candidate in self._entity_names(kind, entity):
+                    if matched:
+                        break
                     candidate_tokens = self._word_tokens(candidate)
                     if not candidate_tokens or len(candidate_tokens) > len(haystack):
                         continue
@@ -451,10 +457,12 @@ class GameKnowledge:
             return "lover"
         if re.search(r"(ежеднев|задан|дейлик|престиж|daily task)", text):
             return "daily"
-        if re.search(r"(смотрител|warden|талант|прокач|развити|приоритет|билд)", text):
+        if re.search(r"(смотрител|warden|талант|приоритет)", text):
             return "warden"
         if asks_about_build and "wardens" in entity_kinds:
             return "warden"
+        if asks_about_build and "lovers" in entity_kinds:
+            return "lover"
         if re.search(r"(конклав|механик|игровые систем|фамильяр|питом|courtyard|conclave)", text):
             return "general"
         return None
@@ -502,7 +510,12 @@ class GameKnowledge:
                     continue
                 # A topic match alone is insufficient when the question has other
                 # meaningful terms: at least one of them must also appear in the guide.
-                if query_tokens and not (query_tokens & searchable_tokens) and not intent:
+                recognised_entity = bool(
+                    {"wardens", "lovers"} & {
+                        kind for kind, _ in self.find_entities_in_text(query, limit=6)
+                    }
+                )
+                if query_tokens and not (query_tokens & searchable_tokens) and not recognised_entity:
                     continue
                 score = (
                     4.0 * len(intent_title_hits)
