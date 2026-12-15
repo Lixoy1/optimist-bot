@@ -1,0 +1,125 @@
+"""Deterministic extraction of explicitly stated game facts for opt-in memory."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class MemoryCandidate:
+    memory_type: str
+    content: str
+    label: str
+
+
+_PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], callable], ...] = (
+    (
+        "server",
+        "Игровой сервер",
+        "server",
+        re.compile(
+            r"(?:мой\s+сервер|играю\s+на\s+сервере|на\s+сервере)\s*[:#№]?\s*(\d{1,6})\b",
+            re.IGNORECASE,
+        ),
+        lambda value: f"Сервер: {value}",
+    ),
+    (
+        "level",
+        "Уровень аккаунта",
+        "level",
+        re.compile(
+            r"(?:мой\s+уровень|уровень\s+аккаунта)\s*[:#№]?\s*(\d{1,5})\b",
+            re.IGNORECASE,
+        ),
+        lambda value: f"Уровень аккаунта: {value}",
+    ),
+    (
+        "focus",
+        "Основной атрибут",
+        "focus",
+        re.compile(
+            r"(?:мой\s+основной\s+атрибут|основной\s+фокус|мой\s+фокус)\s*[:=—-]?\s*"
+            r"(интеллект|сила|харизма|воля|intellect|strength|allure|spirit)\b",
+            re.IGNORECASE,
+        ),
+        lambda value: f"Основной фокус: {value}",
+    ),
+    (
+        "warden",
+        "Основной Смотритель",
+        "warden",
+        re.compile(
+            r"(?:мой\s+основной\s+смотритель|основной\s+смотритель)\s*[:=—-]?\s*"
+            r"([A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё'’ -]{1,35})",
+            re.IGNORECASE,
+        ),
+        lambda value: f"Основной Смотритель: {value.strip(' .,!?:;')}",
+    ),
+    (
+        "goal",
+        "Игровая цель",
+        "goal",
+        re.compile(
+            r"(?:моя\s+цель\s*(?:в\s+игре)?|цель\s+в\s+игре|"
+            r"коплю|собираю|откладываю|хочу\s+накопить)\s*[:=—-]?\s*"
+            r"([^.!?\n]{3,180})",
+            re.IGNORECASE,
+        ),
+        lambda value: f"Цель: {value.strip(' .,!?:;')}",
+    ),
+)
+
+
+def extract_game_memory_candidates(text: str, *, limit: int = 3) -> list[MemoryCandidate]:
+    """Extract only clear game-profile statements; never save anything automatically."""
+    value = (text or "").strip()
+    if not value or value.startswith("/"):
+        return []
+
+    candidates: list[MemoryCandidate] = []
+    seen: set[str] = set()
+    for memory_type, label, _key, pattern, formatter in _PATTERNS:
+        match = pattern.search(value)
+        if not match:
+            continue
+        raw = " ".join(match.group(1).split())
+        if memory_type == "level":
+            try:
+                number = int(raw)
+            except ValueError:
+                continue
+            if not 1 <= number <= 100_000:
+                continue
+        if memory_type == "warden":
+            raw = raw.strip(" .,!?:;")
+            raw = re.split(
+                r"\s+(?:и|но|а|сейчас|теперь|потому\s+что)\s+",
+                raw,
+                maxsplit=1,
+                flags=re.IGNORECASE,
+            )[0]
+        if memory_type == "goal":
+            # "Коплю" is useful only when the phrase clearly concerns the game.
+            if not re.search(
+                r"(кров|ресурс|предмет|событ|талант|смотрител|партнер|питом|"
+                r"уров|прокач|ивент|конклав|двор|атрибут)",
+                raw,
+                re.IGNORECASE,
+            ):
+                continue
+            raw = raw[:160]
+        content = formatter(raw)
+        normalized = re.sub(r"\s+", " ", content.casefold()).strip()
+        if normalized in seen:
+            continue
+        seen.add(normalized)
+        candidates.append(
+            MemoryCandidate(
+                memory_type=memory_type,
+                content=content[:300],
+                label=label,
+            )
+        )
+        if len(candidates) >= max(1, min(limit, 3)):
+            break
+    return candidates
