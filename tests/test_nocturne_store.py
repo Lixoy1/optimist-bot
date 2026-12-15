@@ -15,6 +15,17 @@ class StoreTests(unittest.TestCase):
             self.assertEqual([item["role"] for item in messages], ["user", "assistant"])
             store.close()
 
+    def test_forum_topic_histories_are_isolated(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            store.add_message(-100, "user", "Привет из первой темы", thread_id=10)
+            store.add_message(-100, "user", "Привет из второй темы", thread_id=20)
+            first = store.recent_messages(-100, 10, thread_id=10)
+            second = store.recent_messages(-100, 10, thread_id=20)
+            self.assertEqual([item["content"] for item in first], ["Привет из первой темы"])
+            self.assertEqual([item["content"] for item in second], ["Привет из второй темы"])
+            store.close()
+
     def test_easter_egg_state_round_trip(self):
         with tempfile.TemporaryDirectory() as temp:
             store = SQLiteStore(Path(temp) / "test.sqlite3")
