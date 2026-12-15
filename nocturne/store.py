@@ -382,11 +382,22 @@ class SQLiteStore:
                     (chat_id, user_id),
                 ).fetchone()
                 if profile:
+                    try:
+                        extra = json.loads(profile["profile_json"] or "{}")
+                    except (ValueError, TypeError):
+                        extra = {}
+                    if not isinstance(extra, dict):
+                        extra = {}
+                    timestamps = extra.get("_field_updated_at")
+                    if not isinstance(timestamps, dict):
+                        timestamps = {}
+
                     if field == "server" and str(profile["server"] or "") == value:
                         self.connection.execute(
-                            "UPDATE players SET server=NULL,updated_at=? WHERE chat_id=? AND user_id=?",
-                            (time.time(), chat_id, user_id),
+                            "UPDATE players SET server=NULL WHERE chat_id=? AND user_id=?",
+                            (chat_id, user_id),
                         )
+                        timestamps.pop("server", None)
                     elif field == "level":
                         try:
                             stored_level = int(value)
@@ -394,20 +405,25 @@ class SQLiteStore:
                             stored_level = None
                         if stored_level is not None and profile["level"] == stored_level:
                             self.connection.execute(
-                                "UPDATE players SET level=NULL,updated_at=? WHERE chat_id=? AND user_id=?",
-                                (time.time(), chat_id, user_id),
+                                "UPDATE players SET level=NULL WHERE chat_id=? AND user_id=?",
+                                (chat_id, user_id),
                             )
+                            timestamps.pop("level", None)
                     elif field in {"focus", "warden", "goal"}:
-                        try:
-                            extra = json.loads(profile["profile_json"] or "{}")
-                        except (ValueError, TypeError):
-                            extra = {}
-                        if isinstance(extra, dict) and str(extra.get(field) or "") == value:
+                        if str(extra.get(field) or "") == value:
                             extra.pop(field, None)
-                            self.connection.execute(
-                                "UPDATE players SET profile_json=?,updated_at=? WHERE chat_id=? AND user_id=?",
-                                (json.dumps(extra, ensure_ascii=False), time.time(), chat_id, user_id),
-                            )
+                            timestamps.pop(field, None)
+
+                    if timestamps:
+                        extra["_field_updated_at"] = timestamps
+                    else:
+                        extra.pop("_field_updated_at", None)
+                    self.connection.execute(
+                        "UPDATE players SET profile_json=?,updated_at=? "
+                        "WHERE chat_id=? AND user_id=?",
+                        (json.dumps(extra, ensure_ascii=False), time.time(), chat_id, user_id),
+                    )
+
             cursor = self.connection.execute(
                 "DELETE FROM player_memories WHERE chat_id=? AND user_id=? AND id=?",
                 (chat_id, user_id, memory_id),
