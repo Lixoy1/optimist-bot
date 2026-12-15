@@ -261,6 +261,29 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(len(store.list_pending_player_memories(500, 101)), 1)
             store.close()
 
+    def test_profile_field_freshness_changes_only_for_updated_fields(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            store.save_player_profile(
+                500, 101, "Player", server="104", level=350,
+                extra={"blood": 2_500_000_000, "focus": "intellect"},
+            )
+            first = store.get_player_profile(500, 101)
+            first_extra = json.loads(first["profile_json"])
+            blood_updated = first_extra["_field_updated_at"]["blood"]
+
+            store.save_player_profile(
+                500, 101, "Player", extra={"goal": "save for event"}
+            )
+            second = store.get_player_profile(500, 101)
+            second_extra = json.loads(second["profile_json"])
+            self.assertEqual(second_extra["_field_updated_at"]["blood"], blood_updated)
+            self.assertIn("goal", second_extra["_field_updated_at"])
+            self.assertIn("server", second_extra["_field_updated_at"])
+            store.close()
+
     def test_easter_egg_state_round_trip(self):
         with tempfile.TemporaryDirectory() as temp:
             store = SQLiteStore(Path(temp) / "test.sqlite3")
