@@ -77,6 +77,30 @@ class LLMRouter:
                         "Проверь ключ и лимиты API."
                     ) from exc
 
+                # If premium Pro reasoning is unavailable or over quota, retry
+                # with Flash in thinking mode before leaving DeepSeek entirely.
+                if task == "reasoning" and model != self.settings.deepseek_chat_model:
+                    try:
+                        flash_payload = {
+                            "model": self.settings.deepseek_chat_model,
+                            "messages": messages,
+                            "max_tokens": max_tokens,
+                            "thinking": {"type": "enabled"},
+                            "reasoning_effort": "high",
+                        }
+                        answer = await self._post(
+                            "https://api.deepseek.com/chat/completions",
+                            deepseek_key,
+                            flash_payload,
+                            provider="DeepSeek",
+                            model=self.settings.deepseek_chat_model,
+                        )
+                        if answer:
+                            return answer
+                    except Exception as flash_exc:
+                        self.last_error = str(flash_exc)[:240]
+                        log.warning("DeepSeek Flash reasoning fallback failed: %s", self.last_error)
+
         # Groq fallback is text-only for this deployment. Never silently drop an image.
         if contains_image:
             raise ProviderError(
