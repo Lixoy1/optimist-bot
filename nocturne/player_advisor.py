@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import html
 import json
+import time
 from typing import Any
 
 from .game.calculator import GameCalculator
@@ -43,6 +44,35 @@ def _profile_extra(profile: dict[str, Any]) -> dict[str, Any]:
     return extra if isinstance(extra, dict) else {}
 
 
+
+def _field_timestamp(profile: dict[str, Any], extra: dict[str, Any], field: str) -> float | None:
+    stamps = extra.get("_field_updated_at")
+    if isinstance(stamps, dict):
+        value = stamps.get(field)
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+            return float(value)
+    imported = extra.get("imported_at")
+    if isinstance(imported, str):
+        try:
+            from datetime import datetime
+            parsed = datetime.fromisoformat(imported.replace("Z", "+00:00"))
+            return parsed.timestamp()
+        except ValueError:
+            pass
+    legacy = profile.get("updated_at")
+    if isinstance(legacy, (int, float)) and legacy > 0:
+        return float(legacy)
+    return None
+
+
+def _age_label(age_seconds: float) -> str:
+    age = max(0, int(age_seconds))
+    if age < 3600:
+        return f"{max(1, age // 60)} мин. назад"
+    if age < 48 * 3600:
+        return f"{age // 3600} ч. назад"
+    return f"{age // 86400} дн. назад"
+
 def _resolve_owned_warden(
     record: dict[str, Any],
     knowledge: GameKnowledge,
@@ -81,6 +111,8 @@ def build_player_plan(
     profile: dict[str, Any] | None,
     knowledge: GameKnowledge,
     calculator: GameCalculator,
+    *,
+    now: float | None = None,
 ) -> str:
     """Create an evidence-labelled snapshot; never claims archived potential is live power."""
     if not profile:
@@ -90,15 +122,21 @@ def build_player_plan(
         )
 
     extra = _profile_extra(profile)
+    now = time.time() if now is None else float(now)
     server = str(profile.get("server") or "не указан")
     region = str(profile.get("region") or "не указан")
     level = _nonnegative_number(profile.get("level"))
     focus_raw = str(extra.get("focus") or "").strip()
     focus = FOCUS_ALIASES.get(focus_raw.casefold())
+    blood_field = "blood"
     blood = _nonnegative_number(extra.get("blood"))
     resources = extra.get("resources")
     if blood is None and isinstance(resources, dict):
         blood = _nonnegative_number(resources.get("blood"))
+        blood_field = "resources"
+    blood_updated_at = _field_timestamp(profile, extra, blood_field) if blood is not None else None
+    blood_age_seconds = max(0.0, now - blood_updated_at) if blood_updated_at else None
+    blood_is_stale = blood_age_seconds is not None and blood_age_seconds > 24 * 3600
 
     lines = [
         "<b>🦇 ПЕРСОНАЛЬНЫЙ ПЛАН · NOCTURNE</b>",
@@ -201,17 +239,32 @@ def build_player_plan(
                 f"{amount:,}".replace(",", " ")
                 + f" крови · {label}."
             )
-            if blood is not None:
-                difference = blood - amount
-                if difference >= 0:
+            if blood is not None and blood_age_seconds is not None:
+                age_text = _age_label(blood_age_seconds)
+                if blood_is_stale:
                     lines.append(
-                        f"По сохранённому запасу хватит. Остаток после перехода: "
-                        f"<b>{difference:,}</b>.".replace(",", " ")
+                        f"⚠️ Запас крови в сохранённом снимке: <b>{blood:,}</b> "
+                        f"(обновлён {age_text}). Снимок старше 24 часов, "
+                        "по нему нельзя надёжно оценить, хватает ли ресурсов. Обнови профиль.".replace(",", " ")
                     )
                 else:
-                    lines.append(
-                        f"До этого перехода не хватает <b>{-difference:,}</b> крови.".replace(",", " ")
-                    )
+                    difference = blood - amount
+                    lines.append(f"Запас крови обновлён {age_text}.")
+                    if difference >= 0:
+                        lines.append(
+                            f"По свежему снимку хватит. Остаток после перехода: "
+                            f"<b>{difference:,}</b>.".replace(",", " ")
+                        )
+                    else:
+                        lines.append(
+                            f"По свежему снимку до перехода не хватает "
+                            f"<b>{-difference:,}</b> крови.".replace(",", " ")
+                        )
+            elif blood is not None:
+                lines.append(
+                    f"Запас крови в профиле: <b>{blood:,}</b>, но дата снимка неизвестна. "
+                    "Не буду утверждать, хватает ли его на переход.".replace(",", " ")
+                )
             else:
                 lines.append("Запас крови не указан, поэтому дефицит посчитать нельзя.")
             lines.append(f"<i>{html.escape(str(cost['note']))}</i>")
@@ -225,9 +278,7 @@ def build_player_plan(
         lines.append("")
         lines.append("Добавь уровень аккаунта через /setprofile, чтобы проверить ближайшую стоимость крови.")
 
-    if blood is not None:
-        lines.append(f"Сохранённый запас крови: <b>{blood:,}</b>.".replace(",", " "))
-    else:
+    if blood is None:
         lines.append("Запас крови не сохранён. Его можно добавить через /setprofile blood=ЧИСЛО.")
 
     lines += [
