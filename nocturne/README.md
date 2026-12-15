@@ -38,18 +38,36 @@ No API key or Telegram token is stored in this repository.
 
 ## First commands
 
-- /warden Lorenzo — character card from local game data.
-- /lover Michael — partner card from local game data.
-- /guide inspiration — full-text guide search.
-- /sources — indexed source list.
-- /profile — player profile placeholder for the account-import phase.
-- /status — provider and dataset health.
+- /warden Lorenzo — character card with the original portrait.
+- /lover Michael female — partner card; choose male/female portrait.
+- /item 4176 — game item card with icon.
+- /calc guild days=3 4005=1 4002=2 4821=5 — Guild EXP.
+- /calc intimacy 4211=5 4230=2 — intimacy range.
+- /calc attraction 4221=5 4235=1 — attraction range.
+- /calc blood level=350 — exact HAR observation or historical estimate, clearly labelled.
+- /calc talent warden=10010 cap=40 exp=20000 — bounded talent EXP points.
+- /guide inspiration — full-text local guide search.
+- /sources — curated source links and locally indexed material.
+- /profile — private player profile placeholder for the account-import phase.
+- /status — provider, catalogue, calculator and image-cache health.
 
-## Data correctness
+The same archive facts and known costs are injected into normal dialogue when an entity or
+specific level is detected. Group replies retain participant labels so the model can tell
+who said what.
 
-Local JSON is treated as an archived snapshot, not automatically as the current live game.
-Every player-facing card carries that warning. Guides are indexed with a source label.
-Do not promote community advice to a confirmed game mechanic without verification.
+## Data correctness and safe operation
+
+Local JSON is an archived snapshot, not a live game API. The catalogue manifest pins the
+source revision. Portraits are fetched lazily from that pinned revision and cached as JPEG.
+Every card warns that the live balance may differ.
+
+Source types are explicitly separated: developer, official store, third-party editorial,
+community wiki and local archive. Community strategies are never promoted to confirmed
+mechanics without in-game corroboration.
+
+The bot is read-only. No official game read API has been confirmed. It never asks for game
+passwords, cookies or social-login tokens and does not automate gameplay. Player profiles
+are entered manually or from player-supplied screenshots/local exports.
 
 ## Next implementation milestones
 
