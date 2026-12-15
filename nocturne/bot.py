@@ -497,7 +497,7 @@ class NocturneApplication:
             if not argument:
                 await self._reply_message(
                     message,
-                    "Пример:\n<code>/setprofile server=104 region=EU level=350 focus=intellect goal=\\"коплю кровь\\"</code>"
+                    'Пример:\n<code>/setprofile server=104 region=EU level=350 focus=intellect goal="коплю кровь"</code>'
                 )
                 return
             try:
