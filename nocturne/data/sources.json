@@ -349,6 +349,157 @@
       "sync_enabled": true,
       "sync_interval_hours": 168,
       "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "game_app_store_ru",
+      "title": "Наследие Вампиров: Новолуние — App Store RU",
+      "url": "https://apps.apple.com/ru/app/наследие-вампиров-новолуние/id6469098312",
+      "source_type": "official_store",
+      "trust": "high_for_release_metadata",
+      "topics": [
+        "release_history",
+        "pets",
+        "events",
+        "server_features",
+        "new_content"
+      ],
+      "notes": "Русскоязычная карточка официального приложения. Использовать для истории версий и объявленных изменений, не как доказательство скрытых игровых формул.",
+      "sync_enabled": true,
+      "sync_interval_hours": 24,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_warden_overview_ru",
+      "title": "Game of Vampires RU — Смотрители: обзор",
+      "url": "https://gameofvampires.com/ru/smotriteli-obzor/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "wardens",
+        "attributes",
+        "talents",
+        "combat_power",
+        "blood",
+        "nectar",
+        "bats"
+      ],
+      "notes": "Русскоязычный обзор механик Смотрителей. Объяснения систем отделять от числовых формул; рекламные вставки внешнего помощника не являются механикой игры.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_warden_strategy_ru",
+      "title": "Game of Vampires RU — Каких Смотрителей развивать новичку",
+      "url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "wardens",
+        "talents",
+        "inspiration",
+        "wild_hunt",
+        "noir_monsters",
+        "resource_allocation",
+        "vip"
+      ],
+      "notes": "Авторская стратегия выбора приоритетных Смотрителей. Списки, звёзды талантов, VIP-требования и бонусы Вдохновения обязательно сверять с текущей версией каталога и игровыми экранами.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_beginner_guide_ru",
+      "title": "Game of Vampires RU — Гайд для новичков",
+      "url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "beginner_strategy",
+        "wardens",
+        "lovers",
+        "resources",
+        "progression"
+      ],
+      "notes": "Стратегия старта и распределения ресурсов. Содержит общие рекомендации, не универсальные оптимальные билды.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_lovers_overview_ru",
+      "title": "Game of Vampires RU — Партнёры: обзор",
+      "url": "https://gameofvampires.com/ru/partnery-obzor/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "lovers",
+        "intimacy",
+        "attraction",
+        "trust",
+        "scarlet_bonds",
+        "heirs"
+      ],
+      "notes": "Разделяет Близость, Влечение, Доверие и Кровные узы. Не превращать описания функций в универсальные советы по расходованию подарков.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_conclave_tree_ru",
+      "title": "Game of Vampires RU — Дерево Конклава",
+      "url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "conclave",
+        "seals",
+        "council_points",
+        "books",
+        "warden_attributes"
+      ],
+      "notes": "Объясняет баллы Совета, флаги, Печати и четыре атрибутные ветки. Порядок приоритета прокачки веток требует отдельного анализа и не выводится из обзорной статьи.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "ranzo_guild_guide",
+      "title": "RANZO — Гильдии в Наследии Вампиров",
+      "url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+      "source_type": "third_party_editorial",
+      "trust": "low",
+      "topics": [
+        "guilds",
+        "guild_level",
+        "guild_war",
+        "guild_capital",
+        "guild_shop",
+        "shadow_web"
+      ],
+      "notes": "Исторический сторонний гайд от 3 марта 2024 года. Требования, цены, штрафы и награды сверять по текущему клиенту игры.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "ranzo_warden_guide",
+      "title": "RANZO — Лучшие Смотрители: выбор и развитие",
+      "url": "https://ranzo.ru/nasledie-vampirov-luchshie-smotriteli-gajd-kogo-vybrat-i-kak-razvivat/",
+      "source_type": "third_party_editorial",
+      "trust": "low",
+      "topics": [
+        "wardens",
+        "attributes",
+        "talents",
+        "skills",
+        "progression",
+        "partners"
+      ],
+      "notes": "Сторонний гайд примерно 2023–2024 годов. Использовать как историческое мнение; отдельные рекомендации и названия могут устареть.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
     }
   ]
 }
