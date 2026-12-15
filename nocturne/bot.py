@@ -423,6 +423,27 @@ class NocturneApplication:
             await self._handle_dialogue(message)
 
 
+
+    async def _notify_sync_admins(self, summary: dict) -> None:
+        if not summary.get("staged"):
+            return
+        lines = [
+            "<b>NOCTURNE · Найдены обновления игровых источников</b>",
+            f"Новых материалов ждут проверки: <b>{summary['staged']}</b>",
+        ]
+        for item in summary.get("candidates", [])[:8]:
+            lines.append(
+                f"• #{item['id']} · {html.escape(item['source_id'])}: "
+                f"{html.escape(item['title'])}"
+            )
+        lines.append("\nПроверь очередь командой /review.")
+        notification = "\n".join(lines)[:3500]
+        for admin_id in self.settings.admin_user_ids:
+            try:
+                await self.bot.send_message(chat_id=admin_id, text=notification)
+            except Exception as exc:
+                log.info("Could not notify NOCTURNE admin %s: %s", admin_id, exc)
+
     def _is_sync_admin(self, message: Message) -> bool:
         return bool(
             message.from_user
@@ -663,7 +684,10 @@ class NocturneApplication:
         sync_task = None
         if self.settings.sync_enabled:
             sync_task = asyncio.create_task(
-                self.sync_engine.run_forever(run_on_start=self.settings.sync_on_start),
+                self.sync_engine.run_forever(
+                    run_on_start=self.settings.sync_on_start,
+                    on_result=self._notify_sync_admins,
+                ),
                 name="nocturne-guide-sync",
             )
         log.info(
