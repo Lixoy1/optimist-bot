@@ -34,6 +34,42 @@ IMAGE_SOURCE_BASE = (
 MAX_REMOTE_IMAGE_BYTES = 3_000_000
 IMAGE_TIMEOUT = aiohttp.ClientTimeout(total=18, connect=6)
 
+GUIDE_STOP_WORDS = {
+    "и", "а", "но", "или", "в", "во", "на", "за", "по", "из", "к", "ко",
+    "с", "со", "у", "от", "до", "при", "для", "о", "об", "про", "это",
+    "этот", "эта", "эти", "как", "что", "где", "когда", "почему", "зачем",
+    "мне", "мой", "моя", "мои", "твой", "твоя", "твои", "он", "она", "они",
+    "ли", "же", "бы", "быть", "есть", "можно", "нужно", "стоит", "игра",
+    "игре", "игры", "игровой", "игровая", "игровые", "гайд", "гайда",
+}
+
+GUIDE_SUFFIXES = (
+    "иями", "ями", "ами", "иями", "ского", "скому", "ского", "остью",
+    "иями", "евыми", "овыми", "ыми", "ими", "его", "ого", "ему", "ому",
+    "ую", "юю", "ая", "яя", "ое", "ее", "ые", "ие", "ый", "ий", "ой",
+    "ей", "ам", "ям", "ах", "ях", "ов", "ев", "ом", "ем", "ою", "ею",
+    "а", "я", "ы", "и", "е", "у", "ю", "о",
+)
+
+GUIDE_INTENT_TERMS = {
+    "warden": (
+        "смотрители смотрителя талант таланты развитие развивать прокачка "
+        "прокачивать приоритеты атрибуты сила харизма интеллект воля "
+        "warden wardens talent talents development priority"
+    ),
+    "lover": (
+        "партнер партнеры близость влечение кровные узы привязанность "
+        "lover lovers intimacy attraction bond"
+    ),
+    "daily": (
+        "ежедневные задания дейлики активность престиж награды daily tasks"
+    ),
+    "general": (
+        "механика механики игровые системы конклав сад фамильяры питомцы "
+        "mechanics systems conclave courtyard familiars pets"
+    ),
+}
+
 
 class GameKnowledge:
     def __init__(self, data_dir: Path, assets_dir: Path, store: SQLiteStore):
@@ -95,29 +131,68 @@ class GameKnowledge:
             return [values]
         return [str(value) for value in values] if isinstance(values, list) else []
 
+    @staticmethod
+    def _stem_token(value: str) -> str:
+        token = value.casefold().replace("ё", "е")
+        if not token.isalpha():
+            return token
+        if re.search(r"[а-я]", token):
+            for suffix in sorted(set(GUIDE_SUFFIXES), key=len, reverse=True):
+                if token.endswith(suffix) and len(token) - len(suffix) >= 4:
+                    return token[:-len(suffix)]
+        else:
+            for suffix in ("ing", "ers", "er", "ed", "es", "s"):
+                if token.endswith(suffix) and len(token) - len(suffix) >= 4:
+                    return token[:-len(suffix)]
+        return token
+
+    @classmethod
+    def _word_tokens(cls, value: str, *, remove_stop_words: bool = False) -> list[str]:
+        words = re.findall(r"[a-zа-яё0-9]+", (value or "").casefold())
+        result = []
+        for word in words:
+            if word.isdigit():
+                continue
+            stem = cls._stem_token(word)
+            if remove_stop_words and (word in GUIDE_STOP_WORDS or stem in GUIDE_STOP_WORDS):
+                continue
+            if len(stem) >= 2:
+                result.append(stem)
+        return result
+
+    def _entity_names(self, kind: str, row: dict[str, Any]) -> list[str]:
+        return [
+            str(row.get("id", "")),
+            str(row.get("name", "")),
+            str(row.get("name_ru", "")),
+            self._display_name(kind, row),
+            *self._aliases_for(kind, str(row.get("name", ""))),
+        ]
+
     def find_entity(self, kind: str, query: str) -> dict[str, Any] | None:
         rows = self._data.get(kind, [])
         needle = self._normalise(query)
         if not needle:
             return None
         for row in rows:
-            names = [
-                str(row.get("id", "")),
-                str(row.get("name", "")),
-                str(row.get("name_ru", "")),
-                self._display_name(kind, row),
-                *self._aliases_for(kind, str(row.get("name", ""))),
-            ]
-            if any(self._normalise(name) == needle for name in names if name):
+            if any(self._normalise(name) == needle for name in self._entity_names(kind, row) if name):
                 return row
+
+        query_tokens = self._word_tokens(query)
+        if query_tokens:
+            needle_stem = "".join(query_tokens)
+            stem_matches = []
+            for row in rows:
+                for name in self._entity_names(kind, row):
+                    if name and "".join(self._word_tokens(name)) == needle_stem:
+                        stem_matches.append(row)
+                        break
+            if len(stem_matches) == 1:
+                return stem_matches[0]
+
         matches = []
         for row in rows:
-            names = [
-                str(row.get("name", "")),
-                str(row.get("name_ru", "")),
-                self._display_name(kind, row),
-                *self._aliases_for(kind, str(row.get("name", ""))),
-            ]
+            names = self._entity_names(kind, row)
             if any(needle in self._normalise(name) for name in names if name):
                 matches.append(row)
         return matches[0] if len(matches) == 1 else None
@@ -311,12 +386,12 @@ class GameKnowledge:
         return "\n".join(lines)[:3900]
 
     def find_entities_in_text(self, text: str, limit: int = 4) -> list[tuple[str, dict[str, Any]]]:
-        """Resolve unambiguous canonical/localized names from the archived catalogue."""
-        haystack = (text or "").casefold().replace("ё", "е")
+        """Resolve catalogue names in Russian case forms without guessing ambiguous matches."""
+        haystack = self._word_tokens(text)
+        if not haystack:
+            return []
         found: list[tuple[str, dict[str, Any]]] = []
         seen: set[tuple[str, int]] = set()
-        boundary_left = r"(?<![\w])"
-        boundary_right = r"(?![\w])"
 
         for kind in ("wardens", "lovers", "items"):
             for entity in self._data.get(kind, []):
@@ -324,20 +399,17 @@ class GameKnowledge:
                 identity = (kind, entity_id)
                 if identity in seen:
                     continue
-                canonical = str(entity.get("name", "")).replace("_", " ")
-                names = [
-                    canonical,
-                    self._display_name(kind, entity),
-                    str(entity.get("name_ru", "")),
-                    *self._aliases_for(kind, str(entity.get("name", ""))),
-                ]
                 matched = False
-                for candidate in names:
-                    candidate = candidate.strip().casefold().replace("ё", "е").replace("_", " ")
-                    if len(candidate) < 3:
+                for candidate in self._entity_names(kind, entity):
+                    candidate_tokens = self._word_tokens(candidate)
+                    if not candidate_tokens or len(candidate_tokens) > len(haystack):
                         continue
-                    if re.search(boundary_left + re.escape(candidate) + boundary_right, haystack):
-                        matched = True
+                    width = len(candidate_tokens)
+                    for offset in range(len(haystack) - width + 1):
+                        if haystack[offset:offset + width] == candidate_tokens:
+                            matched = True
+                            break
+                    if matched:
                         break
                 if matched:
                     found.append((kind, entity))
@@ -368,8 +440,86 @@ class GameKnowledge:
             blocks.append(f"[{kind}]\n{plain}")
         return "\n\n".join(blocks)
 
-    def search_guides(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
-        return self.store.search_documents(query, limit=limit)
+    def _guide_intent(self, query: str) -> str | None:
+        text = (query or "").casefold().replace("ё", "е")
+        entity_kinds = {kind for kind, _ in self.find_entities_in_text(query, limit=6)}
+        asks_about_build = bool(re.search(
+            r"(как|стоит ли|кого|кого лучше|чем лучше|что лучше|прокач|развити|талант|приоритет|билд|стратег)",
+            text,
+        ))
+        if re.search(r"(близост|влечени|кровн\w*\s+уз|партнер|партнер|lover|intimac|attract)", text):
+            return "lover"
+        if re.search(r"(ежеднев|задан|дейлик|престиж|daily task)", text):
+            return "daily"
+        if re.search(r"(смотрител|warden|талант|прокач|развити|приоритет|билд)", text):
+            return "warden"
+        if asks_about_build and "wardens" in entity_kinds:
+            return "warden"
+        if re.search(r"(конклав|механик|игровые систем|фамильяр|питом|courtyard|conclave)", text):
+            return "general"
+        return None
+
+    def search_guides(self, query: str, limit: int = 2) -> list[dict[str, Any]]:
+        """Return only guides with a measurable lexical/topic match to this question."""
+        query = (query or "").strip()
+        if not query or re.search(r"посмотри на скриншот игры|определи, что на нем показано", query, re.I):
+            return []
+
+        query_tokens = set(self._word_tokens(query, remove_stop_words=True))
+        intent = self._guide_intent(query)
+        if not intent and len(query_tokens) < 2:
+            return []
+
+        intent_tokens = set(
+            self._word_tokens(GUIDE_INTENT_TERMS[intent], remove_stop_words=True)
+        ) if intent else set()
+
+        try:
+            rows = self.store.connection.execute(
+                "SELECT title,body,source,category,updated_at FROM knowledge_documents"
+            ).fetchall()
+        except Exception:
+            return []
+
+        ranked: list[tuple[float, dict[str, Any]]] = []
+        for row in rows:
+            doc = dict(row)
+            title_text = str(doc.get("title") or "")
+            body_text = str(doc.get("body") or "")
+            headings = " ".join(re.findall(r"^#+\s+(.+)$", body_text, flags=re.MULTILINE))
+            title_tokens = set(self._word_tokens(title_text + " " + headings, remove_stop_words=True))
+            body_tokens = set(self._word_tokens(body_text, remove_stop_words=True))
+            searchable_tokens = title_tokens | body_tokens
+
+            query_title_hits = query_tokens & title_tokens
+            query_body_hits = query_tokens & body_tokens
+            intent_title_hits = intent_tokens & title_tokens
+            intent_body_hits = intent_tokens & body_tokens
+
+            if intent:
+                intent_hits = intent_title_hits | intent_body_hits
+                if not intent_hits:
+                    continue
+                # A topic match alone is insufficient when the question has other
+                # meaningful terms: at least one of them must also appear in the guide.
+                if query_tokens and not (query_tokens & searchable_tokens) and not intent:
+                    continue
+                score = (
+                    4.0 * len(intent_title_hits)
+                    + 1.6 * len(intent_body_hits)
+                    + 4.5 * len(query_title_hits)
+                    + 2.0 * len(query_body_hits)
+                )
+            else:
+                if not query_title_hits and len(query_body_hits) < 2:
+                    continue
+                score = 4.0 * len(query_title_hits) + 2.0 * len(query_body_hits)
+
+            if score > 0:
+                ranked.append((score, doc))
+
+        ranked.sort(key=lambda item: (-item[0], str(item[1].get("title") or "")))
+        return [doc for _, doc in ranked[:max(1, min(int(limit), 2))]]
 
     def _catalogue_source_link(self) -> tuple[str, str, str] | None:
         source = self._catalogue_source
@@ -449,7 +599,7 @@ class GameKnowledge:
             if isinstance(item, dict) and item.get("id")
         }
         for doc in docs:
-            excerpt = str(doc["body"])[:1800]
+            excerpt = str(doc["body"])[:1100]
             raw_source = str(doc.get("source") or "")
             metadata = ""
             if raw_source.startswith("external:"):
