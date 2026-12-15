@@ -133,16 +133,23 @@ class NocturneApplication:
 
         @self.dispatcher.message(Command("sources"))
         async def sources_command(message: Message) -> None:
-            sources = self.store.list_sources()
-            if not sources:
-                await message.answer(
-                    "Библиотека гайдов пока пуста. Источники и материалы появятся после импорта архива."
-                )
-                return
-            await message.answer(
-                "<b>Источники локальной библиотеки</b>\n" +
-                "\n".join(f"• {html.escape(source)}" for source in sources)
-            )
+            lines = ["<b>Источники Ноктюрна</b>", ""]
+            for source in self.knowledge._sources:
+                title = html.escape(str(source.get("title") or source.get("id") or "Источник"))
+                url = html.escape(str(source.get("url") or ""), quote=True)
+                source_type = html.escape(str(source.get("source_type") or "unknown"))
+                trust = html.escape(str(source.get("trust") or "не оценён"))
+                if url:
+                    lines.append(f'• <a href="{url}">{title}</a> — {source_type}, доверие: {trust}')
+                else:
+                    lines.append(f"• {title} — {source_type}, доверие: {trust}")
+            local = self.store.list_sources()
+            if local:
+                lines += ["", "<b>Загруженные локальные материалы</b>"]
+                lines.extend(f"• {html.escape(source)}" for source in local)
+            if len(lines) == 2:
+                lines.append("Каталог источников пока пуст.")
+            await message.answer("\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("profile"))
         async def profile_command(message: Message) -> None:
