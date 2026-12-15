@@ -50,6 +50,7 @@ No API key or Telegram token is stored in this repository.
 - /sources — curated source links and locally indexed material.
 - /profile — private player profile placeholder for the account-import phase.
 - /status — provider, catalogue, calculator and image-cache health.
+- /groupstatus — check Telegram Privacy Mode prerequisites and forum-topic access.
 
 The same archive facts and known costs are injected into normal dialogue when an entity or
 specific level is detected. Group replies retain participant labels so the model can tell
@@ -65,7 +66,8 @@ Source types are explicitly separated: developer, official store, third-party ed
 community wiki and local archive. Community strategies are never promoted to confirmed
 mechanics without in-game corroboration.
 
-The bot is read-only. No official game read API has been confirmed. It never asks for game
+The bot is read-only. No official game read API has been confirmed.
+For Telegram group/forum setup, see docs/TELEGRAM_GROUPS_AND_TOPICS.md. With group-history listening enabled, new delivered messages are saved separately per topic (up to 500 per topic); tell group members before enabling this mode. It never asks for game
 passwords, cookies or social-login tokens and does not automate gameplay. Player profiles
 are entered manually or from player-supplied screenshots/local exports.
 
