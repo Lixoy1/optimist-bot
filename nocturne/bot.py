@@ -762,7 +762,7 @@ class NocturneApplication:
                     lines.append(f"{label} в импорте: {len(value)}")
             if extra.get("updated_at"):
                 lines.append(f"Данные обновлены игроком: {html.escape(str(extra['updated_at']))}")
-            lines.append("\\nИзменить: /setprofile · заметки: /memory")
+            lines.append("\nИзменить: /setprofile · заметки: /memory")
             await self._reply_message(message, "\\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("status"))
