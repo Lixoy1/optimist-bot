@@ -124,6 +124,8 @@ class TavilyDiscoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn('"Game of Vampires: Twilight Sun"', calls[0]["query"])
         self.assertEqual(calls[0]["topic"], "general")
         self.assertFalse(calls[0]["include_raw_content"])
+        self.assertTrue(calls[0]["include_published_date"])
+        self.assertNotIn("api_key", calls[0])
 
     async def test_current_ranking_query_uses_news_topic_and_week_window(self):
         discovery = TavilyDiscovery(api_key="test-key")
