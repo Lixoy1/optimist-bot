@@ -4,10 +4,12 @@ from nocturne.personality import CORE_PERSONALITY, build_system_prompt
 
 
 class ConciseOutputTests(unittest.TestCase):
-    def test_prompt_forbids_repeated_name_and_automatic_link_footers(self):
+    def test_prompt_keeps_sources_internal_without_routine_attribution(self):
         prompt = build_system_prompt()
         self.assertIn("Не начинай ответ с «[Ноктюрн]»", prompt)
-        self.assertIn("Источники доступны по команде /sources", prompt)
+        self.assertIn("В обычных ответах не называй каналы и сайты", prompt)
+        self.assertIn("Полный список можно открыть командой /sources", prompt)
+        self.assertIn("«прогноз», «официально подтверждено», «не подтверждено» или «исторические данные»", prompt)
         self.assertNotIn("используй автоматически приложенный список материалов", prompt)
 
     def test_polinas_persona_lore_is_preserved(self):
