@@ -198,6 +198,31 @@ class KnowledgeTests(unittest.TestCase):
             self.assertEqual(docs[0]["source"], "community/historical.md")
             store.close()
 
+    def test_ranking_forecast_query_retrieves_the_ranking_guide(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            store.index_document(
+                "dampirology-rankings",
+                "# Дампирология: прогнозы рейтингов и событий\n"
+                "Канал публикует прогнозы рейтингов на завтра и события. "
+                "Перед расходом ресурсов проверь внутриигровое подтверждение. "
+                "Прогноз может измениться и зависит от сервера.",
+                "community/dampirology-rankings.md",
+                "guide",
+            )
+            knowledge = GameKnowledge(data, assets, store)
+
+            docs = knowledge.search_guides("Какие рейтинги ожидаются завтра? Что копить?")
+
+            self.assertEqual([doc["title"] for doc in docs], ["dampirology-rankings"])
+            self.assertEqual(docs[0]["source"], "community/dampirology-rankings.md")
+            store.close()
+
     def test_external_guide_context_keeps_source_trust_labels(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
