@@ -1,7 +1,7 @@
 """Daily game-event reminders for NOCTURNE.
 
-The two initial times are provisional user-provided defaults, not verified
-official game schedule data. All times are interpreted as Europe/Moscow.
+Event times are recorded from the user-provided in-game schedule and announcement.
+All times are interpreted as Europe/Moscow.
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ DEFAULT_EVENTS = (
         "20:00",
         ("бегемот", "behemoth", "begemot", "темная пропасть", "тёмная пропасть"),
     ),
-    GameEvent("underworld", "Нижний мир", None, ("нижний мир", "underworld")),
+    GameEvent("underworld", "Нижний мир", "12:00", ("нижний мир", "underworld")),
 )
 EVENTS_BY_ID = {event.event_id: event for event in DEFAULT_EVENTS}
 
@@ -89,7 +89,7 @@ def format_schedule(overrides: dict[str, str] | None = None) -> str:
         elif event.event_id == "behemoth" and event_time == "20:00":
             lines.append(f"• {event.title} — <b>{event_time}–21:00 МСК</b>")
         else:
-            lines.append(f"• {event.title} — <b>{event_time} МСК</b> ежедневно")
+            lines.append(f"• {event.title} — <b>{event_time} МСК</b>")
     return "\n".join(lines)
 
 
