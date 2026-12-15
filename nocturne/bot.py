@@ -310,6 +310,14 @@ class NocturneApplication:
             if not result:
                 await self._reply_message(message, "Не нашёл кандидата в очереди. Возможно, он уже обработан.")
                 return
+            if result.get("stale"):
+                await self._reply_message(
+                    message,
+                    "⚠️ Это устаревший кандидат: после его загрузки уже была подтверждена более новая версия "
+                    f"(v{result['latest_version_number']}). Старый материал не опубликован. "
+                    "Проверь /review и оставь актуальную версию."
+                )
+                return
             await self._reply_message(
                 message,
                 f"✅ Обновление принято. Версия <b>{result['version_number']}</b> "
