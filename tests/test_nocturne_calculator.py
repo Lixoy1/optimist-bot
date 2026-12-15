@@ -156,7 +156,7 @@ class CalculatorTests(unittest.TestCase):
             calculator = GameCalculator(Path(temp), knowledge=None)
             answer = calculator.execute(["blood", "from=143", "to=145"])
 
-            self.assertIn("Итого: <b>3 000</b>", answer)
+            self.assertIn("<b>Итого: 3 000</b>", answer)
             self.assertIn("143 → 144", answer)
             self.assertIn("144 → 145", answer)
 
