@@ -479,6 +479,16 @@ class SQLiteStore:
                 return None
             candidate = dict(row)
             if approved:
+                latest = self.connection.execute(
+                    "SELECT fetched_at,version_number FROM knowledge_versions "
+                    "WHERE source_id=? ORDER BY version_number DESC LIMIT 1",
+                    (candidate["source_id"],),
+                ).fetchone()
+                if latest and float(latest["fetched_at"]) > float(candidate["fetched_at"]):
+                    # Never let an older pending page overwrite a newer approved revision.
+                    candidate["stale"] = True
+                    candidate["latest_version_number"] = int(latest["version_number"])
+                    return candidate
                 version_row = self.connection.execute(
                     "SELECT COALESCE(MAX(version_number),0)+1 AS next_version "
                     "FROM knowledge_versions WHERE source_id=?",
@@ -486,9 +496,11 @@ class SQLiteStore:
                 ).fetchone()
                 version_number = int(version_row["next_version"])
                 index_source = f"external:{candidate['source_id']}"
+                # One current search document per source. A changed page title must
+                # update the existing row rather than leave an obsolete title/body searchable.
                 document = self.connection.execute(
-                    "SELECT id FROM knowledge_documents WHERE source=? AND title=?",
-                    (index_source, candidate["title"]),
+                    "SELECT id FROM knowledge_documents WHERE source=? ORDER BY id LIMIT 1",
+                    (index_source,),
                 ).fetchone()
                 category = f"external:{candidate['source_type']}"
                 if document:
@@ -497,8 +509,8 @@ class SQLiteStore:
                         "DELETE FROM knowledge_fts WHERE rowid=?", (document_id,)
                     )
                     self.connection.execute(
-                        "UPDATE knowledge_documents SET body=?,category=?,updated_at=? WHERE id=?",
-                        (candidate["body"], category, now, document_id),
+                        "UPDATE knowledge_documents SET title=?,body=?,category=?,updated_at=? WHERE id=?",
+                        (candidate["title"], candidate["body"], category, now, document_id),
                     )
                 else:
                     cursor = self.connection.execute(
