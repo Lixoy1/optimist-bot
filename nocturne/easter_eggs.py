@@ -9,7 +9,7 @@ from typing import Any
 
 
 POLINA_RE = re.compile(
-    r"(?<!\w)(?:полин\w*|полечк\w*|полюшк\w*|банши|бэнши|banshee|poison)(?!\w)",
+    r"(?<!\w)(?:полин\w*|полечк\w*|полюшк\w*|банши|бэнши|banshee|poli[_-]?mixa|poison)(?!\w)",
     re.IGNORECASE,
 )
 POLYA_ADDRESS_RE = re.compile(
