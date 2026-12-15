@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import urlparse
+from urllib.robotparser import RobotFileParser
 from typing import Any
 
 import aiohttp
@@ -128,6 +129,7 @@ class GuideSyncEngine:
         ]
         self.interval_hours = max(6, min(168, int(interval_hours)))
         self._stop = asyncio.Event()
+        self._robots_cache: dict[str, tuple[float, RobotFileParser]] = {}
 
     @staticmethod
     def _allowed_url(url: str) -> bool:
@@ -150,11 +152,54 @@ class GuideSyncEngine:
         parser.close()
         return parser.result()
 
+
+    @staticmethod
+    def _robots_parser(robots_text: str, robots_url: str) -> RobotFileParser:
+        parser = RobotFileParser()
+        parser.set_url(robots_url)
+        parser.parse((robots_text or "").splitlines())
+        return parser
+
+    async def _robots_allowed(
+        self, url: str, session: aiohttp.ClientSession
+    ) -> tuple[bool, str | None]:
+        parsed = urlparse(url)
+        origin = f"{parsed.scheme}://{parsed.netloc}"
+        cached = self._robots_cache.get(origin)
+        if cached and cached[0] > time.time():
+            return cached[1].can_fetch("NOCTURNE-Guide-Sync", url), None
+
+        robots_url = f"{origin}/robots.txt"
+        try:
+            async with session.get(
+                robots_url,
+                headers={"User-Agent": "NOCTURNE-Guide-Sync/1.0"},
+                allow_redirects=False,
+            ) as response:
+                if response.status == 404:
+                    parser = self._robots_parser("", robots_url)
+                elif response.status == 200:
+                    raw = await response.content.read(128_000)
+                    text = raw.decode(response.charset or "utf-8", errors="replace")
+                    parser = self._robots_parser(text, robots_url)
+                else:
+                    return False, f"robots.txt returned HTTP {response.status}; refusing to fetch."
+            self._robots_cache[origin] = (time.time() + 24 * 3600, parser)
+            if not parser.can_fetch("NOCTURNE-Guide-Sync", url):
+                return False, "robots.txt disallows this URL."
+            return True, None
+        except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError) as exc:
+            return False, f"Could not verify robots.txt: {type(exc).__name__}."
+
     async def _fetch(self, source: dict[str, Any], session: aiohttp.ClientSession) -> FetchResult:
         source_id = str(source.get("id") or "")
         url = str(source.get("url") or "")
         if not source_id or not self._allowed_url(url):
             return FetchResult(status="blocked", error="Source URL is not on the HTTPS allowlist.")
+
+        robots_ok, robots_error = await self._robots_allowed(url, session)
+        if not robots_ok:
+            return FetchResult(status="robots_blocked", error=robots_error or "robots.txt blocked the request.")
 
         state = self.store.get_sync_source_state(source_id) or {}
         headers = {
