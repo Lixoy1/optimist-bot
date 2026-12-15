@@ -354,10 +354,26 @@ class GameKnowledge:
 
     def format_guide_context(self, docs: list[dict[str, Any]]) -> str:
         blocks = []
+        source_registry = {
+            str(item.get("id")): item
+            for item in self._sources
+            if isinstance(item, dict) and item.get("id")
+        }
         for doc in docs:
             excerpt = str(doc["body"])[:1800]
+            raw_source = str(doc.get("source") or "")
+            metadata = ""
+            if raw_source.startswith("external:"):
+                source_id = raw_source.removeprefix("external:")
+                source = source_registry.get(source_id, {})
+                metadata = (
+                    f"\nТип источника: {source.get('source_type', doc.get('category', 'unknown'))}"
+                    f"\nУровень доверия: {source.get('trust', 'не оценён')}"
+                    f"\nОфициальность: {'официальный источник' if source.get('source_type') in {'developer', 'official_store'} else 'не является официальной документацией разработчика'}"
+                    f"\nURL: {source.get('url', '')}"
+                )
             blocks.append(
-                f"Источник: {doc['source']}\nМатериал: {doc['title']}\n"
+                f"Источник: {raw_source}{metadata}\nМатериал: {doc['title']}\n"
                 f"Категория: {doc['category']}\nФрагмент:\n{excerpt}"
             )
         return "\n\n---\n\n".join(blocks)
