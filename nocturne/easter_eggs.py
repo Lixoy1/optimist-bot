@@ -13,7 +13,7 @@ POLINA_RE = re.compile(
     re.IGNORECASE,
 )
 POLYA_ADDRESS_RE = re.compile(
-    r"(?<!\w)поля(?=\s*[,!?…:]|\s+(?:как|ты|дела|что|где|сколько|сегодня|опять)\b)",
+    r"(?<!\w)поля(?=\s*[,!?…:]|\s+(?:как|ты|дела|что|где|сколько)\b)",
     re.IGNORECASE,
 )
 CREATOR_RE = re.compile(r"(?<!\w)(?:вася|василий|оптимист|optimist)(?!\w)", re.IGNORECASE)
