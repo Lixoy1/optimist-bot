@@ -1,0 +1,29 @@
+# Secrets
+.env
+.env.*
+!.env.example
+!.env.nocturne.example
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Databases
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-journal
+
+# Runtime data
+logs/
+*.log
+data/
+nocturne/assets/cache/
+
+# IDE
+.idea/
+.vscode/
+.DS_Store
