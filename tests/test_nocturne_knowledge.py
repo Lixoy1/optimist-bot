@@ -36,6 +36,32 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("Интеллект", card)
             store.close()
 
+    def test_natural_context_finds_localized_character(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "wardens.json").write_text(json.dumps([{
+                "id": 10010,
+                "name": "LORENZO",
+                "attributes": ["intellect"],
+                "talents": [{"attribute": "intellect", "stars": 4}],
+                "lover": {"name": "MICHAEL"},
+                "skins": []
+            }]), encoding="utf-8")
+            (data / "names_ru.json").write_text(
+                json.dumps({"warden": {"LORENZO": "Лоренцо"}}, ensure_ascii=False),
+                encoding="utf-8"
+            )
+            store = SQLiteStore(root / "test.sqlite3")
+            knowledge = GameKnowledge(data, assets, store)
+            context = knowledge.format_entity_context("Стоит ли качать Лоренцо?")
+            self.assertIn("Лоренцо", context)
+            self.assertIn("Интеллект", context)
+            store.close()
+
     def test_bundled_character_catalogue_loads_and_localizes(self):
         from pathlib import Path
 
