@@ -8,6 +8,7 @@ import io
 import json
 import logging
 import re
+from urllib.parse import quote
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -28,7 +29,7 @@ ATTRIBUTE_NAMES = {
 
 IMAGE_SOURCE_BASE = (
     "https://raw.githubusercontent.com/Lixoy1/"
-    "Vampire-Dominion-Calculator/main/assets/icons"
+    "Vampire-Dominion-Calculator/d125061b0ece7019dd95c5e0371cb007703d5ce3/assets/icons"
 )
 MAX_REMOTE_IMAGE_BYTES = 3_000_000
 IMAGE_TIMEOUT = aiohttp.ClientTimeout(total=18, connect=6)
@@ -108,6 +109,7 @@ class GameKnowledge:
             names = [
                 str(row.get("name", "")),
                 str(row.get("name_ru", "")),
+                self._display_name(kind, row),
                 *self._aliases_for(kind, str(row.get("name", ""))),
             ]
             if any(needle in self._normalise(name) for name in names if name):
@@ -190,7 +192,7 @@ class GameKnowledge:
         if cached.is_file():
             return cached
 
-        url = f"{IMAGE_SOURCE_BASE}/{relative.as_posix()}"
+        url = f"{IMAGE_SOURCE_BASE}/{quote(relative.as_posix(), safe='/._-')}"
         try:
             async with aiohttp.ClientSession(timeout=IMAGE_TIMEOUT) as session:
                 async with session.get(url) as response:
@@ -201,10 +203,13 @@ class GameKnowledge:
                     if content_length and int(content_length) > MAX_REMOTE_IMAGE_BYTES:
                         log.warning("Game portrait exceeds cache limit: %s", relative)
                         return None
-                    raw = await response.read()
-                    if len(raw) > MAX_REMOTE_IMAGE_BYTES:
-                        log.warning("Game portrait exceeds cache limit: %s", relative)
-                        return None
+                    chunks = bytearray()
+                    async for chunk in response.content.iter_chunked(64 * 1024):
+                        chunks.extend(chunk)
+                        if len(chunks) > MAX_REMOTE_IMAGE_BYTES:
+                            log.warning("Game portrait exceeds cache limit: %s", relative)
+                            return None
+                    raw = bytes(chunks)
 
             # Validate and normalize to JPEG, since Telegram sendPhoto is most reliable with JPEG.
             with Image.open(io.BytesIO(raw)) as image:
@@ -225,7 +230,7 @@ class GameKnowledge:
         localized = entity.get("name_ru")
         if localized:
             return str(localized)
-        name_section = {"wardens": "warden", "lovers": "lover"}.get(kind, kind)
+        name_section = {"wardens": "warden", "lovers": "lover", "items": "item"}.get(kind, kind)
         names_block = self._names.get(name_section, {}) if isinstance(self._names, dict) else {}
         if isinstance(names_block, dict) and original in names_block:
             return str(names_block[original])
@@ -279,7 +284,16 @@ class GameKnowledge:
                     + html.escape(self._display_name("wardens", entity["warden"]))
                     + "</b>"
                 )
-        lines.append("\n<i>Данные из локального архива. Текущий баланс игры может отличаться.</i>")
+        elif kind == "items":
+            category = str(entity.get("category") or "")
+            tags = entity.get("tags") or []
+            if category:
+                lines.append("Категория: " + html.escape(category))
+            if tags:
+                lines.append("Теги: " + ", ".join(html.escape(str(tag)) for tag in tags[:8]))
+            if entity.get("description"):
+                lines.append("\n" + html.escape(str(entity["description"])))
+        lines.append("\n<i>Справочник из архива калькулятора. Баланс текущей версии игры может отличаться.</i>")
         return "\n".join(lines)[:3900]
 
     def search_guides(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
