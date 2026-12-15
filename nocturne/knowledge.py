@@ -731,9 +731,23 @@ class GameKnowledge:
             trust = ""
             url = ""
             if raw_source.startswith("external:"):
-                source = source_registry.get(raw_source.removeprefix("external:"), {})
+                source_id = raw_source.removeprefix("external:")
+                source = source_registry.get(source_id, {})
                 if not isinstance(source, dict):
                     source = {}
+                if not source:
+                    version = self.store.get_latest_knowledge_version(source_id)
+                    if version:
+                        source = {
+                            "title": version.get("title"),
+                            "url": version.get("source_url"),
+                            "source_type": version.get("source_type"),
+                            "trust": version.get("trust"),
+                            "notes": (
+                                "Сохранённая выдержка из живого поиска. Проверяй оригинал, "
+                                "дату и соответствие текущей версии игры."
+                            ),
+                        }
                 source_type = str(source.get("source_type") or source_type)
                 trust = str(source.get("trust") or "")
                 candidate_url = str(source.get("url") or "").strip()
@@ -774,6 +788,21 @@ class GameKnowledge:
             if raw_source.startswith("external:"):
                 source_id = raw_source.removeprefix("external:")
                 source = source_registry.get(source_id, {})
+                if not isinstance(source, dict):
+                    source = {}
+                if not source:
+                    version = self.store.get_latest_knowledge_version(source_id)
+                    if version:
+                        source = {
+                            "title": version.get("title"),
+                            "url": version.get("source_url"),
+                            "source_type": version.get("source_type"),
+                            "trust": version.get("trust"),
+                            "notes": (
+                                "Сохранённая выдержка из живого поиска; оригинал и актуальность "
+                                "необходимо проверять по дате и версии игры."
+                            ),
+                        }
                 source_type = str(source.get("source_type") or doc.get("category", "unknown"))
                 if source_type in {"developer", "official_store"}:
                     officiality = "официальный источник разработчика или магазин приложений"
