@@ -1,6 +1,8 @@
 """Game data loader, character cards and local guide retrieval."""
 from __future__ import annotations
 
+import base64
+import gzip
 import html
 import json
 import re
@@ -31,14 +33,27 @@ class GameKnowledge:
             self._data[kind] = value if isinstance(value, list) else []
 
     def _load_json(self, filename: str, *, default: Any) -> Any:
+        # A plain JSON file overrides the compact archived snapshot.
         path = self.data_dir / filename
-        if not path.exists():
-            return default
-        try:
-            with path.open("r", encoding="utf-8") as file:
-                return json.load(file)
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
-            return default
+        if path.exists():
+            try:
+                with path.open("r", encoding="utf-8") as file:
+                    return json.load(file)
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                return default
+
+        # The repository stores the verified card fields as gzip+base64 so the
+        # game catalogue stays compact in Git. It is decoded locally at startup.
+        archive_name = f"{Path(filename).stem}.min.json.gz.b64"
+        archive_path = self.data_dir / "archive" / archive_name
+        if archive_path.exists():
+            try:
+                encoded = archive_path.read_text(encoding="ascii").strip()
+                raw = gzip.decompress(base64.b64decode(encoded, validate=True))
+                return json.loads(raw.decode("utf-8"))
+            except (OSError, UnicodeDecodeError, ValueError, gzip.BadGzipFile, json.JSONDecodeError):
+                return default
+        return default
 
     @staticmethod
     def _normalise(value: str) -> str:
