@@ -60,6 +60,7 @@ class NocturneApplication:
             BotCommand(command="help", description="Возможности игрового бота"),
             BotCommand(command="warden", description="Карточка Смотрителя"),
             BotCommand(command="lover", description="Карточка Партнёра"),
+            BotCommand(command="item", description="Карточка игрового предмета"),
             BotCommand(command="guide", description="Найти игровой гайд"),
             BotCommand(command="sources", description="Источники локальной базы"),
             BotCommand(command="profile", description="Мой игровой профиль"),
@@ -80,7 +81,8 @@ class NocturneApplication:
             await message.answer(
                 "<b>Что умеет Ноктюрн</b>\n"
                 "/warden имя — карточка Смотрителя\n"
-                "/lover имя — карточка Партнёра\n"
+                "/lover имя [male/female] — карточка Партнёра\n"
+                "/item имя или ID — карточка предмета\n"
                 "/guide запрос — поиск по загруженным гайдам\n"
                 "/sources — список источников\n"
                 "/profile — твой игровой профиль\n"
@@ -95,6 +97,10 @@ class NocturneApplication:
         @self.dispatcher.message(Command("lover"))
         async def lover_command(message: Message) -> None:
             await self._send_entity_card(message, "lovers")
+
+        @self.dispatcher.message(Command("item"))
+        async def item_command(message: Message) -> None:
+            await self._send_entity_card(message, "items")
 
         @self.dispatcher.message(Command("guide"))
         async def guide_command(message: Message) -> None:
