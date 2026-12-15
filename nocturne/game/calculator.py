@@ -278,16 +278,16 @@ class GameCalculator:
         lowered = (text or "").casefold()
         if not re.search(r"(кров|blood)", lowered):
             return ""
-        if not re.search(r"(стоим|цен|сколько|уров|прокач|переход|до\\s+\\d|cost)", lowered):
+        if not re.search(r"(стоим|цен|сколько|уров|прокач|переход|до\s+\d|cost)", lowered):
             return ""
 
         range_match = re.search(
-            r"(?:с|от)\\s*(?:уров(?:ня|ень)\\s*)?(\\d{1,3})\\s*"
-            r"(?:до|по|[-–—→])\\s*(?:уров(?:ня|ень)\\s*)?(\\d{1,3})",
+            r"(?:с|от)\s*(?:уров(?:ня|ень)\s*)?(\d{1,3})\s*"
+            r"(?:до|по|[-–—→])\s*(?:уров(?:ня|ень)\s*)?(\d{1,3})",
             lowered,
         )
         if not range_match:
-            range_match = re.search(r"(\\d{1,3})\\s*(?:до|по|[-–—→])\\s*(\\d{1,3})", lowered)
+            range_match = re.search(r"(\d{1,3})\s*(?:до|по|[-–—→])\s*(\d{1,3})", lowered)
 
         if range_match:
             start_level, target_level = map(int, range_match.groups())
@@ -301,10 +301,8 @@ class GameCalculator:
             breakdown = []
             for step in result["steps"]:
                 marker = "=" if step["confidence"] == "exact_api_observation" else "≈"
-                breakdown.append(
-                    f"{step['level']}→{step['level'] + 1}: "
-                    f"{marker}{int(step['cost']):,}".replace(",", " ")
-                )
+                cost = f"{int(step['cost']):,}".replace(",", " ")
+                breakdown.append(f"{step['level']}→{step['level'] + 1}: {marker}{cost}")
             counts = result["confidence_counts"]
             provenance = (
                 f"{counts['exact_api_observation']} точных наблюдений API, "
@@ -329,18 +327,18 @@ class GameCalculator:
             return (
                 f"НЕПОЛНЫЙ РАСЧЁТ КАЛЬКУЛЯТОРА КРОВИ: {start_level} → {target_level}. "
                 f"Из {target_level - start_level} переходов найдены {len(result['steps'])}. "
-                f"Подтверждённая сумма известных строк: {subtotal}; "
+                f"Сумма известных строк: {subtotal}; "
                 f"нет данных только по переходам: {missing}. "
                 f"Покрытие найденных строк: {provenance}. "
                 "Не называй промежуточную сумму полной стоимостью и не интерполируй пропуски."
             )
 
         match = re.search(
-            r"(?:уров(?:ень|ня|не|ню)?|level|lvl)\\s*(?:№|#|:|=)?\\s*(\\d{1,3})",
+            r"(?:уров(?:ень|ня|не|ню)?|level|lvl)\s*(?:№|#|:|=)?\s*(\d{1,3})",
             lowered,
         )
         if not match:
-            match = re.search(r"(\\d{1,3})\\s*(?:уров|level|lvl)", lowered)
+            match = re.search(r"(\d{1,3})\s*(?:уров|level|lvl)", lowered)
         if not match:
             return ""
         level = int(match.group(1))
@@ -440,22 +438,22 @@ class GameCalculator:
                         f"{label} <b>{fmt(step['cost'])}</b>"
                     )
                 if result["complete"]:
-                    lines.append(f"\\n<b>Итого: {fmt(result['total_cost'])}</b>")
+                    lines.append(f"\n<b>Итого: {fmt(result['total_cost'])}</b>")
                 else:
                     missing = ", ".join(
                         f"{level}→{level + 1}" for level in result["missing_levels"]
                     )
                     lines.append(
-                        f"\\nНеполная сумма известных строк: <b>{fmt(result['known_subtotal'])}</b>"
+                        f"\nНеполная сумма известных строк: <b>{fmt(result['known_subtotal'])}</b>"
                     )
                     lines.append(f"Нет данных: {html.escape(missing)}")
                 counts = result["confidence_counts"]
                 lines.append(
-                    "<i>Точность источников: "
+                    "<i>Источники: "
                     f"{counts['exact_api_observation']} наблюдений API, "
                     f"{counts['historical_workbook_estimate']} исторических оценок.</i>"
                 )
-                return "\\n".join(lines)
+                return "\n".join(lines)
 
             level = values.get("level")
             if level is None or level < 1:
@@ -475,8 +473,8 @@ class GameCalculator:
             else:
                 label = "⚠️ Историческая оценка"
             return (
-                f"🩸 <b>Кровь · {level} → {level + 1}</b>\\n"
-                f"{label}: <b>{fmt(result['cost'])}</b>\\n"
+                f"🩸 <b>Кровь · {level} → {level + 1}</b>\n"
+                f"{label}: <b>{fmt(result['cost'])}</b>\n"
                 f"<i>{result['note']}</i>"
             )
 
