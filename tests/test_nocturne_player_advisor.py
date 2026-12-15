@@ -55,6 +55,7 @@ class PlayerAdvisorTests(unittest.TestCase):
             "profile_json": json.dumps({
                 "focus": "intellect",
                 "blood": 1000,
+                "_field_updated_at": {"blood": 1000},
                 "wardens": [{"id": 10010}, {"id": 10011}],
             }),
         }
@@ -63,14 +64,50 @@ class PlayerAdvisorTests(unittest.TestCase):
             "confidence": "exact_api_observation",
             "note": "Captured next_cost observation.",
         })
-        result = build_player_plan(profile, self.knowledge, calculator)
+        result = build_player_plan(profile, self.knowledge, calculator, now=1060)
         self.assertIn("Лоренцо", result)
         self.assertIn("Маркус", result)
         self.assertIn("Интеллект", result)
         self.assertIn("9★", result)
-        self.assertIn("не хватает", result)
+        self.assertIn("По свежему снимку до перехода не хватает", result)
         self.assertIn("наблюдение API", result)
         self.assertIn("не текущий уровень прокачки", result)
+
+    def test_stale_blood_snapshot_is_not_used_for_a_confident_shortfall(self):
+        profile = {
+            "server": "104",
+            "level": 350,
+            "updated_at": 1000,
+            "profile_json": json.dumps({
+                "blood": 1000,
+                "_field_updated_at": {"blood": 1000},
+            }),
+        }
+        calculator = FakeCalculator({
+            "cost": 1200,
+            "confidence": "exact_api_observation",
+            "note": "Captured next_cost observation.",
+        })
+        result = build_player_plan(
+            profile, self.knowledge, calculator, now=1000 + 48 * 3600
+        )
+        self.assertIn("старше 24 часов", result)
+        self.assertNotIn("По свежему снимку до перехода не хватает", result)
+        self.assertIn("Обнови профиль", result)
+
+    def test_unknown_blood_timestamp_is_not_treated_as_fresh(self):
+        profile = {
+            "level": 350,
+            "profile_json": json.dumps({"blood": 1000}),
+        }
+        calculator = FakeCalculator({
+            "cost": 1200,
+            "confidence": "exact_api_observation",
+            "note": "Captured next_cost observation.",
+        })
+        result = build_player_plan(profile, self.knowledge, calculator, now=100000)
+        self.assertIn("дата снимка неизвестна", result)
+        self.assertNotIn("По свежему снимку", result)
 
     def test_estimate_is_explicitly_labelled_and_no_stock_is_invented(self):
         profile = {
