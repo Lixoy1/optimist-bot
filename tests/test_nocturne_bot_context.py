@@ -68,17 +68,16 @@ class PlayerContextFreshnessTests(unittest.TestCase):
         self.assertIn("- основной атрибут обновлено:", context)
         self.assertEqual(context.count("СТАРЫЙ СНИМОК"), 2)
 
-    def test_undated_import_is_not_presented_as_fresh(self):
+    def test_dynamic_data_without_its_own_timestamp_is_not_presented_as_fresh(self):
         profile = {
             "server": "104",
             "level": 350,
+            "updated_at": time.time(),
             "profile_json": json.dumps({
                 "blood": 2500000000,
                 "resources": {"blood": 2500000000},
-                "import_source": "user_supplied_json",
-                "imported_at": "2026-12-15T10:00:00Z",
-                "_field_updated_at": {"blood": time.time(), "resources": time.time()},
-                "_import_timestamp_fields": [],
+                "_field_updated_at": {"focus": time.time()},
+                "focus": "intellect",
             }),
         }
         context = NocturneApplication._format_player_context(profile, [])
