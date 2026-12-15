@@ -926,22 +926,6 @@ class NocturneApplication:
                         if field in extra and extra[field] is not None:
                             dynamic_fields.add(field)
 
-                    # Old imports used the local upload time as the snapshot time.
-                    # Ignore those fabricated dates unless the source supplied one.
-                    if extra.get("import_source") == "user_supplied_json":
-                        known_fields = extra.get("_import_timestamp_fields")
-                        if isinstance(known_fields, list):
-                            field_dates = {
-                                key: stamp for key, stamp in field_dates.items()
-                                if key in known_fields
-                            }
-                        else:
-                            try:
-                                legacy_stamp = parse_snapshot_timestamp(extra.get("updated_at"))
-                                field_dates = {key: legacy_stamp for key in dynamic_fields}
-                            except ProfileImportError:
-                                field_dates = {}
-
                     freshness_lines = []
                     for field, stamp in field_dates.items():
                         if field not in freshness_labels:
