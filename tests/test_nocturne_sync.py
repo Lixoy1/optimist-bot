@@ -24,7 +24,9 @@ class GuideSyncTests(unittest.TestCase):
 
     def test_robots_parser_blocks_disallowed_paths(self):
         parser = GuideSyncEngine._robots_parser(
-            "User-agent: *\\nDisallow: /private\\nAllow: /private/public",
+            """User-agent: *
+Disallow: /private
+Allow: /private/public""",
             "https://gameofvampires.com/robots.txt",
         )
         self.assertFalse(
