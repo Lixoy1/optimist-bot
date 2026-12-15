@@ -34,6 +34,18 @@ class GameMemoryExtractionTests(unittest.TestCase):
             extract_game_memory_candidates("Мой уровень стресса сегодня высокий."),
             [],
         )
+        self.assertEqual(
+            extract_game_memory_candidates("На сервере 104 сегодня новое событие."),
+            [],
+        )
+        self.assertEqual(
+            extract_game_memory_candidates("Основной Смотритель Lorenzo сейчас усилен."),
+            [],
+        )
+        self.assertEqual(
+            extract_game_memory_candidates("Основной фокус для этой стратегии — интеллект."),
+            [],
+        )
 
     def test_rejects_out_of_range_game_level(self):
         self.assertEqual(
