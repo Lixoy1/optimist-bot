@@ -96,13 +96,15 @@ class StoreTests(unittest.TestCase):
                 older_id, approved=True, reviewer_id=123
             )
             self.assertTrue(stale["stale"])
+            self.assertEqual(stale["status"], "rejected")
+            self.assertEqual(store.count_knowledge_candidates(status="pending"), 0)
+            self.assertEqual(store.count_knowledge_candidates(status="rejected"), 1)
             self.assertEqual(
                 store.connection.execute(
                     "SELECT body FROM knowledge_documents WHERE source='external:same_source'"
                 ).fetchone()[0],
                 "Newer guide revision with updated mechanics and rewards.",
             )
-            self.assertEqual(store.count_knowledge_candidates(status="pending"), 1)
             store.close()
 
     def test_renamed_source_updates_single_search_document(self):
