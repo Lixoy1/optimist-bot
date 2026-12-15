@@ -45,6 +45,20 @@ class SQLiteStore:
                 PRIMARY KEY(chat_id, user_id)
             );
 
+            CREATE TABLE IF NOT EXISTS player_memories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                memory_type TEXT NOT NULL DEFAULT 'note',
+                content TEXT NOT NULL,
+                source TEXT NOT NULL DEFAULT 'user_explicit',
+                created_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1
+            );
+            CREATE INDEX IF NOT EXISTS idx_player_memories_user
+                ON player_memories(chat_id, user_id, is_active, updated_at DESC);
+
             CREATE TABLE IF NOT EXISTS easter_egg_state (
                 chat_id INTEGER PRIMARY KEY,
                 state_json TEXT NOT NULL DEFAULT '{}',
@@ -210,6 +224,17 @@ class SQLiteStore:
         level: int | None = None,
         extra: dict[str, Any] | None = None,
     ) -> None:
+        existing = self.get_player_profile(chat_id, user_id)
+        merged_extra: dict[str, Any] = {}
+        if existing:
+            try:
+                current_extra = json.loads(existing.get("profile_json") or "{}")
+                if isinstance(current_extra, dict):
+                    merged_extra.update(current_extra)
+            except (ValueError, TypeError):
+                pass
+        if extra:
+            merged_extra.update(extra)
         self.connection.execute(
             """
             INSERT INTO players(chat_id,user_id,display_name,server,region,level,profile_json,updated_at)
@@ -224,7 +249,7 @@ class SQLiteStore:
             """,
             (
                 chat_id, user_id, display_name[:100], server, region, level,
-                json.dumps(extra or {}, ensure_ascii=False), time.time(),
+                json.dumps(merged_extra, ensure_ascii=False), time.time(),
             ),
         )
         self.connection.commit()
@@ -234,6 +259,57 @@ class SQLiteStore:
             "SELECT * FROM players WHERE chat_id=? AND user_id=?", (chat_id, user_id)
         ).fetchone()
         return dict(row) if row else None
+
+
+    def save_player_memory(
+        self,
+        chat_id: int,
+        user_id: int,
+        content: str,
+        *,
+        memory_type: str = "note",
+        source: str = "user_explicit",
+        max_memories: int = 50,
+    ) -> int:
+        value = (content or "").strip()
+        if not value:
+            raise ValueError("Memory content cannot be empty")
+        if len(value) > 1000:
+            raise ValueError("Memory is too long (maximum 1000 characters)")
+        active_count = self.connection.execute(
+            "SELECT COUNT(*) AS count FROM player_memories "
+            "WHERE chat_id=? AND user_id=? AND is_active=1",
+            (chat_id, user_id),
+        ).fetchone()
+        if int(active_count["count"]) >= max_memories:
+            raise ValueError("Memory limit reached; remove an old memory first")
+        now = time.time()
+        cursor = self.connection.execute(
+            "INSERT INTO player_memories(chat_id,user_id,memory_type,content,source,created_at,updated_at,is_active) "
+            "VALUES(?,?,?,?,?,?,?,1)",
+            (chat_id, user_id, memory_type[:40], value, source[:40], now, now),
+        )
+        self.connection.commit()
+        return int(cursor.lastrowid)
+
+    def list_player_memories(
+        self, chat_id: int, user_id: int, *, limit: int = 30
+    ) -> list[dict[str, Any]]:
+        rows = self.connection.execute(
+            "SELECT id,memory_type,content,source,created_at,updated_at "
+            "FROM player_memories WHERE chat_id=? AND user_id=? AND is_active=1 "
+            "ORDER BY updated_at DESC,id DESC LIMIT ?",
+            (chat_id, user_id, max(1, min(int(limit), 50))),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def delete_player_memory(self, chat_id: int, user_id: int, memory_id: int) -> bool:
+        cursor = self.connection.execute(
+            "DELETE FROM player_memories WHERE chat_id=? AND user_id=? AND id=?",
+            (chat_id, user_id, memory_id),
+        )
+        self.connection.commit()
+        return cursor.rowcount == 1
 
     def index_document(self, title: str, body: str, source: str, category: str = "guide") -> None:
         existing = self.connection.execute(
