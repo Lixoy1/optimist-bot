@@ -298,6 +298,57 @@ class GameKnowledge:
         lines.append("\n<i>Справочник из архива калькулятора. Баланс текущей версии игры может отличаться.</i>")
         return "\n".join(lines)[:3900]
 
+    def find_entities_in_text(self, text: str, limit: int = 4) -> list[tuple[str, dict[str, Any]]]:
+        """Resolve unambiguous canonical/localized names from the archived catalogue."""
+        haystack = (text or "").casefold().replace("ё", "е")
+        found: list[tuple[str, dict[str, Any]]] = []
+        seen: set[tuple[str, int]] = set()
+        boundary_left = r"(?<![\w])"
+        boundary_right = r"(?![\w])"
+
+        for kind in ("wardens", "lovers", "items"):
+            for entity in self._data.get(kind, []):
+                entity_id = int(entity.get("id", 0) or 0)
+                identity = (kind, entity_id)
+                if identity in seen:
+                    continue
+                canonical = str(entity.get("name", "")).replace("_", " ")
+                names = [
+                    canonical,
+                    self._display_name(kind, entity),
+                    str(entity.get("name_ru", "")),
+                    *self._aliases_for(kind, str(entity.get("name", ""))),
+                ]
+                matched = False
+                for candidate in names:
+                    candidate = candidate.strip().casefold().replace("ё", "е").replace("_", " ")
+                    if len(candidate) < 3:
+                        continue
+                    if re.search(boundary_left + re.escape(candidate) + boundary_right, haystack):
+                        matched = True
+                        break
+                if matched:
+                    found.append((kind, entity))
+                    seen.add(identity)
+                    if len(found) >= max(1, limit):
+                        return found
+        return found
+
+    def format_entity_context(self, text: str) -> str:
+        matches = self.find_entities_in_text(text)
+        if not matches:
+            return ""
+        blocks = [
+            "СОВПАДЕНИЯ В ЛОКАЛЬНОМ КАТАЛОГЕ ИГРЫ. Это статические записи архива, "
+            "а не текущее состояние аккаунта игрока:"
+        ]
+        for kind, entity in matches:
+            card = self.character_card(kind, entity)
+            plain = re.sub(r"<[^>]+>", "", card)
+            plain = html.unescape(plain)
+            blocks.append(f"[{kind}]\n{plain}")
+        return "\n\n".join(blocks)
+
     def search_guides(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return self.store.search_documents(query, limit=limit)
 
