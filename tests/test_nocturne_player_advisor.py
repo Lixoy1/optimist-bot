@@ -30,7 +30,9 @@ class FakeKnowledge:
         return self.rows.get(str(query)) if kind == "wardens" else None
 
     def _display_name(self, kind, entity):
-        return entity["name"].title()
+        return {"LORENZO": "Лоренцо", "MARCUS": "Маркус"}.get(
+            entity["name"], entity["name"].title()
+        )
 
 
 class FakeCalculator:
