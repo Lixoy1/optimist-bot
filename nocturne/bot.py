@@ -696,8 +696,9 @@ class NocturneApplication:
         async def status_command(message: Message) -> None:
             await self._reply_message(message, 
                 "<b>NOCTURNE STATUS</b>\n"
-                f"DeepSeek key: {'🟢' if self.settings.deepseek_api_key else '⚪'}\n"
-                f"Groq fallback: {'🟢' if self.settings.groq_api_key else '⚪'}\n"
+                f"StarIMG / DeepSeek key: {'🟢' if self.settings.deepseek_api_key else '⚪'}\n"
+                f"OpenRouter fallback: {'🟢' if self.settings.openrouter_api_key else '⚪'}\n"
+                f"Groq legacy fallback: {'🟢' if self.settings.groq_api_key else '⚪'}\n"
                 f"Game records: Wardens {len(self.knowledge._data['wardens'])}, "
                 f"Lovers {len(self.knowledge._data['lovers'])}, "
                 f"Items {len(self.knowledge._data['items'])}\n"
@@ -1151,8 +1152,9 @@ class NocturneApplication:
                 name="nocturne-guide-sync",
             )
         log.info(
-            "NOCTURNE ready. DeepSeek=%s Groq=%s database=%s",
+            "NOCTURNE ready. StarIMG=%s OpenRouter=%s Groq=%s database=%s",
             bool(self.settings.deepseek_api_key),
+            bool(self.settings.openrouter_api_key),
             bool(self.settings.groq_api_key),
             self.settings.database_path,
         )
