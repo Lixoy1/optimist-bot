@@ -18,7 +18,7 @@ class ConciseOutputTests(unittest.TestCase):
     def test_nocturne_is_both_a_live_conversationalist_and_game_strategist(self):
         self.assertIn("человеческий смысл и естественно включись", CORE_PERSONALITY.casefold())
         self.assertIn("умеренный мат", CORE_PERSONALITY)
-        self.assertIn("цена упущенной возможности", CORE_PERSONALITY.casefold())
+        self.assertIn("цену упущенной возможности", CORE_PERSONALITY.casefold())
         self.assertIn("Не изображай личный игровой аккаунт", CORE_PERSONALITY)
 
     def test_polinas_persona_lore_is_preserved(self):
