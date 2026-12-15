@@ -8,6 +8,14 @@ class EasterEggTests(unittest.TestCase):
     def setUp(self):
         self.engine = EasterEggEngine(rng=random.Random(4), cooldown_seconds=60)
 
+    def test_polina_current_telegram_handle_triggers_memory(self):
+        for handle in ("@Poli_Mixa", "Poli-Mixa", "polimixa"):
+            result = self.engine.maybe_react(
+                f"{handle} опять появилась в чате", now=1000
+            )
+            self.assertIsNotNone(result, handle)
+            self.assertEqual(result.category, "polina_name", handle)
+
     def test_direct_polina_trigger(self):
         result = self.engine.maybe_react("Полина опять появилась в чате", now=1000)
         self.assertIsNotNone(result)
