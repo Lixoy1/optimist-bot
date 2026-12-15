@@ -955,12 +955,23 @@ class NocturneApplication:
                             lines.append(f"{key}: {encoded[:1600]}")
             except (ValueError, TypeError):
                 pass
+            if profile.get("updated_at"):
+                updated = time.strftime(
+                    "%Y-%m-%d %H:%M UTC", time.gmtime(float(profile["updated_at"]))
+                )
+                lines.append(f"Профиль обновлён: {updated}")
             blocks.append("ПРОФИЛЬ:\n" + "\n".join(lines))
         if memories:
-            items = [
-                f"- [{item['memory_type']}] {str(item['content'])[:500]}"
-                for item in memories[:15]
-            ]
+            items = []
+            for item in memories[:15]:
+                updated = time.strftime(
+                    "%Y-%m-%d",
+                    time.gmtime(float(item.get("updated_at") or item.get("created_at") or 0)),
+                )
+                items.append(
+                    f"- [{item['memory_type']} · обновлено {updated}] "
+                    f"{str(item['content'])[:500]}"
+                )
             blocks.append("ЗАМЕТКИ, СОХРАНЁННЫЕ САМИМ ИГРОКОМ:\n" + "\n".join(items))
         return "\n\n".join(blocks)
 
