@@ -59,6 +59,20 @@ class SQLiteStore:
             CREATE INDEX IF NOT EXISTS idx_player_memories_user
                 ON player_memories(chat_id, user_id, is_active, updated_at DESC);
 
+            CREATE TABLE IF NOT EXISTS pending_player_memories (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                memory_type TEXT NOT NULL,
+                content TEXT NOT NULL,
+                created_at REAL NOT NULL,
+                expires_at REAL NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK(status IN ('pending','accepted','rejected','expired'))
+            );
+            CREATE INDEX IF NOT EXISTS idx_pending_player_memories_user
+                ON pending_player_memories(chat_id,user_id,status,expires_at DESC);
+
             CREATE TABLE IF NOT EXISTS easter_egg_state (
                 chat_id INTEGER PRIMARY KEY,
                 state_json TEXT NOT NULL DEFAULT '{}',
@@ -310,6 +324,144 @@ class SQLiteStore:
         )
         self.connection.commit()
         return cursor.rowcount == 1
+
+    def stage_player_memory_candidate(
+        self,
+        chat_id: int,
+        user_id: int,
+        memory_type: str,
+        content: str,
+        *,
+        ttl_seconds: int = 48 * 3600,
+    ) -> int | None:
+        """Stage a suggested fact; nothing is persisted as player memory before consent."""
+        value = (content or "").strip()
+        kind = re.sub(r"[^a-z0-9_]+", "_", (memory_type or "").casefold()).strip("_")
+        if not value or len(value) > 300 or not kind or len(kind) > 40:
+            raise ValueError("Invalid pending memory candidate")
+        now = time.time()
+        with self.connection:
+            self.connection.execute(
+                "UPDATE pending_player_memories SET status='expired' "
+                "WHERE chat_id=? AND user_id=? AND status='pending' AND expires_at<=?",
+                (chat_id, user_id, now),
+            )
+            active_type = f"suggested_{kind}"[:40]
+            duplicate = self.connection.execute(
+                "SELECT 1 FROM player_memories WHERE chat_id=? AND user_id=? "
+                "AND memory_type=? AND content=? AND is_active=1 LIMIT 1",
+                (chat_id, user_id, active_type, value),
+            ).fetchone()
+            if duplicate:
+                return None
+            pending = self.connection.execute(
+                "SELECT id FROM pending_player_memories WHERE chat_id=? AND user_id=? "
+                "AND memory_type=? AND content=? AND status='pending' AND expires_at>? LIMIT 1",
+                (chat_id, user_id, kind, value, now),
+            ).fetchone()
+            if pending:
+                return int(pending["id"])
+            cursor = self.connection.execute(
+                "INSERT INTO pending_player_memories("
+                "chat_id,user_id,memory_type,content,created_at,expires_at,status"
+                ") VALUES(?,?,?,?,?,?, 'pending')",
+                (chat_id, user_id, kind, value, now, now + max(300, min(ttl_seconds, 7 * 86400))),
+            )
+            return int(cursor.lastrowid)
+
+    def list_pending_player_memories(
+        self, chat_id: int, user_id: int, *, limit: int = 10
+    ) -> list[dict[str, Any]]:
+        now = time.time()
+        with self.connection:
+            self.connection.execute(
+                "UPDATE pending_player_memories SET status='expired' "
+                "WHERE chat_id=? AND user_id=? AND status='pending' AND expires_at<=?",
+                (chat_id, user_id, now),
+            )
+            rows = self.connection.execute(
+                "SELECT id,memory_type,content,created_at,expires_at "
+                "FROM pending_player_memories WHERE chat_id=? AND user_id=? "
+                "AND status='pending' AND expires_at>? ORDER BY created_at DESC,id DESC LIMIT ?",
+                (chat_id, user_id, now, max(1, min(int(limit), 20))),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def review_player_memory_candidate(
+        self,
+        chat_id: int,
+        user_id: int,
+        candidate_id: int,
+        *,
+        approved: bool,
+    ) -> dict[str, Any] | None:
+        """Accept or reject only the requesting user's pending item; approval upserts its category."""
+        now = time.time()
+        with self.connection:
+            row = self.connection.execute(
+                "SELECT * FROM pending_player_memories WHERE id=? AND chat_id=? AND user_id=?",
+                (candidate_id, chat_id, user_id),
+            ).fetchone()
+            if not row or row["status"] != "pending":
+                return None
+            candidate = dict(row)
+            if float(candidate["expires_at"]) <= now:
+                self.connection.execute(
+                    "UPDATE pending_player_memories SET status='expired' WHERE id=?",
+                    (candidate_id,),
+                )
+                candidate["status"] = "expired"
+                return candidate
+
+            updated = False
+            previous_content = None
+            if approved:
+                memory_type = f"suggested_{candidate['memory_type']}"[:40]
+                existing = self.connection.execute(
+                    "SELECT id,content FROM player_memories WHERE chat_id=? AND user_id=? "
+                    "AND memory_type=? AND is_active=1 ORDER BY updated_at DESC,id DESC LIMIT 1",
+                    (chat_id, user_id, memory_type),
+                ).fetchone()
+                if existing:
+                    previous_content = str(existing["content"])
+                    updated = previous_content != candidate["content"]
+                    if updated:
+                        self.connection.execute(
+                            "UPDATE player_memories SET content=?,source='user_approved',updated_at=? "
+                            "WHERE id=? AND chat_id=? AND user_id=?",
+                            (candidate["content"], now, existing["id"], chat_id, user_id),
+                        )
+                    memory_id = int(existing["id"])
+                else:
+                    active_count = self.connection.execute(
+                        "SELECT COUNT(*) AS count FROM player_memories "
+                        "WHERE chat_id=? AND user_id=? AND is_active=1",
+                        (chat_id, user_id),
+                    ).fetchone()
+                    if int(active_count["count"]) >= 50:
+                        raise ValueError("Личная память заполнена. Удали старую запись через /forget ID.")
+                    cursor = self.connection.execute(
+                        "INSERT INTO player_memories("
+                        "chat_id,user_id,memory_type,content,source,created_at,updated_at,is_active"
+                        ") VALUES(?,?,?,?, 'user_approved',?,?,1)",
+                        (
+                            chat_id, user_id, memory_type, candidate["content"], now, now,
+                        ),
+                    )
+                    memory_id = int(cursor.lastrowid)
+                candidate["memory_id"] = memory_id
+                candidate["updated"] = updated
+                candidate["previous_content"] = previous_content
+                new_status = "accepted"
+            else:
+                new_status = "rejected"
+
+            self.connection.execute(
+                "UPDATE pending_player_memories SET status=? WHERE id=?",
+                (new_status, candidate_id),
+            )
+            candidate["status"] = new_status
+            return candidate
 
     def index_document(self, title: str, body: str, source: str, category: str = "guide") -> None:
         existing = self.connection.execute(
