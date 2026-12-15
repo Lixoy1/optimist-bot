@@ -484,6 +484,15 @@ class SQLiteStore:
             ).fetchone()
         return int(row["count"])
 
+
+    def get_latest_knowledge_version(self, source_id: str) -> dict[str, Any] | None:
+        row = self.connection.execute(
+            "SELECT * FROM knowledge_versions WHERE source_id=? "
+            "ORDER BY version_number DESC LIMIT 1",
+            (source_id,),
+        ).fetchone()
+        return dict(row) if row else None
+
     def list_knowledge_versions(self, limit: int = 20) -> list[dict[str, Any]]:
         rows = self.connection.execute(
             "SELECT id,source_id,source_url,title,version_number,source_type,trust,"
