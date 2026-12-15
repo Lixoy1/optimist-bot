@@ -1,0 +1,302 @@
+"""Standalone Telegram runtime for NOCTURNE."""
+from __future__ import annotations
+
+import asyncio
+import base64
+import html
+import io
+import logging
+import re
+
+from aiogram import Bot, Dispatcher, F
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+from aiogram.filters import Command, CommandStart
+from aiogram.types import FSInputFile, Message, BotCommand
+
+from .config import Settings
+from .easter_eggs import EasterEggEngine
+from .knowledge import GameKnowledge
+from .personality import build_system_prompt
+from .providers import LLMRouter, ProviderError
+from .store import SQLiteStore
+
+log = logging.getLogger(__name__)
+
+GAME_TERMS = re.compile(
+    r"(смотрител|партнер|партн[её]р|талант|вдохновен|веяни|"
+    r"кровн\w*\s+уз|ковен|конклав|сад\b|фамильяр|питом|"
+    r"warden|lover|familiar|coven|conclave|new moon|vampire)",
+    re.IGNORECASE,
+)
+REASONING_TERMS = re.compile(
+    r"(сравни|проанализируй|оптимальн|эффективност|стратеги|рассчитай|"
+    r"выгоднее|план развития|что лучше вложить|оптимизац)",
+    re.IGNORECASE,
+)
+
+
+class NocturneApplication:
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self.store = SQLiteStore(settings.database_path)
+        self.knowledge = GameKnowledge(settings.data_dir, settings.assets_dir, self.store)
+        self.llm = LLMRouter(settings)
+        self.easter_eggs = EasterEggEngine()
+        self.bot = Bot(
+            token=settings.telegram_token,
+            default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        )
+        self.dispatcher = Dispatcher()
+        self.bot_username = ""
+        self.bot_id = 0
+
+    async def setup(self) -> None:
+        me = await self.bot.get_me()
+        self.bot_username = (me.username or "").casefold()
+        self.bot_id = me.id
+        await self.bot.set_my_commands([
+            BotCommand(command="start", description="Познакомиться с Ноктюрном"),
+            BotCommand(command="help", description="Возможности игрового бота"),
+            BotCommand(command="warden", description="Карточка Смотрителя"),
+            BotCommand(command="lover", description="Карточка Партнёра"),
+            BotCommand(command="guide", description="Найти игровой гайд"),
+            BotCommand(command="sources", description="Источники локальной базы"),
+            BotCommand(command="profile", description="Мой игровой профиль"),
+            BotCommand(command="status", description="Состояние AI-провайдера"),
+        ])
+
+        @self.dispatcher.message(CommandStart())
+        async def start(message: Message) -> None:
+            await message.answer(
+                "Привет! Я <b>Ноктюрн</b> — игровой эксперт по «Наследию Вампиров: Новолуние».\n\n"
+                "В душе всё тот же Оптимист: разбираю механику, считаю ресурсы, ищу гайды "
+                "и помогаю ковену. Без пафоса на каждое сообщение, обещаю. 🦇\n\n"
+                "Начни с /help."
+            )
+
+        @self.dispatcher.message(Command("help"))
+        async def help_command(message: Message) -> None:
+            await message.answer(
+                "<b>Что умеет Ноктюрн</b>\n"
+                "/warden имя — карточка Смотрителя\n"
+                "/lover имя — карточка Партнёра\n"
+                "/guide запрос — поиск по загруженным гайдам\n"
+                "/sources — список источников\n"
+                "/profile — твой игровой профиль\n"
+                "/status — AI-провайдер и доступность базы\n\n"
+                "Можно задавать вопросы обычным сообщением или присылать скриншоты."
+            )
+
+        @self.dispatcher.message(Command("warden"))
+        async def warden_command(message: Message) -> None:
+            await self._send_entity_card(message, "wardens")
+
+        @self.dispatcher.message(Command("lover"))
+        async def lover_command(message: Message) -> None:
+            await self._send_entity_card(message, "lovers")
+
+        @self.dispatcher.message(Command("guide"))
+        async def guide_command(message: Message) -> None:
+            query = self._command_argument(message.text or "")
+            if not query:
+                await message.answer("Напиши тему, например: <code>/guide Вдохновения Смотрителей</code>")
+                return
+            docs = self.knowledge.search_guides(query)
+            if not docs:
+                await message.answer("Пока не нашёл такого материала в локальной библиотеке. Это не значит, что гайда не существует.")
+                return
+            blocks = []
+            for doc in docs:
+                snippet = html.escape(str(doc["body"])[:700])
+                blocks.append(
+                    f"<b>{html.escape(str(doc['title']))}</b>\n"
+                    f"<i>{html.escape(str(doc['source']))}</i>\n{snippet}"
+                )
+            await message.answer("\n\n──────────\n\n".join(blocks)[:3900])
+
+        @self.dispatcher.message(Command("sources"))
+        async def sources_command(message: Message) -> None:
+            sources = self.store.list_sources()
+            if not sources:
+                await message.answer(
+                    "Библиотека гайдов пока пуста. Источники и материалы появятся после импорта архива."
+                )
+                return
+            await message.answer(
+                "<b>Источники локальной библиотеки</b>\n" +
+                "\n".join(f"• {html.escape(source)}" for source in sources)
+            )
+
+        @self.dispatcher.message(Command("profile"))
+        async def profile_command(message: Message) -> None:
+            if not message.from_user:
+                return
+            profile = self.store.get_player_profile(message.chat.id, message.from_user.id)
+            if not profile:
+                await message.answer(
+                    "Игровой профиль пока пуст. Позже добавим импорт аккаунта и ручное заполнение "
+                    "уровней, ресурсов и состава."
+                )
+                return
+            await message.answer(
+                f"<b>{html.escape(profile['display_name'])}</b>\n"
+                f"Сервер: {html.escape(profile.get('server') or 'не указан')}\n"
+                f"Регион: {html.escape(profile.get('region') or 'не указан')}\n"
+                f"Уровень: {html.escape(str(profile.get('level') or 'не указан'))}"
+            )
+
+        @self.dispatcher.message(Command("status"))
+        async def status_command(message: Message) -> None:
+            await message.answer(
+                "<b>NOCTURNE STATUS</b>\n"
+                f"DeepSeek key: {'🟢' if self.settings.deepseek_api_key else '⚪'}\n"
+                f"Groq fallback: {'🟢' if self.settings.groq_api_key else '⚪'}\n"
+                f"Game records: Wardens {len(self.knowledge._data['wardens'])}, "
+                f"Lovers {len(self.knowledge._data['lovers'])}\n"
+                f"Last AI: {html.escape(self.llm.last_provider)}/{html.escape(self.llm.last_model)}"
+            )
+
+        @self.dispatcher.message(F.text | F.photo)
+        async def dialogue(message: Message) -> None:
+            await self._handle_dialogue(message)
+
+    @staticmethod
+    def _command_argument(text: str) -> str:
+        parts = text.split(maxsplit=1)
+        return parts[1].strip() if len(parts) > 1 else ""
+
+    async def _send_entity_card(self, message: Message, kind: str) -> None:
+        query = self._command_argument(message.text or "")
+        if not query:
+            await message.answer("Укажи имя или ID. Например: <code>/warden Lorenzo</code>")
+            return
+        entity = self.knowledge.find_entity(kind, query)
+        if not entity:
+            await message.answer("Не нашёл однозначного совпадения. Проверь написание имени или используй ID.")
+            return
+        caption = self.knowledge.character_card(kind, entity)
+        image_path = self.knowledge.image_for(kind, entity)
+        if image_path:
+            await message.answer_photo(FSInputFile(image_path), caption=caption)
+        else:
+            await message.answer(caption + "\n\n<i>Оригинальный портрет пока не установлен в assets.</i>")
+
+    def _is_group_addressed(self, message: Message, text: str) -> bool:
+        if message.chat.type == "private":
+            return True
+        if message.reply_to_message and message.reply_to_message.from_user:
+            if message.reply_to_message.from_user.id == self.bot_id:
+                return True
+        if self.bot_username and ("@" + self.bot_username) in text.casefold():
+            return True
+        return False
+
+    async def _download_image_data_url(self, message: Message) -> str | None:
+        if not message.photo:
+            return None
+        photo = message.photo[-1]
+        if photo.file_size and photo.file_size > self.settings.max_image_bytes:
+            raise ProviderError("Скриншот слишком большой. Пришли изображение меньшего размера.")
+        file_info = await self.bot.get_file(photo.file_id)
+        buffer = io.BytesIO()
+        await self.bot.download_file(file_info.file_path, destination=buffer)
+        raw = buffer.getvalue()
+        if len(raw) > self.settings.max_image_bytes:
+            raise ProviderError("Скриншот превышает лимит размера.")
+        encoded = base64.b64encode(raw).decode("ascii")
+        return "data:image/jpeg;base64," + encoded
+
+    async def _handle_dialogue(self, message: Message) -> None:
+        if not message.from_user or message.from_user.is_bot:
+            return
+        user_text = (message.text or message.caption or "").strip()
+        if not user_text:
+            user_text = "Посмотри на скриншот игры, определи, что на нём показано, и объясни важные детали."
+        addressed = self._is_group_addressed(message, user_text)
+        game_question = bool(GAME_TERMS.search(user_text) and ("?" in user_text or len(user_text) > 45))
+        if message.chat.type != "private" and not addressed:
+            if not game_question or not self.settings.ambient_group_replies:
+                return
+
+        history = self.store.recent_messages(message.chat.id, self.settings.context_messages)
+        self.store.add_message(
+            message.chat.id,
+            "user",
+            user_text,
+            user_id=message.from_user.id,
+            author=message.from_user.full_name,
+        )
+        egg_state = self.store.get_egg_state(message.chat.id)
+        reaction = None
+        if self.settings.easter_eggs_enabled:
+            reaction = self.easter_eggs.maybe_react(
+                user_text,
+                [item["content"] for item in history],
+                egg_state,
+            )
+            if reaction:
+                self.store.save_egg_state(message.chat.id, reaction.next_state)
+
+        docs = self.knowledge.search_guides(user_text, limit=4)
+        knowledge_context = self.knowledge.format_guide_context(docs)
+        system_prompt = build_system_prompt(knowledge_context, reaction.phrase if reaction else "")
+
+        conversation = [{"role": "system", "content": system_prompt}]
+        for item in history:
+            conversation.append({"role": item["role"], "content": item["content"]})
+        current_content: str | list[dict] = user_text
+        image_data_url = None
+        try:
+            image_data_url = await self._download_image_data_url(message)
+        except Exception as exc:
+            await message.answer(html.escape(str(exc)))
+            return
+        if image_data_url:
+            current_content = [
+                {"type": "text", "text": user_text},
+                {"type": "image_url", "image_url": {"url": image_data_url, "detail": "high"}},
+            ]
+        conversation.append({"role": "user", "content": current_content})
+
+        task = "vision" if image_data_url else (
+            "reasoning" if REASONING_TERMS.search(user_text) else "chat"
+        )
+        try:
+            answer = await self.llm.complete(conversation, task=task, max_tokens=1400)
+        except ProviderError as exc:
+            await message.answer(html.escape(str(exc)))
+            return
+        if reaction:
+            answer = answer.rstrip() + "\n\n" + reaction.phrase
+        answer = answer[:3900]
+        self.store.add_message(message.chat.id, "assistant", answer, author="Ноктюрн")
+        await message.answer(html.escape(answer))
+
+    async def run(self) -> None:
+        self.settings.validate_for_startup()
+        self.knowledge.ingest_guides(self.settings.data_dir / "guides")
+        await self.setup()
+        log.info(
+            "NOCTURNE ready. DeepSeek=%s Groq=%s database=%s",
+            bool(self.settings.deepseek_api_key),
+            bool(self.settings.groq_api_key),
+            self.settings.database_path,
+        )
+        try:
+            await self.dispatcher.start_polling(self.bot)
+        finally:
+            self.store.close()
+            await self.bot.session.close()
+
+
+async def main() -> None:
+    import os
+
+    logging.basicConfig(
+        level=getattr(logging, os.getenv("LOG_LEVEL", "INFO").upper(), logging.INFO),
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    settings = Settings.from_env()
+    application = NocturneApplication(settings)
+    await application.run()

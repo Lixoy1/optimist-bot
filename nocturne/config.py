@@ -1,0 +1,62 @@
+"""Configuration for the standalone NOCTURNE game bot."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+def _bool(name: str, default: bool = False) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+@dataclass(frozen=True)
+class Settings:
+    telegram_token: str
+    deepseek_api_key: str
+    groq_api_key: str
+    deepseek_chat_model: str
+    deepseek_reasoning_model: str
+    groq_fallback_model: str
+    database_path: Path
+    data_dir: Path
+    assets_dir: Path
+    context_messages: int
+    max_image_bytes: int
+    ambient_group_replies: bool
+    easter_eggs_enabled: bool
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        root = Path(os.getenv("NOCTURNE_ROOT", ".")).resolve()
+        data_dir = Path(os.getenv("NOCTURNE_DATA_DIR", str(root / "data"))).expanduser()
+        assets_dir = Path(os.getenv("NOCTURNE_ASSETS_DIR", str(root / "assets"))).expanduser()
+        database_path = Path(
+            os.getenv("NOCTURNE_DATABASE_PATH", str(data_dir / "nocturne.sqlite3"))
+        ).expanduser()
+        return cls(
+            telegram_token=os.getenv("NOCTURNE_BOT_TOKEN", "").strip(),
+            deepseek_api_key=os.getenv("DEEPSEEK_API_KEY", "").strip(),
+            groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
+            deepseek_chat_model=os.getenv("NOCTURNE_DEEPSEEK_MODEL", "deepseek-flash").strip(),
+            deepseek_reasoning_model=os.getenv("NOCTURNE_DEEPSEEK_REASONING_MODEL", "deepseek-v4-pro").strip(),
+            groq_fallback_model=os.getenv("NOCTURNE_GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b").strip(),
+            database_path=database_path,
+            data_dir=data_dir,
+            assets_dir=assets_dir,
+            context_messages=max(8, min(40, int(os.getenv("NOCTURNE_CONTEXT_MESSAGES", "18")))),
+            max_image_bytes=max(256_000, int(os.getenv("NOCTURNE_MAX_IMAGE_BYTES", "8_000_000"))),
+            ambient_group_replies=_bool("NOCTURNE_AMBIENT_GROUP_REPLIES", False),
+            easter_eggs_enabled=_bool("NOCTURNE_EASTER_EGGS_ENABLED", True),
+        )
+
+    def validate_for_startup(self) -> None:
+        if not self.telegram_token:
+            raise RuntimeError("NOCTURNE_BOT_TOKEN is required. Use a separate BotFather token.")
+        if not self.deepseek_api_key and not self.groq_api_key:
+            raise RuntimeError("Configure DEEPSEEK_API_KEY or GROQ_API_KEY.")
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        self.data_dir.mkdir(parents=True, exist_ok=True)
