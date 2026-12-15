@@ -6,6 +6,9 @@
  * Содержит все формулы, константы и жадные/ДП алгоритмы распределения ресурсов.
  */
 
+import { getObservedBloodCost, getObservedBondCost } from './observed-costs.js';
+import { getWorkbookBloodCost } from './workbook-blood-costs.js';
+
 export const ATTRIBUTES = ['strength', 'allure', 'intellect', 'spirit'];
 
 export const FABRIC_COST_BY_QUALITY = {
@@ -376,5 +379,617 @@ export function autoDistributeTalents(talentsBlock, currentPlan) {
     }
   }
 
+  // Allocate each Warden's personal EXP exactly in 200-point talent units.
+  // Every level costs talent stars × 200 EXP. Bounded knapsack finds the
+  // largest spendable weighted level set without discarding a better fit.
+  for (const w of talentsBlock.own_exp || []) {
+    const wId = w.warden_id;
+    const left = Math.max(0, Math.floor(Number(w.left) || 0));
+    const budgetPoints = Math.floor(left / 200);
+    if (!budgetPoints) continue;
+    const lines = (w.talents || []).map(line => {
+      const current = Math.max(0, Number(nextPlan[wId]?.exp_levels?.[line.position]) || 0);
+      const maxTotal = Math.max(0, Number(line.max_chosen) || 0);
+      const room = Math.max(0, Math.min(
+        getRoom(wId, line.position),
+        maxTotal - current
+      ));
+      return { line, current, room, weight: Math.max(1, Math.round(Number(line.next_cost) || 1)) };
+    }).filter(item => item.room > 0 && item.weight > 0 && Number(item.line.next_gain) > 0);
+    if (!lines.length) continue;
+
+    const totalCapacity = lines.reduce((sum, item) => sum + item.weight * item.room, 0);
+    const cap = Math.min(budgetPoints, totalCapacity);
+    if (!cap) continue;
+    const initial = new Uint8Array(cap + 1);
+    initial[0] = 1;
+    let reachable = initial;
+    const chunks = [];
+    const stages = [];
+    for (const item of lines) {
+      let remaining = item.room;
+      let bundle = 1;
+      while (remaining > 0) {
+        const count = Math.min(bundle, remaining);
+        const weight = item.weight * count;
+        if (weight <= cap) {
+          const next = reachable.slice();
+          for (let points = cap; points >= weight; points--) {
+            if (reachable[points - weight]) next[points] = 1;
+          }
+          reachable = next;
+          chunks.push({ item, count, weight });
+          stages.push(next);
+        }
+        remaining -= count;
+        bundle *= 2;
+      }
+    }
+
+    let best = cap;
+    while (best > 0 && !reachable[best]) best--;
+    let remainingPoints = best;
+    const selected = new Map();
+    for (let index = chunks.length - 1; index >= 0 && remainingPoints > 0; index--) {
+      const previous = index === 0 ? initial : stages[index - 1];
+      if (previous[remainingPoints]) continue;
+      const chunk = chunks[index];
+      if (remainingPoints >= chunk.weight && previous[remainingPoints - chunk.weight]) {
+        selected.set(chunk.item, (selected.get(chunk.item) || 0) + chunk.count);
+        remainingPoints -= chunk.weight;
+      }
+    }
+
+    for (const [item, count] of selected) {
+      const target = item.current + count;
+      setPlanValue(wId, 'exp_levels', item.line.position, target);
+    }
+  }
+
   return { after: nextPlan, opened: [...openedGroups] };
+}
+
+
+/**
+ * ============================================================================
+ * ДОПОЛНИТЕЛЬНЫЕ МОДУЛИ РАСЧЁТОВ (ЧАСТЬ 2):
+ * Конклав, Сад, Уровни и Прорывы, Кровные Узы, Призыв, Сумка, Итоговое Господство
+ * ============================================================================
+ */
+
+/**
+ * 9. КАЛЬКУЛЯТОР КОНКЛАВА (CalcConclave)
+ * Считает стоимость перехода с уровня `fromLvl` на `toLvl`, плоский бонус к атрибуту
+ * и процентный бонус к книгам по таблице `conclave_levels.json`.
+ * Также содержит бесплатное автораспределение очков конклава по 4 веткам.
+ */
+export function calcConclaveBranch(conclaveLevels, fromLvl, toLvl, activeWardensCountByAttr = 1) {
+  let spent = 0;
+  // Cost is stored on the destination level (the same convention used by autoDistributeConclave).
+  for (let lvl = fromLvl + 1; lvl <= toLvl; lvl++) {
+    const row = conclaveLevels.find(r => r.id === lvl);
+    if (row) spent += row.cost;
+  }
+  const fromRow = fromLvl > 0 ? conclaveLevels.find(r => r.id === fromLvl) : { attribute_bonus: 0, book_percent: '0' };
+  const toRow = toLvl > 0 ? conclaveLevels.find(r => r.id === toLvl) : { attribute_bonus: 0, book_percent: '0' };
+
+  const flatBonusDelta = (toRow?.attribute_bonus ?? 0) - (fromRow?.attribute_bonus ?? 0);
+  const bookPercentDelta = Number(toRow?.book_percent ?? 0) - Number(fromRow?.book_percent ?? 0);
+
+  return {
+    fromLvl,
+    toLvl,
+    spent,
+    flatBonusDelta,
+    bookPercentDelta,
+    // Прямой прирост от плоского бонуса на всех призванных смотрителей данного атрибута
+    directAttributeGain: flatBonusDelta * activeWardensCountByAttr,
+  };
+}
+
+export function autoDistributeConclave(conclaveLevels, currentLevels, availablePoints, wardensByAttr, excludedAttrs = []) {
+  const levels = { ...currentLevels };
+  let left = availablePoints;
+  const maxLvl = conclaveLevels.length;
+
+  while (true) {
+    let bestAttr = null;
+    let bestEff = 0;
+
+    for (const attr of ATTRIBUTES) {
+      if (excludedAttrs.includes(attr)) continue;
+      const cur = levels[attr] ?? 0;
+      if (cur >= maxLvl) continue;
+      const stepRow = conclaveLevels.find(r => r.id === cur + 1);
+      if (!stepRow || stepRow.cost > left) continue;
+
+      const prevRow = cur > 0 ? conclaveLevels.find(r => r.id === cur) : { attribute_bonus: 0 };
+      const deltaAttr = stepRow.attribute_bonus - (prevRow?.attribute_bonus ?? 0);
+      const gain = deltaAttr * (wardensByAttr[attr] ?? 1);
+      const eff = gain / Math.max(1, stepRow.cost);
+
+      if (eff > bestEff) {
+        bestEff = eff;
+        bestAttr = attr;
+      }
+    }
+
+    if (!bestAttr) break;
+    const nextLvl = (levels[bestAttr] ?? 0) + 1;
+    const cost = conclaveLevels.find(r => r.id === nextLvl).cost;
+    left -= cost;
+    levels[bestAttr] = nextLvl;
+  }
+
+  return { levels, spent: availablePoints - left, left };
+}
+
+/**
+ * 10. КАЛЬКУЛЯТОР САДА (ConclaveGarden / Courtyard)
+ * Считает суммарную прибавку ко всем 4 атрибутам при прокачке Сада с `fromLvl` до `toLvl`
+ * и определяет максимально достижимый уровень за имеющиеся очки Сада.
+ */
+export function calcCourtyardUpgrade(courtyardLevels, fromLvl, toLvl) {
+  let spent = 0;
+  const gain = { strength: 0, allure: 0, intellect: 0, spirit: 0 };
+
+  for (let lvl = fromLvl + 1; lvl <= toLvl; lvl++) {
+    const row = courtyardLevels.find(r => r.id === lvl);
+    if (!row) break;
+    spent += row.cost;
+    gain.strength += row.strength_bonus;
+    gain.allure += row.allure_bonus;
+    gain.intellect += row.intellect_bonus;
+    gain.spirit += row.spirit_bonus;
+  }
+
+  return {
+    fromLvl,
+    toLvl,
+    spent,
+    gain,
+    totalGain: gain.strength + gain.allure + gain.intellect + gain.spirit,
+  };
+}
+
+export function calcMaxCourtyardLevel(courtyardLevels, currentLvl, availablePoints) {
+  let left = availablePoints;
+  let lvl = currentLvl;
+  while (lvl < courtyardLevels.length) {
+    const nextRow = courtyardLevels.find(r => r.id === lvl + 1);
+    if (!nextRow || nextRow.cost > left) break;
+    left -= nextRow.cost;
+    lvl++;
+  }
+  return calcCourtyardUpgrade(courtyardLevels, currentLvl, lvl);
+}
+
+/**
+ * 11. ФОРМУЛЫ БАЗОВОГО ГОСПОДСТВА СМОТРИТЕЛЯ (УРОВНИ, ТАЛАНТЫ, КНИГИ, АУРЫ)
+ * Стандартная механика игры (Vampire Dominion / Game of Vampires):
+ * - Атрибут от уровней и талантов:
+ *   BaseTalentAttr = Sum(TalentLevel * TalentStars) * ( (Level^2 + Level + 18) / 20  или табличный множитель уровня )
+ *   Точная формула прироста за 1 уровень смотрителя:
+ *   ΔAttr(L -> L+1) = TotalTalentStarsLevel * (L + 1) / 10  (для L >= 1)
+ * - Полный расчёт статов смотрителя по всем 4 атрибутам с учётом Вдохновений (Auras), Обликов, Кровных Уз, Конклава и Сада.
+ */
+export function calcWardenTalentSum(warden, talentLevelsByPos = {}) {
+  // По умолчанию каждый талант имеет 1-й уровень при призыве
+  return warden.talents.reduce((sum, t, idx) => {
+    const lvl = talentLevelsByPos[idx] ?? 1;
+    return sum + lvl * t.stars;
+  }, 0);
+}
+
+/**
+ * Накопленный множитель уровня смотрителя:
+ * Сумма (L + 1)/10 от 1 до Level = (Level * (Level + 1) / 2 + Level - 1) / 10
+ */
+export function calcWardenLevelMultiplier(level) {
+  if (level <= 1) return 1;
+  return (level * (level + 1)) / 20 + 0.9;
+}
+
+/**
+ * Provenance for one Warden Blood transition.
+ * Priority: exact current HAR observation, historical Excel row, then the
+ * legacy fallback approximation outside the workbook range.
+ */
+export function getBloodCostSource(level) {
+  if (getObservedBloodCost(level) !== undefined) return 'api-observed';
+  if (getWorkbookBloodCost(level) !== undefined) return 'workbook-reference';
+  return 'estimated';
+}
+
+/**
+ * Cost of transition L -> L+1. HAR observations always override the imported
+ * historical 500-row Excel table; the old curve is only an out-of-range fallback.
+ */
+export function calcBloodCostForLevel(level) {
+  const observed = getObservedBloodCost(level);
+  if (observed !== undefined) return observed;
+  const workbook = getWorkbookBloodCost(level);
+  if (workbook !== undefined) return workbook;
+  if (level < 100) return Math.round(100 * Math.pow(1.065, level - 1));
+  if (level < 150) return Math.round(52000 * Math.pow(1.045, level - 100));
+  if (level < 200) return Math.round(470000 * Math.pow(1.038, level - 150));
+  if (level < 250) return Math.round(3050000 * Math.pow(1.032, level - 200));
+  if (level < 300) return Math.round(14800000 * Math.pow(1.028, level - 250));
+  if (level < 350) return Math.round(59000000 * Math.pow(1.025, level - 300));
+  if (level < 400) return Math.round(203000000 * Math.pow(1.022, level - 350));
+  return Math.round(605000000 * Math.pow(1.02, level - 400));
+}
+
+export function calcWardenLevelsUpgrade(warden, currentLvl, targetLvl, currentPromoteId, promotes, bagCountsById, talentLevelsByPos = {}) {
+  const talentSum = calcWardenTalentSum(warden, talentLevelsByPos);
+  const multBefore = calcWardenLevelMultiplier(currentLvl);
+  const multAfter = calcWardenLevelMultiplier(targetLvl);
+  const baseGain = Math.round(talentSum * (multAfter - multBefore));
+
+  let bloodSpent = 0;
+  const bloodCostEvidence = {
+    apiObservedSteps: 0,
+    workbookReferenceSteps: 0,
+    estimatedSteps: 0,
+  };
+  for (let l = currentLvl; l < targetLvl; l++) {
+    bloodSpent += calcBloodCostForLevel(l);
+    const source = getBloodCostSource(l);
+    if (source === 'api-observed') bloodCostEvidence.apiObservedSteps++;
+    else if (source === 'workbook-reference') bloodCostEvidence.workbookReferenceSteps++;
+    else bloodCostEvidence.estimatedSteps++;
+  }
+
+  // Проверка требуемых прорывов
+  const neededPromotes = promotes.filter(p => p.id > currentPromoteId && p.min_warden_lvl < targetLvl);
+  const missingItems = [];
+  const reservedByItem = new Map();
+  for (const p of neededPromotes) {
+    const price = Math.max(0, Number(p.price) || 0);
+    for (const itemId of p.item_ids || []) {
+      const have = Math.max(0, Number(bagCountsById[itemId]) || 0);
+      const alreadyReserved = reservedByItem.get(itemId) || 0;
+      const available = Math.max(0, have - alreadyReserved);
+      if (available < price) {
+        missingItems.push({ promoteId: p.id, itemId, need: price - available });
+      }
+      reservedByItem.set(itemId, alreadyReserved + price);
+    }
+  }
+
+  return {
+    wardenId: warden.id,
+    fromLvl: currentLvl,
+    toLvl: targetLvl,
+    bloodSpent,
+    bloodCostEvidence,
+    baseGain,
+    neededPromotes,
+    missingItems,
+    canPromote: missingItems.length === 0,
+  };
+}
+
+/**
+ * 12. КАЛЬКУЛЯТОР КРОВНЫХ УЗ ПАРТНЁРОВ (CalcBonds / Scarlet Bonds)
+ * Считает стоимость и прирост 4 веток Кровных уз за очки Доверия (Affinity).
+ * - Обычный уровень (level: 1..600): даёт плоскую прибавку к атрибуту смотрителя.
+ * - Процентный уровень (percent_level: 1..600): даёт +0.5% (или +1% для профильных) к базовому атрибуту.
+ */
+/**
+ * Источник стоимости ветви. Для точек, которых нет в HAR, используем
+ * прежнюю оценочную формулу и явно помечаем её как estimated.
+ */
+export function getBondCostSource(kind, level, bondType = 'default') {
+  return getObservedBondCost(kind, bondType, level) === undefined ? 'estimated' : 'api-observed';
+}
+
+export function calcBondLevelCost(level, bondType = 'default') {
+  const observed = getObservedBondCost('flat', bondType, level);
+  if (observed !== undefined) return observed;
+  return Math.round(50 + Math.pow(level, 1.85) * 4.5);
+}
+
+export function calcBondPercentCost(percentLevel, bondType = 'default') {
+  const observed = getObservedBondCost('percent', bondType, percentLevel);
+  if (observed !== undefined) return observed;
+  return Math.round(200 + Math.pow(percentLevel, 2.05) * 12);
+}
+
+/**
+ * Returns one unambiguous server observation for an exact Warden/Lover state.
+ * A matching row must have the same source level and selected target. Conflicting
+ * observations or a different Warden level are deliberately ignored.
+ */
+export function findObservedBondStep(observations, lover, attribute, kind, sourceLevel, targetLevel, wardenLevel = null) {
+  if (!Array.isArray(observations)) return null;
+  const matches = observations.filter(row =>
+    Number(row.loverId) === Number(lover.id) &&
+    Number(row.wardenId) === Number(lover.warden_id) &&
+    row.attribute === attribute &&
+    row.kind === kind &&
+    row.level !== null && row.level !== undefined &&
+    row.target !== null && row.target !== undefined &&
+    Number(row.level) === Number(sourceLevel) &&
+    Number(row.target) === Number(targetLevel) &&
+    row.cost !== null && row.cost !== undefined &&
+    row.gain !== null && row.gain !== undefined &&
+    (wardenLevel === null || wardenLevel === undefined
+      ? row.wardenLevel === null || row.wardenLevel === undefined
+      : row.wardenLevel !== null && row.wardenLevel !== undefined && Number(row.wardenLevel) === Number(wardenLevel))
+  );
+  const unique = new Map(matches.map(row => [
+    String(Number(row.cost)) + ':' + String(Number(row.gain)) + ':' +
+      String(row.nextCost ?? '') + ':' + String(row.nextGain ?? ''),
+    row,
+  ]));
+  return unique.size === 1 ? [...unique.values()][0] : null;
+}
+
+export function calcLoverBonds(
+  lover,
+  affinity,
+  bondStates = {},
+  wardenBaseAttrs = { strength: 0, allure: 0, intellect: 0, spirit: 0 },
+  closeness = affinity,
+  observedSteps = [],
+  wardenLevel = null
+) {
+  let spentAffinity = 0;
+  const gainByAttr = { strength: 0, allure: 0, intellect: 0, spirit: 0 };
+
+  const details = lover.scarlet_bonds.map(bond => {
+    const st = bondStates[bond.attribute] ?? { level: 0, targetLevel: 0, percentLevel: 0, targetPercentLevel: 0 };
+    const unlockedFlat = closeness >= bond.unlock_closeness;
+    const unlockedPct = closeness >= bond.unlock_closeness_percent;
+    const targetLevel = unlockedFlat ? st.targetLevel : st.level;
+    const targetPercentLevel = unlockedPct ? st.targetPercentLevel : st.percentLevel;
+
+    const exactFlat = findObservedBondStep(observedSteps, lover, bond.attribute, 'flat', st.level, targetLevel, wardenLevel);
+    const exactPercent = findObservedBondStep(observedSteps, lover, bond.attribute, 'percent', st.percentLevel, targetPercentLevel, wardenLevel);
+
+    let costFlat = 0;
+    if (exactFlat) costFlat = Number(exactFlat.cost);
+    else {
+      for (let l = st.level; l < targetLevel; l++) costFlat += calcBondLevelCost(l + 1, bond.type);
+    }
+
+    let costPct = 0;
+    if (exactPercent) costPct = Number(exactPercent.cost);
+    else {
+      for (let l = st.percentLevel; l < targetPercentLevel; l++) costPct += calcBondPercentCost(l + 1, bond.type);
+    }
+
+    spentAffinity += costFlat + costPct;
+
+    // Fallback gain model is retained only when no exact API row matches this state.
+    const flatStep = bond.type === 'one' ? 250 : bond.type === 'two' ? 200 : bond.type === 'all' ? 150 : 100;
+    const flatGain = exactFlat
+      ? Number(exactFlat.gain)
+      : (targetLevel - st.level) * flatStep;
+
+    const pctStep = bond.is_advantage ? 0.005 : 0.0025;
+    const pctGain = exactPercent
+      ? Number(exactPercent.gain)
+      : Math.round((wardenBaseAttrs[bond.attribute] ?? 0) * (targetPercentLevel - st.percentLevel) * pctStep);
+
+    gainByAttr[bond.attribute] += flatGain + pctGain;
+
+    return {
+      attribute: bond.attribute,
+      unlockedFlat,
+      unlockedPct,
+      costFlat,
+      costPct,
+      flatGain,
+      pctGain,
+      exactFlat: !!exactFlat,
+      exactPercent: !!exactPercent,
+      totalAttrGain: flatGain + pctGain,
+    };
+  });
+
+  return {
+    loverId: lover.id,
+    wardenId: lover.warden_id,
+    spentAffinity,
+    leftAffinity: Math.max(0, affinity - spentAffinity),
+    gainByAttr,
+    totalGain: Object.values(gainByAttr).reduce((a, b) => a + b, 0),
+    exactBranches: details.filter(row => row.exactFlat || row.exactPercent).length,
+    details,
+  };
+}
+
+/**
+ * 13. КАЛЬКУЛЯТОР ПРИЗЫВА СМОТРИТЕЛЕЙ И ПАРТНЁРОВ (CalcSummon)
+ * Проверяет, кого можно призвать за предметы из сумки (`summon_item_id`, `summon_item_count`)
+ * или бесплатно (ивенты/сюжет/VIP), и считает прямой прирост господства от призыва.
+ */
+export function getSummonCandidates(wardens, lovers, ownedWardenIds, ownedLoverIds, bagCountsById) {
+  const wardenCandidates = wardens
+    .filter(w => !ownedWardenIds.has(w.id))
+    .map(w => {
+      const cost = w.summon_item_count ?? 0;
+      const have = w.summon_item_id ? (bagCountsById[w.summon_item_id] ?? 0) : 0;
+      const baseStars = calcWardenBaseTalentStars(w);
+      return {
+        kind: 'warden',
+        id: w.id,
+        name: w.name,
+        itemId: w.summon_item_id,
+        cost,
+        have,
+        canSummon: cost === 0 || have >= cost,
+        baseTalentStars: baseStars,
+        // Базовый прирост при призыве на 1-й уровень (с учётом стартовых аур)
+        estimatedBaseGain: baseStars * 10,
+      };
+    });
+
+  const loverCandidates = lovers
+    .filter(l => !ownedLoverIds.has(l.id))
+    .map(l => {
+      const cost = l.summon_item_count ?? 0;
+      const have = l.summon_item_id ? (bagCountsById[l.summon_item_id] ?? 0) : 0;
+      return {
+        kind: 'lover',
+        id: l.id,
+        name: l.name,
+        wardenId: l.warden_id,
+        hasWarden: ownedWardenIds.has(l.warden_id),
+        itemId: l.summon_item_id,
+        cost,
+        have,
+        canSummon: cost === 0 || have >= cost,
+      };
+    });
+
+  return { wardens: wardenCandidates, lovers: loverCandidates };
+}
+
+/**
+ * 14. УПРАВЛЕНИЕ СУМКОЙ И ПОДСЧЁТ ВСЕХ КАТЕГОРИЙ ПРЕДМЕТОВ (Bag Manager)
+ */
+export function summarizeBag(itemsCatalog, bagCountsById) {
+  const byCategory = {};
+  for (const item of itemsCatalog) {
+    const count = bagCountsById[item.id] ?? 0;
+    if (!byCategory[item.category]) {
+      byCategory[item.category] = { totalTypes: 0, filledTypes: 0, totalCount: 0, items: [] };
+    }
+    byCategory[item.category].totalTypes++;
+    if (count > 0) {
+      byCategory[item.category].filledTypes++;
+      byCategory[item.category].totalCount += count;
+    }
+    byCategory[item.category].items.push({ ...item, count });
+  }
+  return byCategory;
+}
+
+/**
+ * 15. ЕДИНЫЙ СВОДНЫЙ КАЛЬКУЛЯТОР ГОСПОДСТВА (CalcDominance & CalcFinal)
+ * Объединяет все 8 разделов в единый отчёт с детализацией по каждой ветке и остаткам ресурсов.
+ */
+export function calculateTotalDominanceReport({
+  db, // { wardens, lovers, items, promotes, conclaveLevels, courtyardLevels, presenceCurvesMap }
+  account, // { blood, conclaveExp, courtyardExp, courtyardLvl, ownedWardens, ownedLovers, bag }
+  plan, // { conclave, courtyardToLvl, levels, talents, auras, presences, bonds, skins, summons }
+}) {
+  const bag = account.bag ?? {};
+
+  // 1. Конклав
+  let conclaveGain = 0;
+  let conclaveSpent = 0;
+  for (const attr of ATTRIBUTES) {
+    const cur = account.conclave?.[attr] ?? 0;
+    const tgt = plan.conclave?.[attr] ?? cur;
+    if (tgt > cur) {
+      const wardensCount = db.wardens.filter(w => account.ownedWardens?.[w.id] && w.attributes.includes(attr)).length;
+      const res = calcConclaveBranch(db.conclaveLevels, cur, tgt, Math.max(1, wardensCount));
+      conclaveGain += res.directAttributeGain;
+      conclaveSpent += res.spent;
+    }
+  }
+
+  // 2. Сад
+  const courtyardRes = calcCourtyardUpgrade(
+    db.courtyardLevels,
+    account.courtyardLvl ?? 0,
+    plan.courtyardToLvl ?? (account.courtyardLvl ?? 0)
+  );
+
+  // 3. Близость / Влечение и Опыт Гильдии (из сумки)
+  const intimacyIds = db.items.filter(i => i.category === 'intimacy').map(i => i.id);
+  const attractionIds = db.items.filter(i => i.category === 'attraction').map(i => i.id);
+  const intimacyRes = calcBagPoints(bag, intimacyIds);
+  const attractionRes = calcBagPoints(bag, attractionIds);
+  const guildExpRes = calcGuildExp(bag, 3);
+
+  // 4. Уровни и прорывы смотрителей
+  let levelsGain = 0;
+  let bloodSpent = 0;
+  for (const [wIdStr, tgtLvl] of Object.entries(plan.levels ?? {})) {
+    const w = db.wardens.find(x => x.id === Number(wIdStr));
+    const owned = account.ownedWardens?.[wIdStr];
+    if (!w || !owned || tgtLvl <= owned.level) continue;
+    const res = calcWardenLevelsUpgrade(w, owned.level, tgtLvl, owned.promoteId ?? 1, db.promotes, bag, owned.talents);
+    levelsGain += res.baseGain;
+    bloodSpent += res.bloodSpent;
+  }
+
+  // 5. Кровные узы партнёров
+  let bondsGain = 0;
+  let bondAffinitySpent = 0;
+  for (const [lIdStr, bPlan] of Object.entries(plan.bonds ?? {})) {
+    const l = db.lovers.find(x => x.id === Number(lIdStr));
+    const ownedLover = account.ownedLovers?.[lIdStr];
+    if (!l || !ownedLover) continue;
+    const wardenLevel = Math.max(
+      1,
+      Number(account.ownedWardens?.[l.warden_id]?.level) || 1,
+      Number(plan.levels?.[l.warden_id]) || Number(account.ownedWardens?.[l.warden_id]?.level) || 1
+    );
+    const bondObservations = account.communityImport?.referenceObservations?.bondSteps ?? [];
+    const selectedBonds = { ...bPlan };
+    for (const bond of l.scarlet_bonds || []) {
+      const current = account.ownedLovers?.[lIdStr]?.bonds?.[bond.attribute] ?? {};
+      const selected = selectedBonds[bond.attribute] ?? {};
+      const flatLevel = Math.max(0, Number(current.level) || 0);
+      const percentLevel = Math.max(0, Number(current.percentLevel ?? current.pctLevel) || 0);
+      selectedBonds[bond.attribute] = {
+        ...current,
+        ...selected,
+        level: Math.max(0, Number(selected.level ?? flatLevel) || 0),
+        targetLevel: Math.max(flatLevel, Number(selected.targetLevel ?? flatLevel) || 0),
+        percentLevel: Math.max(0, Number(selected.percentLevel ?? percentLevel) || 0),
+        targetPercentLevel: Math.max(percentLevel, Number(selected.targetPercentLevel ?? percentLevel) || 0),
+      };
+    }
+    const res = calcLoverBonds(
+      l, ownedLover.affinity ?? 0, selectedBonds, bPlan.wardenBaseAttrs,
+      ownedLover.closeness ?? 0, bondObservations, wardenLevel
+    );
+    bondsGain += res.totalGain;
+    bondAffinitySpent += res.spentAffinity;
+  }
+
+  // 6. Призыв
+  const summonCandidates = getSummonCandidates(
+    db.wardens,
+    db.lovers,
+    new Set(Object.keys(account.ownedWardens ?? {}).map(Number)),
+    new Set(Object.keys(account.ownedLovers ?? {}).map(Number)),
+    bag
+  );
+  const summonGain = (plan.summons?.wardens ?? []).reduce((sum, wId) => {
+    const c = summonCandidates.wardens.find(x => x.id === wId);
+    return sum + (c?.estimatedBaseGain ?? 0);
+  }, 0);
+
+  const totalDominanceGain = conclaveGain + courtyardRes.totalGain + levelsGain + bondsGain;
+
+  return {
+    gain: {
+      total: totalDominanceGain,
+      totalWithSummonEstimate: totalDominanceGain + summonGain,
+      conclave: conclaveGain,
+      courtyard: courtyardRes.totalGain,
+      levels: levelsGain,
+      bonds: bondsGain,
+      summon: summonGain,
+    },
+    spent: {
+      conclaveExp: conclaveSpent,
+      courtyardExp: courtyardRes.spent,
+      blood: bloodSpent,
+      bondAffinity: bondAffinitySpent,
+    },
+    bagCalculators: {
+      intimacy: intimacyRes,
+      attraction: attractionRes,
+      guildExp: guildExpRes,
+    },
+  };
 }
