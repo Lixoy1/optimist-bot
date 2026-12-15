@@ -39,7 +39,7 @@ class AssistantFormattingTests(unittest.TestCase):
     def test_resolves_pronoun_portrait_request_from_recent_context(self):
         class FakeKnowledge:
             def find_entities_in_text(self, text, limit=6):
-                if "Кармилла" in text:
+                if "Кармилл" in text:
                     return [("wardens", {"id": 10350, "name": "CARMILLA"})]
                 return []
 
