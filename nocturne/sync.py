@@ -279,7 +279,9 @@ class GuideSyncEngine:
                         final_url=final_url,
                         error="Could not extract enough visible text; page may be blocked or script-rendered.",
                     )
-                digest = hashlib.sha256(body.encode("utf-8")).hexdigest()
+                digest = hashlib.sha256(
+                    (title.strip() + "\\n" + body).encode("utf-8")
+                ).hexdigest()
                 return FetchResult(
                     status="changed",
                     title=title,
@@ -384,7 +386,7 @@ class GuideSyncEngine:
                     summary["errors"].append(message)
                     log.warning("Guide sync failed: %s", message)
                 # Be polite to the sites and avoid bursty traffic.
-                await asyncio.sleep(0.35)
+                await asyncio.sleep(1.2)
         return summary
 
     async def run_forever(
