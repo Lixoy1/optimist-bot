@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "game": "Vampire Dominion / Наследие Вампиров: Новолуние",
+  "data_source": {
+    "repository": "https://github.com/Lixoy1/Vampire-Dominion-Calculator",
+    "ref": "d125061b0ece7019dd95c5e0371cb007703d5ce3",
+    "imported_on": "2026-12-15",
+    "note": "Static data archive from the user's calculator project. Not a live game API."
+  },
+  "records": {
+    "wardens": 68,
+    "lovers": 45,
+    "items": 237,
+    "warden_promotes": 8,
+    "conclave_levels": 180,
+    "courtyard_levels": 210,
+    "lover_presence_levels": 155
+  },
+  "images": {
+    "wardens": 68,
+    "lovers": 86,
+    "skins": 105,
+    "items": 237,
+    "loading": "Lazy fetch from the pinned source commit; convert to JPEG and cache locally."
+  },
+  "verification": {
+    "source_icon_paths": "The source repository's verify_icons.py validates icon paths referenced by js/data.js.",
+    "game_balance": "Historical snapshot; live balance and new releases still require current verification."
+  }
+}
