@@ -71,7 +71,7 @@ _PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], Callable[[str], str]], ..
 )
 
 
-def extract_game_memory_candidates(text: str, *, limit: int = 3) -> list[MemoryCandidate]:
+def extract_game_memory_candidates(text: str, *, limit: int = 5) -> list[MemoryCandidate]:
     """Extract only clear game-profile statements; never save anything automatically."""
     value = (text or "").strip()
     if not value or value.startswith("/"):
@@ -83,6 +83,11 @@ def extract_game_memory_candidates(text: str, *, limit: int = 3) -> list[MemoryC
         match = pattern.search(value)
         if not match:
             continue
+        # A bare "я на 104" is too ambiguous to treat as a server claim.
+        # Keep the shorthand only when the sentence itself gives game context.
+        if memory_type == "server" and match.group(0).casefold().startswith("я на"):
+            if not re.search(r"(сервер|играю|в игре|игров)", value, re.IGNORECASE):
+                continue
         raw = " ".join(match.group(1).split())
         if memory_type == "level":
             try:
@@ -135,6 +140,6 @@ def extract_game_memory_candidates(text: str, *, limit: int = 3) -> list[MemoryC
                 label=label,
             )
         )
-        if len(candidates) >= max(1, min(limit, 3)):
+        if len(candidates) >= max(1, min(limit, 5)):
             break
     return candidates
