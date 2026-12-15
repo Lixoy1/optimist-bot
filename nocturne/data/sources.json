@@ -671,6 +671,66 @@
       ],
       "notes": "Личный архив материалов пользователя: Telegram-экспорт, конспекты, калькуляторные выгрузки и авторские иллюстрации. Сохранять происхождение каждого тезиса и исходную дату. Наличие в архиве подтверждает, что материал был сохранён, но не то, что механика актуальна сегодня.",
       "sync_enabled": false
+    },
+    {
+      "id": "official_vk",
+      "title": "Наследие Вампиров — официальное VK-сообщество",
+      "url": "https://vk.com/nasledie_vampirov",
+      "source_type": "official_community",
+      "trust": "high_for_official_announcements",
+      "topics": [
+        "official_announcements",
+        "patch_notes",
+        "events",
+        "contests",
+        "community_rules",
+        "release_news"
+      ],
+      "notes": "Официальное сообщество, ссылка на него опубликована в карточке игры Google Play. Использовать для официальных новостей и конкурсов; сохранять дату поста и проверять, что публикация именно от сообщества/администрации.",
+      "sync_enabled": false
+    },
+    {
+      "id": "google_play_listing",
+      "title": "Наследие Вампиров: Новолуние — Google Play",
+      "url": "https://play.google.com/store/apps/details?id=com.mechanist.vampire.aos&hl=ru",
+      "source_type": "official_store",
+      "trust": "high_for_release_metadata",
+      "topics": [
+        "release_history",
+        "publisher_metadata",
+        "official_community_link",
+        "new_content"
+      ],
+      "notes": "Официальная карточка приложения. Использовать для издателя, ссылки на официальное VK-сообщество и истории релизов. Не является источником скрытых игровых формул.",
+      "sync_enabled": false
+    },
+    {
+      "id": "alex_sunrise_rutube",
+      "title": "AlexSunrise — «Изучаем игру» (Rutube)",
+      "url": "https://rutube.ru/video/ebfd9fb2dd10a82679c72c798e8f708e/",
+      "source_type": "video_creator",
+      "trust": "low_historical_walkthrough",
+      "topics": [
+        "beginner_guide",
+        "game_overview",
+        "historical_interface"
+      ],
+      "notes": "Видео опубликовано 25.06.2024. В описании указаны Telegram-канал https://t.me/sunrise_expresss и VK-группа https://vk.com/alex_sunrisee. Использовать как исторический обзор интерфейса/игры; любые цифры и механики перепроверять по текущей версии.",
+      "sync_enabled": false
+    },
+    {
+      "id": "alex_sunrise_telegram",
+      "title": "AlexSunrise — Telegram-канал",
+      "url": "https://t.me/sunrise_expresss",
+      "source_type": "community_channel",
+      "trust": "low_until_content_reviewed",
+      "topics": [
+        "community_guides",
+        "beginner_tips",
+        "game_overview"
+      ],
+      "notes": "Ссылка найдена в описании видео AlexSunrise о Наследии Вампиров. Содержание канала ещё не проверено; держать как discovery lead, не использовать для игровых утверждений до анализа конкретных публикаций.",
+      "sync_enabled": false
     }
   ]
 }
