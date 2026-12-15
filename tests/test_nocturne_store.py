@@ -252,7 +252,8 @@ class StoreTests(unittest.TestCase):
             duplicate_id = store.stage_player_memory_candidate(
                 500, 101, "level", "Уровень аккаунта: 350"
             )
-            self.assertEqual(candidate_id, duplicate_id)
+            self.assertIsNone(duplicate_id)
+            self.assertIsNotNone(candidate_id)
             self.assertEqual(len(store.list_pending_player_memories(500, 101)), 1)
             store.close()
 
