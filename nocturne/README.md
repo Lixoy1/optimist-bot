@@ -56,6 +56,15 @@ The same archive facts and known costs are injected into normal dialogue when an
 specific level is detected. Group replies retain participant labels so the model can tell
 who said what.
 
+## Character Easter egg
+
+NOCTURNE has a persistent, context-sensitive POLINA memory. It reacts to names, selected
+phrases inspired by the user's original song motifs, dreams, emerald eyes, Omут / depth,
+playful flirtation, and mentions of its creator Vasiliy / Optimist. It paraphrases a cue
+inside a real answer rather than appending a canned line. Per-user cooldowns and serious-topic
+suppression keep it from spamming the group. The complete lore and trigger map are in
+docs/POLINA_LEGEND.md.
+
 ## Data correctness and safe operation
 
 Local JSON is an archived snapshot, not a live game API. The catalogue manifest pins the
@@ -73,8 +82,8 @@ are entered manually or from player-supplied screenshots/local exports.
 
 ## Next implementation milestones
 
-1. Import all archive JSON and matching image files.
-2. Add player account import and OCR-assisted screenshot parsing.
-3. Port the deterministic calculator engine and cover it with regression tests.
-4. Add controlled group participation and event/source refresh.
-5. Expand the secret POLINA / green-eyes / Omут character-lore Easter egg.
+1. Finish porting the remaining calculator and optimizer functions into deterministic Python modules.
+2. Add player-supplied JSON profile import/export and manual account editing.
+3. Add structured screenshot parsing for player-provided account screens.
+4. Expand event and guide refresh while preserving source confidence labels.
+5. Deploy a separate NOCTURNE runtime and test it in a dedicated Telegram group before broad rollout.
