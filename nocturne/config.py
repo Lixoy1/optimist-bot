@@ -32,8 +32,8 @@ class Settings:
     @classmethod
     def from_env(cls) -> "Settings":
         root = Path(os.getenv("NOCTURNE_ROOT", ".")).resolve()
-        data_dir = Path(os.getenv("NOCTURNE_DATA_DIR", str(root / "data"))).expanduser()
-        assets_dir = Path(os.getenv("NOCTURNE_ASSETS_DIR", str(root / "assets"))).expanduser()
+        data_dir = Path(os.getenv("NOCTURNE_DATA_DIR", str(root / "nocturne" / "data"))).expanduser()
+        assets_dir = Path(os.getenv("NOCTURNE_ASSETS_DIR", str(root / "nocturne" / "assets"))).expanduser()
         database_path = Path(
             os.getenv("NOCTURNE_DATABASE_PATH", str(data_dir / "nocturne.sqlite3"))
         ).expanduser()
