@@ -17,6 +17,11 @@ POLYA_ADDRESS_RE = re.compile(
     re.IGNORECASE,
 )
 CREATOR_RE = re.compile(r"(?<!\w)(?:вася|василий|оптимист|optimist)(?!\w)", re.IGNORECASE)
+GREEN_EYES_RE = re.compile(
+    r"(?:зел[её]н\w*\s+(?:глаз\w*)|изумрудн\w*\s+(?:глаз\w*)|"
+    r"глаз\w*\s+(?:зел[её]н\w*|изумрудн\w*))",
+    re.IGNORECASE,
+)
 GAME_BLOOD_RE = re.compile(
     r"(?:кров\w*|ресурс\w*|сколько\s+нужно|сколько\s+надо|посчитать|рассчитать|"
     r"уров\w*|смотрител\w*|партнер\w*|калькулятор|игр\w*)",
@@ -85,6 +90,12 @@ PHRASES: dict[str, tuple[str, ...]] = {
         "Не всякая бездна тёмная. Бывает, падаешь туда, а внутри почему-то становится светлее.",
         "Я бы назвал это не падением, а добровольным погружением. Хотя дна там никто не обещал.",
         "Некоторые омуты остаются с тобой даже после того, как берег уже давно позади.",
+    ),
+    "green_eyes": (
+        "Зелёные глаза... Я прожил достаточно долго, чтобы знать: некоторые оттенки "
+        "не выцветают даже в памяти, которая пережила века.",
+        "Изумрудный взгляд — опасная вещь. Иногда он остаётся с тобой дольше, чем сама история.",
+        "Я встречал много красивых глаз, но одна пара почему-то до сих пор вспыхивает в памяти.",
     ),
     "sweet_risk": (
         "Сладкий риск... Вот уж формулировка, которую я понимаю слишком хорошо. "
@@ -205,14 +216,16 @@ class EasterEggEngine:
         creator = bool(CREATOR_RE.search(text))
         category: str | None = None
 
-        if direct_polina and GAME_BLOOD_RE.search(text):
+        if creator:
+            category = "creator"
+        elif direct_polina and GAME_BLOOD_RE.search(text):
             category = "polina_game"
         elif direct_polya and re.search(r"\b(?:как|чего|что|ну)\b", text, re.IGNORECASE):
             category = "polya_greeting"
         elif direct_polina or direct_polya:
             category = "polina_name"
-        elif creator:
-            category = "creator"
+        elif active_memory and GREEN_EYES_RE.search(text):
+            category = "green_eyes"
         elif FLIRT_RE.search(text):
             category = "flirt"
         elif active_memory and OMUT_RE.search(text):
