@@ -261,6 +261,37 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(len(store.list_pending_player_memories(500, 101)), 1)
             store.close()
 
+    def test_profile_import_can_preserve_unknown_or_source_snapshot_time(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            store.save_player_profile(
+                500, 101, "Player",
+                server="104",
+                extra={
+                    "blood": 2_500_000_000,
+                    "import_source": "user_supplied_json",
+                    "imported_at": "2026-12-15T10:00:00Z",
+                    "_import_timestamp_fields": [],
+                },
+                field_timestamp_overrides={"server": None, "blood": None},
+            )
+            profile = store.get_player_profile(500, 101)
+            extra = json.loads(profile["profile_json"])
+            self.assertIsNone(extra["_field_updated_at"]["blood"])
+            self.assertEqual(extra["_import_timestamp_fields"], [])
+
+            store.save_player_profile(
+                500, 101, "Player",
+                extra={"blood": 3_000_000_000},
+            )
+            refreshed = store.get_player_profile(500, 101)
+            refreshed_extra = json.loads(refreshed["profile_json"])
+            self.assertGreater(refreshed_extra["_field_updated_at"]["blood"], 0)
+            self.assertIn("blood", refreshed_extra["_import_timestamp_fields"])
+            store.close()
+
     def test_profile_field_freshness_changes_only_for_updated_fields(self):
         import json
 
