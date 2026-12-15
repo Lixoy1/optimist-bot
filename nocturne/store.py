@@ -251,6 +251,23 @@ class SQLiteStore:
         if extra:
             merged_extra.update(extra)
         now = time.time()
+        field_updated_at = merged_extra.get("_field_updated_at")
+        if not isinstance(field_updated_at, dict):
+            field_updated_at = {}
+        changed_fields = []
+        if server is not None:
+            changed_fields.append("server")
+        if region is not None:
+            changed_fields.append("region")
+        if level is not None:
+            changed_fields.append("level")
+        for key in (extra or {}):
+            if key not in {"_field_updated_at", "imported_at", "import_source"}:
+                changed_fields.append(str(key))
+        for key in changed_fields:
+            field_updated_at[key] = now
+        if changed_fields:
+            merged_extra["_field_updated_at"] = field_updated_at
         self.connection.execute(
             """
             INSERT INTO players(chat_id,user_id,display_name,server,region,level,profile_json,updated_at)
@@ -547,6 +564,12 @@ class SQLiteStore:
                         pass
                 elif profile_field in {"focus", "warden", "goal"}:
                     profile_extra[profile_field] = profile_value[:300]
+
+                field_updated_at = profile_extra.get("_field_updated_at")
+                if not isinstance(field_updated_at, dict):
+                    field_updated_at = {}
+                field_updated_at[profile_field] = now
+                profile_extra["_field_updated_at"] = field_updated_at
 
                 display_name = profile_row["display_name"] if profile_row else ""
                 region_value = profile_row["region"] if profile_row else None
