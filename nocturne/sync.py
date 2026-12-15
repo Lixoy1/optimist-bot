@@ -11,7 +11,7 @@ from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
-from typing import Any
+from typing import Any, Awaitable, Callable
 
 import aiohttp
 
@@ -387,21 +387,32 @@ class GuideSyncEngine:
                 await asyncio.sleep(0.35)
         return summary
 
-    async def run_forever(self, *, run_on_start: bool = True) -> None:
+    async def run_forever(
+        self,
+        *,
+        run_on_start: bool = True,
+        on_result: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    ) -> None:
         self._stop.clear()
-        if run_on_start:
+
+        async def run_cycle(label: str) -> None:
             try:
-                await self.check_all()
+                summary = await self.check_all()
+                if on_result:
+                    try:
+                        await on_result(summary)
+                    except Exception:
+                        log.exception("Guide sync result callback failed")
             except Exception:
-                log.exception("Initial guide sync failed")
+                log.exception("%s guide sync failed", label)
+
+        if run_on_start:
+            await run_cycle("Initial")
         while not self._stop.is_set():
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=self.interval_hours * 3600)
             except asyncio.TimeoutError:
-                try:
-                    await self.check_all()
-                except Exception:
-                    log.exception("Scheduled guide sync failed")
+                await run_cycle("Scheduled")
 
     def stop(self) -> None:
         self._stop.set()
