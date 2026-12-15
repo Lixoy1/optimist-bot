@@ -21,6 +21,7 @@ from .game.calculator import GameCalculator
 from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
+from .sync import GuideSyncEngine
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +44,11 @@ class NocturneApplication:
         self.store = SQLiteStore(settings.database_path)
         self.knowledge = GameKnowledge(settings.data_dir, settings.assets_dir, self.store)
         self.calculator = GameCalculator(settings.data_dir, self.knowledge)
+        self.sync_engine = GuideSyncEngine(
+            self.store,
+            self.knowledge._sources,
+            interval_hours=settings.sync_interval_hours,
+        )
         self.llm = LLMRouter(settings)
         self.easter_eggs = EasterEggEngine()
         self.bot = Bot(
@@ -69,6 +75,12 @@ class NocturneApplication:
             BotCommand(command="profile", description="Мой игровой профиль"),
             BotCommand(command="status", description="Состояние AI-провайдера"),
             BotCommand(command="groupstatus", description="Проверить чтение групп и тем"),
+            BotCommand(command="myid", description="Показать Telegram ID для админ-доступа"),
+            BotCommand(command="sync", description="Проверить обновления источников"),
+            BotCommand(command="review", description="Очередь обновлений базы"),
+            BotCommand(command="approve", description="Принять обновление базы"),
+            BotCommand(command="reject", description="Отклонить обновление базы"),
+            BotCommand(command="updates", description="Последние подтверждённые обновления"),
         ])
 
         @self.dispatcher.message(CommandStart())
@@ -92,7 +104,9 @@ class NocturneApplication:
                 "/sources — список источников\n"
                 "/profile — твой игровой профиль\n"
                 "/status — AI-провайдер и доступность базы\n"
-                "/groupstatus — проверка прав чтения в группе и форумных тем\n\n"
+                "/groupstatus — проверка прав чтения в группе и форумных тем\n"
+                "/updates — последние подтверждённые обновления базы\n\n"
+                "Администраторам: /myid, /sync, /review, /approve ID, /reject ID.\n"
                 "Можно задавать вопросы обычным сообщением или присылать скриншоты."
             )
 
@@ -151,6 +165,152 @@ class NocturneApplication:
                 lines.extend(f"• {html.escape(source)}" for source in local)
             if len(lines) == 2:
                 lines.append("Каталог источников пока пуст.")
+            await self._reply_message(message, "\n".join(lines)[:3900])
+
+
+        @self.dispatcher.message(Command("myid"))
+        async def myid_command(message: Message) -> None:
+            if message.from_user:
+                await self._reply_message(
+                    message,
+                    f"Твой Telegram user ID: <code>{message.from_user.id}</code>\n"
+                    "Добавь этот числовой ID в NOCTURNE_ADMIN_USER_IDS в .env, "
+                    "чтобы разрешить себе управление обновлениями."
+                )
+
+        @self.dispatcher.message(Command("sync"))
+        async def sync_command(message: Message) -> None:
+            if not self._is_sync_admin(message):
+                await self._reply_message(message, self._admin_denied_text())
+                return
+            if not self.settings.sync_enabled:
+                await self._reply_message(message, "Автоматическая синхронизация отключена в настройках.")
+                return
+            await self._reply_message(message, "Проверяю разрешённые источники. Новые версии попадут в очередь, не в основную базу.")
+            summary = await self.sync_engine.check_all(force=True)
+            lines = [
+                "<b>GUIDE SYNC</b>",
+                f"Проверено: {summary['checked']}",
+                f"Без изменений: {summary['unchanged']}",
+                f"Новых кандидатов: {summary['staged']}",
+                f"Пропущено по расписанию: {summary['skipped']}",
+            ]
+            if summary["candidates"]:
+                lines.append("\n<b>Новая очередь</b>")
+                lines.extend(
+                    f"#{item['id']} · {html.escape(item['source_id'])}: "
+                    f"{html.escape(item['title'])}"
+                    for item in summary["candidates"][:8]
+                )
+            if summary["errors"]:
+                lines.append("\n<b>Не удалось проверить</b>")
+                lines.extend(f"• {html.escape(item)}" for item in summary["errors"][:5])
+            lines.append("\nДля просмотра используй /review.")
+            await self._reply_message(message, "\n".join(lines)[:3900])
+
+        @self.dispatcher.message(Command("review"))
+        async def review_command(message: Message) -> None:
+            if not self._is_sync_admin(message):
+                await self._reply_message(message, self._admin_denied_text())
+                return
+            argument = self._command_argument(message.text or "")
+            if argument:
+                try:
+                    candidate_id = int(argument.split()[0].lstrip("#"))
+                except ValueError:
+                    await self._reply_message(message, "Формат: <code>/review 15</code>")
+                    return
+                candidate = self.store.get_knowledge_candidate(candidate_id)
+                if not candidate:
+                    await self._reply_message(message, "Кандидат не найден.")
+                    return
+                lines = [
+                    f"<b>Кандидат #{candidate['id']}</b>",
+                    f"Источник: {html.escape(candidate['source_id'])}",
+                    f"Тип: {html.escape(candidate['source_type'])} · доверие: {html.escape(candidate['trust'])}",
+                    f"Статус: {html.escape(candidate['status'])}",
+                    f"<a href=\"{html.escape(candidate['source_url'], quote=True)}\">Открыть источник</a>",
+                    "",
+                    html.escape(candidate['title']),
+                    "",
+                    html.escape(candidate['body'][:1700]),
+                ]
+                if candidate["status"] == "pending":
+                    lines += ["", f"Принять: <code>/approve {candidate_id}</code> · отклонить: <code>/reject {candidate_id}</code>"]
+                await self._reply_message(message, "\n".join(lines)[:3900])
+                return
+
+            candidates = self.store.list_knowledge_candidates(status="pending", limit=12)
+            if not candidates:
+                await self._reply_message(message, "Очередь пуста. Новых изменений, ожидающих проверки, нет.")
+                return
+            lines = ["<b>ОЧЕРЕДЬ ПРОВЕРКИ ЗНАНИЙ</b>", ""]
+            for item in candidates:
+                lines.append(
+                    f"<b>#{item['id']} · {html.escape(item['title'])}</b>\n"
+                    f"{html.escape(item['source_id'])} · {html.escape(item['source_type'])} · "
+                    f"{html.escape(item['trust'])}\n"
+                    f"Подробнее: <code>/review {item['id']}</code>"
+                )
+            lines.append("\nПодтверждай только то, что действительно относится к механике и актуальной версии игры.")
+            await self._reply_message(message, "\n\n".join(lines)[:3900])
+
+        @self.dispatcher.message(Command("approve"))
+        async def approve_command(message: Message) -> None:
+            if not self._is_sync_admin(message):
+                await self._reply_message(message, self._admin_denied_text())
+                return
+            try:
+                candidate_id = int(self._command_argument(message.text or "").split()[0].lstrip("#"))
+            except (ValueError, IndexError):
+                await self._reply_message(message, "Формат: <code>/approve 15</code>")
+                return
+            result = self.store.review_knowledge_candidate(
+                candidate_id, approved=True, reviewer_id=message.from_user.id
+            )
+            if not result:
+                await self._reply_message(message, "Не нашёл кандидата в очереди. Возможно, он уже обработан.")
+                return
+            await self._reply_message(
+                message,
+                f"✅ Обновление принято. Версия <b>{result['version_number']}</b> "
+                f"источника <code>{html.escape(result['source_id'])}</code> добавлена в библиотеку знаний."
+            )
+
+        @self.dispatcher.message(Command("reject"))
+        async def reject_command(message: Message) -> None:
+            if not self._is_sync_admin(message):
+                await self._reply_message(message, self._admin_denied_text())
+                return
+            try:
+                candidate_id = int(self._command_argument(message.text or "").split()[0].lstrip("#"))
+            except (ValueError, IndexError):
+                await self._reply_message(message, "Формат: <code>/reject 15</code>")
+                return
+            result = self.store.review_knowledge_candidate(
+                candidate_id, approved=False, reviewer_id=message.from_user.id
+            )
+            if not result:
+                await self._reply_message(message, "Не нашёл кандидата в очереди. Возможно, он уже обработан.")
+                return
+            await self._reply_message(message, "Отклонено. Кандидат сохранён в журнале, но в поисковую базу не попадёт.")
+
+        @self.dispatcher.message(Command("updates"))
+        async def updates_command(message: Message) -> None:
+            versions = self.store.list_knowledge_versions(limit=8)
+            pending = self.store.list_knowledge_candidates(status="pending", limit=100)
+            lines = ["<b>ПОСЛЕДНИЕ ОБНОВЛЕНИЯ БИБЛИОТЕКИ</b>"]
+            if versions:
+                for item in versions:
+                    date = time.strftime("%d.%m.%Y", time.gmtime(item["approved_at"]))
+                    lines.append(
+                        f"• <b>{html.escape(item['title'])}</b> — "
+                        f"{html.escape(item['source_id'])}, v{item['version_number']}, {date}"
+                    )
+            else:
+                lines.append("Подтверждённых внешних обновлений пока нет.")
+            if pending:
+                lines += ["", f"Ожидают проверки: <b>{len(pending)}</b>"]
             await self._reply_message(message, "\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("groupstatus"))
@@ -229,6 +389,20 @@ class NocturneApplication:
         @self.dispatcher.message()
         async def dialogue(message: Message) -> None:
             await self._handle_dialogue(message)
+
+
+    def _is_sync_admin(self, message: Message) -> bool:
+        return bool(
+            message.from_user
+            and message.from_user.id in self.settings.admin_user_ids
+        )
+
+    @staticmethod
+    def _admin_denied_text() -> str:
+        return (
+            "Нет доступа. Узнать свой ID: /myid. "
+            "Добавь его в NOCTURNE_ADMIN_USER_IDS и перезапусти бота."
+        )
 
     @staticmethod
     def _command_argument(text: str) -> str:
@@ -454,6 +628,12 @@ class NocturneApplication:
         self.settings.validate_for_startup()
         self.knowledge.ingest_guides(self.settings.data_dir / "guides")
         await self.setup()
+        sync_task = None
+        if self.settings.sync_enabled:
+            sync_task = asyncio.create_task(
+                self.sync_engine.run_forever(run_on_start=self.settings.sync_on_start),
+                name="nocturne-guide-sync",
+            )
         log.info(
             "NOCTURNE ready. DeepSeek=%s Groq=%s database=%s",
             bool(self.settings.deepseek_api_key),
@@ -463,6 +643,9 @@ class NocturneApplication:
         try:
             await self.dispatcher.start_polling(self.bot)
         finally:
+            self.sync_engine.stop()
+            if sync_task:
+                await asyncio.gather(sync_task, return_exceptions=True)
             self.store.close()
             await self.bot.session.close()
 
