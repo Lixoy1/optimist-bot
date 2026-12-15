@@ -159,7 +159,12 @@ class NocturneApplication:
                 f"DeepSeek key: {'🟢' if self.settings.deepseek_api_key else '⚪'}\n"
                 f"Groq fallback: {'🟢' if self.settings.groq_api_key else '⚪'}\n"
                 f"Game records: Wardens {len(self.knowledge._data['wardens'])}, "
-                f"Lovers {len(self.knowledge._data['lovers'])}\n"
+                f"Lovers {len(self.knowledge._data['lovers'])}, "
+                f"Items {len(self.knowledge._data['items'])}\n"
+                f"Conclave levels: {len(self.knowledge._data['conclave_levels'])}; "
+                f"Courtyard levels: {len(self.knowledge._data['courtyard_levels'])}; "
+                f"Presence rows: {len(self.knowledge._data['lover_presence_levels'])}\n"
+                f"Portrait cache: {sum(1 for _ in self.settings.assets_dir.rglob('*.jpg')) if self.settings.assets_dir.exists() else 0}\n"
                 f"Last AI: {html.escape(self.llm.last_provider)}/{html.escape(self.llm.last_model)}"
             )
 
@@ -259,8 +264,16 @@ class NocturneApplication:
 
         conversation = [{"role": "system", "content": system_prompt}]
         for item in history:
-            conversation.append({"role": item["role"], "content": item["content"]})
-        current_content: str | list[dict] = user_text
+            historical_content = item["content"]
+            if item["role"] == "user":
+                historical_content = f"[Участник: {item.get('author') or 'игрок'}]\n{historical_content}"
+            elif item["role"] == "assistant":
+                historical_content = f"[Ноктюрн]\n{historical_content}"
+            conversation.append({"role": item["role"], "content": historical_content})
+        current_prompt_text = user_text
+        if message.chat.type != "private":
+            current_prompt_text = f"[Участник: {message.from_user.full_name}]\n{user_text}"
+        current_content: str | list[dict] = current_prompt_text
         image_data_url = None
         try:
             image_data_url = await self._download_image_data_url(message)
@@ -269,7 +282,7 @@ class NocturneApplication:
             return
         if image_data_url:
             current_content = [
-                {"type": "text", "text": user_text},
+                {"type": "text", "text": current_prompt_text},
                 {"type": "image_url", "image_url": {"url": image_data_url, "detail": "high"}},
             ]
         conversation.append({"role": "user", "content": current_content})
