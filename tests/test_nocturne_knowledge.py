@@ -36,6 +36,37 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("Интеллект", card)
             store.close()
 
+    def test_talent_totals_show_individual_star_breakdown(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "wardens.json").write_text(json.dumps([{
+                "id": 10350,
+                "name": "CARMILLA",
+                "attributes": ["allure", "intellect", "spirit", "strength"],
+                "talents": [
+                    {"attribute": attribute, "stars": stars}
+                    for attribute in ("strength", "allure", "intellect", "spirit")
+                    for stars in (3, 1)
+                ],
+                "skins": []
+            }]), encoding="utf-8")
+            (data / "names_ru.json").write_text(
+                json.dumps({"warden": {"CARMILLA": "Кармилла"}}, ensure_ascii=False),
+                encoding="utf-8"
+            )
+            store = SQLiteStore(root / "test.sqlite3")
+            knowledge = GameKnowledge(data, assets, store)
+            entity = knowledge.find_entity("wardens", "Кармилла")
+            card = knowledge.character_card("wardens", entity)
+
+            self.assertIn("3★ + 1★ = 4★ суммарно", card)
+            self.assertEqual(card.count("4★ суммарно"), 4)
+            store.close()
+
     def test_natural_context_finds_localized_character(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -141,6 +172,57 @@ class KnowledgeTests(unittest.TestCase):
             self.assertEqual([doc["title"] for doc in warden_docs], ["warden-priorities"])
             store.close()
 
+    def test_ingest_guides_indexes_bundled_historical_community_material(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            guides = root / "guides"
+            data.mkdir()
+            assets.mkdir()
+            (guides / "community").mkdir(parents=True)
+            (guides / "community" / "historical.md").write_text(
+                "# Historical guide\\n"
+                "Trust: low. Community strategy from an older article. "
+                "The author discusses talent scrolls and 33 percent chances.",
+                encoding="utf-8",
+            )
+            store = SQLiteStore(root / "test.sqlite3")
+            knowledge = GameKnowledge(data, assets, store)
+
+            count = knowledge.ingest_guides(guides)
+            docs = store.search_documents("talent scrolls 33 percent")
+            self.assertEqual(count, 1)
+            self.assertEqual(len(docs), 1)
+            self.assertIn("Trust: low", docs[0]["body"])
+            self.assertEqual(docs[0]["source"], "community/historical.md")
+            store.close()
+
+    def test_ranking_forecast_query_retrieves_the_ranking_guide(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            store.index_document(
+                "dampirology-rankings",
+                "# Дампирология: прогнозы рейтингов и событий\n"
+                "Канал публикует прогнозы рейтингов на завтра и события. "
+                "Перед расходом ресурсов проверь внутриигровое подтверждение. "
+                "Прогноз может измениться и зависит от сервера.",
+                "community/dampirology-rankings.md",
+                "guide",
+            )
+            knowledge = GameKnowledge(data, assets, store)
+
+            docs = knowledge.search_guides("Какие рейтинги ожидаются завтра? Что копить?")
+
+            self.assertEqual([doc["title"] for doc in docs], ["dampirology-rankings"])
+            self.assertEqual(docs[0]["source"], "community/dampirology-rankings.md")
+            store.close()
+
     def test_external_guide_context_keeps_source_trust_labels(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -170,6 +252,41 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("community_wiki", context)
             self.assertIn("medium_low", context)
             self.assertIn("не является официальной документацией", context)
+            store.close()
+
+
+    def test_official_community_context_distinguishes_admin_from_player_posts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "sources.json").write_text(json.dumps({
+                "sources": [{
+                    "id": "official_community",
+                    "title": "Official Telegram community",
+                    "url": "https://t.me/example",
+                    "source_type": "official_community",
+                    "trust": "high_for_official_announcements",
+                    "notes": "User posts inside the group are not official developer statements."
+                }]
+            }), encoding="utf-8")
+            store = SQLiteStore(root / "test.sqlite3")
+            store.index_document(
+                "Player message",
+                "A player reports a possible upcoming event.",
+                "external:official_community",
+                "external:official_community",
+            )
+            knowledge = GameKnowledge(data, assets, store)
+            docs = store.search_documents("possible upcoming event")
+            context = knowledge.format_guide_context(docs)
+
+            self.assertIn("официальная площадка сообщества", context)
+            self.assertIn("сообщение игрока не является заявлением разработчика", context)
+            self.assertIn("Оговорка источника", context)
+            self.assertIn("User posts inside the group", context)
             store.close()
 
     def test_guide_source_citations_are_linked_and_show_trust(self):

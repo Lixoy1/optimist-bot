@@ -7,7 +7,14 @@
     "official_store": "Official app-store listing and release history.",
     "third_party_editorial": "Third-party guide publisher. Useful, but not the game developer.",
     "community_wiki": "Community-edited wiki. Treat as unverified until cross-checked.",
-    "local_archive": "User's own data archive, calculator or sanitized observations."
+    "local_archive": "User's own data archive, calculator or sanitized observations.",
+    "official_community": "Official Telegram community or announcement channel. Use for official statements, warnings and release notices; distinguish official posts from user messages.",
+    "community_channel": "Player-run Telegram channel with guides, tips, event recaps or forecasts. Advice is not developer documentation.",
+    "community_news": "Player-run news and media relay. Useful for discovery; verify claims against official announcements and in-game screens.",
+    "community_chat": "Player discussion group. Treat gameplay reports as individual observations, not verified mechanics.",
+    "spoiler_channel": "Channel publishing leaks or unreleased content. Treat as unconfirmed until the game update is live.",
+    "video_creator": "Third-party video creator. Useful for walkthroughs; check publication date and game version.",
+    "ranking_forecast_channel": "Player-run Telegram channel publishing ranking/event forecasts, guides, news and player materials. Forecasts are not official schedules."
   },
   "sources": [
     {
@@ -349,6 +356,403 @@
       "sync_enabled": true,
       "sync_interval_hours": 168,
       "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "game_app_store_ru",
+      "title": "Наследие Вампиров: Новолуние — App Store RU",
+      "url": "https://apps.apple.com/ru/app/наследие-вампиров-новолуние/id6469098312",
+      "source_type": "official_store",
+      "trust": "high_for_release_metadata",
+      "topics": [
+        "release_history",
+        "pets",
+        "events",
+        "server_features",
+        "new_content"
+      ],
+      "notes": "Русскоязычная карточка официального приложения. Использовать для истории версий и объявленных изменений, не как доказательство скрытых игровых формул.",
+      "sync_enabled": true,
+      "sync_interval_hours": 24,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_warden_overview_ru",
+      "title": "Game of Vampires RU — Смотрители: обзор",
+      "url": "https://gameofvampires.com/ru/smotriteli-obzor/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "wardens",
+        "attributes",
+        "talents",
+        "combat_power",
+        "blood",
+        "nectar",
+        "bats"
+      ],
+      "notes": "Русскоязычный обзор механик Смотрителей. Объяснения систем отделять от числовых формул; рекламные вставки внешнего помощника не являются механикой игры.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_warden_strategy_ru",
+      "title": "Game of Vampires RU — Каких Смотрителей развивать новичку",
+      "url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "wardens",
+        "talents",
+        "inspiration",
+        "wild_hunt",
+        "noir_monsters",
+        "resource_allocation",
+        "vip"
+      ],
+      "notes": "Авторская стратегия выбора приоритетных Смотрителей. Списки, звёзды талантов, VIP-требования и бонусы Вдохновения обязательно сверять с текущей версией каталога и игровыми экранами.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_beginner_guide_ru",
+      "title": "Game of Vampires RU — Гайд для новичков",
+      "url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "beginner_strategy",
+        "wardens",
+        "lovers",
+        "resources",
+        "progression"
+      ],
+      "notes": "Стратегия старта и распределения ресурсов. Содержит общие рекомендации, не универсальные оптимальные билды.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_lovers_overview_ru",
+      "title": "Game of Vampires RU — Партнёры: обзор",
+      "url": "https://gameofvampires.com/ru/partnery-obzor/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "lovers",
+        "intimacy",
+        "attraction",
+        "trust",
+        "scarlet_bonds",
+        "heirs"
+      ],
+      "notes": "Разделяет Близость, Влечение, Доверие и Кровные узы. Не превращать описания функций в универсальные советы по расходованию подарков.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_conclave_tree_ru",
+      "title": "Game of Vampires RU — Дерево Конклава",
+      "url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "conclave",
+        "seals",
+        "council_points",
+        "books",
+        "warden_attributes"
+      ],
+      "notes": "Объясняет баллы Совета, флаги, Печати и четыре атрибутные ветки. Порядок приоритета прокачки веток требует отдельного анализа и не выводится из обзорной статьи.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "ranzo_guild_guide",
+      "title": "RANZO — Гильдии в Наследии Вампиров",
+      "url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+      "source_type": "third_party_editorial",
+      "trust": "low",
+      "topics": [
+        "guilds",
+        "guild_level",
+        "guild_war",
+        "guild_capital",
+        "guild_shop",
+        "shadow_web"
+      ],
+      "notes": "Исторический сторонний гайд от 3 марта 2024 года. Требования, цены, штрафы и награды сверять по текущему клиенту игры.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "ranzo_warden_guide",
+      "title": "RANZO — Лучшие Смотрители: выбор и развитие",
+      "url": "https://ranzo.ru/nasledie-vampirov-luchshie-smotriteli-gajd-kogo-vybrat-i-kak-razvivat/",
+      "source_type": "third_party_editorial",
+      "trust": "low",
+      "topics": [
+        "wardens",
+        "attributes",
+        "talents",
+        "skills",
+        "progression",
+        "partners"
+      ],
+      "notes": "Сторонний гайд примерно 2023–2024 годов. Использовать как историческое мнение; отдельные рекомендации и названия могут устареть.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gov_announcements",
+      "title": "Наследие Вампиров — официальный канал объявлений",
+      "url": "https://t.me/gov_announcements",
+      "source_type": "official_community",
+      "trust": "high_for_official_announcements",
+      "topics": [
+        "official_announcements",
+        "patch_notes",
+        "events",
+        "contests",
+        "maintenance",
+        "security_warnings"
+      ],
+      "notes": "Официальный канал объявлений. Приоритетный источник для заявлений разработчика, анонсов обновлений и предупреждений о мошеннических конкурсах. Старые посты всё равно датировать; расписание и награды сверять с текущей игрой.",
+      "sync_enabled": false
+    },
+    {
+      "id": "gov_ruofficial",
+      "title": "Наследие Вампиров: Новолуние — официальная Telegram-группа",
+      "url": "https://t.me/gov_ruofficial",
+      "source_type": "official_community",
+      "trust": "high_for_official_community_presence",
+      "topics": [
+        "official_community",
+        "player_questions",
+        "announcements",
+        "community_rules"
+      ],
+      "notes": "Официальная Telegram-группа, указанная в официальном канале объявлений. Сообщения игроков внутри группы не становятся официальными фактами; отделять сообщения администрации от пользовательских обсуждений.",
+      "sync_enabled": false
+    },
+    {
+      "id": "dracula_chest",
+      "title": "Сундук Дракулы: Наследие Вампиров",
+      "url": "https://t.me/draculachest",
+      "source_type": "spoiler_channel",
+      "trust": "low_unverified_future_content",
+      "topics": [
+        "leaks",
+        "future_content",
+        "updates",
+        "wardens",
+        "skins",
+        "events",
+        "assets",
+        "conclave"
+      ],
+      "notes": "Канал прямо описывает себя как источник сливов и сведений о контенте, который ещё не добавлен. Использовать для раннего обнаружения новых объектов и гипотез; помечать как НЕПОДТВЕРЖДЕНО, не выдавать за доступный контент. Числа и механики проверять после выхода обновления. Публикации не копировать целиком.",
+      "sync_enabled": false
+    },
+    {
+      "id": "academy_vampires",
+      "title": "Академия Вампиров",
+      "url": "https://t.me/academyvam",
+      "source_type": "community_channel",
+      "trust": "medium_for_guides_low_for_forecasts",
+      "topics": [
+        "guides",
+        "faq",
+        "mechanics",
+        "tips",
+        "event_forecasts",
+        "rankings",
+        "pets",
+        "interserver_events",
+        "community_knowledge"
+      ],
+      "notes": "Игроковый канал с ответами, обзорами, лайфхаками, итогами событий и прогнозами рейтингов. Внешний каталог указывает, что публикации защищены авторским правом: не зеркалить посты и не копировать длинные тексты; сохранять короткие собственные конспекты, ссылку и дату. Прогнозы не считать расписанием.",
+      "sync_enabled": false
+    },
+    {
+      "id": "gameofvampires_news",
+      "title": "Наследие Вампиров: Новости",
+      "url": "https://t.me/gameofvampiresfan",
+      "source_type": "community_news",
+      "trust": "medium_low_for_community_news",
+      "topics": [
+        "news",
+        "useful_information",
+        "video_guides",
+        "events",
+        "community_chat",
+        "polls"
+      ],
+      "notes": "Игроковый новостной канал с полезной информацией и ссылками на видео/чат. Использовать как навигационный источник; предложения о покупках, промокодах, розыгрышах и прогнозах проверять отдельно.",
+      "sync_enabled": false
+    },
+    {
+      "id": "fangameofvampires_chat",
+      "title": "Фан-чат Наследия Вампиров",
+      "url": "https://t.me/fangameofvampires",
+      "source_type": "community_chat",
+      "trust": "low_for_unverified_player_reports",
+      "topics": [
+        "player_questions",
+        "player_reports",
+        "community_events",
+        "troubleshooting"
+      ],
+      "notes": "Чат, связанный с новостным каналом Наследие Вампиров: Новости. Полезен для сбора вопросов и наблюдений игроков; не является официальной площадкой. Официальный канал предупреждал, что неофициальные Telegram-конкурсы не поддерживаются разработчиком.",
+      "sync_enabled": false
+    },
+    {
+      "id": "gameofvampirestwilight_chat",
+      "title": "Наследие вампиров — Telegram-группа",
+      "url": "https://t.me/gameofvampirestwilight",
+      "source_type": "community_chat",
+      "trust": "low_for_unverified_player_reports",
+      "topics": [
+        "player_questions",
+        "guilds",
+        "events",
+        "mechanics",
+        "community_discussion"
+      ],
+      "notes": "Публичная группа игроков. Использовать только как источник пользовательских наблюдений и вопросов; проверять дату, сервер и версию игры.",
+      "sync_enabled": false
+    },
+    {
+      "id": "gamesofvampires_video",
+      "title": "Наследие Вампиров / Games of Vampires — видео-гайды",
+      "url": "https://www.youtube.com/@Gamesofvampires",
+      "source_type": "video_creator",
+      "trust": "medium_low_historical_video_guides",
+      "topics": [
+        "wardens",
+        "lovers",
+        "guilds",
+        "guild_war",
+        "conclave",
+        "tarot_house",
+        "alchemy",
+        "banquet",
+        "cursed_ruins",
+        "beginner_guide",
+        "events"
+      ],
+      "notes": "Видео по отдельным механикам: Смотрители, Партнёры, Лига/Конклав, гильдии, Дом Таро, Алхимия, Банкет и Проклятые Руины. Найденные ролики преимущественно старые (около двух лет); использовать для понимания старого интерфейса и перепроверять по текущей версии.",
+      "sync_enabled": false
+    },
+    {
+      "id": "scarlet_moon_archive",
+      "title": "Архив Алой Луны — пользовательский архив NOCTURNE",
+      "url": "https://github.com/Lixoy1/optimist-bot",
+      "source_type": "local_archive",
+      "trust": "high_for_provenance_low_for_current_meta",
+      "topics": [
+        "user_guides",
+        "dominion",
+        "wardens",
+        "talents",
+        "arena",
+        "underworld",
+        "conclave",
+        "catacombs",
+        "pets",
+        "sinistria",
+        "attraction",
+        "images",
+        "historical_observations"
+      ],
+      "notes": "Личный архив материалов пользователя: Telegram-экспорт, конспекты, калькуляторные выгрузки и авторские иллюстрации. Сохранять происхождение каждого тезиса и исходную дату. Наличие в архиве подтверждает, что материал был сохранён, но не то, что механика актуальна сегодня.",
+      "sync_enabled": false
+    },
+    {
+      "id": "official_vk",
+      "title": "Наследие Вампиров — официальное VK-сообщество",
+      "url": "https://vk.com/nasledie_vampirov",
+      "source_type": "official_community",
+      "trust": "high_for_official_announcements",
+      "topics": [
+        "official_announcements",
+        "patch_notes",
+        "events",
+        "contests",
+        "community_rules",
+        "release_news"
+      ],
+      "notes": "Официальное сообщество, ссылка на него опубликована в карточке игры Google Play. Использовать для официальных новостей и конкурсов; сохранять дату поста и проверять, что публикация именно от сообщества/администрации.",
+      "sync_enabled": false
+    },
+    {
+      "id": "google_play_listing",
+      "title": "Наследие Вампиров: Новолуние — Google Play",
+      "url": "https://play.google.com/store/apps/details?id=com.mechanist.vampire.aos&hl=ru",
+      "source_type": "official_store",
+      "trust": "high_for_release_metadata",
+      "topics": [
+        "release_history",
+        "publisher_metadata",
+        "official_community_link",
+        "new_content"
+      ],
+      "notes": "Официальная карточка приложения. Использовать для издателя, ссылки на официальное VK-сообщество и истории релизов. Не является источником скрытых игровых формул.",
+      "sync_enabled": false
+    },
+    {
+      "id": "alex_sunrise_rutube",
+      "title": "AlexSunrise — «Изучаем игру» (Rutube)",
+      "url": "https://rutube.ru/video/ebfd9fb2dd10a82679c72c798e8f708e/",
+      "source_type": "video_creator",
+      "trust": "low_historical_walkthrough",
+      "topics": [
+        "beginner_guide",
+        "game_overview",
+        "historical_interface"
+      ],
+      "notes": "Видео опубликовано 25.06.2024. В описании указаны Telegram-канал https://t.me/sunrise_expresss и VK-группа https://vk.com/alex_sunrisee. Использовать как исторический обзор интерфейса/игры; любые цифры и механики перепроверять по текущей версии.",
+      "sync_enabled": false
+    },
+    {
+      "id": "alex_sunrise_telegram",
+      "title": "AlexSunrise — Telegram-канал",
+      "url": "https://t.me/sunrise_expresss",
+      "source_type": "community_channel",
+      "trust": "low_until_content_reviewed",
+      "topics": [
+        "community_guides",
+        "beginner_tips",
+        "game_overview"
+      ],
+      "notes": "Ссылка найдена в описании видео AlexSunrise о Наследии Вампиров. Содержание канала ещё не проверено; держать как discovery lead, не использовать для игровых утверждений до анализа конкретных публикаций.",
+      "sync_enabled": false
+    },
+    {
+      "id": "dampirology",
+      "title": "Дампирология",
+      "url": "https://t.me/dampirology",
+      "source_type": "ranking_forecast_channel",
+      "trust": "medium_for_player_guides_low_for_future_predictions",
+      "topics": [
+        "ranking_forecasts",
+        "event_forecasts",
+        "event_calendar",
+        "resource_planning",
+        "pets",
+        "pet_combinations",
+        "game_news",
+        "minigames",
+        "community_guides",
+        "visual_puzzles"
+      ],
+      "notes": "Канал игроков, созданный 12.09.2024; публичный агрегатор tgmarket указывает около 2.3 тыс. подписчиков и последний обнаруженный пост 20.11.2026 (показатели агрегатора, не live Telegram API). Публикует прогнозы рейтингов/событий на следующий день, игровые новости, материалы по питомцам, сочетаниям, видео и мини-игры. Прогнозы могут измениться и зависят от возраста сервера/режима; не выдавать прогноз за официальное расписание. Перед советом «что копить» сопоставлять прогноз с внутриигровыми объявлениями, сервером и текущим событием. Сохранять дату каждого поста. Синхронизация пока выключена: публичная история канала не подключена к импортёру NOCTURNE.",
+      "sync_enabled": false
     }
   ]
 }

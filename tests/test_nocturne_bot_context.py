@@ -7,7 +7,80 @@ import tempfile
 
 from nocturne.store import SQLiteStore
 
-from nocturne.bot import NocturneApplication
+from nocturne.bot import NocturneApplication, build_guide_query, build_reply_context
+
+
+class ContextualGuideQueryTests(unittest.TestCase):
+    def test_follow_up_keeps_the_active_subject_for_guide_retrieval(self):
+        history = [
+            {"role": "user", "content": "Как развивать Смотрителя Lorenzo?"},
+            {"role": "assistant", "content": "Сначала проверь его таланты и роль в составе."},
+        ]
+        query = build_guide_query("А ему что качать дальше?", history)
+        self.assertIn("Lorenzo", query)
+        self.assertIn("таланты", query)
+        self.assertTrue(query.endswith("А ему что качать дальше?"))
+
+    def test_standalone_question_does_not_inherit_unrelated_history(self):
+        history = [{"role": "user", "content": "Расскажи про Lorenzo."}]
+        self.assertEqual(
+            build_guide_query("Как получить больше крови?", history),
+            "Как получить больше крови?",
+        )
+
+    def test_empty_history_leaves_query_untouched(self):
+        self.assertEqual(build_guide_query("А что дальше?", []), "А что дальше?")
+
+
+class GroupReplyContextTests(unittest.TestCase):
+    def test_reply_to_bot_supplies_only_the_replied_message_without_group_storage(self):
+        message = SimpleNamespace(
+            reply_to_message=SimpleNamespace(
+                from_user=SimpleNamespace(id=77),
+                text="Я бы сначала усилил основной атрибут.",
+                caption=None,
+            )
+        )
+        context = build_reply_context(
+            [], message, 77, is_private=False, listen_group_history=False
+        )
+        self.assertEqual(len(context), 1)
+        self.assertEqual(context[0]["role"], "assistant")
+        self.assertIn("основной атрибут", context[0]["content"])
+
+    def test_reply_to_another_user_is_not_used_as_bot_context(self):
+        message = SimpleNamespace(
+            reply_to_message=SimpleNamespace(
+                from_user=SimpleNamespace(id=88),
+                text="чужое сообщение",
+                caption=None,
+            )
+        )
+        self.assertEqual(
+            build_reply_context(
+                [], message, 77, is_private=False, listen_group_history=False
+            ),
+            [],
+        )
+
+    def test_existing_or_private_history_is_not_replaced(self):
+        existing = [{"role": "user", "content": "предыдущий вопрос"}]
+        message = SimpleNamespace(reply_to_message=None)
+        self.assertIs(
+            build_reply_context(
+                existing, message, 77, is_private=False, listen_group_history=False
+            ),
+            existing,
+        )
+
+
+class GroupAddressingTests(unittest.TestCase):
+    def test_bot_is_addressed_by_display_name_without_username(self):
+        app = object.__new__(NocturneApplication)
+        app.bot_username = "nocturne_bot"
+        app.bot_id = 77
+        message = SimpleNamespace(chat=SimpleNamespace(type="supergroup"), reply_to_message=None)
+        self.assertTrue(app._is_group_addressed(message, "Ноктюрн, ты тут?"))
 
 
 class GroupHistoryPolicyTests(unittest.TestCase):

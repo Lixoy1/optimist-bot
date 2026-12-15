@@ -52,6 +52,12 @@ GUIDE_SUFFIXES = (
 )
 
 GUIDE_INTENT_TERMS = {
+    "ranking": (
+        "рейтинг рейтинги рейтинговый событие события событиями прогноз прогнозы "
+        "завтра послезавтра предстоящий календарь расписание копить накопить "
+        "ресурсы запас подготовить траты межсерверный "
+        "ranking rankings event events forecast schedule tomorrow preparation stockpile"
+    ),
     "warden": (
         "смотрители смотрителя талант таланты развитие развивать прокачка "
         "прокачивать приоритеты атрибуты сила харизма интеллект воля "
@@ -336,14 +342,22 @@ class GameKnowledge:
         if kind == "wardens":
             talents = entity.get("talents") or []
             if talents:
-                totals = Counter()
+                by_attribute: dict[str, list[int]] = {}
                 for talent in talents:
                     attr = str(talent.get("attribute", ""))
-                    totals[attr] += int(talent.get("stars", 0) or 0)
+                    if attr in ATTRIBUTE_NAMES:
+                        by_attribute.setdefault(attr, []).append(
+                            int(talent.get("stars", 0) or 0)
+                        )
                 lines.append("\n<b>Таланты по атрибутам</b>")
                 for attr in ("strength", "allure", "intellect", "spirit"):
-                    if totals[attr]:
-                        lines.append(f"• {ATTRIBUTE_NAMES[attr]}: {totals[attr]}★")
+                    stars = sorted(by_attribute.get(attr, []), reverse=True)
+                    if stars:
+                        breakdown = " + ".join(f"{value}★" for value in stars)
+                        total = sum(stars)
+                        lines.append(
+                            f"• {ATTRIBUTE_NAMES[attr]}: {breakdown} = {total}★ суммарно"
+                        )
             lover = entity.get("lover") or {}
             if lover.get("name"):
                 lines.append(f"\nПартнёр: <b>{html.escape(self._display_name('lovers', lover))}</b>")
@@ -453,7 +467,9 @@ class GameKnowledge:
             r"(как|стоит ли|кого|кого лучше|чем лучше|что лучше|прокач|развити|талант|приоритет|билд|стратег)",
             text,
         ))
-        if re.search(r"(близост|влечени|кровн\w*\s+уз|партнер|партнер|lover|intimac|attract)", text):
+        if re.search(r"(рейтинг|прогноз|завтра|послезавтра|предстоящ|расписани|календар|ranking|forecast)", text):
+            return "ranking"
+        if re.search(r"(близост|влечени|кровн\\w*\\s+уз|партнер|партнер|lover|intimac|attract)", text):
             return "lover"
         if re.search(r"(ежеднев|задан|дейлик|престиж|daily task)", text):
             return "daily"
@@ -618,11 +634,24 @@ class GameKnowledge:
             if raw_source.startswith("external:"):
                 source_id = raw_source.removeprefix("external:")
                 source = source_registry.get(source_id, {})
+                source_type = str(source.get("source_type") or doc.get("category", "unknown"))
+                if source_type in {"developer", "official_store"}:
+                    officiality = "официальный источник разработчика или магазин приложений"
+                elif source_type == "official_community":
+                    officiality = (
+                        "официальная площадка сообщества; проверяй автора конкретной публикации: "
+                        "сообщение игрока не является заявлением разработчика"
+                    )
+                else:
+                    officiality = "сторонний/пользовательский источник; не является официальной документацией разработчика"
+                source_notes = str(source.get("notes") or "").strip()
+                notes_text = f"\nОговорка источника: {source_notes}" if source_notes else ""
                 metadata = (
-                    f"\nТип источника: {source.get('source_type', doc.get('category', 'unknown'))}"
+                    f"\nТип источника: {source_type}"
                     f"\nУровень доверия: {source.get('trust', 'не оценён')}"
-                    f"\nОфициальность: {'официальный источник' if source.get('source_type') in {'developer', 'official_store'} else 'не является официальной документацией разработчика'}"
+                    f"\nОфициальность: {officiality}"
                     f"\nURL: {source.get('url', '')}"
+                    f"{notes_text}"
                 )
             blocks.append(
                 f"Источник: {raw_source}{metadata}\nМатериал: {doc['title']}\n"

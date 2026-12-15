@@ -11,6 +11,7 @@ import logging
 import re
 import shlex
 import time
+from pathlib import Path
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -27,6 +28,12 @@ from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
+from .reminders import (
+    format_schedule,
+    normalize_event_id,
+    normalize_event_time,
+    run_reminder_loop,
+)
 
 log = logging.getLogger(__name__)
 
@@ -42,16 +49,99 @@ def clean_assistant_answer(text: str) -> str:
     return cleaned.strip()
 
 
+SHOW_IMAGE_INTENT = re.compile(
+    r"(?:покаж(?:и|ите)|хочу\s+увидеть|как\s+выглядит|есть\s+(?:фото|портрет)|"
+    r"(?:фото|портрет|изображени|картинк)\s+(?:героя|персонажа|смотрителя|партнёра|партнера))",
+    re.IGNORECASE,
+)
+
+
+def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
+    """Resolve an explicit portrait request from the current turn or recent dialogue."""
+    if not SHOW_IMAGE_INTENT.search(user_text or ""):
+        return None
+
+    def character_matches(text: str):
+        return [
+            (kind, entity)
+            for kind, entity in knowledge.find_entities_in_text(text, limit=6)
+            if kind in {"wardens", "lovers"}
+        ]
+
+    current = character_matches(user_text)
+    if len(current) == 1:
+        return current[0]
+    if len(current) > 1:
+        return None
+
+    for previous in reversed(history[-6:]):
+        matches = character_matches(previous.get("content", ""))
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            return None
+    return None
+
+
 GAME_TERMS = re.compile(
     r"(смотрител|партнер|партн[её]р|талант|вдохновен|веяни|"
     r"кровн\w*\s+уз|ковен|конклав|сад\b|фамильяр|питом|"
     r"warden|lover|familiar|coven|conclave|new moon|vampire)",
     re.IGNORECASE,
 )
+CONTEXTUAL_FOLLOWUP_TERMS = re.compile(
+    r"(?:^|\s)(?:(?:а|и)\s+)?(?:он|она|оно|они|его|ее|её|ему|ей|им|их|ним|ней|"
+    r"там|тут|туда|тогда|так|это|этот|эта|эти|такой|такая|такое|дальше|"
+    r"почему|зачем|сколько|какой|какая|какие|если|с\s+ним|с\s+ней|"
+    r"что\s+(?:с|дальше|теперь|потом)|как\s+(?:с|там|дальше|теперь))\b",
+    re.IGNORECASE,
+)
+
+
+def build_guide_query(user_text: str, history: list[dict], *, max_messages: int = 6) -> str:
+    """Keep guide retrieval attached to the active dialogue on referential follow-ups."""
+    current = (user_text or "").strip()
+    if not current or not history or not CONTEXTUAL_FOLLOWUP_TERMS.search(current):
+        return current
+
+    previous = [
+        str(item.get("content") or "").strip()
+        for item in history[-max(1, min(int(max_messages), 8)):]
+        if item.get("role") in {"user", "assistant"} and str(item.get("content") or "").strip()
+    ]
+    if not previous:
+        return current
+    return "\n".join([*previous, current])[-4000:]
+
+
+def build_reply_context(
+    history: list[dict],
+    message,
+    bot_id: int,
+    *,
+    is_private: bool,
+    listen_group_history: bool,
+) -> list[dict]:
+    """Use only the explicitly replied-to bot message when group history is disabled."""
+    if history or is_private or listen_group_history:
+        return history
+
+    replied = getattr(message, "reply_to_message", None)
+    author = getattr(replied, "from_user", None)
+    if not replied or not author or getattr(author, "id", None) != bot_id:
+        return history
+
+    content = (getattr(replied, "text", None) or getattr(replied, "caption", None) or "").strip()
+    if not content:
+        return history
+    return [{"role": "assistant", "content": content[:2600], "author": "Ноктюрн"}]
+
+
 REASONING_TERMS = re.compile(
     r"(сравни|проанализируй|оптимальн|эффективност|стратеги|рассчитай|"
     r"выгоднее|план развития|что лучше вложить|оптимизац|как качать|"
-    r"как развивать|стоит ли качать|приоритет прокачки|билд)",
+    r"как развивать|стоит ли качать|приоритет прокачки|билд|рейтин|прогноз|"
+    r"завтра|послезавтра|накопить|копить|что выбрать|состав|синерги|чего не хватает)",
     re.IGNORECASE,
 )
 
@@ -105,6 +195,7 @@ class NocturneApplication:
             BotCommand(command="discard", description="Отклонить предложенную заметку"),
             BotCommand(command="forget", description="Удалить личную заметку"),
             BotCommand(command="setprofile", description="Обновить игровой профиль"),
+            BotCommand(command="reminders", description="Игровые напоминания и расписание"),
         ])
 
         @self.dispatcher.message(CommandStart())
@@ -113,7 +204,7 @@ class NocturneApplication:
                 "Привет! Я <b>Ноктюрн</b> — игровой эксперт по «Наследию Вампиров: Новолуние».\n\n"
                 "В душе всё тот же Оптимист: разбираю механику, считаю ресурсы, ищу гайды "
                 "и помогаю ковену. Без пафоса на каждое сообщение, обещаю. 🦇\n\n"
-                "Начни с /help."
+                "Начни с /help. Игровые уведомления включаются командой /reminders on."
             )
 
         @self.dispatcher.message(Command("help"))
@@ -135,9 +226,90 @@ class NocturneApplication:
                 "/memory — показать личные заметки и предложения\n"
                 "/save ID — подтвердить предложение сохранить факт\n"
                 "/discard ID — отклонить предложение\n"
-                "/forget ID — удалить сохранённую заметку\n\n"
+                "/forget ID — удалить сохранённую заметку\n"
+                "/reminders on|off — включить или выключить напоминания\n"
+                "/reminders — показать расписание и статус\n"
+                "/reminders set behemoth|underworld ЧЧ:ММ — изменить время в этом чате\n\n"
+                "Напоминания приходят в начале события по московскому времени.\n"
+                "Расписание указано по московскому времени.\n"
                 "Администраторам: /myid, /sync, /review, /approve ID, /reject ID.\n"
                 "Можно задавать вопросы обычным сообщением или присылать скриншоты."
+            )
+
+        @self.dispatcher.message(Command("reminders"))
+        async def reminders_command(message: Message) -> None:
+            parts = (message.text or "").split()
+            action = parts[1].casefold() if len(parts) > 1 else "list"
+            chat_id = message.chat.id
+
+            if action in {"on", "вкл", "включить"}:
+                self.store.set_reminder_subscription(chat_id, True)
+                overrides = self.store.get_reminder_overrides(chat_id)
+                await self._reply_message(
+                    message,
+                    "⏰ <b>Игровые напоминания включены для этого чата.</b>\n\n"
+                    f"{format_schedule(overrides)}\n\n"
+                    "Уведомления придут к началу событий. Время Нижнего мира — 12:00 МСК, "
+                    "Тёмной пропасти — 20:00 МСК. При необходимости измени время командой "
+                    "<code>/reminders set behemoth 20:00</code> или "
+                    "<code>/reminders set underworld 12:00</code>.\n"
+                    "Часовой пояс: Москва (UTC+3)."
+                )
+                return
+
+            if action in {"off", "выкл", "выключить"}:
+                self.store.set_reminder_subscription(chat_id, False)
+                await self._reply_message(message, "Напоминания в этом чате выключены.")
+                return
+
+            if action == "set":
+                if len(parts) != 4:
+                    await self._reply_message(
+                        message,
+                        "Формат: <code>/reminders set behemoth 20:00</code>\n"
+                        "Или: <code>/reminders set underworld 12:00</code>.",
+                    )
+                    return
+                event_id = normalize_event_id(parts[2])
+                if event_id is None:
+                    await self._reply_message(
+                        message,
+                        "Не знаю такое событие. Используй <code>behemoth</code> или <code>underworld</code>.",
+                    )
+                    return
+                try:
+                    event_time = normalize_event_time(parts[3])
+                    self.store.set_reminder_override(chat_id, event_id, event_time)
+                except ValueError as exc:
+                    await self._reply_message(message, html.escape(str(exc)))
+                    return
+                await self._reply_message(
+                    message,
+                    f"Время события обновлено для этого чата: <b>{html.escape(event_time)} МСК</b>.\n"
+                    "Расписание действует ежедневно.",
+                )
+                return
+
+            if action not in {"list", "расписание", "status", "статус"}:
+                await self._reply_message(
+                    message,
+                    "Команды: <code>/reminders on</code>, <code>/reminders off</code>, "
+                    "<code>/reminders</code> или "
+                    "<code>/reminders set behemoth 20:00</code>.",
+                )
+                return
+
+            enabled = self.store.reminder_subscription_enabled(chat_id)
+            overrides = self.store.get_reminder_overrides(chat_id)
+            status = "включены" if enabled else "выключены"
+            await self._reply_message(
+                message,
+                f"⏰ <b>Игровые напоминания: {status}</b>\n\n"
+                f"{format_schedule(overrides)}\n\n"
+                "Время указано по Москве: Тёмная пропасть — 20:00, Нижний мир — 12:00.\n"
+                "Включить: <code>/reminders on</code>\n"
+                "Выключить: <code>/reminders off</code>\n"
+                "Изменить время: <code>/reminders set behemoth 20:00</code>.",
             )
 
         @self.dispatcher.message(Command("warden"))
@@ -805,6 +977,8 @@ class NocturneApplication:
                 return True
         if self.bot_username and ("@" + self.bot_username) in text.casefold():
             return True
+        if re.search(r"\bноктюрн\b", text or "", re.IGNORECASE):
+            return True
         return False
 
     async def _download_image_data_url(self, message: Message) -> str | None:
@@ -850,7 +1024,9 @@ class NocturneApplication:
             thread_id=thread_id,
         )
 
-    async def _reply_photo(self, message: Message, photo_path: Path) -> None:
+    async def _reply_photo(
+        self, message: Message, photo_path: Path, caption: str | None = None
+    ) -> None:
         kwargs = {}
         if message.message_thread_id:
             kwargs["message_thread_id"] = message.message_thread_id
@@ -862,6 +1038,7 @@ class NocturneApplication:
         await self.bot.send_photo(
             chat_id=message.chat.id,
             photo=FSInputFile(photo_path),
+            caption=caption,
             **kwargs,
         )
 
@@ -990,6 +1167,13 @@ class NocturneApplication:
         history = self._recent_context_history(
             message.chat.id, thread_id, is_private=is_private
         )
+        history = build_reply_context(
+            history,
+            message,
+            self.bot_id,
+            is_private=is_private,
+            listen_group_history=self.settings.listen_group_history,
+        )
         egg_state = self.store.get_egg_state(message.chat.id)
         reaction = None
         allow_eggs = (
@@ -1021,9 +1205,41 @@ class NocturneApplication:
         if not is_private and not addressed and reaction is None and not self.settings.ambient_group_replies:
             return
 
+        # A natural-language portrait request should use the catalogue asset pipeline,
+        # not ask the language model whether it has access to images.
+        if not message.photo:
+            portrait_target = resolve_portrait_target(
+                self.knowledge, user_text, history
+            )
+            if portrait_target:
+                kind, entity = portrait_target
+                image_path = await self.knowledge.ensure_image(kind, entity)
+                display_name = self.knowledge._display_name(kind, entity)
+                if image_path and image_path.is_file():
+                    caption = f"<b>{html.escape(display_name)}</b> · портрет из игрового архива."
+                    await self._reply_photo(message, image_path, caption=caption)
+                    assistant_record = f"{display_name}: отправлен портрет из игрового архива."
+                else:
+                    assistant_record = (
+                        f"Для {display_name} запись в каталоге найдена, "
+                        "но загрузить портрет из источника сейчас не удалось."
+                    )
+                    await self._reply_message(message, html.escape(assistant_record))
+                if is_private or self.settings.listen_group_history:
+                    self.store.add_message(
+                        message.chat.id,
+                        "assistant",
+                        assistant_record,
+                        author="Ноктюрн",
+                        thread_id=thread_id,
+                    )
+                return
+
         # A photo without a caption is a visual-analysis request, not a guide-search
         # query. Never search the knowledge base using the generic vision placeholder.
         guide_query = (message.caption or "").strip() if message.photo else user_text
+        if not message.photo:
+            guide_query = build_guide_query(guide_query, history)
         docs = self.knowledge.search_guides(guide_query, limit=2) if guide_query else []
         guide_context = self.knowledge.format_guide_context(docs)
         recent_context = "\n".join(
@@ -1166,9 +1382,19 @@ class NocturneApplication:
                     "Group history retention is disabled; purged %d stored group messages.",
                     purged,
                 )
-        self.knowledge.ingest_guides(self.settings.data_dir / "guides")
+        user_guides_loaded = self.knowledge.ingest_guides(self.settings.data_dir / "guides")
+        bundled_guides_loaded = self.knowledge.ingest_guides(Path(__file__).parent / "guides")
+        log.info(
+            "Loaded %d user guide files and %d bundled reference guides.",
+            user_guides_loaded,
+            bundled_guides_loaded,
+        )
         await self.setup()
         sync_task = None
+        reminder_task = asyncio.create_task(
+            run_reminder_loop(self.bot, self.store, log),
+            name="nocturne-game-reminders",
+        )
         if self.settings.sync_enabled:
             sync_task = asyncio.create_task(
                 self.sync_engine.run_forever(
@@ -1188,6 +1414,8 @@ class NocturneApplication:
             await self.dispatcher.start_polling(self.bot)
         finally:
             self.sync_engine.stop()
+            reminder_task.cancel()
+            await asyncio.gather(reminder_task, return_exceptions=True)
             if sync_task:
                 await asyncio.gather(sync_task, return_exceptions=True)
             self.store.close()
