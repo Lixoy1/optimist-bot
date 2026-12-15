@@ -24,6 +24,8 @@ ALLOWED_HOSTS = {
     "www.gameofvampires.com",
     "gameofvampirestwilightsun.fandom.com",
     "apps.apple.com",
+    "ranzo.ru",
+    "www.ranzo.ru",
 }
 MAX_SOURCE_BYTES = 2_000_000
 MAX_SOURCE_CHARS = 200_000
