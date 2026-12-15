@@ -361,7 +361,7 @@ class SQLiteStore:
                 (chat_id, user_id, kind, value, now),
             ).fetchone()
             if pending:
-                return int(pending["id"])
+                return None
             cursor = self.connection.execute(
                 "INSERT INTO pending_player_memories("
                 "chat_id,user_id,memory_type,content,created_at,expires_at,status"
