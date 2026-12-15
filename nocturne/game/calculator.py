@@ -6,6 +6,7 @@ kept separate and are always labelled estimates. No cost interpolation is perfor
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -236,6 +237,38 @@ class GameCalculator:
                 "note": "Историческая оценка из книги от 09.08.2026; не точная текущая цена сервера.",
             }
         return None
+
+    def context_for_question(self, text: str) -> str:
+        """Attach only a directly requested, known blood cost to a natural-language turn."""
+        lowered = (text or "").casefold()
+        if not re.search(r"(кров|blood)", lowered):
+            return ""
+        if not re.search(r"(стоим|цен|сколько|уров|прокач|переход|cost)", lowered):
+            return ""
+
+        match = re.search(
+            r"(?:уров(?:ень|ня|не|ню)?|level|lvl)\s*(?:№|#|:|=)?\s*(\d{1,3})",
+            lowered,
+        )
+        if not match:
+            match = re.search(r"(\d{1,3})\s*(?:уров|level|lvl)", lowered)
+        if not match:
+            return ""
+        level = int(match.group(1))
+        result = self.blood_cost(level)
+        if not result:
+            return (
+                "КАЛЬКУЛЯТОР: для перехода "
+                f"{level} → {level + 1} сохранённой цены нет. "
+                "Не интерполировать и не выдумывать стоимость."
+            )
+        label = "точное наблюдение API" if result["confidence"] == "exact_api_observation" else "историческая оценка"
+        return (
+            "КАЛЬКУЛЯТОР КРОВИ: переход "
+            f"{level} → {level + 1}: {int(result['cost'])} единиц; "
+            f"достоверность: {label}. {result['note']} "
+            "Не распространяй это значение на другие уровни."
+        )
 
     def execute(self, args: list[str]) -> str:
         """Supported: guild, intimacy, attraction, blood, talent."""
