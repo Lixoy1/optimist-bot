@@ -17,6 +17,7 @@ from aiogram.types import FSInputFile, Message, BotCommand
 from .config import Settings
 from .easter_eggs import EasterEggEngine
 from .knowledge import GameKnowledge
+from .game.calculator import GameCalculator
 from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
@@ -41,6 +42,7 @@ class NocturneApplication:
         self.settings = settings
         self.store = SQLiteStore(settings.database_path)
         self.knowledge = GameKnowledge(settings.data_dir, settings.assets_dir, self.store)
+        self.calculator = GameCalculator(settings.data_dir, self.knowledge)
         self.llm = LLMRouter(settings)
         self.easter_eggs = EasterEggEngine()
         self.bot = Bot(
@@ -61,6 +63,7 @@ class NocturneApplication:
             BotCommand(command="warden", description="Карточка Смотрителя"),
             BotCommand(command="lover", description="Карточка Партнёра"),
             BotCommand(command="item", description="Карточка игрового предмета"),
+            BotCommand(command="calc", description="Расчёт ресурсов и характеристик"),
             BotCommand(command="guide", description="Найти игровой гайд"),
             BotCommand(command="sources", description="Источники локальной базы"),
             BotCommand(command="profile", description="Мой игровой профиль"),
@@ -83,6 +86,7 @@ class NocturneApplication:
                 "/warden имя — карточка Смотрителя\n"
                 "/lover имя [male/female] — карточка Партнёра\n"
                 "/item имя или ID — карточка предмета\n"
+                "/calc — калькуляторы ресурсов и талантов\n"
                 "/guide запрос — поиск по загруженным гайдам\n"
                 "/sources — список источников\n"
                 "/profile — твой игровой профиль\n"
@@ -101,6 +105,12 @@ class NocturneApplication:
         @self.dispatcher.message(Command("item"))
         async def item_command(message: Message) -> None:
             await self._send_entity_card(message, "items")
+
+        @self.dispatcher.message(Command("calc"))
+        async def calc_command(message: Message) -> None:
+            query = self._command_argument(message.text or "")
+            answer = self.calculator.execute(query.split())
+            await message.answer(answer)
 
         @self.dispatcher.message(Command("guide"))
         async def guide_command(message: Message) -> None:
