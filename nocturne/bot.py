@@ -73,7 +73,7 @@ class NocturneApplication:
 
         @self.dispatcher.message(CommandStart())
         async def start(message: Message) -> None:
-            await message.answer(
+            await self._reply_message(message, 
                 "Привет! Я <b>Ноктюрн</b> — игровой эксперт по «Наследию Вампиров: Новолуние».\n\n"
                 "В душе всё тот же Оптимист: разбираю механику, считаю ресурсы, ищу гайды "
                 "и помогаю ковену. Без пафоса на каждое сообщение, обещаю. 🦇\n\n"
@@ -82,7 +82,7 @@ class NocturneApplication:
 
         @self.dispatcher.message(Command("help"))
         async def help_command(message: Message) -> None:
-            await message.answer(
+            await self._reply_message(message, 
                 "<b>Что умеет Ноктюрн</b>\n"
                 "/warden имя — карточка Смотрителя\n"
                 "/lover имя [male/female] — карточка Партнёра\n"
@@ -112,17 +112,17 @@ class NocturneApplication:
         async def calc_command(message: Message) -> None:
             query = self._command_argument(message.text or "")
             answer = self.calculator.execute(query.split())
-            await message.answer(answer)
+            await self._reply_message(message, answer)
 
         @self.dispatcher.message(Command("guide"))
         async def guide_command(message: Message) -> None:
             query = self._command_argument(message.text or "")
             if not query:
-                await message.answer("Напиши тему, например: <code>/guide Вдохновения Смотрителей</code>")
+                await self._reply_message(message, "Напиши тему, например: <code>/guide Вдохновения Смотрителей</code>")
                 return
             docs = self.knowledge.search_guides(query)
             if not docs:
-                await message.answer("Пока не нашёл такого материала в локальной библиотеке. Это не значит, что гайда не существует.")
+                await self._reply_message(message, "Пока не нашёл такого материала в локальной библиотеке. Это не значит, что гайда не существует.")
                 return
             blocks = []
             for doc in docs:
@@ -131,7 +131,7 @@ class NocturneApplication:
                     f"<b>{html.escape(str(doc['title']))}</b>\n"
                     f"<i>{html.escape(str(doc['source']))}</i>\n{snippet}"
                 )
-            await message.answer("\n\n──────────\n\n".join(blocks)[:3900])
+            await self._reply_message(message, "\n\n──────────\n\n".join(blocks)[:3900])
 
         @self.dispatcher.message(Command("sources"))
         async def sources_command(message: Message) -> None:
@@ -151,7 +151,7 @@ class NocturneApplication:
                 lines.extend(f"• {html.escape(source)}" for source in local)
             if len(lines) == 2:
                 lines.append("Каталог источников пока пуст.")
-            await message.answer("\n".join(lines)[:3900])
+            await self._reply_message(message, "\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("groupstatus"))
         async def groupstatus_command(message: Message) -> None:
@@ -200,12 +200,12 @@ class NocturneApplication:
                 return
             profile = self.store.get_player_profile(message.chat.id, message.from_user.id)
             if not profile:
-                await message.answer(
+                await self._reply_message(message, 
                     "Игровой профиль пока пуст. Позже добавим импорт аккаунта и ручное заполнение "
                     "уровней, ресурсов и состава."
                 )
                 return
-            await message.answer(
+            await self._reply_message(message, 
                 f"<b>{html.escape(profile['display_name'])}</b>\n"
                 f"Сервер: {html.escape(profile.get('server') or 'не указан')}\n"
                 f"Регион: {html.escape(profile.get('region') or 'не указан')}\n"
@@ -214,7 +214,7 @@ class NocturneApplication:
 
         @self.dispatcher.message(Command("status"))
         async def status_command(message: Message) -> None:
-            await message.answer(
+            await self._reply_message(message, 
                 "<b>NOCTURNE STATUS</b>\n"
                 f"DeepSeek key: {'🟢' if self.settings.deepseek_api_key else '⚪'}\n"
                 f"Groq fallback: {'🟢' if self.settings.groq_api_key else '⚪'}\n"
@@ -228,7 +228,7 @@ class NocturneApplication:
                 f"Last AI: {html.escape(self.llm.last_provider)}/{html.escape(self.llm.last_model)}"
             )
 
-        @self.dispatcher.message(F.text | F.photo)
+        @self.dispatcher.message()
         async def dialogue(message: Message) -> None:
             await self._handle_dialogue(message)
 
@@ -249,20 +249,20 @@ class NocturneApplication:
                 gender = "female" if parts[1].casefold() in {"female", "женский", "ж", "девушка"} else "male"
         if not query:
             example = "/lover Michael female" if kind == "lovers" else "/warden Lorenzo"
-            await message.answer(f"Укажи имя или ID. Например: <code>{example}</code>")
+            await self._reply_message(message, f"Укажи имя или ID. Например: <code>{example}</code>")
             return
         entity = self.knowledge.find_entity(kind, query)
         if not entity:
-            await message.answer("Не нашёл однозначного совпадения. Проверь написание имени или используй ID.")
+            await self._reply_message(message, "Не нашёл однозначного совпадения. Проверь написание имени или используй ID.")
             return
 
         card = self.knowledge.character_card(kind, entity)
         image_path = await self.knowledge.ensure_image(kind, entity, gender=gender)
         if image_path and image_path.is_file():
-            await message.answer_photo(FSInputFile(image_path))
-            await message.answer(card)
+            await self._reply_photo(message, image_path)
+            await self._reply_message(message, card)
         else:
-            await message.answer(card + "\n\n<i>Портрет пока недоступен: проверь подключение к источнику изображений.</i>")
+            await self._reply_message(message, card + "\n\n<i>Портрет пока недоступен: проверь подключение к источнику изображений.</i>")
 
     def _is_group_addressed(self, message: Message, text: str) -> bool:
         if message.chat.type == "private":
@@ -326,7 +326,22 @@ class NocturneApplication:
 
         user_text = (message.text or message.caption or "").strip()
         if not user_text:
-            user_text = "Посмотри на скриншот игры, определи, что на нём показано, и объясни важные детали."
+            if message.photo:
+                user_text = "Посмотри на скриншот игры, определи, что на нём показано, и объясни важные детали."
+            elif message.voice:
+                user_text = "[Участник отправил голосовое сообщение без текстовой расшифровки.]"
+            elif message.video:
+                user_text = "[Участник отправил видео без текстового описания.]"
+            elif message.document:
+                user_text = f"[Участник отправил файл: {message.document.file_name or 'без имени'}]"
+            elif message.sticker:
+                user_text = f"[Участник отправил стикер {message.sticker.emoji or ''}]"
+            elif message.animation:
+                user_text = "[Участник отправил GIF-анимацию.]"
+            elif message.audio:
+                user_text = f"[Участник отправил аудио: {message.audio.title or 'без названия'}]"
+            else:
+                return
 
         is_private = message.chat.type == "private"
         addressed = self._is_group_addressed(message, user_text)
