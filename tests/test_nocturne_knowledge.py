@@ -229,6 +229,41 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("не является официальной документацией", context)
             store.close()
 
+
+    def test_official_community_context_distinguishes_admin_from_player_posts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "sources.json").write_text(json.dumps({
+                "sources": [{
+                    "id": "official_community",
+                    "title": "Official Telegram community",
+                    "url": "https://t.me/example",
+                    "source_type": "official_community",
+                    "trust": "high_for_official_announcements",
+                    "notes": "User posts inside the group are not official developer statements."
+                }]
+            }), encoding="utf-8")
+            store = SQLiteStore(root / "test.sqlite3")
+            store.index_document(
+                "Player message",
+                "A player reports a possible upcoming event.",
+                "external:official_community",
+                "external:official_community",
+            )
+            knowledge = GameKnowledge(data, assets, store)
+            docs = store.search_documents("possible upcoming event")
+            context = knowledge.format_guide_context(docs)
+
+            self.assertIn("официальная площадка сообщества", context)
+            self.assertIn("сообщение игрока не является заявлением разработчика", context)
+            self.assertIn("Оговорка источника", context)
+            self.assertIn("User posts inside the group", context)
+            store.close()
+
     def test_guide_source_citations_are_linked_and_show_trust(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
