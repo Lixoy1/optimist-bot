@@ -46,46 +46,13 @@ def _profile_extra(profile: dict[str, Any]) -> dict[str, Any]:
 
 
 def _field_timestamp(profile: dict[str, Any], extra: dict[str, Any], field: str) -> float | None:
+    """Return only the timestamp for this exact field; unrelated edits do not refresh it."""
     stamps = extra.get("_field_updated_at")
-
-    # An import's local upload time is not the time when the game data was
-    # captured. Respect only source-confirmed per-field dates or a legacy
-    # export-wide updated_at value.
-    if extra.get("import_source") == "user_supplied_json":
-        known_fields = extra.get("_import_timestamp_fields")
-        if isinstance(known_fields, list):
-            if field in known_fields:
-                value = stamps.get(field) if isinstance(stamps, dict) else None
-                if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
-                    return float(value)
-                return None
-        source_updated = extra.get("updated_at")
-        if isinstance(source_updated, str):
-            try:
-                from datetime import datetime
-                parsed = datetime.fromisoformat(source_updated.replace("Z", "+00:00"))
-                if parsed.tzinfo is not None and parsed.utcoffset() is not None:
-                    return parsed.timestamp()
-            except ValueError:
-                pass
+    if not isinstance(stamps, dict):
         return None
-
-    if isinstance(stamps, dict):
-        value = stamps.get(field)
-        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
-            return float(value)
-    imported = extra.get("imported_at")
-    if isinstance(imported, str):
-        try:
-            from datetime import datetime
-            parsed = datetime.fromisoformat(imported.replace("Z", "+00:00"))
-            if parsed.tzinfo is not None and parsed.utcoffset() is not None:
-                return parsed.timestamp()
-        except ValueError:
-            pass
-    legacy = profile.get("updated_at")
-    if isinstance(legacy, (int, float)) and legacy > 0:
-        return float(legacy)
+    value = stamps.get(field)
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return float(value)
     return None
 
 
