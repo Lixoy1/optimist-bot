@@ -26,8 +26,8 @@ class PlayerContextFreshnessTests(unittest.TestCase):
         context = NocturneApplication._format_player_context(profile, [])
         self.assertIn("СТАРЫЙ СНИМОК", context)
         self.assertIn("запас крови", context)
-        self.assertIn("основной атрибут", context)
-        self.assertNotIn("основной атрибут: ", context)
+        self.assertIn("- основной атрибут:", context)
+        self.assertEqual(context.count("СТАРЫЙ СНИМОК"), 2)
 
     def test_recent_inventory_is_not_marked_stale(self):
         recent = time.time() - 2 * 3600
