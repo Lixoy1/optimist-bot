@@ -7,6 +7,7 @@ import html
 import io
 import logging
 import re
+import time
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -151,14 +152,26 @@ class NocturneApplication:
         async def sources_command(message: Message) -> None:
             lines = ["<b>Источники Ноктюрна</b>", ""]
             for source in self.knowledge._sources:
-                title = html.escape(str(source.get("title") or source.get("id") or "Источник"))
+                source_id = str(source.get("id") or "")
+                title = html.escape(str(source.get("title") or source_id or "Источник"))
                 url = html.escape(str(source.get("url") or ""), quote=True)
                 source_type = html.escape(str(source.get("source_type") or "unknown"))
                 trust = html.escape(str(source.get("trust") or "не оценён"))
+                state = self.store.get_sync_source_state(source_id) if source_id else None
+                sync_note = ""
+                if source.get("sync_enabled"):
+                    if state and state.get("last_checked_at"):
+                        checked = time.strftime("%d.%m.%Y %H:%M UTC", time.gmtime(state["last_checked_at"]))
+                        sync_note = (
+                            f" · sync: {html.escape(str(state.get('last_status') or 'unknown'))}, "
+                            f"{checked}"
+                        )
+                    else:
+                        sync_note = " · sync: ещё не проверялся"
                 if url:
-                    lines.append(f'• <a href="{url}">{title}</a> — {source_type}, доверие: {trust}')
+                    lines.append(f'• <a href="{url}">{title}</a> — {source_type}, доверие: {trust}{sync_note}')
                 else:
-                    lines.append(f"• {title} — {source_type}, доверие: {trust}")
+                    lines.append(f"• {title} — {source_type}, доверие: {trust}{sync_note}")
             local = self.store.list_sources()
             if local:
                 lines += ["", "<b>Загруженные локальные материалы</b>"]
@@ -298,7 +311,7 @@ class NocturneApplication:
         @self.dispatcher.message(Command("updates"))
         async def updates_command(message: Message) -> None:
             versions = self.store.list_knowledge_versions(limit=8)
-            pending = self.store.list_knowledge_candidates(status="pending", limit=100)
+            pending_count = self.store.count_knowledge_candidates(status="pending")
             lines = ["<b>ПОСЛЕДНИЕ ОБНОВЛЕНИЯ БИБЛИОТЕКИ</b>"]
             if versions:
                 for item in versions:
@@ -309,8 +322,8 @@ class NocturneApplication:
                     )
             else:
                 lines.append("Подтверждённых внешних обновлений пока нет.")
-            if pending:
-                lines += ["", f"Ожидают проверки: <b>{len(pending)}</b>"]
+            if pending_count:
+                lines += ["", f"Ожидают проверки: <b>{pending_count}</b>"]
             await self._reply_message(message, "\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("groupstatus"))
