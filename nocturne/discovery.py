@@ -209,7 +209,11 @@ class TavilyDiscovery:
             async with session.post(
                 TAVILY_ENDPOINT,
                 json=payload,
-                headers={"Accept": "application/json"},
+                headers={
+                    "Accept": "application/json",
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
             ) as response:
                 if response.status != 200:
                     # Do not log or propagate the credential or full request payload.
@@ -277,13 +281,14 @@ class TavilyDiscovery:
             + clean_query
         )
         payload: dict[str, Any] = {
-            "api_key": self.api_key,
             "query": search_query[:700],
             "search_depth": "basic",
             "topic": topic,
             "max_results": self.max_results,
             "include_answer": False,
             "include_raw_content": False,
+            "include_published_date": True,
+            "include_usage": True,
         }
         if time_range:
             payload["time_range"] = time_range
