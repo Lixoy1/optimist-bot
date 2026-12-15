@@ -972,6 +972,18 @@ class NocturneApplication:
             **kwargs,
         )
 
+    def _recent_context_history(
+        self, chat_id: int, thread_id: int, *, is_private: bool
+    ) -> list[dict]:
+        """Never read stored group transcripts when group history is disabled."""
+        if not is_private and not self.settings.listen_group_history:
+            return []
+        return self.store.recent_messages(
+            chat_id,
+            self.settings.context_messages,
+            thread_id=thread_id,
+        )
+
     async def _reply_photo(self, message: Message, photo_path: Path) -> None:
         kwargs = {}
         if message.message_thread_id:
@@ -1123,12 +1135,10 @@ class NocturneApplication:
         addressed = self._is_group_addressed(message, user_text)
         thread_id = int(message.message_thread_id or 0)
 
-        # History is scoped to the current forum topic. Character lore is shared
-        # across the entire group and uses per-user cooldowns.
-        history = self.store.recent_messages(
-            message.chat.id,
-            self.settings.context_messages,
-            thread_id=thread_id,
+        # History is scoped to the current forum topic and is never read in
+        # groups unless participants explicitly enabled group-history retention.
+        history = self._recent_context_history(
+            message.chat.id, thread_id, is_private=is_private
         )
         egg_state = self.store.get_egg_state(message.chat.id)
         reaction = None
@@ -1256,13 +1266,14 @@ class NocturneApplication:
                     memory_suggestions.append((int(candidate_id), candidate))
 
         answer = answer[:3900]
-        self.store.add_message(
-            message.chat.id,
-            "assistant",
-            answer,
-            author="Ноктюрн",
-            thread_id=thread_id,
-        )
+        if is_private or self.settings.listen_group_history:
+            self.store.add_message(
+                message.chat.id,
+                "assistant",
+                answer,
+                author="Ноктюрн",
+                thread_id=thread_id,
+            )
         await self._reply_message(message, html.escape(answer))
         if memory_suggestions:
             lines = [
@@ -1279,6 +1290,13 @@ class NocturneApplication:
 
     async def run(self) -> None:
         self.settings.validate_for_startup()
+        if not self.settings.listen_group_history:
+            purged = self.store.clear_group_message_history()
+            if purged:
+                log.info(
+                    "Group history retention is disabled; purged %d stored group messages.",
+                    purged,
+                )
         self.knowledge.ingest_guides(self.settings.data_dir / "guides")
         await self.setup()
         sync_task = None
