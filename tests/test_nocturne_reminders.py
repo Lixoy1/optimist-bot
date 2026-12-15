@@ -32,12 +32,12 @@ class ReminderScheduleTests(unittest.TestCase):
     def test_default_schedule_is_explicitly_daily_and_uses_moscow_time(self):
         self.assertEqual(
             [(event.event_id, event.default_time) for event in DEFAULT_EVENTS],
-            [("behemoth", "20:00"), ("underworld", None)],
+            [("behemoth", "20:00"), ("underworld", "12:00")],
         )
         self.assertIn("20:00 МСК", format_schedule())
         self.assertIn("Тёмная пропасть — Бегемот", format_schedule())
         self.assertIn("20:00–21:00 МСК", format_schedule())
-        self.assertIn("время пока не подтверждено", format_schedule())
+        self.assertIn("12:00 МСК", format_schedule())
         self.assertNotIn("11:00 МСК", format_schedule())
 
     def test_due_window_triggers_at_event_start_and_catches_short_delay(self):
