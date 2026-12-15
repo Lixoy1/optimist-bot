@@ -211,6 +211,7 @@ class StoreTests(unittest.TestCase):
             )
             self.assertEqual(accepted["status"], "accepted")
             self.assertEqual(len(store.list_player_memories(500, 101)), 1)
+            self.assertEqual(store.get_player_profile(500, 101)["server"], "104")
 
             second_id = store.stage_player_memory_candidate(
                 500, 101, "server", "Сервер: 205"
@@ -222,6 +223,7 @@ class StoreTests(unittest.TestCase):
             memories = store.list_player_memories(500, 101)
             self.assertEqual(len(memories), 1)
             self.assertEqual(memories[0]["content"], "Сервер: 205")
+            self.assertEqual(store.get_player_profile(500, 101)["server"], "205")
             store.close()
 
     def test_pending_memory_cannot_be_approved_by_another_user(self):
