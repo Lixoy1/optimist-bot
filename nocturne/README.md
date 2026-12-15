@@ -56,6 +56,8 @@ No API key or Telegram token is stored in this repository.
 - /review [id] — inspect pending guide updates and their diff (administrator).
 - /approve id / /reject id — review a guide candidate (administrator).
 - /updates — latest approved knowledge versions.
+- /profile / /setprofile — manage your private game profile.
+- /remember / /memory / /forget id — opt-in private player memory.
 
 The same archive facts and known costs are injected into normal dialogue when an entity or
 specific level is detected. Group replies retain participant labels so the model can tell
@@ -68,6 +70,12 @@ robots.txt, uses ETag/Last-Modified and SHA-256, applies per-source intervals, a
 changed pages for administrator review. Approved versions enter the FTS5 knowledge index;
 older versions remain in a version history. No AI tokens are spent during ordinary polling.
 See docs/GUIDE_SYNC.md. Configure NOCTURNE_ADMIN_USER_IDS after running /myid.
+
+## Private player memory
+
+Players can explicitly save personal strategic notes and an editable game profile. Memory is
+only available in private bot chats, is isolated by chat/user ID, can be listed and deleted,
+and is never injected into group replies. See docs/PLAYER_MEMORY.md.
 
 ## Character Easter egg
 
