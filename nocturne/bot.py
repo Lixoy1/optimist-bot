@@ -591,32 +591,26 @@ class NocturneApplication:
             if not memories and not pending:
                 await self._reply_message(
                     message,
-                    "Пока личная память пуста. Можешь добавить заметку через /remember "
-                    "или рассказать игровой факт: я предложу сохранить его, но без твоего подтверждения ничего не запишу."
+                    "Пока нет сохранённых заметок или предложений. Добавить свою можно через /remember."
                 )
                 return
             lines = ["<b>ТВОЯ ЛИЧНАЯ ПАМЯТЬ</b>"]
-            for item in memories:
-                kind = str(item["memory_type"])
-                kind = kind.removeprefix("suggested_")
-                labels = {
-                    "server": "Игровой сервер", "level": "Уровень",
-                    "focus": "Основной атрибут", "warden": "Основной Смотритель",
-                    "goal": "Игровая цель", "note": "Заметка",
-                    "strategy": "Стратегия", "preference": "Предпочтение",
-                }
-                lines.append(
-                    f"\n<b>#{item['id']} · {html.escape(labels.get(kind, kind))}</b>\n"
-                    f"{html.escape(item['content'])}"
-                )
+            if memories:
+                lines.append("<b>Сохранено</b>")
+                for item in memories:
+                    lines.append(
+                        f"\n<b>#{item['id']} · {html.escape(item['memory_type'])}</b>\n"
+                        f"{html.escape(item['content'])}"
+                    )
             if pending:
-                lines.extend(["", "<b>ПРЕДЛОЖЕНИЯ, ЖДУТ ТВОЕГО РЕШЕНИЯ</b>"])
+                lines.append("\n<b>Ждут твоего подтверждения</b>")
                 for item in pending:
                     lines.append(
-                        f"\n<b>#{item['id']}</b> {html.escape(item['content'])}\n"
-                        f"<code>/save {item['id']}</code> · <code>/discard {item['id']}</code>"
+                        f"\n<b>#{item['id']} · {html.escape(item['memory_type'])}</b>\n"
+                        f"{html.escape(item['content'])}\n"
+                        f"/save {item['id']} · /discard {item['id']}"
                     )
-            lines.append("\nУдалить сохранённую запись: <code>/forget ID</code>.")
+            lines.append("\nУдалить сохранённое: <code>/forget ID</code>.")
             await self._reply_message(message, "\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("forget"))
@@ -1065,6 +1059,28 @@ class NocturneApplication:
         if reaction:
             self.store.save_egg_state(message.chat.id, reaction.next_state)
 
+        memory_suggestions = []
+        if is_private and user_text:
+            pending_before = {
+                int(item["id"])
+                for item in self.store.list_pending_player_memories(
+                    message.chat.id, message.from_user.id, limit=20
+                )
+            }
+            for candidate in extract_game_memory_candidates(user_text):
+                try:
+                    candidate_id = self.store.stage_player_memory_candidate(
+                        message.chat.id,
+                        message.from_user.id,
+                        candidate.memory_type,
+                        candidate.content,
+                    )
+                except ValueError as exc:
+                    log.info("Could not stage player memory suggestion: %s", exc)
+                    continue
+                if candidate_id and int(candidate_id) not in pending_before:
+                    memory_suggestions.append((int(candidate_id), candidate))
+
         answer = answer[:3900]
         self.store.add_message(
             message.chat.id,
@@ -1074,6 +1090,18 @@ class NocturneApplication:
             thread_id=thread_id,
         )
         await self._reply_message(message, html.escape(answer))
+        if memory_suggestions:
+            lines = [
+                "Я заметила несколько игровых фактов. Пока ничего не сохраняла:",
+            ]
+            for candidate_id, candidate in memory_suggestions:
+                lines.append(
+                    f"\n<b>#{candidate_id} · {html.escape(candidate.label)}</b>: "
+                    f"{html.escape(candidate.content)}\n"
+                    f"/save {candidate_id} · /discard {candidate_id}"
+                )
+            lines.append("\nРешение за тобой. Посмотреть очередь можно через /memory.")
+            await self._reply_message(message, "\n".join(lines)[:3000])
 
     async def run(self) -> None:
         self.settings.validate_for_startup()
