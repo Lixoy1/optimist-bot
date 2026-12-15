@@ -22,6 +22,24 @@ class GuideSyncTests(unittest.TestCase):
             GuideSyncEngine._allowed_url("https://user:pass@gameofvampires.com/")
         )
 
+    def test_robots_parser_blocks_disallowed_paths(self):
+        parser = GuideSyncEngine._robots_parser(
+            "User-agent: *\\nDisallow: /private\\nAllow: /private/public",
+            "https://gameofvampires.com/robots.txt",
+        )
+        self.assertFalse(
+            parser.can_fetch(
+                "NOCTURNE-Guide-Sync",
+                "https://gameofvampires.com/private/guide",
+            )
+        )
+        self.assertTrue(
+            parser.can_fetch(
+                "NOCTURNE-Guide-Sync",
+                "https://gameofvampires.com/private/public/guide",
+            )
+        )
+
     def test_extracts_page_title_visible_text_and_publication_date(self):
         html = """
         <html>
