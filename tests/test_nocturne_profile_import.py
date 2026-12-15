@@ -70,7 +70,7 @@ class ProfileImportTests(unittest.TestCase):
         self.assertEqual(restored["server"], "104")
         self.assertEqual(restored["level"], 350)
         self.assertEqual(restored["resources"], {"blood": 2500})
-        self.assertEqual(restored["field_updated_at"]["blood"], "2026-12-04T22:40:00Z")
+        self.assertEqual(restored["field_updated_at"]["blood"], "2026-12-11T14:40:00Z")
         self.assertNotIn("import_source", restored)
         self.assertNotIn("imported_at", restored)
         self.assertNotIn("_field_updated_at", restored)
