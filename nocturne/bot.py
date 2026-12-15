@@ -16,7 +16,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BufferedInputFile, FSInputFile, Message, BotCommand, ReplyParameters
+from aiogram.types import FSInputFile, Message, BotCommand, ReplyParameters
 
 from .config import Settings
 from .easter_eggs import EasterEggEngine
@@ -26,10 +26,6 @@ from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .sync import GuideSyncEngine
-from .profile_import import (
-    parse_player_export, build_player_export, parse_snapshot_timestamp,
-    ProfileImportError, MAX_EXPORT_BYTES,
-)
 from .memory import extract_game_memory_candidates
 from .player_advisor import build_player_plan
 
@@ -83,7 +79,6 @@ class NocturneApplication:
             BotCommand(command="guide", description="Найти игровой гайд"),
             BotCommand(command="sources", description="Источники локальной базы"),
             BotCommand(command="profile", description="Мой игровой профиль"),
-            BotCommand(command="exportprofile", description="Экспортировать игровой профиль"),
             BotCommand(command="status", description="Состояние AI-провайдера"),
             BotCommand(command="groupstatus", description="Проверить чтение групп и тем"),
             BotCommand(command="myid", description="Показать Telegram ID для админ-доступа"),
@@ -98,7 +93,7 @@ class NocturneApplication:
             BotCommand(command="discard", description="Отклонить предложенную заметку"),
             BotCommand(command="forget", description="Удалить личную заметку"),
             BotCommand(command="setprofile", description="Обновить игровой профиль"),
-            BotCommand(command="plan", description="Персональный игровой план"),
+            BotCommand(command="plan", description="План по введённым игровым фактам"),
         ])
 
         @self.dispatcher.message(CommandStart())
@@ -125,10 +120,8 @@ class NocturneApplication:
                 "/groupstatus — проверка прав чтения в группе и форумных тем\n"
                 "/updates — последние подтверждённые обновления базы\n"
                 "/profile — твой игровой профиль (только личный чат)\n"
-                "/exportprofile — скачать JSON-копию игрового профиля\n"
-                "/plan — анализ состава и ресурсов (личный чат)\n"
-                "/setprofile — обновить сервер, уровень, цель и фокус\n"
-                "Отправь .json в личный чат — импортировать игровой профиль\n"
+                "/plan — анализ состава и ресурсов по сохранённым фактам (личный чат)\n"
+                "/setprofile — вручную записать свои игровые данные (необязательно)\n"
                 "/remember — сохранить заметку о своей стратегии\n"
                 "/memory — показать личные заметки и предложения\n"
                 "/save ID — подтвердить предложение сохранить факт\n"
@@ -420,89 +413,6 @@ class NocturneApplication:
 
 
 
-        @self.dispatcher.message(F.document)
-        async def import_profile_document(message: Message) -> None:
-            if not message.from_user or not message.document:
-                return
-            if message.chat.type != "private":
-                await self._reply_message(message, "Игровой JSON можно импортировать только в личном чате.")
-                return
-            document = message.document
-            filename = document.file_name or ""
-            if not filename.casefold().endswith(".json"):
-                await self._reply_message(message, "Нужен файл с расширением .json.")
-                return
-            if document.file_size and document.file_size > MAX_EXPORT_BYTES:
-                await self._reply_message(message, "Файл слишком большой. Лимит импорта — 512 КБ.")
-                return
-            try:
-                file_info = await self.bot.get_file(document.file_id)
-                buffer = io.BytesIO()
-                await self.bot.download_file(file_info.file_path, destination=buffer)
-                raw = buffer.getvalue()
-                profile = parse_player_export(raw)
-            except ProfileImportError as exc:
-                await self._reply_message(message, html.escape(str(exc)))
-                return
-            except Exception as exc:
-                log.warning("Player profile import failed: %s", exc)
-                await self._reply_message(message, "Не удалось скачать или обработать файл. Проверь JSON и попробуй ещё раз.")
-                return
-
-            source_updated_at = profile.pop("updated_at", None)
-            source_field_timestamps = profile.pop("field_updated_at", {})
-            server = profile.pop("server", None)
-            region = profile.pop("region", None)
-            level = profile.pop("level", None)
-
-            # Null means "not supplied", matching the store's partial-update semantics.
-            profile = {key: value for key, value in profile.items() if value is not None}
-            imported_fields = set(profile)
-            if server is not None:
-                imported_fields.add("server")
-            if region is not None:
-                imported_fields.add("region")
-            if level is not None:
-                imported_fields.add("level")
-
-            field_timestamp_overrides = {}
-            for field in imported_fields:
-                timestamp_text = source_field_timestamps.get(field, source_updated_at)
-                field_timestamp_overrides[field] = (
-                    parse_snapshot_timestamp(timestamp_text, field=field)
-                    if timestamp_text is not None
-                    else None
-                )
-            profile["_import_timestamp_fields"] = sorted(
-                field for field, stamp in field_timestamp_overrides.items()
-                if stamp is not None
-            )
-            profile["import_source"] = "user_supplied_json"
-            profile["imported_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            self.store.save_player_profile(
-                message.chat.id,
-                message.from_user.id,
-                message.from_user.full_name,
-                server=server,
-                region=region,
-                level=level,
-                extra=profile,
-                field_timestamp_overrides=field_timestamp_overrides,
-            )
-            counts = [
-                f"Смотрителей: {len(profile.get('wardens', []))}",
-                f"Партнёров: {len(profile.get('lovers', []))}",
-                f"Предметов: {len(profile.get('items', []))}",
-            ]
-            await self._reply_message(
-                message,
-                "✅ Игровой профиль импортирован и сохранён в твоём личном чате.\n"
-                f"Сервер: <b>{html.escape(str(server or 'не указан'))}</b> · "
-                f"уровень: <b>{html.escape(str(level or 'не указан'))}</b>\n"
-                + " · ".join(counts)
-                + "\nПосмотреть профиль: /profile · скачать копию: /exportprofile. Обновить поля: /setprofile."
-            )
-
         @self.dispatcher.message(Command("remember"))
         async def remember_command(message: Message) -> None:
             if not message.from_user:
@@ -736,7 +646,7 @@ class NocturneApplication:
             if message.chat.type != "private":
                 await self._reply_message(
                     message,
-                    "Персональный план содержит личные данные аккаунта. Открой со мной личный чат."
+                    "Персональный план использует личные игровые данные. Открой со мной личный чат."
                 )
                 return
             profile = self.store.get_player_profile(
@@ -744,30 +654,6 @@ class NocturneApplication:
             )
             report = build_player_plan(profile, self.knowledge, self.calculator)
             await self._reply_message(message, report)
-
-        @self.dispatcher.message(Command("exportprofile"))
-        async def export_profile_command(message: Message) -> None:
-            if not message.from_user:
-                return
-            if message.chat.type != "private":
-                await self._reply_message(message, "Экспорт игрового профиля доступен только в личном чате.")
-                return
-            profile = self.store.get_player_profile(message.chat.id, message.from_user.id)
-            if not profile:
-                await self._reply_message(message, "Профиль пока пуст. Заполни его через /setprofile или импортируй JSON.")
-                return
-            try:
-                export_data = build_player_export(profile)
-            except ProfileImportError as exc:
-                await self._reply_message(message, html.escape(str(exc)))
-                return
-            await message.answer_document(
-                BufferedInputFile(export_data, filename="nocturne-player-profile.json"),
-                caption=(
-                    "Твоя копия игрового профиля. В файл не входят личные заметки, "
-                    "служебные метки и внутренние данные Ноктюрна."
-                ),
-            )
 
         @self.dispatcher.message(Command("profile"))
         async def profile_command(message: Message) -> None:
@@ -784,8 +670,7 @@ class NocturneApplication:
             if not profile and not memories:
                 await self._reply_message(
                     message,
-                    "Профиль пока пуст. Заполни его командой /setprofile, пришли игровой JSON "
-                    "или расскажи мне игровой факт. Я предложу сохранить его на подтверждение."
+                    "Профиль пока пуст. Можешь вручную добавить несколько игровых фактов через /setprofile или просто рассказать мне о них в личном чате."
                 )
                 return
 
