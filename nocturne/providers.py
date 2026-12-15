@@ -1,8 +1,9 @@
-"""Small OpenAI-compatible provider router for DeepSeek and Groq."""
+"""OpenAI-compatible provider router for StarIMG DeepSeek and OpenRouter."""
 from __future__ import annotations
 
 import logging
 from typing import Any
+from urllib.parse import urljoin
 
 import aiohttp
 
@@ -29,86 +30,76 @@ class LLMRouter:
         task: str = "chat",
         max_tokens: int = 1200,
     ) -> str:
-        """task: chat | reasoning | vision. Vision is routed only to DeepSeek Flash."""
+        """Route chat/reasoning/vision to StarIMG first, then OpenRouter."""
         if task not in {"chat", "reasoning", "vision"}:
             raise ValueError(f"Unsupported task: {task}")
 
-        deepseek_key = self.settings.deepseek_api_key
         contains_image = any(
             isinstance(message.get("content"), list)
-            and any(part.get("type") == "image_url" for part in message["content"] if isinstance(part, dict))
+            and any(
+                isinstance(part, dict) and part.get("type") == "image_url"
+                for part in message["content"]
+            )
             for message in messages
         )
+        if task == "vision" and not contains_image:
+            raise ValueError("Vision task requires an image_url message.")
 
-        if deepseek_key:
-            if task == "reasoning":
-                model = self.settings.deepseek_reasoning_model
-                payload = {
-                    "model": model,
-                    "messages": messages,
-                    "max_tokens": max_tokens,
-                    "thinking": {"type": "enabled"},
-                    "reasoning_effort": "high",
-                }
-            else:
-                model = self.settings.deepseek_chat_model
-                payload = {
-                    "model": model,
-                    "messages": messages,
-                    "max_tokens": max_tokens,
-                    "thinking": {"type": "disabled"},
-                }
+        primary_model = {
+            "chat": self.settings.deepseek_chat_model,
+            "reasoning": self.settings.deepseek_reasoning_model,
+            "vision": self.settings.deepseek_vision_model,
+        }[task]
+
+        if self.settings.deepseek_api_key:
+            payload = {
+                "model": primary_model,
+                "messages": messages,
+                "max_tokens": max_tokens,
+            }
             try:
                 answer = await self._post(
-                    "https://api.deepseek.com/chat/completions",
-                    deepseek_key,
+                    self.settings.deepseek_base_url,
+                    self.settings.deepseek_api_key,
                     payload,
-                    provider="DeepSeek",
-                    model=model,
+                    provider="StarIMG / DeepSeek",
+                    model=primary_model,
                 )
                 if answer:
                     return answer
             except Exception as exc:
                 self.last_error = str(exc)[:240]
-                log.warning("DeepSeek request failed (%s): %s", model, self.last_error)
-                if contains_image:
-                    raise ProviderError(
-                        "Не удалось обработать изображение через DeepSeek Vision. "
-                        "Проверь ключ и лимиты API."
-                    ) from exc
+                log.warning("Primary AI request failed (%s): %s", primary_model, self.last_error)
 
-                # If premium Pro reasoning is unavailable or over quota, retry
-                # with Flash in thinking mode before leaving DeepSeek entirely.
-                if task == "reasoning" and model != self.settings.deepseek_chat_model:
-                    try:
-                        flash_payload = {
-                            "model": self.settings.deepseek_chat_model,
-                            "messages": messages,
-                            "max_tokens": max_tokens,
-                            "thinking": {"type": "enabled"},
-                            "reasoning_effort": "high",
-                        }
-                        answer = await self._post(
-                            "https://api.deepseek.com/chat/completions",
-                            deepseek_key,
-                            flash_payload,
-                            provider="DeepSeek",
-                            model=self.settings.deepseek_chat_model,
-                        )
-                        if answer:
-                            return answer
-                    except Exception as flash_exc:
-                        self.last_error = str(flash_exc)[:240]
-                        log.warning("DeepSeek Flash reasoning fallback failed: %s", self.last_error)
+        # OpenRouter is the first fallback. It can handle images only when its
+        # configured vision model supports the OpenAI image_url content format.
+        fallback_model = (
+            self.settings.openrouter_vision_model
+            if contains_image
+            else self.settings.openrouter_model
+        )
+        if self.settings.openrouter_api_key and fallback_model:
+            payload = {
+                "model": fallback_model,
+                "messages": messages,
+                "max_tokens": max_tokens,
+            }
+            try:
+                answer = await self._post(
+                    self.settings.openrouter_base_url,
+                    self.settings.openrouter_api_key,
+                    payload,
+                    provider="OpenRouter",
+                    model=fallback_model,
+                )
+                if answer:
+                    return answer
+            except Exception as exc:
+                self.last_error = str(exc)[:240]
+                log.warning("OpenRouter fallback failed (%s): %s", fallback_model, self.last_error)
 
-        # Groq fallback is text-only for this deployment. Never silently drop an image.
-        if contains_image:
-            raise ProviderError(
-                "Для анализа скриншотов нужен рабочий DEEPSEEK_API_KEY: "
-                "резервная текстовая модель Groq не получает изображение."
-            )
-
-        if self.settings.groq_api_key:
+        # Preserve the old optional text-only Groq fallback for existing installs.
+        if not contains_image and self.settings.groq_api_key:
             payload = {
                 "model": self.settings.groq_fallback_model,
                 "messages": messages,
@@ -117,7 +108,7 @@ class LLMRouter:
             }
             try:
                 answer = await self._post(
-                    "https://api.groq.com/openai/v1/chat/completions",
+                    "https://api.groq.com/openai/v1",
                     self.settings.groq_api_key,
                     payload,
                     provider="Groq",
@@ -127,25 +118,31 @@ class LLMRouter:
                     return answer
             except Exception as exc:
                 self.last_error = str(exc)[:240]
-                log.warning("Groq fallback failed: %s", self.last_error)
+                log.warning("Legacy Groq fallback failed: %s", self.last_error)
 
+        if contains_image:
+            raise ProviderError(
+                "Не удалось обработать скриншот. Проверь StarIMG Vision и настройку "
+                "OPENROUTER_VISION_MODEL для резервного провайдера."
+            )
         raise ProviderError(
             "Сейчас ни один AI-провайдер не ответил. Проверь API-ключи, баланс и лимиты."
         )
 
     async def _post(
         self,
-        url: str,
+        base_url: str,
         api_key: str,
         payload: dict[str, Any],
         *,
         provider: str,
         model: str,
     ) -> str:
+        endpoint = base_url.rstrip("/") + "/chat/completions"
         timeout = aiohttp.ClientTimeout(total=70, connect=12)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             async with session.post(
-                url,
+                endpoint,
                 headers={
                     "Authorization": f"Bearer {api_key}",
                     "Content-Type": "application/json",
@@ -154,6 +151,7 @@ class LLMRouter:
             ) as response:
                 body = await response.text()
                 if response.status >= 400:
+                    # Do not log or return request headers, which contain secrets.
                     raise ProviderError(f"{provider} HTTP {response.status}: {body[:300]}")
                 try:
                     data = await response.json(content_type=None)
@@ -163,7 +161,9 @@ class LLMRouter:
                     raise ProviderError(f"{provider} returned an unexpected response") from exc
                 if isinstance(content, list):
                     content = "\n".join(
-                        str(item.get("text", "")) for item in content if isinstance(item, dict)
+                        str(item.get("text", ""))
+                        for item in content
+                        if isinstance(item, dict)
                     )
                 if not isinstance(content, str) or not content.strip():
                     raise ProviderError(f"{provider} returned an empty completion")
