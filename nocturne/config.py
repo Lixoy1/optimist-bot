@@ -30,6 +30,10 @@ class Settings:
     listen_group_history: bool
     easter_eggs_in_groups: bool
     easter_eggs_enabled: bool
+    sync_enabled: bool
+    sync_on_start: bool
+    sync_interval_hours: int
+    admin_user_ids: tuple[int, ...]
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -55,6 +59,14 @@ class Settings:
             listen_group_history=_bool("NOCTURNE_LISTEN_GROUP_HISTORY", True),
             easter_eggs_in_groups=_bool("NOCTURNE_EASTER_EGGS_IN_GROUPS", True),
             easter_eggs_enabled=_bool("NOCTURNE_EASTER_EGGS_ENABLED", True),
+            sync_enabled=_bool("NOCTURNE_SYNC_ENABLED", True),
+            sync_on_start=_bool("NOCTURNE_SYNC_ON_START", True),
+            sync_interval_hours=max(6, min(168, int(os.getenv("NOCTURNE_SYNC_INTERVAL_HOURS", "24")))),
+            admin_user_ids=tuple(
+                int(value.strip())
+                for value in os.getenv("NOCTURNE_ADMIN_USER_IDS", "").split(",")
+                if value.strip().isdigit()
+            ),
         )
 
     def validate_for_startup(self) -> None:
