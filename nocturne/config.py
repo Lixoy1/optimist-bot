@@ -40,6 +40,11 @@ class Settings:
     sync_on_start: bool
     sync_interval_hours: int
     admin_user_ids: tuple[int, ...]
+    tavily_api_key: str = ""
+    web_search_enabled: bool = True
+    web_search_max_results: int = 5
+    web_search_cache_seconds: int = 900
+    web_search_cooldown_seconds: int = 35
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -89,6 +94,11 @@ class Settings:
                 for value in os.getenv("NOCTURNE_ADMIN_USER_IDS", "").split(",")
                 if value.strip().isdigit()
             ),
+            tavily_api_key=os.getenv("NOCTURNE_TAVILY_API_KEY", "").strip(),
+            web_search_enabled=_bool("NOCTURNE_WEB_SEARCH_ENABLED", True),
+            web_search_max_results=max(1, min(8, int(os.getenv("NOCTURNE_WEB_SEARCH_MAX_RESULTS", "5")))),
+            web_search_cache_seconds=max(60, min(3600, int(os.getenv("NOCTURNE_WEB_SEARCH_CACHE_SECONDS", "900")))),
+            web_search_cooldown_seconds=max(0, min(300, int(os.getenv("NOCTURNE_WEB_SEARCH_COOLDOWN_SECONDS", "35")))),
         )
 
     def validate_for_startup(self) -> None:
