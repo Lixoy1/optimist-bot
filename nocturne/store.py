@@ -145,6 +145,28 @@ class SQLiteStore:
             );
             CREATE INDEX IF NOT EXISTS idx_knowledge_versions_source
                 ON knowledge_versions(source_id, version_number DESC);
+
+            CREATE TABLE IF NOT EXISTS reminder_subscriptions (
+                chat_id INTEGER PRIMARY KEY,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                updated_at REAL NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS reminder_overrides (
+                chat_id INTEGER NOT NULL,
+                event_id TEXT NOT NULL,
+                event_time TEXT NOT NULL,
+                updated_at REAL NOT NULL,
+                PRIMARY KEY(chat_id, event_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS reminder_deliveries (
+                chat_id INTEGER NOT NULL,
+                event_id TEXT NOT NULL,
+                scheduled_date TEXT NOT NULL,
+                delivered_at REAL NOT NULL,
+                PRIMARY KEY(chat_id, event_id, scheduled_date)
+            );
             """
         )
         # Migrate databases created by earlier NOCTURNE prototypes.
@@ -634,6 +656,70 @@ class SQLiteStore:
             )
             candidate["status"] = new_status
             return candidate
+
+    def set_reminder_subscription(self, chat_id: int, enabled: bool) -> None:
+        self.connection.execute(
+            """
+            INSERT INTO reminder_subscriptions(chat_id,enabled,updated_at)
+            VALUES(?,?,?)
+            ON CONFLICT(chat_id) DO UPDATE SET
+                enabled=excluded.enabled, updated_at=excluded.updated_at
+            """,
+            (int(chat_id), 1 if enabled else 0, time.time()),
+        )
+        self.connection.commit()
+
+    def reminder_subscription_enabled(self, chat_id: int) -> bool:
+        row = self.connection.execute(
+            "SELECT enabled FROM reminder_subscriptions WHERE chat_id=?",
+            (int(chat_id),),
+        ).fetchone()
+        return bool(row and row["enabled"])
+
+    def list_reminder_subscribers(self) -> list[int]:
+        rows = self.connection.execute(
+            "SELECT chat_id FROM reminder_subscriptions WHERE enabled=1 ORDER BY chat_id"
+        ).fetchall()
+        return [int(row["chat_id"]) for row in rows]
+
+    def get_reminder_overrides(self, chat_id: int) -> dict[str, str]:
+        rows = self.connection.execute(
+            "SELECT event_id,event_time FROM reminder_overrides WHERE chat_id=?",
+            (int(chat_id),),
+        ).fetchall()
+        return {str(row["event_id"]): str(row["event_time"]) for row in rows}
+
+    def set_reminder_override(self, chat_id: int, event_id: str, event_time: str) -> None:
+        value = (event_time or "").strip()
+        match = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", value)
+        if not match:
+            raise ValueError("Время должно быть в формате ЧЧ:ММ, например 20:00.")
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO reminder_overrides(chat_id,event_id,event_time,updated_at)
+                VALUES(?,?,?,?)
+                ON CONFLICT(chat_id,event_id) DO UPDATE SET
+                    event_time=excluded.event_time, updated_at=excluded.updated_at
+                """,
+                (int(chat_id), event_id, value, time.time()),
+            )
+
+    def claim_reminder_delivery(self, chat_id: int, event_id: str, scheduled_date: str) -> bool:
+        """Atomically claim a chat/event/day delivery so restarts do not duplicate it."""
+        with self.connection:
+            self.connection.execute(
+                "DELETE FROM reminder_deliveries WHERE scheduled_date < date('now','-45 days')"
+            )
+            cursor = self.connection.execute(
+                """
+                INSERT OR IGNORE INTO reminder_deliveries(
+                    chat_id,event_id,scheduled_date,delivered_at
+                ) VALUES(?,?,?,?)
+                """,
+                (int(chat_id), event_id, scheduled_date, time.time()),
+            )
+            return cursor.rowcount == 1
 
     def index_document(self, title: str, body: str, source: str, category: str = "guide") -> None:
         existing = self.connection.execute(

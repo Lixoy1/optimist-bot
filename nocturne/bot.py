@@ -27,6 +27,12 @@ from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
+from .reminders import (
+    format_schedule,
+    normalize_event_id,
+    normalize_event_time,
+    run_reminder_loop,
+)
 
 log = logging.getLogger(__name__)
 
@@ -139,6 +145,7 @@ class NocturneApplication:
             BotCommand(command="discard", description="Отклонить предложенную заметку"),
             BotCommand(command="forget", description="Удалить личную заметку"),
             BotCommand(command="setprofile", description="Обновить игровой профиль"),
+            BotCommand(command="reminders", description="Игровые напоминания и расписание"),
         ])
 
         @self.dispatcher.message(CommandStart())
@@ -147,7 +154,7 @@ class NocturneApplication:
                 "Привет! Я <b>Ноктюрн</b> — игровой эксперт по «Наследию Вампиров: Новолуние».\n\n"
                 "В душе всё тот же Оптимист: разбираю механику, считаю ресурсы, ищу гайды "
                 "и помогаю ковену. Без пафоса на каждое сообщение, обещаю. 🦇\n\n"
-                "Начни с /help."
+                "Начни с /help. Игровые уведомления включаются командой /reminders on."
             )
 
         @self.dispatcher.message(Command("help"))
@@ -169,9 +176,91 @@ class NocturneApplication:
                 "/memory — показать личные заметки и предложения\n"
                 "/save ID — подтвердить предложение сохранить факт\n"
                 "/discard ID — отклонить предложение\n"
-                "/forget ID — удалить сохранённую заметку\n\n"
+                "/forget ID — удалить сохранённую заметку\n"
+                "/reminders on|off — включить или выключить напоминания\n"
+                "/reminders — показать расписание и статус\n"
+                "/reminders set behemoth|underworld ЧЧ:ММ — изменить время в этом чате\n\n"
+                "Напоминания приходят в начале события по московскому времени.\n"
+                "Начальные часы предварительные и требуют сверки с игровым расписанием.\n"
                 "Администраторам: /myid, /sync, /review, /approve ID, /reject ID.\n"
                 "Можно задавать вопросы обычным сообщением или присылать скриншоты."
+            )
+
+        @self.dispatcher.message(Command("reminders"))
+        async def reminders_command(message: Message) -> None:
+            parts = (message.text or "").split()
+            action = parts[1].casefold() if len(parts) > 1 else "list"
+            chat_id = message.chat.id
+
+            if action in {"on", "вкл", "включить"}:
+                self.store.set_reminder_subscription(chat_id, True)
+                overrides = self.store.get_reminder_overrides(chat_id)
+                await self._reply_message(
+                    message,
+                    "⏰ <b>Игровые напоминания включены для этого чата.</b>\n\n"
+                    f"{format_schedule(overrides)}\n\n"
+                    "Уведомление придёт в начале события. Часы пока предварительные: "
+                    "точное расписание не удалось подтвердить по открытым официальным источникам. "
+                    "Сверь его в игре и при необходимости измени командой "
+                    "<code>/reminders set behemoth 20:00</code> или "
+                    "<code>/reminders set underworld 11:00</code>.\n"
+                    "Часовой пояс: Москва (UTC+3)."
+                )
+                return
+
+            if action in {"off", "выкл", "выключить"}:
+                self.store.set_reminder_subscription(chat_id, False)
+                await self._reply_message(message, "Напоминания в этом чате выключены.")
+                return
+
+            if action == "set":
+                if len(parts) != 4:
+                    await self._reply_message(
+                        message,
+                        "Формат: <code>/reminders set behemoth 20:00</code>\n"
+                        "Или: <code>/reminders set underworld 11:00</code>.",
+                    )
+                    return
+                event_id = normalize_event_id(parts[2])
+                if event_id is None:
+                    await self._reply_message(
+                        message,
+                        "Не знаю такое событие. Используй <code>behemoth</code> или <code>underworld</code>.",
+                    )
+                    return
+                try:
+                    event_time = normalize_event_time(parts[3])
+                    self.store.set_reminder_override(chat_id, event_id, event_time)
+                except ValueError as exc:
+                    await self._reply_message(message, html.escape(str(exc)))
+                    return
+                await self._reply_message(
+                    message,
+                    f"Время события обновлено для этого чата: <b>{html.escape(event_time)} МСК</b>.\n"
+                    "Расписание действует ежедневно.",
+                )
+                return
+
+            if action not in {"list", "расписание", "status", "статус"}:
+                await self._reply_message(
+                    message,
+                    "Команды: <code>/reminders on</code>, <code>/reminders off</code>, "
+                    "<code>/reminders</code> или "
+                    "<code>/reminders set behemoth 20:00</code>.",
+                )
+                return
+
+            enabled = self.store.reminder_subscription_enabled(chat_id)
+            overrides = self.store.get_reminder_overrides(chat_id)
+            status = "включены" if enabled else "выключены"
+            await self._reply_message(
+                message,
+                f"⏰ <b>Игровые напоминания: {status}</b>\n\n"
+                f"{format_schedule(overrides)}\n\n"
+                "Начальные времена предварительные, точное расписание нужно сверить в игре.\n"
+                "Включить: <code>/reminders on</code>\n"
+                "Выключить: <code>/reminders off</code>\n"
+                "Изменить время: <code>/reminders set behemoth 20:00</code>.",
             )
 
         @self.dispatcher.message(Command("warden"))
@@ -1236,6 +1325,10 @@ class NocturneApplication:
         self.knowledge.ingest_guides(self.settings.data_dir / "guides")
         await self.setup()
         sync_task = None
+        reminder_task = asyncio.create_task(
+            run_reminder_loop(self.bot, self.store, log),
+            name="nocturne-game-reminders",
+        )
         if self.settings.sync_enabled:
             sync_task = asyncio.create_task(
                 self.sync_engine.run_forever(
@@ -1255,6 +1348,8 @@ class NocturneApplication:
             await self.dispatcher.start_polling(self.bot)
         finally:
             self.sync_engine.stop()
+            reminder_task.cancel()
+            await asyncio.gather(reminder_task, return_exceptions=True)
             if sync_task:
                 await asyncio.gather(sync_task, return_exceptions=True)
             self.store.close()
