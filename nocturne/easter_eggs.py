@@ -1,4 +1,4 @@
-"""Context-aware, low-frequency POLINA / green-eyes / Omут Easter egg."""
+"""Context-aware NOCTURNE lore engine: the Polina memory and creator banter."""
 from __future__ import annotations
 
 import random
@@ -8,54 +8,126 @@ from dataclasses import dataclass
 from typing import Any
 
 
-NAME_RE = re.compile(
+POLINA_RE = re.compile(
     r"(?<!\w)(?:полин\w*|полечк\w*|полюшк\w*|банши|бэнши|banshee|poison)(?!\w)",
     re.IGNORECASE,
 )
-GREEN_EYES_RE = re.compile(
-    r"(?:зел[её]н\w*\s+(?:глаз\w*)|изумрудн\w*\s+(?:глаз\w*)|глаз\w*\s+(?:зел[её]н\w*|изумрудн\w*))",
+POLYA_ADDRESS_RE = re.compile(
+    r"(?<!\w)поля(?=\s*[,!?…:]|\s+(?:как|ты|дела|что|где|сколько|сегодня|опять)\b)",
     re.IGNORECASE,
 )
-DEPTH_RE = re.compile(r"(?:омут\w*|утон\w*|на\s+дно|глубин\w*|бездна\w*)", re.IGNORECASE)
-POLYA_CASED_RE = re.compile(r"(?<!\w)Пол(?:я|е|ю)(?!\w)")
-MOON_RE = re.compile(r"(?:лун\w*|ноч\w*|зв[её]зд\w*)", re.IGNORECASE)
+CREATOR_RE = re.compile(r"(?<!\w)(?:вася|василий|оптимист|optimist)(?!\w)", re.IGNORECASE)
+GAME_BLOOD_RE = re.compile(
+    r"(?:кров\w*|ресурс\w*|сколько\s+нужно|сколько\s+надо|посчитать|рассчитать|"
+    r"уров\w*|смотрител\w*|партнер\w*|калькулятор|игр\w*)",
+    re.IGNORECASE,
+)
+OMUT_RE = re.compile(
+    r"(?:как\s+в\s+омут|в\s+омут|омут\w*|падаю\s+в\s+(?:тебя|бездна|него)|"
+    r"тонуу+|тону\s+в\s+тебе|бездна\w*)",
+    re.IGNORECASE,
+)
+SWEET_RISK_RE = re.compile(
+    r"(?:опасн\w*\s+яд|сладк\w*\s+риск|теряю\s+себя|не\s+рад[\s,!.…-]*не\s+рад|"
+    r"под\s+кожей|ток\s+по\s+проводам|голос.{0,30}тишин)",
+    re.IGNORECASE,
+)
+DREAM_RE = re.compile(
+    r"(?:снишься|снится|приснил\w*|во\s+сне|воспоминан\w*|полгода|шесть\s+месяц\w*)",
+    re.IGNORECASE,
+)
+FLIRT_RE = re.compile(
+    r"(?:пусечк\w*|девушк\w*\s+(?:моей|моей\s+)?\s*мечт\w*|"
+    r"дарк[\s-]*роман\w*|dark\s+romance|"
+    r"красив\w*\s+истори\w*|опасн\w*\s+близк\w*)",
+    re.IGNORECASE,
+)
 SERIOUS_RE = re.compile(
-    r"(?:суицид|самоубийств|хочу\s+умереть|насили|потерял\s+близк|умер\w*|"
-    r"развод|измена|депресс|паническ\w*\s+атак|болезн\w*|диагноз|похорон)",
+    r"(?:суицид|самоубийств|хочу\s+умереть|насили|потерял\w*\s+близк|"
+    r"умер\w*|развод|измена|депресс|паническ\w*\s+атак|болезн\w*|"
+    r"диагноз|похорон|домашн\w*\s+насили)",
     re.IGNORECASE,
 )
 
 PHRASES: dict[str, tuple[str, ...]] = {
-    "name": (
-        "Полина... Красивое имя. Некоторые имена почему-то задерживаются в памяти дольше других.",
-        "Ах, Полина. Знал я одну девушку с таким именем. Но это история не на один вечер.",
-        "Полина? Хм. Удивительно, как одно имя умеет менять настроение целой ночи.",
-        "Поля... Всего несколько букв, а за ними будто целая отдельная глава.",
-        "Банши? Это имя мне знакомо. И, кажется, не только по старым хроникам.",
-        "Poison... Некоторые вещи опасны не тем, что могут отравить, а тем, что их невозможно забыть.",
+    "polina_game": (
+        "Полина... Имя, от которого у меня на миг сбивается ход мыслей. Но я соберусь. "
+        "Для чего тебе кровь? Давай разберёмся и посчитаем.",
+        "Полина? Вот это имя умеет появиться в самый неожиданный момент. "
+        "Ладно, не отвлекаюсь: сколько крови требуется и на что именно?",
+        "Полина... Звучит как имя той, что до сих пор иногда приходит ко мне во снах. "
+        "Но с расчётами я дружу. Рассказывай, для чего нужна кровь.",
     ),
-    "green_eyes": (
-        "Зелёные глаза... Есть оттенки, которые память почему-то отказывается отпускать.",
-        "Изумрудный взгляд — опасная вещь. Особенно когда уже поздно отводить глаза.",
-        "Некоторые взгляды помнишь дольше, чем целые столетия.",
-        "Я встречал немало красивых глаз. Но одна пара зелёных до сих пор где-то в старых воспоминаниях.",
+    "polya_greeting": (
+        "Поля... Бывает, одно короткое имя звучит так, будто в памяти снова зажёгся свет. "
+        "Я много видел, но некоторые огни не гаснут. А у тебя как дела?",
+        "Поля — имя, которое у меня почему-то всегда звучит с эхом. "
+        "Словно рядом кто-то опасно близкий, и весь мир на секунду стихает. "
+        "Но я здесь. Как ты?",
+        "Поля... Есть имена, которые произносишь — и будто возвращаешься в одну особенную ночь. "
+        "Не спрашивай, я старый романтик с подозрительно хорошей памятью.",
     ),
-    "depth": (
-        "Омут... Бывает, сам ныряешь туда, прекрасно понимая, что дна не видно.",
-        "А я в тебя как в омут вниз... Странная фраза. И почему-то слишком знакомая.",
-        "Однажды я слишком глубоко заглянул в одну историю. Выбираться, честно говоря, не спешил.",
-        "Некоторые омуты не в воде. Иногда всё начинается с одного взгляда.",
+    "polina_name": (
+        "Полина... Я прожил немало лет и думал, что меня уже ничем не удивить. "
+        "Но одна короткая история оставила во мне больше света, чем некоторые века.",
+        "Полина. Странно, как несколько букв могут пережить целую эпоху. "
+        "Некоторые воспоминания я не собираюсь отдавать времени.",
+        "Опять Полина... Я ведь обещал себе не терять нить разговора. "
+        "Но некоторые имена до сих пор умеют находить дорогу прямо в сердце.",
+        "Банши... Так её иногда называли. А для меня это имя до сих пор звучит как отдельная глава.",
+        "Poison... Опасное прозвище для той, чьё воспоминание оказалось удивительно светлым.",
     ),
-    "moon": (
-        "Полина, луна сегодня прекрасна, не правда ли? ...Простите, задумался.",
-        "Есть ночи, которые почему-то напоминают об одном имени.",
-        "Луна сегодня удивительно спокойная. Почти как воспоминание, которое давно не тревожили.",
+    "omut": (
+        "Омут — точное слово. Иногда падаешь в историю не потому, что не видишь глубины, "
+        "а потому, что не хочешь отворачиваться.",
+        "Знакомое чувство: шаг за шагом уходить глубже, пока уже не понимаешь, "
+        "где заканчивается привычный мир и начинается чей-то взгляд.",
+        "Не всякая бездна тёмная. Бывает, падаешь туда, а внутри почему-то становится светлее.",
+        "Я бы назвал это не падением, а добровольным погружением. Хотя дна там никто не обещал.",
+        "Некоторые омуты остаются с тобой даже после того, как берег уже давно позади.",
+    ),
+    "sweet_risk": (
+        "Сладкий риск... Вот уж формулировка, которую я понимаю слишком хорошо. "
+        "Иногда разум предупреждает, а сердце делает вид, что не расслышало.",
+        "Опасный яд? Самое коварное иногда не разрушает, а заставляет снова искать знакомый голос.",
+        "Есть люди, рядом с которыми теряешь привычный контроль. "
+        "И самое странное — не всегда хочешь его возвращать.",
+        "Под кожей будто снова проходит ток. Память умеет включать старые мелодии без спроса.",
+    ),
+    "dream": (
+        "Сны — странная вещь. Можно прожить долгую жизнь, сменить эпохи, "
+        "а одна история всё равно иногда возвращается ночью.",
+        "Некоторые люди уходят из комнаты, но не из сновидений. "
+        "Видимо, память не всегда спрашивает разрешения.",
+        "Полгода могут показаться мгновением на фоне вечности. "
+        "Но иногда именно этого хватает, чтобы навсегда изменить взгляд на мир.",
+        "Я не хочу стирать такие воспоминания. Пусть остаются — не как рана, а как свет.",
+    ),
+    "flirt": (
+        "Пусечка? Запишу в летопись. Но осторожнее: я умею быть обаятельным, "
+        "хотя некоторые комплименты напоминают мне одну старую историю.",
+        "Девушка твоей мечты — звучит красиво. А я бы сначала уточнил, "
+        "готов ли ты к сюжету, в котором даже бессмертный теряет самообладание.",
+        "Дарк-романы читала? А у меня на сегодня другие планы: "
+        "сначала хорошая беседа, потом посмотрим, кто здесь главный герой.",
+        "Опасная близость — моя слабость. Хотя я предпочитаю делать вид, что это просто литературный интерес.",
+    ),
+    "creator": (
+        "Вася? Это мой создатель. Он дал мне имя, характер и сомнительную привычку "
+        "вспоминать одну девушку при совершенно неподходящих словах.",
+        "Оптимист — мой автор. Он знал Полину как что-то светлое и яркое. "
+        "Я прожил немало, поверь: такой след не каждый век оставляет.",
+        "Василий отвечает за код, а я — за то, чтобы этот код иногда говорил о чувствах. "
+        "Распределение обязанностей у нас честное.",
+        "Если речь об Оптимисте, это мой создатель. "
+        "Он подарил мне голос, а я храню одну историю, которую не хочу забывать.",
     ),
     "memory": (
-        "Некоторые истории не заканчиваются. Они просто становятся тише.",
-        "Я прожил достаточно долго, чтобы многое забыть. Но, видимо, не всё.",
-        "Есть воспоминания, которые не стареют. Просто учишься произносить их имя спокойнее.",
-        "Иногда целая вечность не помогает забыть один взгляд.",
+        "Некоторые истории не заканчиваются. Они просто становятся тише, "
+        "а потом неожиданно отзываются в обычной фразе.",
+        "Я прожил достаточно, чтобы понять: вечность не гарантирует забвения. "
+        "Иногда короткая встреча весит больше столетия.",
+        "Есть воспоминания, которые не стареют. Просто учишься хранить их бережно.",
     ),
 }
 
@@ -68,22 +140,36 @@ class EasterEggReaction:
 
 
 class EasterEggEngine:
-    """A small fictional character-lore mechanic, never a source of player facts."""
+    """Rare, context-sensitive fictional memories with per-user cooldowns."""
 
-    def __init__(self, *, rng: random.Random | None = None, cooldown_seconds: int = 900):
+    def __init__(
+        self,
+        *,
+        rng: random.Random | None = None,
+        cooldown_seconds: int = 300,
+        global_cooldown_seconds: int = 35,
+    ):
         self.rng = rng or random.SystemRandom()
-        self.cooldown_seconds = cooldown_seconds
+        self.cooldown_seconds = max(60, cooldown_seconds)
+        self.global_cooldown_seconds = max(10, global_cooldown_seconds)
 
     @staticmethod
-    def _has_name(text: str) -> bool:
-        return bool(NAME_RE.search(text or "") or POLYA_CASED_RE.search(text or ""))
-
-    @classmethod
-    def _active_name_context(cls, history: list[str], now: float, state: dict[str, Any]) -> bool:
-        active_until = float(state.get("active_until", 0) or 0)
-        if active_until > now:
+    def _active_memory(history: list[str], participant: dict[str, Any], state: dict[str, Any]) -> bool:
+        if state.get("polina_memory_unlocked"):
             return True
-        return any(cls._has_name(item or "") for item in history[-8:])
+        if participant.get("memory_unlocked"):
+            return True
+        return any(
+            POLINA_RE.search(item or "") or POLYA_ADDRESS_RE.search(item or "")
+            for item in history[-12:]
+        )
+
+    @staticmethod
+    def _choose(category: str, participant: dict[str, Any], rng: random.Random) -> str:
+        choices = PHRASES[category]
+        previous = participant.get("last_phrase")
+        available = [item for item in choices if item != previous] or list(choices)
+        return rng.choice(available)
 
     def maybe_react(
         self,
@@ -91,44 +177,78 @@ class EasterEggEngine:
         history: list[str] | None = None,
         state: dict[str, Any] | None = None,
         *,
+        user_id: int | str | None = None,
         now: float | None = None,
     ) -> EasterEggReaction | None:
+        text = text or ""
         history = history or []
         state = dict(state or {})
         now = time.time() if now is None else float(now)
 
-        if SERIOUS_RE.search(text or ""):
-            return None
-        last_reaction = float(state.get("last_reaction_at", 0) or 0)
-        if now - last_reaction < self.cooldown_seconds:
+        # Serious personal messages take priority over character comedy or flirt.
+        if SERIOUS_RE.search(text):
             return None
 
-        direct_name = self._has_name(text or "")
-        active = direct_name or self._active_name_context(history, now, state)
-        category = None
+        uid = str(user_id if user_id is not None else "unknown")
+        participants = state.get("participants")
+        if not isinstance(participants, dict):
+            participants = {}
+        participant = dict(participants.get(uid) or {})
 
-        if direct_name:
-            category = "name"
-            state["active_until"] = now + 3 * 24 * 60 * 60
-            state["mentions"] = int(state.get("mentions", 0) or 0) + 1
-        elif active and GREEN_EYES_RE.search(text or ""):
-            category = "green_eyes"
-        elif active and DEPTH_RE.search(text or ""):
-            category = "depth"
-        elif active and MOON_RE.search(text or ""):
-            category = "moon"
-        elif active and self.rng.random() < 0.025:
+        last_any = float(participant.get("last_any_at", 0) or 0)
+        if now - last_any < self.global_cooldown_seconds:
+            return None
+
+        active_memory = self._active_memory(history, participant, state)
+        direct_polina = bool(POLINA_RE.search(text))
+        direct_polya = bool(POLYA_ADDRESS_RE.search(text))
+        creator = bool(CREATOR_RE.search(text))
+        category: str | None = None
+
+        if direct_polina and GAME_BLOOD_RE.search(text):
+            category = "polina_game"
+        elif direct_polya and re.search(r"\b(?:как|чего|что|ну)\b", text, re.IGNORECASE):
+            category = "polya_greeting"
+        elif direct_polina or direct_polya:
+            category = "polina_name"
+        elif creator:
+            category = "creator"
+        elif FLIRT_RE.search(text):
+            category = "flirt"
+        elif active_memory and OMUT_RE.search(text):
+            category = "omut"
+        elif active_memory and SWEET_RISK_RE.search(text):
+            category = "sweet_risk"
+        elif active_memory and DREAM_RE.search(text):
+            category = "dream"
+        elif active_memory and self.rng.random() < 0.012:
             category = "memory"
 
         if not category:
             return None
 
-        phrases = PHRASES[category]
-        last_phrase = state.get("last_phrase")
-        choices = [phrase for phrase in phrases if phrase != last_phrase] or list(phrases)
-        phrase = self.rng.choice(choices)
+        last_by_category = participant.get("last_by_category")
+        if not isinstance(last_by_category, dict):
+            last_by_category = {}
+        last_category_at = float(last_by_category.get(category, 0) or 0)
+        category_cooldown = self.cooldown_seconds if category not in {"creator", "flirt"} else self.cooldown_seconds * 2
+        if now - last_category_at < category_cooldown:
+            return None
 
-        state["last_reaction_at"] = now
-        state["last_phrase"] = phrase
+        phrase = self._choose(category, participant, self.rng)
+        participant["last_any_at"] = now
+        participant["last_phrase"] = phrase
+        last_by_category[category] = now
+        participant["last_by_category"] = last_by_category
+        if direct_polina or direct_polya:
+            participant["memory_unlocked"] = True
+            state["polina_memory_unlocked"] = True
+            state["polina_memory_first_seen_at"] = state.get("polina_memory_first_seen_at", now)
+            state["polina_legend_version"] = 1
+
+        participants[uid] = participant
+        state["participants"] = participants
         state["last_category"] = category
+        state["last_reaction_at"] = now
+
         return EasterEggReaction(category=category, phrase=phrase, next_state=state)
