@@ -1056,8 +1056,6 @@ class NocturneApplication:
                 historical_content = (
                     f"[Участник: {item.get('author') or 'игрок'}]\n{historical_content}"
                 )
-            elif item["role"] == "assistant":
-                historical_content = f"[Ноктюрн]\n{historical_content}"
             conversation.append({"role": item["role"], "content": historical_content})
 
         current_prompt_text = user_text
@@ -1119,10 +1117,9 @@ class NocturneApplication:
                 if candidate_id and int(candidate_id) not in pending_before:
                     memory_suggestions.append((int(candidate_id), candidate))
 
-        guide_sources_html = self.knowledge.format_guide_source_citations_html(docs)
-        catalogue_source_html = self.knowledge.format_entity_source_citation_html(recent_context)
-        source_footer_html = guide_sources_html + catalogue_source_html
-        answer = answer[:2200 if source_footer_html else 2600]
+        # Source links are available on explicit /sources request. Do not append
+        # repetitive link cards to every conversational answer.
+        answer = answer[:2600]
         if is_private or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
@@ -1133,7 +1130,7 @@ class NocturneApplication:
             )
         await self._reply_message(
             message,
-            html.escape(answer) + source_footer_html,
+            html.escape(answer),
         )
         if memory_suggestions:
             lines = [
