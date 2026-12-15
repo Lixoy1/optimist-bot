@@ -67,6 +67,21 @@ Disallow: /private""",
         self.assertNotIn("Navigation should not be indexed", body)
         self.assertEqual(published, "2026-12-01T10:00:00Z")
 
+    def test_enabled_registry_sources_use_allowlisted_https_hosts(self):
+        import json
+        from pathlib import Path
+
+        registry = json.loads(
+            Path("nocturne/data/sources.json").read_text(encoding="utf-8")
+        )
+        sources = registry["sources"]
+        engine = GuideSyncEngine(store=None, sources=sources)
+
+        self.assertGreaterEqual(len(engine.sources), 15)
+        for source in engine.sources:
+            with self.subTest(source=source["id"]):
+                self.assertTrue(GuideSyncEngine._allowed_url(source["url"]))
+
     def test_only_explicitly_enabled_sources_are_polled(self):
         sources = [
             {"id": "enabled", "sync_enabled": True, "url": "https://gameofvampires.com/a"},
