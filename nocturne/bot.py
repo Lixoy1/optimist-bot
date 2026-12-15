@@ -585,19 +585,38 @@ class NocturneApplication:
             memories = self.store.list_player_memories(
                 message.chat.id, message.from_user.id, limit=30
             )
-            if not memories:
+            pending = self.store.list_pending_player_memories(
+                message.chat.id, message.from_user.id, limit=10
+            )
+            if not memories and not pending:
                 await self._reply_message(
                     message,
-                    "Пока нет сохранённых заметок. Добавить свою можно командой /remember."
+                    "Пока личная память пуста. Можешь добавить заметку через /remember "
+                    "или рассказать игровой факт: я предложу сохранить его, но без твоего подтверждения ничего не запишу."
                 )
                 return
             lines = ["<b>ТВОЯ ЛИЧНАЯ ПАМЯТЬ</b>"]
             for item in memories:
+                kind = str(item["memory_type"])
+                kind = kind.removeprefix("suggested_")
+                labels = {
+                    "server": "Игровой сервер", "level": "Уровень",
+                    "focus": "Основной атрибут", "warden": "Основной Смотритель",
+                    "goal": "Игровая цель", "note": "Заметка",
+                    "strategy": "Стратегия", "preference": "Предпочтение",
+                }
                 lines.append(
-                    f"\n<b>#{item['id']} · {html.escape(item['memory_type'])}</b>\n"
+                    f"\n<b>#{item['id']} · {html.escape(labels.get(kind, kind))}</b>\n"
                     f"{html.escape(item['content'])}"
                 )
-            lines.append("\nУдалить запись: <code>/forget ID</code>.")
+            if pending:
+                lines.extend(["", "<b>ПРЕДЛОЖЕНИЯ, ЖДУТ ТВОЕГО РЕШЕНИЯ</b>"])
+                for item in pending:
+                    lines.append(
+                        f"\n<b>#{item['id']}</b> {html.escape(item['content'])}\n"
+                        f"<code>/save {item['id']}</code> · <code>/discard {item['id']}</code>"
+                    )
+            lines.append("\nУдалить сохранённую запись: <code>/forget ID</code>.")
             await self._reply_message(message, "\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("forget"))
