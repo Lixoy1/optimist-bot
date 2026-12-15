@@ -244,7 +244,6 @@ class SQLiteStore:
         region: str | None = None,
         level: int | None = None,
         extra: dict[str, Any] | None = None,
-        field_timestamp_overrides: dict[str, float | None] | None = None,
     ) -> None:
         existing = self.get_player_profile(chat_id, user_id)
         merged_extra: dict[str, Any] = {}
@@ -261,7 +260,6 @@ class SQLiteStore:
         field_updated_at = merged_extra.get("_field_updated_at")
         if not isinstance(field_updated_at, dict):
             field_updated_at = {}
-        timestamp_overrides = field_timestamp_overrides
         changed_fields = []
         if server is not None:
             changed_fields.append("server")
@@ -270,41 +268,12 @@ class SQLiteStore:
         if level is not None:
             changed_fields.append("level")
         for key in (extra or {}):
-            if key not in {
-                "_field_updated_at", "_import_timestamp_fields",
-                "imported_at", "import_source",
-            }:
+            if key != "_field_updated_at":
                 changed_fields.append(str(key))
         for key in changed_fields:
-            if timestamp_overrides is not None and key in timestamp_overrides:
-                stamp = timestamp_overrides[key]
-                field_updated_at[key] = (
-                    float(stamp)
-                    if isinstance(stamp, (int, float)) and not isinstance(stamp, bool) and stamp > 0
-                    else None
-                )
-            else:
-                field_updated_at[key] = now
+            field_updated_at[key] = now
         if changed_fields:
             merged_extra["_field_updated_at"] = field_updated_at
-
-        # Imported snapshots carry their original timestamp. Only fields with a
-        # real source timestamp may be used for a confident resource comparison.
-        if merged_extra.get("import_source") == "user_supplied_json":
-            known = set(merged_extra.get("_import_timestamp_fields") or [])
-            if timestamp_overrides is not None:
-                for key in changed_fields:
-                    stamp = timestamp_overrides.get(key)
-                    if isinstance(stamp, (int, float)) and not isinstance(stamp, bool) and stamp > 0:
-                        known.add(key)
-                    elif key in timestamp_overrides:
-                        known.discard(key)
-            else:
-                # A deliberate /setprofile edit is a fresh, user-confirmed override.
-                known.update(changed_fields)
-            merged_extra["_import_timestamp_fields"] = sorted(
-                key for key in known if isinstance(key, str)
-            )
         self.connection.execute(
             """
             INSERT INTO players(chat_id,user_id,display_name,server,region,level,profile_json,updated_at)
