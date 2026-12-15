@@ -972,7 +972,7 @@ class NocturneApplication:
                             stale = field in {"blood", "resources", "wardens", "lovers", "items", "event"} and age_hours > 24
                             status = " · СТАРЫЙ СНИМОК, перепроверь" if stale else ""
                             freshness_lines.append(
-                                f"- {freshness_labels[field]}: {updated}{status}"
+                                f"- {freshness_labels[field]} обновлено: {updated}{status}"
                             )
                         if freshness_lines:
                             lines.append(
