@@ -49,6 +49,33 @@ SHOW_IMAGE_INTENT = re.compile(
 )
 
 
+def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
+    """Resolve an explicit portrait request from the current turn or recent dialogue."""
+    if not SHOW_IMAGE_INTENT.search(user_text or ""):
+        return None
+
+    def character_matches(text: str):
+        return [
+            (kind, entity)
+            for kind, entity in knowledge.find_entities_in_text(text, limit=6)
+            if kind in {"wardens", "lovers"}
+        ]
+
+    current = character_matches(user_text)
+    if len(current) == 1:
+        return current[0]
+    if len(current) > 1:
+        return None
+
+    for previous in reversed(history[-6:]):
+        matches = character_matches(previous.get("content", ""))
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            return None
+    return None
+
+
 GAME_TERMS = re.compile(
     r"(смотрител|партнер|партн[её]р|талант|вдохновен|веяни|"
     r"кровн\w*\s+уз|ковен|конклав|сад\b|фамильяр|питом|"
@@ -1033,29 +1060,12 @@ class NocturneApplication:
 
         # A natural-language portrait request should use the catalogue asset pipeline,
         # not ask the language model whether it has access to images.
-        if not message.photo and SHOW_IMAGE_INTENT.search(user_text):
-            candidates = [
-                (kind, entity)
-                for kind, entity in self.knowledge.find_entities_in_text(user_text, limit=6)
-                if kind in {"wardens", "lovers"}
-            ]
-            if not candidates:
-                for previous in reversed(history[-6:]):
-                    previous_matches = [
-                        (kind, entity)
-                        for kind, entity in self.knowledge.find_entities_in_text(
-                            previous.get("content", ""), limit=6
-                        )
-                        if kind in {"wardens", "lovers"}
-                    ]
-                    if len(previous_matches) == 1:
-                        candidates = previous_matches
-                        break
-                    if len(previous_matches) > 1:
-                        break
-
-            if len(candidates) == 1:
-                kind, entity = candidates[0]
+        if not message.photo:
+            portrait_target = resolve_portrait_target(
+                self.knowledge, user_text, history
+            )
+            if portrait_target:
+                kind, entity = portrait_target
                 image_path = await self.knowledge.ensure_image(kind, entity)
                 display_name = self.knowledge._display_name(kind, entity)
                 if image_path and image_path.is_file():
