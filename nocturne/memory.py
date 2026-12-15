@@ -39,7 +39,7 @@ _PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], Callable[[str], str]], ..
         "Основной атрибут",
         "focus",
         re.compile(
-            r"(?:мой\s+основной\s+атрибут|мой\s+основной\s+фокус|мой\s+фокус)\s*[:=—-]?\s*"
+            r"(?:мой\s+основной\s+атрибут|мой\s+основной\s+фокус|мой\s+фокус|основной\s+фокус)\s*[:=—-]?\s*"
             r"(интеллект|сила|харизма|воля|intellect|strength|allure|spirit)\b",
             re.IGNORECASE,
         ),
@@ -90,6 +90,16 @@ def extract_game_memory_candidates(text: str, *, limit: int = 3) -> list[MemoryC
             except ValueError:
                 continue
             if not 1 <= number <= 100_000:
+                continue
+        if memory_type == "focus":
+            # A bare "основной фокус" is only accepted alongside an explicit
+            # game-account marker. Avoid turning general work/life goals into game memory.
+            bare_focus = bool(re.search(r"(?<!мой\\s)основной\\s+фокус", value, re.IGNORECASE))
+            if bare_focus and not re.search(
+                r"(сервер|уровень\\s+аккаунта|играю|в\\s+игре|смотрител|партнер|кровь|конклав)",
+                value,
+                re.IGNORECASE,
+            ):
                 continue
         if memory_type == "warden":
             raw = raw.strip(" .,!?:;")
