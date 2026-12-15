@@ -181,7 +181,7 @@ class NocturneApplication:
                 "/reminders — показать расписание и статус\n"
                 "/reminders set behemoth|underworld ЧЧ:ММ — изменить время в этом чате\n\n"
                 "Напоминания приходят в начале события по московскому времени.\n"
-                "Начальные часы предварительные и требуют сверки с игровым расписанием.\n"
+                "Расписание указано по московскому времени.\n"
                 "Администраторам: /myid, /sync, /review, /approve ID, /reject ID.\n"
                 "Можно задавать вопросы обычным сообщением или присылать скриншоты."
             )
@@ -199,11 +199,10 @@ class NocturneApplication:
                     message,
                     "⏰ <b>Игровые напоминания включены для этого чата.</b>\n\n"
                     f"{format_schedule(overrides)}\n\n"
-                    "Уведомление придёт в начале события. Часы пока предварительные: "
-                    "точное расписание не удалось подтвердить по открытым официальным источникам. "
-                    "Сверь его в игре и при необходимости измени командой "
+                    "Уведомления придут к началу событий. Время Нижнего мира — 12:00 МСК, "
+                    "Тёмной пропасти — 20:00 МСК. При необходимости измени время командой "
                     "<code>/reminders set behemoth 20:00</code> или "
-                    "<code>/reminders set underworld 11:00</code>.\n"
+                    "<code>/reminders set underworld 12:00</code>.\n"
                     "Часовой пояс: Москва (UTC+3)."
                 )
                 return
@@ -218,7 +217,7 @@ class NocturneApplication:
                     await self._reply_message(
                         message,
                         "Формат: <code>/reminders set behemoth 20:00</code>\n"
-                        "Или: <code>/reminders set underworld 11:00</code>.",
+                        "Или: <code>/reminders set underworld 12:00</code>.",
                     )
                     return
                 event_id = normalize_event_id(parts[2])
@@ -257,7 +256,7 @@ class NocturneApplication:
                 message,
                 f"⏰ <b>Игровые напоминания: {status}</b>\n\n"
                 f"{format_schedule(overrides)}\n\n"
-                "Начальные времена предварительные, точное расписание нужно сверить в игре.\n"
+                "Время указано по Москве: Тёмная пропасть — 20:00, Нижний мир — 12:00.\n"
                 "Включить: <code>/reminders on</code>\n"
                 "Выключить: <code>/reminders off</code>\n"
                 "Изменить время: <code>/reminders set behemoth 20:00</code>.",
