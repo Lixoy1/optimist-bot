@@ -276,7 +276,16 @@ class NocturneApplication:
             )
 
         docs = self.knowledge.search_guides(user_text, limit=4)
-        knowledge_context = self.knowledge.format_guide_context(docs)
+        guide_context = self.knowledge.format_guide_context(docs)
+        recent_context = "\n".join(
+            [user_text, *(item["content"] for item in history[-6:])]
+        )
+        entity_context = self.knowledge.format_entity_context(recent_context)
+        calculator_context = self.calculator.context_for_question(recent_context)
+        context_parts = [
+            part for part in (guide_context, entity_context, calculator_context) if part
+        ]
+        knowledge_context = "\n\n---\n\n".join(context_parts)
         system_prompt = build_system_prompt(knowledge_context, reaction.phrase if reaction else "")
 
         conversation = [{"role": "system", "content": system_prompt}]
