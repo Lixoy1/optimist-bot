@@ -8,7 +8,7 @@ import io
 import json
 import logging
 import re
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -46,6 +46,10 @@ class GameKnowledge:
         self._names = self._load_json("names_ru.json", default={})
         source_registry = self._load_json("sources.json", default={})
         self._sources = source_registry.get("sources", []) if isinstance(source_registry, dict) else []
+        manifest = self._load_json("catalogue_manifest.json", default={})
+        self._catalogue_source = (
+            manifest.get("data_source", {}) if isinstance(manifest, dict) else {}
+        )
         for kind in (
             "wardens", "lovers", "items", "familiars", "pets", "collections", "events",
             "warden_promotes", "conclave_levels", "courtyard_levels",
@@ -295,7 +299,15 @@ class GameKnowledge:
                 lines.append("Теги: " + ", ".join(html.escape(str(tag)) for tag in tags[:8]))
             if entity.get("description"):
                 lines.append("\n" + html.escape(str(entity["description"])))
-        lines.append("\n<i>Справочник из архива калькулятора. Баланс текущей версии игры может отличаться.</i>")
+        lines.append("\n<i>Справочник из архивного снимка калькулятора. Баланс текущей версии игры может отличаться.</i>")
+        source_link = self._catalogue_source_link()
+        if source_link:
+            repository, revision, imported_on = source_link
+            href = html.escape(f"{repository.rstrip('/')}/tree/{revision}", quote=True)
+            lines.append(
+                f'\n<a href="{href}">Источник каталога</a> · ревизия '
+                f'<code>{html.escape(revision[:12])}</code> · снимок {html.escape(imported_on or "дата не указана")}'
+            )
         return "\n".join(lines)[:3900]
 
     def find_entities_in_text(self, text: str, limit: int = 4) -> list[tuple[str, dict[str, Any]]]:
@@ -338,9 +350,16 @@ class GameKnowledge:
         matches = self.find_entities_in_text(text)
         if not matches:
             return ""
+        provenance = self._catalogue_source_link()
+        provenance_text = ""
+        if provenance:
+            repository, revision, imported_on = provenance
+            provenance_text = (
+                f" Источник: {repository}, ревизия {revision[:12]}, снимок {imported_on or 'дата не указана'}."
+            )
         blocks = [
             "СОВПАДЕНИЯ В ЛОКАЛЬНОМ КАТАЛОГЕ ИГРЫ. Это статические записи архива, "
-            "а не текущее состояние аккаунта игрока:"
+            "а не текущее состояние аккаунта игрока:" + provenance_text
         ]
         for kind, entity in matches:
             card = self.character_card(kind, entity)
@@ -351,6 +370,76 @@ class GameKnowledge:
 
     def search_guides(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         return self.store.search_documents(query, limit=limit)
+
+    def _catalogue_source_link(self) -> tuple[str, str, str] | None:
+        source = self._catalogue_source
+        repository = str(source.get("repository") or "").strip()
+        revision = str(source.get("ref") or "").strip()
+        imported_on = str(source.get("imported_on") or "").strip()
+        parsed = urlparse(repository)
+        if parsed.scheme != "https" or not parsed.netloc or not revision:
+            return None
+        return repository, revision, imported_on
+
+    def format_entity_source_citation_html(self, text: str) -> str:
+        if not self.find_entities_in_text(text):
+            return ""
+        source = self._catalogue_source_link()
+        if not source:
+            return ""
+        repository, revision, imported_on = source
+        url = html.escape(f"{repository.rstrip('/')}/tree/{revision}", quote=True)
+        date_text = f" · снимок {html.escape(imported_on)}" if imported_on else ""
+        return (
+            "\\n\\n<b>Источник карточек:</b> "
+            f'<a href="{url}">архив игрового калькулятора</a> · '
+            f'ревизия <code>{html.escape(revision[:12])}</code>{date_text}.'
+        )
+
+    def format_guide_source_citations_html(self, docs: list[dict[str, Any]]) -> str:
+        """Render deterministic Telegram citations for the retrieved guide documents."""
+        source_registry = {
+            str(item.get("id")): item
+            for item in self._sources
+            if isinstance(item, dict) and item.get("id")
+        }
+        seen: set[tuple[str, str]] = set()
+        lines: list[str] = []
+        for doc in docs[:4]:
+            title = str(doc.get("title") or "Материал")
+            raw_source = str(doc.get("source") or "")
+            source_type = str(doc.get("category") or "локальный материал")
+            trust = ""
+            url = ""
+            if raw_source.startswith("external:"):
+                source = source_registry.get(raw_source.removeprefix("external:"), {})
+                if not isinstance(source, dict):
+                    source = {}
+                source_type = str(source.get("source_type") or source_type)
+                trust = str(source.get("trust") or "")
+                candidate_url = str(source.get("url") or "").strip()
+                parsed = urlparse(candidate_url)
+                if parsed.scheme in {"https", "http"} and parsed.netloc:
+                    url = candidate_url
+                citation_label = str(source.get("title") or title)
+            else:
+                citation_label = f"{title} · {raw_source or 'локальная библиотека'}"
+            identity = (citation_label, url)
+            if identity in seen:
+                continue
+            seen.add(identity)
+            escaped_label = html.escape(citation_label)
+            if url:
+                escaped_label = (
+                    f'<a href="{html.escape(url, quote=True)}">{escaped_label}</a>'
+                )
+            details = [html.escape(source_type)]
+            if trust:
+                details.append(f"доверие: {html.escape(trust)}")
+            lines.append("• " + escaped_label + " · " + ", ".join(details))
+        if not lines:
+            return ""
+        return "\\n\\n<b>Материалы по теме:</b>\\n" + "\\n".join(lines)
 
     def format_guide_context(self, docs: list[dict[str, Any]]) -> str:
         blocks = []
