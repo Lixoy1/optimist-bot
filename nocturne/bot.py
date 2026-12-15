@@ -30,6 +30,18 @@ from .memory import extract_game_memory_candidates
 
 log = logging.getLogger(__name__)
 
+def clean_assistant_answer(text: str) -> str:
+    """Remove model-added speaker labels; Telegram already identifies the bot."""
+    cleaned = re.sub(
+        r"^(?:\s*\[Ноктюрн\]\s*)+",
+        "",
+        text or "",
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(r"^\s*Ноктюрн\s*:\s*", "", cleaned, flags=re.IGNORECASE)
+    return cleaned.strip()
+
+
 GAME_TERMS = re.compile(
     r"(смотрител|партнер|партн[её]р|талант|вдохновен|веяни|"
     r"кровн\w*\s+уз|ковен|конклав|сад\b|фамильяр|питом|"
@@ -1119,7 +1131,7 @@ class NocturneApplication:
 
         # Source links are available on explicit /sources request. Do not append
         # repetitive link cards to every conversational answer.
-        answer = answer[:2600]
+        answer = clean_assistant_answer(answer)[:2600]
         if is_private or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
