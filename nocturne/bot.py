@@ -718,6 +718,33 @@ class NocturneApplication:
             **kwargs,
         )
 
+
+    @staticmethod
+    def _format_player_context(profile: dict | None, memories: list[dict]) -> str:
+        blocks = []
+        if profile:
+            lines = [
+                f"Игровой сервер: {profile.get('server') or 'не указан'}",
+                f"Регион: {profile.get('region') or 'не указан'}",
+                f"Уровень: {profile.get('level') or 'не указан'}",
+            ]
+            try:
+                extra = json.loads(profile.get("profile_json") or "{}")
+                if isinstance(extra, dict):
+                    for key in ("focus", "goal", "warden", "blood", "event"):
+                        if extra.get(key):
+                            lines.append(f"{key}: {str(extra[key])[:300]}")
+            except (ValueError, TypeError):
+                pass
+            blocks.append("ПРОФИЛЬ:\n" + "\n".join(lines))
+        if memories:
+            items = [
+                f"- [{item['memory_type']}] {str(item['content'])[:500]}"
+                for item in memories[:15]
+            ]
+            blocks.append("ЗАМЕТКИ, СОХРАНЁННЫЕ САМИМ ИГРОКОМ:\n" + "\n".join(items))
+        return "\n\n".join(blocks)
+
     async def _handle_dialogue(self, message: Message) -> None:
         if not message.from_user or message.from_user.is_bot:
             return
@@ -794,8 +821,23 @@ class NocturneApplication:
             part for part in (guide_context, entity_context, calculator_context) if part
         ]
         knowledge_context = "\n\n---\n\n".join(context_parts)
+        personal_context = ""
+        if is_private:
+            player_profile = self.store.get_player_profile(
+                message.chat.id, message.from_user.id
+            )
+            player_memories = self.store.list_player_memories(
+                message.chat.id, message.from_user.id, limit=15
+            )
+            personal_context = self._format_player_context(
+                player_profile, player_memories
+            )
         egg_hint = reaction.phrase if reaction else ""
-        system_prompt = build_system_prompt(knowledge_context, egg_hint)
+        system_prompt = build_system_prompt(
+            knowledge_context,
+            egg_hint,
+            personal_context=personal_context,
+        )
 
         conversation = [{"role": "system", "content": system_prompt}]
         for item in history:
