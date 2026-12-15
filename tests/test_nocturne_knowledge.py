@@ -93,6 +93,66 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("не является официальной документацией", context)
             store.close()
 
+    def test_guide_source_citations_are_linked_and_show_trust(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "sources.json").write_text(json.dumps({
+                "sources": [{
+                    "id": "community_guide",
+                    "title": "Community guide",
+                    "url": "https://example.com/guide",
+                    "source_type": "community_wiki",
+                    "trust": "medium_low"
+                }]
+            }), encoding="utf-8")
+            store = SQLiteStore(root / "test.sqlite3")
+            store.index_document(
+                "Warden priorities",
+                "A guide on choosing and developing wardens.",
+                "external:community_guide",
+                "external:community_wiki",
+            )
+            knowledge = GameKnowledge(data, assets, store)
+            docs = store.search_documents("choosing developing wardens")
+            citations = knowledge.format_guide_source_citations_html(docs)
+            self.assertIn('href="https://example.com/guide"', citations)
+            self.assertIn("Community guide", citations)
+            self.assertIn("community_wiki", citations)
+            self.assertIn("доверие: medium_low", citations)
+            store.close()
+
+    def test_entity_source_citation_uses_pinned_archive_revision(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "catalogue_manifest.json").write_text(json.dumps({
+                "data_source": {
+                    "repository": "https://github.com/example/game-data",
+                    "ref": "0123456789abcdef0123456789abcdef01234567",
+                    "imported_on": "2026-12-15"
+                }
+            }), encoding="utf-8")
+            (data / "wardens.json").write_text(json.dumps([{
+                "id": 10010,
+                "name": "LORENZO",
+                "attributes": ["intellect"],
+                "talents": [{"attribute": "intellect", "stars": 4}]
+            }]), encoding="utf-8")
+            store = SQLiteStore(root / "test.sqlite3")
+            knowledge = GameKnowledge(data, assets, store)
+            citation = knowledge.format_entity_source_citation_html("Посмотри Лоренцо")
+            self.assertIn('href="https://github.com/example/game-data/tree/0123456789abcdef0123456789abcdef01234567"', citation)
+            self.assertIn("0123456789ab", citation)
+            self.assertIn("2026-12-15", citation)
+            store.close()
+
     def test_bundled_character_catalogue_loads_and_localizes(self):
         from pathlib import Path
 
