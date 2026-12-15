@@ -64,6 +64,58 @@ class SQLiteStore:
                 title, body, source, category,
                 tokenize='unicode61 remove_diacritics 2'
             );
+
+            CREATE TABLE IF NOT EXISTS sync_sources (
+                source_id TEXT PRIMARY KEY,
+                url TEXT NOT NULL,
+                etag TEXT,
+                last_modified TEXT,
+                last_content_hash TEXT,
+                last_checked_at REAL,
+                last_status TEXT NOT NULL DEFAULT 'never',
+                last_error TEXT,
+                updated_at REAL NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS knowledge_candidates (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source_id TEXT NOT NULL,
+                source_url TEXT NOT NULL,
+                title TEXT NOT NULL,
+                body TEXT NOT NULL,
+                content_hash TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                trust TEXT NOT NULL,
+                published_at TEXT,
+                fetched_at REAL NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK(status IN ('pending','approved','rejected')),
+                reviewed_by INTEGER,
+                reviewed_at REAL,
+                UNIQUE(source_id, content_hash)
+            );
+            CREATE INDEX IF NOT EXISTS idx_candidates_status_fetched
+                ON knowledge_candidates(status, fetched_at DESC);
+
+            CREATE TABLE IF NOT EXISTS knowledge_versions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source_id TEXT NOT NULL,
+                source_url TEXT NOT NULL,
+                title TEXT NOT NULL,
+                version_number INTEGER NOT NULL,
+                content_hash TEXT NOT NULL,
+                body TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                trust TEXT NOT NULL,
+                published_at TEXT,
+                fetched_at REAL NOT NULL,
+                approved_at REAL NOT NULL,
+                approved_by INTEGER,
+                UNIQUE(source_id, version_number),
+                UNIQUE(source_id, content_hash)
+            );
+            CREATE INDEX IF NOT EXISTS idx_knowledge_versions_source
+                ON knowledge_versions(source_id, version_number DESC);
             """
         )
         # Migrate databases created by earlier NOCTURNE prototypes.
@@ -240,6 +292,191 @@ class SQLiteStore:
             "SELECT DISTINCT source FROM knowledge_documents ORDER BY source LIMIT ?", (limit,)
         ).fetchall()
         return [str(row["source"]) for row in rows]
+
+
+    def get_sync_source_state(self, source_id: str) -> dict[str, Any] | None:
+        row = self.connection.execute(
+            "SELECT * FROM sync_sources WHERE source_id=?", (source_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+    def update_sync_source_state(
+        self,
+        source_id: str,
+        url: str,
+        *,
+        etag: str | None = None,
+        last_modified: str | None = None,
+        content_hash: str | None = None,
+        status: str = "checked",
+        error: str | None = None,
+        checked_at: float | None = None,
+    ) -> None:
+        now = time.time() if checked_at is None else float(checked_at)
+        self.connection.execute(
+            """
+            INSERT INTO sync_sources(
+                source_id,url,etag,last_modified,last_content_hash,
+                last_checked_at,last_status,last_error,updated_at
+            ) VALUES(?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(source_id) DO UPDATE SET
+                url=excluded.url,
+                etag=COALESCE(excluded.etag,sync_sources.etag),
+                last_modified=COALESCE(excluded.last_modified,sync_sources.last_modified),
+                last_content_hash=COALESCE(excluded.last_content_hash,sync_sources.last_content_hash),
+                last_checked_at=excluded.last_checked_at,
+                last_status=excluded.last_status,
+                last_error=excluded.last_error,
+                updated_at=excluded.updated_at
+            """,
+            (source_id, url, etag, last_modified, content_hash, now, status, error, now),
+        )
+        self.connection.commit()
+
+    def stage_knowledge_candidate(
+        self,
+        *,
+        source_id: str,
+        source_url: str,
+        title: str,
+        body: str,
+        content_hash: str,
+        source_type: str,
+        trust: str,
+        published_at: str | None = None,
+        fetched_at: float | None = None,
+    ) -> tuple[int, bool]:
+        fetched = time.time() if fetched_at is None else float(fetched_at)
+        cursor = self.connection.execute(
+            """
+            INSERT OR IGNORE INTO knowledge_candidates(
+                source_id,source_url,title,body,content_hash,source_type,trust,
+                published_at,fetched_at,status
+            ) VALUES(?,?,?,?,?,?,?,?,?,'pending')
+            """,
+            (
+                source_id, source_url, title[:300], body[:200_000], content_hash,
+                source_type[:80], trust[:80], published_at, fetched,
+            ),
+        )
+        candidate_id = int(cursor.lastrowid or 0)
+        created = cursor.rowcount == 1
+        if not created:
+            row = self.connection.execute(
+                "SELECT id FROM knowledge_candidates WHERE source_id=? AND content_hash=?",
+                (source_id, content_hash),
+            ).fetchone()
+            candidate_id = int(row["id"]) if row else 0
+        self.connection.commit()
+        return candidate_id, created
+
+    def get_knowledge_candidate(self, candidate_id: int) -> dict[str, Any] | None:
+        row = self.connection.execute(
+            "SELECT * FROM knowledge_candidates WHERE id=?", (candidate_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+    def list_knowledge_candidates(
+        self, *, status: str = "pending", limit: int = 20
+    ) -> list[dict[str, Any]]:
+        if status not in {"pending", "approved", "rejected"}:
+            raise ValueError("Invalid candidate status")
+        rows = self.connection.execute(
+            "SELECT id,source_id,source_url,title,source_type,trust,published_at,"
+            "fetched_at,status FROM knowledge_candidates WHERE status=? "
+            "ORDER BY fetched_at DESC,id DESC LIMIT ?",
+            (status, max(1, min(int(limit), 100))),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def review_knowledge_candidate(
+        self, candidate_id: int, *, approved: bool, reviewer_id: int
+    ) -> dict[str, Any] | None:
+        """Atomically approve a candidate, index it and preserve an immutable version."""
+        now = time.time()
+        status = "approved" if approved else "rejected"
+        with self.connection:
+            row = self.connection.execute(
+                "SELECT * FROM knowledge_candidates WHERE id=?", (candidate_id,)
+            ).fetchone()
+            if not row or row["status"] != "pending":
+                return None
+            candidate = dict(row)
+            if approved:
+                version_row = self.connection.execute(
+                    "SELECT COALESCE(MAX(version_number),0)+1 AS next_version "
+                    "FROM knowledge_versions WHERE source_id=?",
+                    (candidate["source_id"],),
+                ).fetchone()
+                version_number = int(version_row["next_version"])
+                index_source = f"external:{candidate['source_id']}"
+                document = self.connection.execute(
+                    "SELECT id FROM knowledge_documents WHERE source=? AND title=?",
+                    (index_source, candidate["title"]),
+                ).fetchone()
+                category = f"external:{candidate['source_type']}"
+                if document:
+                    document_id = int(document["id"])
+                    self.connection.execute(
+                        "DELETE FROM knowledge_fts WHERE rowid=?", (document_id,)
+                    )
+                    self.connection.execute(
+                        "UPDATE knowledge_documents SET body=?,category=?,updated_at=? WHERE id=?",
+                        (candidate["body"], category, now, document_id),
+                    )
+                else:
+                    cursor = self.connection.execute(
+                        "INSERT INTO knowledge_documents(title,body,source,category,updated_at) "
+                        "VALUES(?,?,?,?,?)",
+                        (
+                            candidate["title"], candidate["body"], index_source,
+                            category, now,
+                        ),
+                    )
+                    document_id = int(cursor.lastrowid)
+                self.connection.execute(
+                    "INSERT INTO knowledge_fts(rowid,title,body,source,category) VALUES(?,?,?,?,?)",
+                    (
+                        document_id, candidate["title"], candidate["body"],
+                        index_source, category,
+                    ),
+                )
+                self.connection.execute(
+                    """
+                    INSERT INTO knowledge_versions(
+                        source_id,source_url,title,version_number,content_hash,body,
+                        source_type,trust,published_at,fetched_at,approved_at,approved_by
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                    """,
+                    (
+                        candidate["source_id"], candidate["source_url"], candidate["title"],
+                        version_number, candidate["content_hash"], candidate["body"],
+                        candidate["source_type"], candidate["trust"], candidate["published_at"],
+                        candidate["fetched_at"], now, reviewer_id,
+                    ),
+                )
+                self.connection.execute(
+                    "UPDATE sync_sources SET last_content_hash=?,updated_at=? WHERE source_id=?",
+                    (candidate["content_hash"], now, candidate["source_id"]),
+                )
+                candidate["version_number"] = version_number
+            self.connection.execute(
+                "UPDATE knowledge_candidates SET status=?,reviewed_by=?,reviewed_at=? WHERE id=?",
+                (status, reviewer_id, now, candidate_id),
+            )
+            candidate["status"] = status
+            candidate["reviewed_by"] = reviewer_id
+            candidate["reviewed_at"] = now
+            return candidate
+
+    def list_knowledge_versions(self, limit: int = 20) -> list[dict[str, Any]]:
+        rows = self.connection.execute(
+            "SELECT id,source_id,source_url,title,version_number,source_type,trust,"
+            "published_at,approved_at,approved_by FROM knowledge_versions "
+            "ORDER BY approved_at DESC,id DESC LIMIT ?",
+            (max(1, min(int(limit), 100)),),
+        ).fetchall()
+        return [dict(row) for row in rows]
 
     def close(self) -> None:
         self.connection.close()
