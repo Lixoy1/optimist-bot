@@ -89,10 +89,59 @@ GAME_TERMS = re.compile(
     r"warden|lover|familiar|coven|conclave|new moon|vampire)",
     re.IGNORECASE,
 )
+CONTEXTUAL_FOLLOWUP_TERMS = re.compile(
+    r"(?:^|\s)(?:(?:а|и)\s+)?(?:он|она|оно|они|его|ее|её|ему|ей|им|их|ним|ней|"
+    r"там|тут|туда|тогда|так|это|этот|эта|эти|такой|такая|такое|дальше|"
+    r"почему|зачем|сколько|какой|какая|какие|если|с\s+ним|с\s+ней|"
+    r"что\s+(?:с|дальше|теперь|потом)|как\s+(?:с|там|дальше|теперь))\b",
+    re.IGNORECASE,
+)
+
+
+def build_guide_query(user_text: str, history: list[dict], *, max_messages: int = 6) -> str:
+    """Keep guide retrieval attached to the active dialogue on referential follow-ups."""
+    current = (user_text or "").strip()
+    if not current or not history or not CONTEXTUAL_FOLLOWUP_TERMS.search(current):
+        return current
+
+    previous = [
+        str(item.get("content") or "").strip()
+        for item in history[-max(1, min(int(max_messages), 8)):]
+        if item.get("role") in {"user", "assistant"} and str(item.get("content") or "").strip()
+    ]
+    if not previous:
+        return current
+    return "\n".join([*previous, current])[-4000:]
+
+
+def build_reply_context(
+    history: list[dict],
+    message,
+    bot_id: int,
+    *,
+    is_private: bool,
+    listen_group_history: bool,
+) -> list[dict]:
+    """Use only the explicitly replied-to bot message when group history is disabled."""
+    if history or is_private or listen_group_history:
+        return history
+
+    replied = getattr(message, "reply_to_message", None)
+    author = getattr(replied, "from_user", None)
+    if not replied or not author or getattr(author, "id", None) != bot_id:
+        return history
+
+    content = (getattr(replied, "text", None) or getattr(replied, "caption", None) or "").strip()
+    if not content:
+        return history
+    return [{"role": "assistant", "content": content[:2600], "author": "Ноктюрн"}]
+
+
 REASONING_TERMS = re.compile(
     r"(сравни|проанализируй|оптимальн|эффективност|стратеги|рассчитай|"
     r"выгоднее|план развития|что лучше вложить|оптимизац|как качать|"
-    r"как развивать|стоит ли качать|приоритет прокачки|билд)",
+    r"как развивать|стоит ли качать|приоритет прокачки|билд|рейтин|прогноз|"
+    r"завтра|послезавтра|накопить|копить|что выбрать|состав|синерги|чего не хватает)",
     re.IGNORECASE,
 )
 
@@ -928,6 +977,8 @@ class NocturneApplication:
                 return True
         if self.bot_username and ("@" + self.bot_username) in text.casefold():
             return True
+        if re.search(r"\bноктюрн\b", text or "", re.IGNORECASE):
+            return True
         return False
 
     async def _download_image_data_url(self, message: Message) -> str | None:
@@ -1116,6 +1167,13 @@ class NocturneApplication:
         history = self._recent_context_history(
             message.chat.id, thread_id, is_private=is_private
         )
+        history = build_reply_context(
+            history,
+            message,
+            self.bot_id,
+            is_private=is_private,
+            listen_group_history=self.settings.listen_group_history,
+        )
         egg_state = self.store.get_egg_state(message.chat.id)
         reaction = None
         allow_eggs = (
@@ -1180,6 +1238,8 @@ class NocturneApplication:
         # A photo without a caption is a visual-analysis request, not a guide-search
         # query. Never search the knowledge base using the generic vision placeholder.
         guide_query = (message.caption or "").strip() if message.photo else user_text
+        if not message.photo:
+            guide_query = build_guide_query(guide_query, history)
         docs = self.knowledge.search_guides(guide_query, limit=2) if guide_query else []
         guide_context = self.knowledge.format_guide_context(docs)
         recent_context = "\n".join(

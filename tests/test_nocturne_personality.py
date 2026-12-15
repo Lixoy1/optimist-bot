@@ -11,6 +11,15 @@ class ConciseOutputTests(unittest.TestCase):
         self.assertIn("Полный список можно открыть командой /sources", prompt)
         self.assertIn("«прогноз», «официально подтверждено», «не подтверждено» или «исторические данные»", prompt)
         self.assertNotIn("используй автоматически приложенный список материалов", prompt)
+        contextual_prompt = build_system_prompt("Источник: external:dampirology\\nМатериал: прогноз рейтинга")
+        self.assertIn("внутренний контекст для проверки фактов", contextual_prompt)
+        self.assertNotIn("Указывай точное название материала", contextual_prompt)
+
+    def test_nocturne_is_both_a_live_conversationalist_and_game_strategist(self):
+        self.assertIn("человеческий смысл и естественно включись", CORE_PERSONALITY.casefold())
+        self.assertIn("умеренный мат", CORE_PERSONALITY)
+        self.assertIn("цену упущенной возможности", CORE_PERSONALITY.casefold())
+        self.assertIn("Не изображай личный игровой аккаунт", CORE_PERSONALITY)
 
     def test_polinas_persona_lore_is_preserved(self):
         prompt = build_system_prompt()
