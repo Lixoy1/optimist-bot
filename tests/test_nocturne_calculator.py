@@ -51,6 +51,19 @@ class CalculatorTests(unittest.TestCase):
             self.assertEqual(result["cost"], 624596836)
             self.assertEqual(result["confidence"], "exact_api_observation")
 
+    def test_natural_question_gets_only_explicit_verified_cost(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "blood_costs.json"
+            path.write_text(json.dumps({
+                "exact_api_observations": {"350": 624596836},
+                "historical_workbook_estimates": {"351": 823114817},
+            }), encoding="utf-8")
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            context = calculator.context_for_question("Сколько крови нужно на уровень 350?")
+            self.assertIn("624596836", context)
+            self.assertIn("точное наблюдение API", context)
+            self.assertEqual(calculator.context_for_question("Сколько крови на неизвестном уровне?"), "")
+
     def test_unknown_blood_cost_is_not_interpolated(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "blood_costs.json"
