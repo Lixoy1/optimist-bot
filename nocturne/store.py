@@ -191,6 +191,12 @@ class SQLiteStore:
         )
         self.connection.commit()
 
+    def clear_group_message_history(self) -> int:
+        """Purge stored Telegram group/supergroup history while preserving private chats."""
+        with self.connection:
+            cursor = self.connection.execute("DELETE FROM messages WHERE chat_id < 0")
+            return int(cursor.rowcount)
+
     def recent_messages(
         self,
         chat_id: int,
