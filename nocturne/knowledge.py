@@ -1,6 +1,7 @@
 """Game data loader, character cards and local guide retrieval."""
 from __future__ import annotations
 
+import html
 import json
 import re
 from collections import Counter
@@ -110,7 +111,7 @@ class GameKnowledge:
         title = self._display_name(kind, entity)
         original = str(entity.get("name", ""))
         entity_id = entity.get("id", "—")
-        lines = [f"<b>{title}</b>", f"<i>{original} · ID {entity_id}</i>"]
+        lines = [f"<b>{html.escape(title)}</b>", f"<i>{html.escape(original)} · ID {html.escape(str(entity_id))}</i>"]
 
         attrs = entity.get("attributes") or []
         if attrs:
@@ -129,7 +130,7 @@ class GameKnowledge:
                         lines.append(f"• {ATTRIBUTE_NAMES[attr]}: {totals[attr]}★")
             lover = entity.get("lover") or {}
             if lover.get("name"):
-                lines.append(f"\nПартнёр: <b>{self._display_name('lovers', lover)}</b>")
+                lines.append(f"\nПартнёр: <b>{html.escape(self._display_name('lovers', lover))}</b>")
             skins = entity.get("skins") or []
             if skins:
                 lines.append(f"Обликов в архивной записи: {len(skins)}")
@@ -145,7 +146,7 @@ class GameKnowledge:
             if entity.get("warden", {}).get("name"):
                 lines.append(
                     "Связанный Смотритель: <b>"
-                    + self._display_name("wardens", entity["warden"])
+                    + html.escape(self._display_name("wardens", entity["warden"]))
                     + "</b>"
                 )
         lines.append("\n<i>Данные из локального архива. Текущий баланс игры может отличаться.</i>")
