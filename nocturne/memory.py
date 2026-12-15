@@ -94,12 +94,16 @@ def extract_game_memory_candidates(text: str, *, limit: int = 3) -> list[MemoryC
         if memory_type == "focus":
             # A bare "основной фокус" is only accepted alongside an explicit
             # game-account marker. Avoid turning general work/life goals into game memory.
-            bare_focus = bool(re.search(r"(?<!мой\\s)основной\\s+фокус", value, re.IGNORECASE))
-            if bare_focus and not re.search(
-                r"(сервер|уровень\\s+аккаунта|играю|в\\s+игре|смотрител|партнер|кровь|конклав)",
+            bare_focus = bool(re.search(r"основной\s+фокус", value, re.IGNORECASE))
+            explicitly_owned = bool(
+                re.search(r"мой\s+основной\s+фокус", value, re.IGNORECASE)
+            )
+            has_game_context = bool(re.search(
+                r"(сервер|уровень\s+аккаунта|играю|в\s+игре|смотрител|партнер|кровь|конклав)",
                 value,
                 re.IGNORECASE,
-            ):
+            ))
+            if bare_focus and not explicitly_owned and not has_game_context:
                 continue
         if memory_type == "warden":
             raw = raw.strip(" .,!?:;")
