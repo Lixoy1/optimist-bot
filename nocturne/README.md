@@ -23,12 +23,13 @@ Groq model details: https://console.groq.com/docs/models .
 
 1. Create a separate bot with BotFather and copy the token.
 2. Copy .env.nocturne.example to .env and fill NOCTURNE_BOT_TOKEN plus at least one AI key.
-3. Put the game JSON files in data/ (wardens.json, lovers.json, items.json,
+3. The compact Warden and Partner catalogue is bundled in nocturne/data/archive/ and loads automatically.
+   Add optional full JSON overrides in nocturne/data/ (wardens.json, lovers.json, items.json,
    warden_promotes.json, conclave_levels.json, courtyard_levels.json,
    lover_presence_levels.json, names_ru.json).
-4. Put original images in assets/ using the relative folders from icon_path in the JSON
-   (assets/wardens/, assets/lovers/, assets/items/, assets/skins/).
-5. Put Markdown/text guides under data/guides/.
+4. Put original images in nocturne/assets/ using the relative folders from icon_path in the JSON
+   (nocturne/assets/wardens/, nocturne/assets/lovers/, nocturne/assets/items/, nocturne/assets/skins/).
+5. Put Markdown/text guides under nocturne/data/guides/.
 6. Run python nocturne_bot.py.
 
 Existing project dependencies already include aiogram 3.x, aiohttp and python-dotenv.
