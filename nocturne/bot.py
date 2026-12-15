@@ -12,7 +12,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandStart
-from aiogram.types import FSInputFile, Message, BotCommand
+from aiogram.types import FSInputFile, Message, BotCommand, ReplyParameters
 
 from .config import Settings
 from .easter_eggs import EasterEggEngine
@@ -68,6 +68,7 @@ class NocturneApplication:
             BotCommand(command="sources", description="Источники локальной базы"),
             BotCommand(command="profile", description="Мой игровой профиль"),
             BotCommand(command="status", description="Состояние AI-провайдера"),
+            BotCommand(command="groupstatus", description="Проверить чтение групп и тем"),
         ])
 
         @self.dispatcher.message(CommandStart())
@@ -90,7 +91,8 @@ class NocturneApplication:
                 "/guide запрос — поиск по загруженным гайдам\n"
                 "/sources — список источников\n"
                 "/profile — твой игровой профиль\n"
-                "/status — AI-провайдер и доступность базы\n\n"
+                "/status — AI-провайдер и доступность базы\n"
+                "/groupstatus — проверка прав чтения в группе и форумных тем\n\n"
                 "Можно задавать вопросы обычным сообщением или присылать скриншоты."
             )
 
@@ -150,6 +152,47 @@ class NocturneApplication:
             if len(lines) == 2:
                 lines.append("Каталог источников пока пуст.")
             await message.answer("\n".join(lines)[:3900])
+
+        @self.dispatcher.message(Command("groupstatus"))
+        async def groupstatus_command(message: Message) -> None:
+            if message.chat.type not in {"group", "supergroup"}:
+                await self._reply_message(message, "Эту команду нужно вызвать внутри группы.")
+                return
+            try:
+                member = await self.bot.get_chat_member(message.chat.id, self.bot_id)
+                bot_status = str(getattr(member.status, "value", member.status))
+                is_admin = bot_status in {"administrator", "creator"}
+                can_manage_topics = bool(getattr(member, "can_manage_topics", False))
+                is_forum = bool(getattr(message.chat, "is_forum", False))
+                lines = [
+                    "<b>NOCTURNE · GROUP ACCESS</b>",
+                    f"Статус бота: <b>{html.escape(bot_status)}</b>",
+                    f"Форумные темы: <b>{'включены' if is_forum else 'не обнаружены'}</b>",
+                    f"Управление темами: <b>{'есть' if can_manage_topics else 'нет'}</b>",
+                    "",
+                ]
+                if is_admin:
+                    lines.append("🟢 Бот — администратор и получает новые сообщения группы, включая обычные сообщения в темах.")
+                else:
+                    lines.extend([
+                        "🟡 Бот не администратор. Для чтения всех обычных сообщений отключи Privacy Mode у @BotFather:",
+                        "1. Открой @BotFather → /setprivacy.",
+                        "2. Выбери NOCTURNE → Disable.",
+                        "3. Удали бота из группы и добавь его заново.",
+                        "После этого он сможет получать новые сообщения всех тем.",
+                    ])
+                lines.extend([
+                    "",
+                    "Историю каждой темы Ноктюрн хранит отдельно. Воспоминание о Полине общее для группы.",
+                    "Право «Управление темами» нужно только для создания, переименования и закрытия тем; для чтения оно не требуется.",
+                ])
+                await self._reply_message(message, "\n".join(lines))
+            except Exception as exc:
+                log.warning("Could not inspect group permissions: %s", exc)
+                await self._reply_message(
+                    message,
+                    "Не удалось проверить статус бота в этой группе. Убедись, что бот добавлен и доступен через Telegram Bot API.",
+                )
 
         @self.dispatcher.message(Command("profile"))
         async def profile_command(message: Message) -> None:
@@ -246,34 +289,86 @@ class NocturneApplication:
         encoded = base64.b64encode(raw).decode("ascii")
         return "data:image/jpeg;base64," + encoded
 
+    async def _reply_message(self, message: Message, text: str) -> None:
+        """Reply to the exact triggering message, staying inside its forum topic."""
+        kwargs = {}
+        if message.message_thread_id:
+            kwargs["message_thread_id"] = message.message_thread_id
+        if message.message_id:
+            kwargs["reply_parameters"] = ReplyParameters(
+                message_id=message.message_id,
+                allow_sending_without_reply=True,
+            )
+        await self.bot.send_message(
+            chat_id=message.chat.id,
+            text=text,
+            **kwargs,
+        )
+
+    async def _reply_photo(self, message: Message, photo_path: Path) -> None:
+        kwargs = {}
+        if message.message_thread_id:
+            kwargs["message_thread_id"] = message.message_thread_id
+        if message.message_id:
+            kwargs["reply_parameters"] = ReplyParameters(
+                message_id=message.message_id,
+                allow_sending_without_reply=True,
+            )
+        await self.bot.send_photo(
+            chat_id=message.chat.id,
+            photo=FSInputFile(photo_path),
+            **kwargs,
+        )
+
     async def _handle_dialogue(self, message: Message) -> None:
         if not message.from_user or message.from_user.is_bot:
             return
+
         user_text = (message.text or message.caption or "").strip()
         if not user_text:
             user_text = "Посмотри на скриншот игры, определи, что на нём показано, и объясни важные детали."
-        addressed = self._is_group_addressed(message, user_text)
-        game_question = bool(GAME_TERMS.search(user_text) and ("?" in user_text or len(user_text) > 45))
-        if message.chat.type != "private" and not addressed:
-            if not game_question or not self.settings.ambient_group_replies:
-                return
 
-        history = self.store.recent_messages(message.chat.id, self.settings.context_messages)
-        self.store.add_message(
+        is_private = message.chat.type == "private"
+        addressed = self._is_group_addressed(message, user_text)
+        thread_id = int(message.message_thread_id or 0)
+
+        # History is scoped to the current forum topic. Character lore is shared
+        # across the entire group and uses per-user cooldowns.
+        history = self.store.recent_messages(
             message.chat.id,
-            "user",
-            user_text,
-            user_id=message.from_user.id,
-            author=message.from_user.full_name,
+            self.settings.context_messages,
+            thread_id=thread_id,
         )
         egg_state = self.store.get_egg_state(message.chat.id)
         reaction = None
-        if self.settings.easter_eggs_enabled:
+        allow_eggs = (
+            self.settings.easter_eggs_enabled
+            and (is_private or self.settings.easter_eggs_in_groups)
+        )
+        if allow_eggs:
             reaction = self.easter_eggs.maybe_react(
                 user_text,
                 [item["content"] for item in history],
                 egg_state,
+                user_id=message.from_user.id,
             )
+
+        # Store every ordinary group message when listening is enabled, even if
+        # NOCTURNE decides not to interrupt the conversation with a reply.
+        if is_private or self.settings.listen_group_history:
+            self.store.add_message(
+                message.chat.id,
+                "user",
+                user_text,
+                user_id=message.from_user.id,
+                author=message.from_user.full_name,
+                thread_id=thread_id,
+            )
+
+        # In groups, speak only when addressed, when a meaningful Easter egg
+        # matched, or when ambient replies were explicitly enabled.
+        if not is_private and not addressed and reaction is None and not self.settings.ambient_group_replies:
+            return
 
         docs = self.knowledge.search_guides(user_text, limit=4)
         guide_context = self.knowledge.format_guide_context(docs)
@@ -286,26 +381,33 @@ class NocturneApplication:
             part for part in (guide_context, entity_context, calculator_context) if part
         ]
         knowledge_context = "\n\n---\n\n".join(context_parts)
-        system_prompt = build_system_prompt(knowledge_context, reaction.phrase if reaction else "")
+        egg_hint = reaction.phrase if reaction else ""
+        system_prompt = build_system_prompt(knowledge_context, egg_hint)
 
         conversation = [{"role": "system", "content": system_prompt}]
         for item in history:
             historical_content = item["content"]
             if item["role"] == "user":
-                historical_content = f"[Участник: {item.get('author') or 'игрок'}]\n{historical_content}"
+                historical_content = (
+                    f"[Участник: {item.get('author') or 'игрок'}]\n{historical_content}"
+                )
             elif item["role"] == "assistant":
                 historical_content = f"[Ноктюрн]\n{historical_content}"
             conversation.append({"role": item["role"], "content": historical_content})
+
         current_prompt_text = user_text
-        if message.chat.type != "private":
-            current_prompt_text = f"[Участник: {message.from_user.full_name}]\n{user_text}"
+        if not is_private:
+            current_prompt_text = (
+                f"[Участник: {message.from_user.full_name}]\n{user_text}"
+            )
+
         current_content: str | list[dict] = current_prompt_text
-        image_data_url = None
         try:
             image_data_url = await self._download_image_data_url(message)
         except Exception as exc:
-            await message.answer(html.escape(str(exc)))
+            await self._reply_message(message, html.escape(str(exc)))
             return
+
         if image_data_url:
             current_content = [
                 {"type": "text", "text": current_prompt_text},
@@ -319,13 +421,21 @@ class NocturneApplication:
         try:
             answer = await self.llm.complete(conversation, task=task, max_tokens=1400)
         except ProviderError as exc:
-            await message.answer(html.escape(str(exc)))
+            await self._reply_message(message, html.escape(str(exc)))
             return
+
         if reaction:
             self.store.save_egg_state(message.chat.id, reaction.next_state)
+
         answer = answer[:3900]
-        self.store.add_message(message.chat.id, "assistant", answer, author="Ноктюрн")
-        await message.answer(html.escape(answer))
+        self.store.add_message(
+            message.chat.id,
+            "assistant",
+            answer,
+            author="Ноктюрн",
+            thread_id=thread_id,
+        )
+        await self._reply_message(message, html.escape(answer))
 
     async def run(self) -> None:
         self.settings.validate_for_startup()
