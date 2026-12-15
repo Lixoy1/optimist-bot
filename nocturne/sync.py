@@ -174,14 +174,16 @@ class GuideSyncEngine:
             async with session.get(
                 robots_url,
                 headers={"User-Agent": "NOCTURNE-Guide-Sync/1.0"},
-                allow_redirects=False,
+                allow_redirects=True,
             ) as response:
+                if not self._allowed_url(str(response.url)):
+                    return False, "robots.txt redirect left the HTTPS allowlist."
                 if response.status == 404:
-                    parser = self._robots_parser("", robots_url)
+                    parser = self._robots_parser("", str(response.url))
                 elif response.status == 200:
                     raw = await response.content.read(128_000)
                     text = raw.decode(response.charset or "utf-8", errors="replace")
-                    parser = self._robots_parser(text, robots_url)
+                    parser = self._robots_parser(text, str(response.url))
                 else:
                     return False, f"robots.txt returned HTTP {response.status}; refusing to fetch."
             self._robots_cache[origin] = (time.time() + 24 * 3600, parser)
