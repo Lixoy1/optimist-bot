@@ -168,19 +168,30 @@ class NocturneApplication:
 
     async def _send_entity_card(self, message: Message, kind: str) -> None:
         query = self._command_argument(message.text or "")
+        gender = "male"
+        if kind == "lovers":
+            parts = query.rsplit(maxsplit=1)
+            if len(parts) == 2 and parts[1].casefold() in {
+                "female", "женский", "ж", "девушка", "male", "мужской", "м"
+            }:
+                query = parts[0]
+                gender = "female" if parts[1].casefold() in {"female", "женский", "ж", "девушка"} else "male"
         if not query:
-            await message.answer("Укажи имя или ID. Например: <code>/warden Lorenzo</code>")
+            example = "/lover Michael female" if kind == "lovers" else "/warden Lorenzo"
+            await message.answer(f"Укажи имя или ID. Например: <code>{example}</code>")
             return
         entity = self.knowledge.find_entity(kind, query)
         if not entity:
             await message.answer("Не нашёл однозначного совпадения. Проверь написание имени или используй ID.")
             return
-        caption = self.knowledge.character_card(kind, entity)
-        image_path = self.knowledge.image_for(kind, entity)
-        if image_path:
-            await message.answer_photo(FSInputFile(image_path), caption=caption)
+
+        card = self.knowledge.character_card(kind, entity)
+        image_path = await self.knowledge.ensure_image(kind, entity, gender=gender)
+        if image_path and image_path.is_file():
+            await message.answer_photo(FSInputFile(image_path))
+            await message.answer(card)
         else:
-            await message.answer(caption + "\n\n<i>Оригинальный портрет пока не установлен в assets.</i>")
+            await message.answer(card + "\n\n<i>Портрет пока недоступен: проверь подключение к источнику изображений.</i>")
 
     def _is_group_addressed(self, message: Message, text: str) -> bool:
         if message.chat.type == "private":
