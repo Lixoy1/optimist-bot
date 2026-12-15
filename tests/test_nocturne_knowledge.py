@@ -147,7 +147,7 @@ class KnowledgeTests(unittest.TestCase):
             }]), encoding="utf-8")
             store = SQLiteStore(root / "test.sqlite3")
             knowledge = GameKnowledge(data, assets, store)
-            citation = knowledge.format_entity_source_citation_html("Посмотри Лоренцо")
+            citation = knowledge.format_entity_source_citation_html("Посмотри LORENZO")
             self.assertIn('href="https://github.com/example/game-data/tree/0123456789abcdef0123456789abcdef01234567"', citation)
             self.assertIn("0123456789ab", citation)
             self.assertIn("2026-12-15", citation)
