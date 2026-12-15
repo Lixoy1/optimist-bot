@@ -23,6 +23,7 @@ class SQLiteStore:
             CREATE TABLE IF NOT EXISTS messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 chat_id INTEGER NOT NULL,
+                thread_id INTEGER NOT NULL DEFAULT 0,
                 user_id INTEGER,
                 role TEXT NOT NULL CHECK(role IN ('user','assistant','system')),
                 author TEXT NOT NULL DEFAULT '',
@@ -65,6 +66,19 @@ class SQLiteStore:
             );
             """
         )
+        # Migrate databases created by earlier NOCTURNE prototypes.
+        message_columns = {
+            str(row["name"])
+            for row in self.connection.execute("PRAGMA table_info(messages)").fetchall()
+        }
+        if "thread_id" not in message_columns:
+            self.connection.execute(
+                "ALTER TABLE messages ADD COLUMN thread_id INTEGER NOT NULL DEFAULT 0"
+            )
+        self.connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_messages_chat_thread_created "
+            "ON messages(chat_id, thread_id, created_at DESC)"
+        )
         self.connection.commit()
 
     def add_message(
@@ -75,29 +89,38 @@ class SQLiteStore:
         *,
         user_id: int | None = None,
         author: str = "",
+        thread_id: int | None = None,
         keep: int = 500,
     ) -> None:
+        thread = int(thread_id or 0)
         self.connection.execute(
-            "INSERT INTO messages(chat_id,user_id,role,author,content,created_at) VALUES(?,?,?,?,?,?)",
-            (chat_id, user_id, role, author[:100], content[:6000], time.time()),
+            "INSERT INTO messages(chat_id,thread_id,user_id,role,author,content,created_at) "
+            "VALUES(?,?,?,?,?,?,?)",
+            (chat_id, thread, user_id, role, author[:100], content[:6000], time.time()),
         )
         self.connection.execute(
             """
             DELETE FROM messages
-            WHERE chat_id=? AND id NOT IN (
-                SELECT id FROM messages WHERE chat_id=?
+            WHERE chat_id=? AND thread_id=? AND id NOT IN (
+                SELECT id FROM messages WHERE chat_id=? AND thread_id=?
                 ORDER BY created_at DESC, id DESC LIMIT ?
             )
             """,
-            (chat_id, chat_id, keep),
+            (chat_id, thread, chat_id, thread, keep),
         )
         self.connection.commit()
 
-    def recent_messages(self, chat_id: int, limit: int = 18) -> list[dict[str, Any]]:
+    def recent_messages(
+        self,
+        chat_id: int,
+        limit: int = 18,
+        *,
+        thread_id: int | None = None,
+    ) -> list[dict[str, Any]]:
         rows = self.connection.execute(
-            "SELECT role,author,content,created_at,user_id FROM messages "
-            "WHERE chat_id=? ORDER BY created_at DESC,id DESC LIMIT ?",
-            (chat_id, limit),
+            "SELECT role,author,content,created_at,user_id,thread_id FROM messages "
+            "WHERE chat_id=? AND thread_id=? ORDER BY created_at DESC,id DESC LIMIT ?",
+            (chat_id, int(thread_id or 0), limit),
         ).fetchall()
         return [dict(row) for row in reversed(rows)]
 
