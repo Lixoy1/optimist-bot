@@ -691,7 +691,7 @@ class SQLiteStore:
 
     def set_reminder_override(self, chat_id: int, event_id: str, event_time: str) -> None:
         value = (event_time or "").strip()
-        match = re.fullmatch(r"([01]\\d|2[0-3]):([0-5]\\d)", value)
+        match = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", value)
         if not match:
             raise ValueError("Время должно быть в формате ЧЧ:ММ, например 20:00.")
         with self.connection:
