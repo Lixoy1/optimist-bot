@@ -170,7 +170,9 @@ class TavilyDiscoveryTests(unittest.IsolatedAsyncioTestCase):
                 url="https://example.org/wardens",
                 content=(
                     "A detailed community extract discussing Warden talents, "
-                    "resource allocation, companion links and the current strategy."
+                    "resource allocation, companion links and the current strategy. "
+                    "It also compares progression costs and explains which bonuses "
+                    "players usually verify before investing rare resources."
                 ),
                 score=0.77,
                 published_date="2026-12-12",
