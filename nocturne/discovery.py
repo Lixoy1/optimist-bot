@@ -189,6 +189,8 @@ class TavilyDiscovery:
         self.timeout = timeout or SEARCH_TIMEOUT
         self._cache: dict[str, tuple[float, list[DiscoveryHit]]] = {}
         self.last_error: str | None = None
+        self.last_credits: int | None = None
+        self.session_credits_used = 0
 
     @property
     def is_ready(self) -> bool:
@@ -295,6 +297,13 @@ class TavilyDiscovery:
 
         try:
             data = await self._post_search(payload)
+            usage = data.get("usage") or {}
+            try:
+                self.last_credits = int(usage.get("credits")) if usage.get("credits") is not None else None
+            except (TypeError, ValueError):
+                self.last_credits = None
+            if self.last_credits is not None:
+                self.session_credits_used += max(0, self.last_credits)
             rows = data.get("results") or []
             hits: list[DiscoveryHit] = []
             seen: set[str] = set()
