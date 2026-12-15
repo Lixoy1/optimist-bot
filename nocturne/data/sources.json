@@ -172,6 +172,183 @@
       ],
       "notes": "Aggregated observations only; no raw HAR, cookies, tokens or player identifiers.",
       "sync_enabled": false
+    },
+    {
+      "id": "gvo_conclave_tree",
+      "title": "Conclave Tree — Overview",
+      "url": "https://gameofvampires.com/en/conclave-tree-overview/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "conclave",
+        "seals",
+        "assembly_points",
+        "warden_attributes"
+      ],
+      "notes": "Обзор стороннего издателя. Сверять детали интерфейса и текущие значения со скриншотом игры.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_lovers_overview",
+      "title": "Lovers — Overview",
+      "url": "https://gameofvampires.com/en/lovers-overview/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "lovers",
+        "intimacy",
+        "attraction",
+        "affinity",
+        "scarlet_bonds",
+        "children"
+      ],
+      "notes": "Обзор стороннего издателя, не документация Dream Plus. Использовать для объяснения систем, не как доказательство актуальных числовых значений.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "gvo_reviews_ru",
+      "title": "Обзоры — Game of Vampires (русский раздел)",
+      "url": "https://gameofvampires.com/ru/obzory/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "game_systems",
+        "wardens",
+        "lovers",
+        "conclave",
+        "inspiration",
+        "skills"
+      ],
+      "notes": "Русскоязычный навигационный обзор стороннего издателя. Использовать как оглавление тем, не как источник точных формул.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "wiki_talent_items",
+      "title": "Community Wiki: Talent Items",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Talent_Items",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "talents",
+        "talent_items",
+        "scripts",
+        "scrolls",
+        "talent_exp"
+      ],
+      "notes": "Сообщество; проценты и механики сверять с текущей версией. Не выдавать за официальную документацию.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "wiki_power",
+      "title": "Community Wiki: Power",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Power",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "warden_power",
+        "strength",
+        "arena",
+        "dark_chasm",
+        "bloodtide"
+      ],
+      "notes": "Статья сообщества; часть формул может иметь ограниченную область применения или устареть.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "wiki_conclave",
+      "title": "Community Wiki: The Conclave",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "conclave",
+        "seals",
+        "assembly_points",
+        "familiar_bond"
+      ],
+      "notes": "Community Wiki. Проверять детали по актуальным экранам игры; не считать официальной документацией.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "wiki_arena",
+      "title": "Community Wiki: Arena",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Arena",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "arena",
+        "warden_strength",
+        "arena_skills",
+        "arena_buffs"
+      ],
+      "notes": "Community Wiki. Использовать для механики режима с указанием уровня доверия.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "wiki_bloodtide",
+      "title": "Community Wiki: Bloodtide",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "bloodtide",
+        "guild",
+        "warden_power",
+        "rewards"
+      ],
+      "notes": "Community Wiki. Награды и правила событий могут меняться; проверять текущий экран события.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "wiki_exploration",
+      "title": "Community Wiki: Exploration",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Exploration",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "exploration",
+        "chapters",
+        "bats",
+        "main_quest"
+      ],
+      "notes": "Community Wiki. Текущие главы и награды проверять в игре.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
+    },
+    {
+      "id": "wiki_masquerade",
+      "title": "Community Wiki: Masquerade",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Masquerade",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "masquerade",
+        "luck",
+        "nectar",
+        "lovers",
+        "encounters"
+      ],
+      "notes": "Community Wiki. Цены, лимиты и вероятности могут меняться.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
     }
   ]
 }
