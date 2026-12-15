@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-12-15",
+  "policy": "A source type is not proof by itself. Compare claims with in-game captures, official release notes and versioned catalogue data.",
+  "source_types": {
+    "developer": "Official statements or policies from Dream Plus.",
+    "official_store": "Official app-store listing and release history.",
+    "third_party_editorial": "Third-party guide publisher. Useful, but not the game developer.",
+    "community_wiki": "Community-edited wiki. Treat as unverified until cross-checked.",
+    "local_archive": "User's own data archive, calculator or sanitized observations."
+  },
+  "sources": [
+    {
+      "id": "dreamplus_service",
+      "title": "Dream Plus service terms",
+      "url": "https://www.dreamplusgames.com/en/service/",
+      "source_type": "developer",
+      "trust": "high_for_policy",
+      "topics": [
+        "account_safety",
+        "third_party_tools"
+      ],
+      "notes": "Use for policy and safe integration boundaries, not game mechanics."
+    },
+    {
+      "id": "game_app_store",
+      "title": "Game of Vampires: Twilight Sun — App Store",
+      "url": "https://apps.apple.com/us/app/game-of-vampires-twilight-sun/id6469515429",
+      "source_type": "official_store",
+      "trust": "high_for_release_metadata",
+      "topics": [
+        "release_history",
+        "publisher_metadata"
+      ],
+      "notes": "Use for listing metadata and release history; does not document detailed formulas."
+    },
+    {
+      "id": "gvo_beginner_guide",
+      "title": "Game of Vampires beginner guide",
+      "url": "https://gameofvampires.com/en/game-of-vampires-beginner-guide/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "beginner_strategy",
+        "wardens",
+        "lovers",
+        "resources",
+        "events"
+      ],
+      "notes": "Editorial strategy guide. The page does not identify itself as Dream Plus documentation."
+    },
+    {
+      "id": "gvo_warden_guide",
+      "title": "Wardens: who should beginners develop?",
+      "url": "https://gameofvampires.com/en/wardens-in-game-of-vampires-who-should-beginners-develop/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "wardens",
+        "attributes",
+        "resource_allocation"
+      ],
+      "notes": "Recommends focusing on four priority Wardens for F2P and moderate spenders; not a universal rule."
+    },
+    {
+      "id": "gvo_mechanics_reviews",
+      "title": "Game of Vampires mechanics reviews",
+      "url": "https://gameofvampires.com/en/reviews/",
+      "source_type": "third_party_editorial",
+      "trust": "medium",
+      "topics": [
+        "wardens",
+        "lovers",
+        "conclave",
+        "talents",
+        "skills",
+        "inspiration"
+      ],
+      "notes": "Mechanics overview and navigation hub. Use as secondary explanatory material."
+    },
+    {
+      "id": "wiki_lovers",
+      "title": "Community Wiki: Lovers",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "lovers",
+        "intimacy",
+        "attraction",
+        "scarlet_bonds",
+        "children"
+      ],
+      "notes": "Community-edited. Check game version and corroborate exact values."
+    },
+    {
+      "id": "wiki_tasks",
+      "title": "Community Wiki: Tasks",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Tasks",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "daily_tasks",
+        "prestige",
+        "task_points"
+      ],
+      "notes": "Community-edited task descriptions may change between game versions."
+    },
+    {
+      "id": "wiki_resources",
+      "title": "Community Wiki: Resources",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Resources",
+      "source_type": "community_wiki",
+      "trust": "medium_low",
+      "topics": [
+        "blood",
+        "resources",
+        "collection"
+      ],
+      "notes": "Use as a starting point for research, not as the sole authority for current numerical values."
+    },
+    {
+      "id": "local_calculator_data",
+      "title": "Vampire Dominion Calculator — archived game data",
+      "url": "https://github.com/Lixoy1/Vampire-Dominion-Calculator",
+      "source_type": "local_archive",
+      "trust": "high_for_archived_records",
+      "topics": [
+        "wardens",
+        "lovers",
+        "items",
+        "talents",
+        "conclave",
+        "courtyard",
+        "presences",
+        "skins"
+      ],
+      "notes": "Static snapshot; not a live game API and not automatically current."
+    },
+    {
+      "id": "local_har_audit",
+      "title": "Vampire Dominion Calculator — sanitized HAR coverage audit",
+      "url": "https://github.com/Lixoy1/Vampire-Dominion-Calculator/blob/main/docs/HAR_COVERAGE.md",
+      "source_type": "local_archive",
+      "trust": "high_for_captured_observations",
+      "topics": [
+        "observed_costs",
+        "calculation_provenance"
+      ],
+      "notes": "Aggregated observations only; no raw HAR, cookies, tokens or player identifiers."
+    }
+  ]
+}
