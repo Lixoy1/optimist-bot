@@ -6,7 +6,7 @@ from nocturne.memory import extract_game_memory_candidates
 class GameMemoryExtractionTests(unittest.TestCase):
     def test_extracts_only_clear_game_profile_facts(self):
         found = extract_game_memory_candidates(
-            "Я играю на сервере 104, мой уровень 350, основной фокус интеллект."
+            "Я играю на сервере 104, мой уровень 350, мой основной фокус интеллект."
         )
         self.assertEqual(
             [item.memory_type for item in found],
@@ -32,6 +32,10 @@ class GameMemoryExtractionTests(unittest.TestCase):
         )
         self.assertEqual(
             extract_game_memory_candidates("Мой уровень стресса сегодня высокий."),
+            [],
+        )
+        self.assertEqual(
+            extract_game_memory_candidates("Уровень аккаунта 350 требует опыта."),
             [],
         )
         self.assertEqual(
