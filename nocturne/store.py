@@ -469,6 +469,21 @@ class SQLiteStore:
             candidate["reviewed_at"] = now
             return candidate
 
+
+    def count_knowledge_candidates(self, status: str | None = None) -> int:
+        if status is None:
+            row = self.connection.execute(
+                "SELECT COUNT(*) AS count FROM knowledge_candidates"
+            ).fetchone()
+        else:
+            if status not in {"pending", "approved", "rejected"}:
+                raise ValueError("Invalid candidate status")
+            row = self.connection.execute(
+                "SELECT COUNT(*) AS count FROM knowledge_candidates WHERE status=?",
+                (status,),
+            ).fetchone()
+        return int(row["count"])
+
     def list_knowledge_versions(self, limit: int = 20) -> list[dict[str, Any]]:
         rows = self.connection.execute(
             "SELECT id,source_id,source_url,title,version_number,source_type,trust,"
