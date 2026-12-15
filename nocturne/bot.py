@@ -27,7 +27,6 @@ from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
-from .player_advisor import build_player_plan
 
 log = logging.getLogger(__name__)
 
@@ -93,7 +92,6 @@ class NocturneApplication:
             BotCommand(command="discard", description="Отклонить предложенную заметку"),
             BotCommand(command="forget", description="Удалить личную заметку"),
             BotCommand(command="setprofile", description="Обновить игровой профиль"),
-            BotCommand(command="plan", description="План по введённым игровым фактам"),
         ])
 
         @self.dispatcher.message(CommandStart())
@@ -120,7 +118,6 @@ class NocturneApplication:
                 "/groupstatus — проверка прав чтения в группе и форумных тем\n"
                 "/updates — последние подтверждённые обновления базы\n"
                 "/profile — твой игровой профиль (только личный чат)\n"
-                "/plan — анализ состава и ресурсов по сохранённым фактам (личный чат)\n"
                 "/setprofile — вручную записать свои игровые данные (необязательно)\n"
                 "/remember — сохранить заметку о своей стратегии\n"
                 "/memory — показать личные заметки и предложения\n"
@@ -638,22 +635,6 @@ class NocturneApplication:
                 "Профиль обновлён. Посмотреть сохранённые данные: /profile."
             )
 
-
-        @self.dispatcher.message(Command("plan"))
-        async def plan_command(message: Message) -> None:
-            if not message.from_user:
-                return
-            if message.chat.type != "private":
-                await self._reply_message(
-                    message,
-                    "Персональный план использует личные игровые данные. Открой со мной личный чат."
-                )
-                return
-            profile = self.store.get_player_profile(
-                message.chat.id, message.from_user.id
-            )
-            report = build_player_plan(profile, self.knowledge, self.calculator)
-            await self._reply_message(message, report)
 
         @self.dispatcher.message(Command("profile"))
         async def profile_command(message: Message) -> None:
