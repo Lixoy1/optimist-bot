@@ -596,6 +596,10 @@ class NocturneApplication:
                 f"Courtyard levels: {len(self.knowledge._data['courtyard_levels'])}; "
                 f"Presence rows: {len(self.knowledge._data['lover_presence_levels'])}\n"
                 f"Portrait cache: {sum(1 for _ in self.settings.assets_dir.rglob('*.jpg')) if self.settings.assets_dir.exists() else 0}\n"
+                f"Guide sync: {'enabled' if self.settings.sync_enabled else 'disabled'}; "
+                f"sources: {sum(1 for item in self.knowledge._sources if item.get('sync_enabled'))}; "
+                f"pending: {self.store.count_knowledge_candidates('pending')}\n"
+                f"Group history: {'opted in' if self.settings.listen_group_history else 'off'}\n"
                 f"Last AI: {html.escape(self.llm.last_provider)}/{html.escape(self.llm.last_model)}"
             )
 
