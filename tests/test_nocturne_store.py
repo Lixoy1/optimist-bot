@@ -224,6 +224,8 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(len(memories), 1)
             self.assertEqual(memories[0]["content"], "Сервер: 205")
             self.assertEqual(store.get_player_profile(500, 101)["server"], "205")
+            self.assertTrue(store.delete_player_memory(500, 101, memories[0]["id"]))
+            self.assertIsNone(store.get_player_profile(500, 101)["server"])
             store.close()
 
     def test_pending_memory_cannot_be_approved_by_another_user(self):
