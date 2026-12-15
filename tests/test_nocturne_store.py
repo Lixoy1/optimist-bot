@@ -88,6 +88,41 @@ class StoreTests(unittest.TestCase):
             )
             store.close()
 
+    def test_player_memories_are_private_and_deletable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            memory_id = store.save_player_memory(
+                500, 101, "Коплю кровь к зимнему событию", memory_type="goal"
+            )
+            own = store.list_player_memories(500, 101)
+            other = store.list_player_memories(500, 102)
+            self.assertEqual(len(own), 1)
+            self.assertEqual(own[0]["id"], memory_id)
+            self.assertEqual(other, [])
+            self.assertFalse(store.delete_player_memory(500, 102, memory_id))
+            self.assertTrue(store.delete_player_memory(500, 101, memory_id))
+            self.assertEqual(store.list_player_memories(500, 101), [])
+            store.close()
+
+    def test_profile_partial_updates_merge_extra_fields(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            store.save_player_profile(
+                500, 101, "Player", server="104", extra={"focus": "intellect"}
+            )
+            store.save_player_profile(
+                500, 101, "Player", level=350, extra={"goal": "save blood"}
+            )
+            profile = store.get_player_profile(500, 101)
+            extra = json.loads(profile["profile_json"])
+            self.assertEqual(profile["server"], "104")
+            self.assertEqual(profile["level"], 350)
+            self.assertEqual(extra["focus"], "intellect")
+            self.assertEqual(extra["goal"], "save blood")
+            store.close()
+
     def test_easter_egg_state_round_trip(self):
         with tempfile.TemporaryDirectory() as temp:
             store = SQLiteStore(Path(temp) / "test.sqlite3")
