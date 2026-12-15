@@ -450,6 +450,56 @@ class SQLiteStore:
                         ),
                     )
                     memory_id = int(cursor.lastrowid)
+                # Keep the structured profile cache consistent with the newer
+                # user-approved fact, while retaining the memory record and its ID.
+                profile_field = str(candidate["memory_type"])
+                profile_value = str(candidate["content"]).split(":", 1)[-1].strip()
+                profile_row = self.connection.execute(
+                    "SELECT display_name,server,region,level,profile_json FROM players "
+                    "WHERE chat_id=? AND user_id=?",
+                    (chat_id, user_id),
+                ).fetchone()
+                try:
+                    profile_extra = json.loads(profile_row["profile_json"] or "{}") if profile_row else {}
+                    if not isinstance(profile_extra, dict):
+                        profile_extra = {}
+                except (ValueError, TypeError):
+                    profile_extra = {}
+                server_value = profile_row["server"] if profile_row else None
+                level_value = profile_row["level"] if profile_row else None
+                if profile_field == "server":
+                    server_value = profile_value[:100]
+                elif profile_field == "level":
+                    try:
+                        level_value = int(profile_value)
+                    except ValueError:
+                        pass
+                elif profile_field in {"focus", "warden", "goal"}:
+                    profile_extra[profile_field] = profile_value[:300]
+
+                display_name = profile_row["display_name"] if profile_row else ""
+                region_value = profile_row["region"] if profile_row else None
+                profile_json = json.dumps(profile_extra, ensure_ascii=False)
+                if profile_row:
+                    self.connection.execute(
+                        "UPDATE players SET server=?,region=?,level=?,profile_json=?,updated_at=? "
+                        "WHERE chat_id=? AND user_id=?",
+                        (
+                            server_value, region_value, level_value, profile_json,
+                            now, chat_id, user_id,
+                        ),
+                    )
+                else:
+                    self.connection.execute(
+                        "INSERT INTO players("
+                        "chat_id,user_id,display_name,server,region,level,profile_json,updated_at"
+                        ") VALUES(?,?,?,?,?,?,?,?)",
+                        (
+                            chat_id, user_id, display_name, server_value, region_value,
+                            level_value, profile_json, now,
+                        ),
+                    )
+
                 candidate["memory_id"] = memory_id
                 candidate["updated"] = updated
                 candidate["previous_content"] = previous_content
