@@ -51,10 +51,23 @@ No API key or Telegram token is stored in this repository.
 - /profile — private player profile placeholder for the account-import phase.
 - /status — provider, catalogue, calculator and image-cache health.
 - /groupstatus — check Telegram Privacy Mode prerequisites and forum-topic access.
+- /myid — show your Telegram numeric ID for administrator setup.
+- /sync — manually check enabled sources (administrator).
+- /review [id] — inspect pending guide updates and their diff (administrator).
+- /approve id / /reject id — review a guide candidate (administrator).
+- /updates — latest approved knowledge versions.
 
 The same archive facts and known costs are injected into normal dialogue when an entity or
 specific level is detected. Group replies retain participant labels so the model can tell
 who said what.
+
+## Automatic guide updates
+
+NOCTURNE polls only the explicitly enabled HTTPS sources in data/sources.json. It checks
+robots.txt, uses ETag/Last-Modified and SHA-256, applies per-source intervals, and stages
+changed pages for administrator review. Approved versions enter the FTS5 knowledge index;
+older versions remain in a version history. No AI tokens are spent during ordinary polling.
+See docs/GUIDE_SYNC.md. Configure NOCTURNE_ADMIN_USER_IDS after running /myid.
 
 ## Character Easter egg
 
