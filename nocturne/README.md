@@ -106,8 +106,8 @@ passwords, cookies or social-login tokens and does not automate gameplay. Option
 
 ## Next implementation milestones
 
-1. Finish porting the remaining calculator and optimizer functions into deterministic Python modules.
-2. Add player-supplied JSON profile import/export and manual account editing.
-3. Add structured screenshot parsing for player-provided account screens.
-4. Expand event and guide refresh while preserving source confidence labels.
+1. Finish porting the remaining useful calculator functions into deterministic Python modules.
+2. Improve source-aware answers: exact guide title, source type, confidence and revision where available.
+3. Strengthen screenshot analysis and ask for missing values instead of guessing.
+4. Expand event and guide refresh while preserving evidence and source confidence labels.
 5. Deploy a separate NOCTURNE runtime and test it in a dedicated Telegram group before broad rollout.
