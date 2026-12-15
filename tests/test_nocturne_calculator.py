@@ -141,7 +141,6 @@ class CalculatorTests(unittest.TestCase):
                 "Сколько крови нужно с 143 до 146 уровня?"
             )
 
-            self.assertIn("сохранённых строк", context) if False else None
             self.assertIn("143→144", context)
             self.assertIn("144→145", context)
             self.assertIn("нет данных только по переходам: 144→145", context)
