@@ -45,6 +45,9 @@ No API key or Telegram token is stored in this repository.
 - /calc blood level=350 — exact HAR observation or historical estimate, clearly labelled.
 - /calc talent warden=10010 cap=40 exp=20000 — bounded talent EXP points.
 - /guide inspiration — full-text local guide search.
+- Automatic live web discovery for game comparisons, current rankings/events and topics missing locally (optional Tavily key).
+- /webstatus — live-search configuration, provider state and cache.
+- /websearch query — admin-only manual search; new extracts enter the review queue.
 - /sources — curated source links and locally indexed material.
 - /profile — inspect optional facts you have told NOCTURNE in private chat.
 - /setprofile — manually record a few facts such as server, level, focus or current blood; entirely optional.
@@ -74,6 +77,17 @@ robots.txt, uses ETag/Last-Modified and SHA-256, applies per-source intervals, a
 changed pages for administrator review. Approved versions enter the FTS5 knowledge index;
 older versions remain in a version history. No AI tokens are spent during ordinary polling.
 See docs/GUIDE_SYNC.md. Configure NOCTURNE_ADMIN_USER_IDS after running /myid.
+
+## Live web discovery
+
+Configure NOCTURNE_TAVILY_API_KEY and NOCTURNE_WEB_SEARCH_ENABLED=true to enable
+search during eligible game questions. Search sends only the current game question and,
+when needed, a locally resolved character name; it does not send the player's stored
+profile or full chat history. Results are immediately available as untrusted evidence
+for the current answer, while new short extracts wait in the administrator review queue.
+Use /webstatus, /websearch, /review and /approve. Full setup, source grading,
+privacy boundaries and limitations are documented in
+docs/WEB_DISCOVERY.md.
 
 ## Private player memory
 
