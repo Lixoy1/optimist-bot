@@ -13,7 +13,8 @@
     "community_news": "Player-run news and media relay. Useful for discovery; verify claims against official announcements and in-game screens.",
     "community_chat": "Player discussion group. Treat gameplay reports as individual observations, not verified mechanics.",
     "spoiler_channel": "Channel publishing leaks or unreleased content. Treat as unconfirmed until the game update is live.",
-    "video_creator": "Third-party video creator. Useful for walkthroughs; check publication date and game version."
+    "video_creator": "Third-party video creator. Useful for walkthroughs; check publication date and game version.",
+    "ranking_forecast_channel": "Player-run Telegram channel publishing ranking/event forecasts, guides, news and player materials. Forecasts are not official schedules."
   },
   "sources": [
     {
@@ -730,6 +731,27 @@
         "game_overview"
       ],
       "notes": "Ссылка найдена в описании видео AlexSunrise о Наследии Вампиров. Содержание канала ещё не проверено; держать как discovery lead, не использовать для игровых утверждений до анализа конкретных публикаций.",
+      "sync_enabled": false
+    },
+    {
+      "id": "dampirology",
+      "title": "Дампирология",
+      "url": "https://t.me/dampirology",
+      "source_type": "ranking_forecast_channel",
+      "trust": "medium_for_player_guides_low_for_future_predictions",
+      "topics": [
+        "ranking_forecasts",
+        "event_forecasts",
+        "event_calendar",
+        "resource_planning",
+        "pets",
+        "pet_combinations",
+        "game_news",
+        "minigames",
+        "community_guides",
+        "visual_puzzles"
+      ],
+      "notes": "Канал игроков, созданный 12.09.2024; публичный агрегатор tgmarket указывает около 2.3 тыс. подписчиков и последний обнаруженный пост 20.11.2026 (показатели агрегатора, не live Telegram API). Публикует прогнозы рейтингов/событий на следующий день, игровые новости, материалы по питомцам, сочетаниям, видео и мини-игры. Прогнозы могут измениться и зависят от возраста сервера/режима; не выдавать прогноз за официальное расписание. Перед советом «что копить» сопоставлять прогноз с внутриигровыми объявлениями, сервером и текущим событием. Сохранять дату каждого поста. Синхронизация пока выключена: публичная история канала не подключена к импортёру NOCTURNE.",
       "sync_enabled": false
     }
   ]
