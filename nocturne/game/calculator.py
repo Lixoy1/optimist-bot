@@ -238,20 +238,109 @@ class GameCalculator:
             }
         return None
 
+    def blood_cost_range(self, start_level: int, target_level: int) -> dict[str, Any] | None:
+        """Sum every transition from start_level up to target_level (target excluded)."""
+        start_level = int(start_level)
+        target_level = int(target_level)
+        if start_level < 1 or target_level <= start_level or target_level - start_level > 100:
+            return None
+
+        steps = []
+        missing_levels = []
+        for level in range(start_level, target_level):
+            result = self.blood_cost(level)
+            if result is None:
+                missing_levels.append(level)
+            else:
+                steps.append(result)
+
+        subtotal = sum(int(step["cost"]) for step in steps)
+        return {
+            "from_level": start_level,
+            "to_level": target_level,
+            "steps": steps,
+            "missing_levels": missing_levels,
+            "known_subtotal": subtotal,
+            "total_cost": subtotal if not missing_levels else None,
+            "complete": not missing_levels,
+            "confidence_counts": {
+                "exact_api_observation": sum(
+                    step["confidence"] == "exact_api_observation" for step in steps
+                ),
+                "historical_workbook_estimate": sum(
+                    step["confidence"] == "historical_workbook_estimate" for step in steps
+                ),
+            },
+        }
+
     def context_for_question(self, text: str) -> str:
-        """Attach only a directly requested, known blood cost to a natural-language turn."""
+        """Attach deterministic single-level or complete-range blood calculations."""
         lowered = (text or "").casefold()
         if not re.search(r"(кров|blood)", lowered):
             return ""
-        if not re.search(r"(стоим|цен|сколько|уров|прокач|переход|cost)", lowered):
+        if not re.search(r"(стоим|цен|сколько|уров|прокач|переход|до\\s+\\d|cost)", lowered):
             return ""
 
+        range_match = re.search(
+            r"(?:с|от)\\s*(?:уров(?:ня|ень)\\s*)?(\\d{1,3})\\s*"
+            r"(?:до|по|[-–—→])\\s*(?:уров(?:ня|ень)\\s*)?(\\d{1,3})",
+            lowered,
+        )
+        if not range_match:
+            range_match = re.search(r"(\\d{1,3})\\s*(?:до|по|[-–—→])\\s*(\\d{1,3})", lowered)
+
+        if range_match:
+            start_level, target_level = map(int, range_match.groups())
+            result = self.blood_cost_range(start_level, target_level)
+            if result is None:
+                return (
+                    f"КАЛЬКУЛЯТОР КРОВИ: диапазон {start_level} → {target_level} "
+                    "некорректен или слишком велик для одного расчёта."
+                )
+
+            breakdown = []
+            for step in result["steps"]:
+                marker = "=" if step["confidence"] == "exact_api_observation" else "≈"
+                breakdown.append(
+                    f"{step['level']}→{step['level'] + 1}: "
+                    f"{marker}{int(step['cost']):,}".replace(",", " ")
+                )
+            counts = result["confidence_counts"]
+            provenance = (
+                f"{counts['exact_api_observation']} точных наблюдений API, "
+                f"{counts['historical_workbook_estimate']} исторических оценок"
+            )
+            if result["complete"]:
+                total = f"{int(result['total_cost']):,}".replace(",", " ")
+                return (
+                    "ГОТОВЫЙ РАСЧЁТ КАЛЬКУЛЯТОРА КРОВИ: "
+                    f"{start_level} → {target_level}; "
+                    f"{target_level - start_level} переходов; ИТОГО {total}. "
+                    f"Покрытие: {provenance}. "
+                    "Разбивка: " + "; ".join(breakdown) + ". "
+                    "Используй этот рассчитанный итог в ответе. Не утверждай, что данных "
+                    "не хватает, и не проси игрока складывать значения вручную."
+                )
+
+            missing = ", ".join(
+                f"{level}→{level + 1}" for level in result["missing_levels"]
+            )
+            subtotal = f"{int(result['known_subtotal']):,}".replace(",", " ")
+            return (
+                f"НЕПОЛНЫЙ РАСЧЁТ КАЛЬКУЛЯТОРА КРОВИ: {start_level} → {target_level}. "
+                f"Из {target_level - start_level} переходов найдены {len(result['steps'])}. "
+                f"Подтверждённая сумма известных строк: {subtotal}; "
+                f"нет данных только по переходам: {missing}. "
+                f"Покрытие найденных строк: {provenance}. "
+                "Не называй промежуточную сумму полной стоимостью и не интерполируй пропуски."
+            )
+
         match = re.search(
-            r"(?:уров(?:ень|ня|не|ню)?|level|lvl)\s*(?:№|#|:|=)?\s*(\d{1,3})",
+            r"(?:уров(?:ень|ня|не|ню)?|level|lvl)\\s*(?:№|#|:|=)?\\s*(\\d{1,3})",
             lowered,
         )
         if not match:
-            match = re.search(r"(\d{1,3})\s*(?:уров|level|lvl)", lowered)
+            match = re.search(r"(\\d{1,3})\\s*(?:уров|level|lvl)", lowered)
         if not match:
             return ""
         level = int(match.group(1))
@@ -266,8 +355,7 @@ class GameCalculator:
         return (
             "КАЛЬКУЛЯТОР КРОВИ: переход "
             f"{level} → {level + 1}: {int(result['cost'])} единиц; "
-            f"достоверность: {label}. {result['note']} "
-            "Не распространяй это значение на другие уровни."
+            f"достоверность: {label}. {result['note']}"
         )
 
     def execute(self, args: list[str]) -> str:
@@ -279,6 +367,7 @@ class GameCalculator:
                 "/calc intimacy 4211=5 4230=2\\n"
                 "/calc attraction 4221=5 4235=1\\n"
                 "/calc blood level=350\\n"
+                "/calc blood from=143 to=150\\n"
                 "/calc talent warden=10010 cap=40 exp=20000"
             )
         mode = args[0].casefold()
@@ -329,9 +418,52 @@ class GameCalculator:
             )
 
         if mode == "blood":
+            start_level = values.get("from", values.get("start"))
+            target_level = values.get("to", values.get("end"))
+            if start_level is not None or target_level is not None:
+                if start_level is None or target_level is None:
+                    return (
+                        "Укажи оба уровня: "
+                        "<code>/calc blood from=143 to=150</code>."
+                    )
+                result = self.blood_cost_range(start_level, target_level)
+                if result is None:
+                    return "Диапазон должен идти вверх и содержать не более 100 переходов."
+                lines = [
+                    f"🩸 <b>Кровь · {start_level} → {target_level}</b>",
+                    f"Переходов: {target_level - start_level}",
+                ]
+                for step in result["steps"]:
+                    label = "✅" if step["confidence"] == "exact_api_observation" else "≈"
+                    lines.append(
+                        f"• {step['level']} → {step['level'] + 1}: "
+                        f"{label} <b>{fmt(step['cost'])}</b>"
+                    )
+                if result["complete"]:
+                    lines.append(f"\\n<b>Итого: {fmt(result['total_cost'])}</b>")
+                else:
+                    missing = ", ".join(
+                        f"{level}→{level + 1}" for level in result["missing_levels"]
+                    )
+                    lines.append(
+                        f"\\nНеполная сумма известных строк: <b>{fmt(result['known_subtotal'])}</b>"
+                    )
+                    lines.append(f"Нет данных: {html.escape(missing)}")
+                counts = result["confidence_counts"]
+                lines.append(
+                    "<i>Точность источников: "
+                    f"{counts['exact_api_observation']} наблюдений API, "
+                    f"{counts['historical_workbook_estimate']} исторических оценок.</i>"
+                )
+                return "\\n".join(lines)
+
             level = values.get("level")
             if level is None or level < 1:
-                return "Укажи целевой переход, например <code>/calc blood level=350</code>."
+                return (
+                    "Укажи один уровень или диапазон, например "
+                    "<code>/calc blood level=350</code> или "
+                    "<code>/calc blood from=143 to=150</code>."
+                )
             result = self.blood_cost(level)
             if not result:
                 return (
