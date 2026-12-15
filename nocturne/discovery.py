@@ -347,8 +347,13 @@ class TavilyDiscovery:
             if len(hit.content) < MIN_STAGE_CHARS:
                 continue
             body = hit.candidate_body(retrieved_at=fetched_at)
+            # Hash only the source evidence, not the retrieval timestamp. Reopening
+            # the same result tomorrow must not create another pending candidate.
             digest = hashlib.sha256(
-                (hit.url + "\n" + hit.title + "\n" + body).encode("utf-8")
+                (
+                    hit.url + "\n" + hit.title + "\n"
+                    + (hit.published_date or "") + "\n" + hit.content
+                ).encode("utf-8")
             ).hexdigest()
             candidate_id, created = store.stage_knowledge_candidate(
                 source_id=hit.source_id,
