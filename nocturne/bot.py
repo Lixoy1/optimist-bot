@@ -26,6 +26,7 @@ from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .sync import GuideSyncEngine
+from .profile_import import parse_player_export, ProfileImportError, MAX_EXPORT_BYTES
 
 log = logging.getLogger(__name__)
 
@@ -112,6 +113,7 @@ class NocturneApplication:
                 "/updates — последние подтверждённые обновления базы\n"
                 "/profile — твой игровой профиль (только личный чат)\n"
                 "/setprofile — обновить сервер, уровень, цель и фокус\n"
+                "Отправь .json в личный чат — импортировать игровой профиль\n"
                 "/remember — сохранить заметку о своей стратегии\n"
                 "/memory — показать свои сохранённые заметки\n"
                 "/forget ID — удалить свою заметку\n\n"
@@ -399,6 +401,64 @@ class NocturneApplication:
                     "Не удалось проверить статус бота в этой группе. Убедись, что бот добавлен и доступен через Telegram Bot API.",
                 )
 
+
+
+        @self.dispatcher.message(F.document)
+        async def import_profile_document(message: Message) -> None:
+            if not message.from_user or not message.document:
+                return
+            if message.chat.type != "private":
+                await self._reply_message(message, "Игровой JSON можно импортировать только в личном чате.")
+                return
+            document = message.document
+            filename = document.file_name or ""
+            if not filename.casefold().endswith(".json"):
+                await self._reply_message(message, "Нужен файл с расширением .json.")
+                return
+            if document.file_size and document.file_size > MAX_EXPORT_BYTES:
+                await self._reply_message(message, "Файл слишком большой. Лимит импорта — 512 КБ.")
+                return
+            try:
+                file_info = await self.bot.get_file(document.file_id)
+                buffer = io.BytesIO()
+                await self.bot.download_file(file_info.file_path, destination=buffer)
+                raw = buffer.getvalue()
+                profile = parse_player_export(raw)
+            except ProfileImportError as exc:
+                await self._reply_message(message, html.escape(str(exc)))
+                return
+            except Exception as exc:
+                log.warning("Player profile import failed: %s", exc)
+                await self._reply_message(message, "Не удалось скачать или обработать файл. Проверь JSON и попробуй ещё раз.")
+                return
+
+            server = profile.pop("server", None)
+            region = profile.pop("region", None)
+            level = profile.pop("level", None)
+            profile["import_source"] = "user_supplied_json"
+            profile["imported_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            self.store.save_player_profile(
+                message.chat.id,
+                message.from_user.id,
+                message.from_user.full_name,
+                server=server,
+                region=region,
+                level=level,
+                extra=profile,
+            )
+            counts = [
+                f"Смотрителей: {len(profile.get('wardens', []))}",
+                f"Партнёров: {len(profile.get('lovers', []))}",
+                f"Предметов: {len(profile.get('items', []))}",
+            ]
+            await self._reply_message(
+                message,
+                "✅ Игровой профиль импортирован и сохранён в твоём личном чате.\n"
+                f"Сервер: <b>{html.escape(str(server or 'не указан'))}</b> · "
+                f"уровень: <b>{html.escape(str(level or 'не указан'))}</b>\n"
+                + " · ".join(counts)
+                + "\nПосмотреть профиль: /profile. Обновить отдельные поля: /setprofile."
+            )
 
         @self.dispatcher.message(Command("remember"))
         async def remember_command(message: Message) -> None:
@@ -746,6 +806,11 @@ class NocturneApplication:
                     for key in ("focus", "goal", "warden", "blood", "event"):
                         if extra.get(key):
                             lines.append(f"{key}: {str(extra[key])[:300]}")
+                    for key in ("resources", "wardens", "lovers", "items"):
+                        value = extra.get(key)
+                        if value:
+                            encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+                            lines.append(f"{key}: {encoded[:1600]}")
             except (ValueError, TypeError):
                 pass
             blocks.append("ПРОФИЛЬ:\n" + "\n".join(lines))
