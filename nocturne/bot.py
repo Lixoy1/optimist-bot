@@ -235,8 +235,6 @@ class NocturneApplication:
                 [item["content"] for item in history],
                 egg_state,
             )
-            if reaction:
-                self.store.save_egg_state(message.chat.id, reaction.next_state)
 
         docs = self.knowledge.search_guides(user_text, limit=4)
         knowledge_context = self.knowledge.format_guide_context(docs)
@@ -268,7 +266,7 @@ class NocturneApplication:
             await message.answer(html.escape(str(exc)))
             return
         if reaction:
-            answer = answer.rstrip() + "\n\n" + reaction.phrase
+            self.store.save_egg_state(message.chat.id, reaction.next_state)
         answer = answer[:3900]
         self.store.add_message(message.chat.id, "assistant", answer, author="Ноктюрн")
         await message.answer(html.escape(answer))
@@ -292,7 +290,9 @@ class NocturneApplication:
 
 async def main() -> None:
     import os
+    from dotenv import load_dotenv
 
+    load_dotenv()
     logging.basicConfig(
         level=getattr(logging, os.getenv("LOG_LEVEL", "INFO").upper(), logging.INFO),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
