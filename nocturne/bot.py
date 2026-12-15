@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import difflib
 import base64
 import html
 import io
@@ -246,8 +247,26 @@ class NocturneApplication:
                     "",
                     html.escape(candidate['title']),
                     "",
-                    html.escape(candidate['body'][:1700]),
                 ]
+                previous = self.store.get_latest_knowledge_version(candidate["source_id"])
+                if previous:
+                    diff_lines = list(difflib.unified_diff(
+                        str(previous["body"]).splitlines(),
+                        str(candidate["body"]).splitlines(),
+                        fromfile=f"approved v{previous['version_number']}",
+                        tofile="new candidate",
+                        lineterm="",
+                    ))
+                    diff_text = "\n".join(diff_lines[:70])[:1850]
+                    lines.extend([
+                        f"<b>Отличия от подтверждённой версии {previous['version_number']}</b>",
+                        f"<pre>{html.escape(diff_text or 'Содержимое не изменилось.')}</pre>",
+                    ])
+                else:
+                    lines.extend([
+                        "<b>Первая версия этого источника</b>",
+                        html.escape(candidate["body"][:1700]),
+                    ])
                 if candidate["status"] == "pending":
                     lines += ["", f"Принять: <code>/approve {candidate_id}</code> · отклонить: <code>/reject {candidate_id}</code>"]
                 await self._reply_message(message, "\n".join(lines)[:3900])
