@@ -26,6 +26,23 @@ class StoreTests(unittest.TestCase):
             self.assertEqual([item["content"] for item in second], ["Привет из второй темы"])
             store.close()
 
+    def test_disabling_group_history_purges_groups_but_preserves_private_chats(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            store.add_message(-100, "user", "group one", thread_id=10)
+            store.add_message(-100, "assistant", "group reply", thread_id=10)
+            store.add_message(-200, "user", "another group", thread_id=20)
+            store.add_message(500, "user", "private chat")
+            removed = store.clear_group_message_history()
+            self.assertEqual(removed, 3)
+            self.assertEqual(store.recent_messages(-100, 10, thread_id=10), [])
+            self.assertEqual(store.recent_messages(-200, 10, thread_id=20), [])
+            self.assertEqual(
+                [item["content"] for item in store.recent_messages(500, 10)],
+                ["private chat"],
+            )
+            store.close()
+
     def test_knowledge_candidate_requires_review_and_keeps_versions(self):
         with tempfile.TemporaryDirectory() as temp:
             store = SQLiteStore(Path(temp) / "test.sqlite3")
