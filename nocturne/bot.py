@@ -113,7 +113,6 @@ class NocturneApplication:
                 "/calc — калькуляторы ресурсов и талантов\n"
                 "/guide запрос — поиск по загруженным гайдам\n"
                 "/sources — список источников\n"
-                "/profile — твой игровой профиль\n"
                 "/status — AI-провайдер и доступность базы\n"
                 "/groupstatus — проверка прав чтения в группе и форумных тем\n"
                 "/updates — последние подтверждённые обновления базы\n"
@@ -690,19 +689,6 @@ class NocturneApplication:
                             f"(<code>#{item['id']}</code>)"
                         )
 
-            resources = extra.get("resources")
-            if isinstance(resources, dict) and resources:
-                resource_lines = [
-                    f"{html.escape(str(name))}: {html.escape(str(value))}"
-                    for name, value in list(resources.items())[:8]
-                ]
-                lines.append("Ресурсы: " + " · ".join(resource_lines))
-            for key, label in (("wardens", "Смотрители"), ("lovers", "Партнёры"), ("items", "Предметы")):
-                value = extra.get(key)
-                if isinstance(value, list):
-                    lines.append(f"{label} в импорте: {len(value)}")
-            if extra.get("updated_at"):
-                lines.append(f"Данные обновлены игроком: {html.escape(str(extra['updated_at']))}")
             lines.append("\nИзменить: /setprofile · заметки: /memory")
             await self._reply_message(message, "\\n".join(lines)[:3900])
 
