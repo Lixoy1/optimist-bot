@@ -1,6 +1,6 @@
 import unittest
 
-from nocturne.personality import build_system_prompt
+from nocturne.personality import CORE_PERSONALITY, build_system_prompt
 
 
 class ConciseOutputTests(unittest.TestCase):
@@ -15,19 +15,14 @@ class ConciseOutputTests(unittest.TestCase):
         self.assertIn("Её звали Полина", prompt)
         self.assertIn("не рассказывай эту легенду целиком без повода", prompt)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_polina_reference_never_delays_practical_calculation(self):
-        from nocturne.personality import CORE_PERSONALITY
-
         self.assertIn("сначала полностью реши задачу", CORE_PERSONALITY)
         self.assertIn("Не задерживай расчёт вступлением", CORE_PERSONALITY)
 
     def test_historical_rows_can_be_summed_without_interpolation(self):
-        from nocturne.personality import CORE_PERSONALITY
-
         self.assertIn("Запрет на интерполяцию не запрещает суммирование", CORE_PERSONALITY)
         self.assertIn("используй его итог и разбивку", CORE_PERSONALITY)
+
+
+if __name__ == "__main__":
+    unittest.main()
