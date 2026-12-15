@@ -1101,7 +1101,10 @@ class NocturneApplication:
                 if candidate_id and int(candidate_id) not in pending_before:
                     memory_suggestions.append((int(candidate_id), candidate))
 
-        answer = answer[:3900]
+        guide_sources_html = self.knowledge.format_guide_source_citations_html(docs)
+        catalogue_source_html = self.knowledge.format_entity_source_citation_html(recent_context)
+        source_footer_html = guide_sources_html + catalogue_source_html
+        answer = answer[:3200 if source_footer_html else 3900]
         if is_private or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
@@ -1110,7 +1113,10 @@ class NocturneApplication:
                 author="Ноктюрн",
                 thread_id=thread_id,
             )
-        await self._reply_message(message, html.escape(answer))
+        await self._reply_message(
+            message,
+            html.escape(answer) + source_footer_html,
+        )
         if memory_suggestions:
             lines = [
                 "Я заметила несколько игровых фактов. Пока ничего не сохраняла:",
