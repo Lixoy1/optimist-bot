@@ -23,12 +23,13 @@ Groq model details: https://console.groq.com/docs/models .
 
 1. Create a separate bot with BotFather and copy the token.
 2. Copy .env.nocturne.example to .env and fill NOCTURNE_BOT_TOKEN plus at least one AI key.
-3. The compact Warden and Partner catalogue is bundled in nocturne/data/archive/ and loads automatically.
-   Add optional full JSON overrides in nocturne/data/ (wardens.json, lovers.json, items.json,
-   warden_promotes.json, conclave_levels.json, courtyard_levels.json,
-   lover_presence_levels.json, names_ru.json).
-4. Put original images in nocturne/assets/ using the relative folders from icon_path in the JSON
-   (nocturne/assets/wardens/, nocturne/assets/lovers/, nocturne/assets/items/, nocturne/assets/skins/).
+3. Full game snapshots are bundled in nocturne/data/ (68 Wardens, 45 Partners, 237 items,
+   promotion tables, Conclave, Courtyard, Presence curves, Russian and English localization).
+   Their provenance and import revision are recorded in catalogue_manifest.json. Compact Warden/Partner
+   snapshots remain in data/archive/ as a minimal fallback.
+4. Original WebP portraits/icons are fetched on demand from the pinned user's source repository
+   and converted to cached JPEG files under nocturne/assets/cache/. No bulk image download is needed.
+   If that source is unreachable, the bot still returns the text card.
 5. Put Markdown/text guides under nocturne/data/guides/.
 6. Run python nocturne_bot.py.
 
