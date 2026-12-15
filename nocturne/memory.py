@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from typing import Callable
 
 
 @dataclass(frozen=True)
@@ -12,7 +13,7 @@ class MemoryCandidate:
     label: str
 
 
-_PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], callable], ...] = (
+_PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], Callable[[str], str]], ...] = (
     (
         "server",
         "Игровой сервер",
