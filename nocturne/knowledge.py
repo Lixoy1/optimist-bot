@@ -4,13 +4,20 @@ from __future__ import annotations
 import base64
 import gzip
 import html
+import io
 import json
+import logging
 import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import aiohttp
+from PIL import Image, UnidentifiedImageError
+
 from .store import SQLiteStore
+
+log = logging.getLogger(__name__)
 
 ATTRIBUTE_NAMES = {
     "strength": "Сила",
@@ -19,18 +26,33 @@ ATTRIBUTE_NAMES = {
     "spirit": "Воля",
 }
 
+IMAGE_SOURCE_BASE = (
+    "https://raw.githubusercontent.com/Lixoy1/"
+    "Vampire-Dominion-Calculator/main/assets/icons"
+)
+MAX_REMOTE_IMAGE_BYTES = 3_000_000
+IMAGE_TIMEOUT = aiohttp.ClientTimeout(total=18, connect=6)
+
 
 class GameKnowledge:
     def __init__(self, data_dir: Path, assets_dir: Path, store: SQLiteStore):
         self.data_dir = data_dir
         self.assets_dir = assets_dir
+        self._asset_cache = assets_dir / "cache"
         self.store = store
         self._data: dict[str, list[dict[str, Any]]] = {}
         self._aliases = self._load_json("aliases_ru.json", default={})
         self._names = self._load_json("names_ru.json", default={})
-        for kind in ("wardens", "lovers", "items", "familiars", "pets", "collections", "events"):
+        for kind in (
+            "wardens", "lovers", "items", "familiars", "pets", "collections", "events",
+            "warden_promotes", "conclave_levels", "courtyard_levels",
+            "lover_presence_levels",
+        ):
             value = self._load_json(f"{kind}.json", default=[])
             self._data[kind] = value if isinstance(value, list) else []
+        self._data["limits"] = self._load_json("limits.json", default={})
+        self._names_en = self._load_json("names_en.json", default={})
+        self._asset_cache.mkdir(parents=True, exist_ok=True)
 
     def _load_json(self, filename: str, *, default: Any) -> Any:
         # A plain JSON file overrides the compact archived snapshot.
@@ -92,23 +114,111 @@ class GameKnowledge:
                 matches.append(row)
         return matches[0] if len(matches) == 1 else None
 
-    def image_for(self, kind: str, entity: dict[str, Any]) -> Path | None:
-        keys = (
-            ("icon_path",) if kind == "wardens" else
-            ("icon_path_male", "icon_path_female", "icon_path") if kind == "lovers" else
-            ("icon_path",)
-        )
+    @staticmethod
+    def _safe_relative_asset(value: str) -> Path | None:
+        # Asset paths are sourced from the bundled game catalogue, never from user input.
+        candidate = Path(value.replace("\\", "/"))
+        if candidate.is_absolute() or not candidate.parts or any(part in {"..", "."} for part in candidate.parts):
+            return None
+        if candidate.suffix.lower() not in {".webp", ".png", ".jpg", ".jpeg"}:
+            return None
+        return candidate
+
+    def _image_relative_path(
+        self,
+        kind: str,
+        entity: dict[str, Any],
+        gender: str = "male",
+    ) -> Path | None:
+        if kind == "lovers":
+            gender = "female" if gender in {"female", "женский", "ж"} else "male"
+            keys = (f"icon_path_{gender}", "icon_path_male", "icon_path_female", "icon_path")
+        else:
+            keys = ("icon_path",)
         for key in keys:
-            relative = entity.get(key)
-            if relative:
-                candidate = (self.assets_dir / str(relative)).resolve()
-                try:
-                    candidate.relative_to(self.assets_dir.resolve())
-                except ValueError:
-                    continue
-                if candidate.is_file():
-                    return candidate
+            value = entity.get(key)
+            if value:
+                relative = self._safe_relative_asset(str(value))
+                if relative:
+                    return relative
         return None
+
+    def image_for(
+        self,
+        kind: str,
+        entity: dict[str, Any],
+        gender: str = "male",
+    ) -> Path | None:
+        relative = self._image_relative_path(kind, entity, gender)
+        if not relative:
+            return None
+        candidate = (self.assets_dir / relative).resolve()
+        try:
+            candidate.relative_to(self.assets_dir.resolve())
+        except ValueError:
+            return None
+        if candidate.is_file():
+            return candidate
+
+        # Cached Telegram-friendly JPEG created from the original WebP/PNG.
+        cached = (self._asset_cache / relative).with_suffix(".jpg").resolve()
+        try:
+            cached.relative_to(self._asset_cache.resolve())
+        except ValueError:
+            return None
+        return cached if cached.is_file() else None
+
+    async def ensure_image(
+        self,
+        kind: str,
+        entity: dict[str, Any],
+        gender: str = "male",
+    ) -> Path | None:
+        local = self.image_for(kind, entity, gender)
+        if local and local.is_file():
+            return local
+
+        relative = self._image_relative_path(kind, entity, gender)
+        if not relative:
+            return None
+
+        cached = (self._asset_cache / relative).with_suffix(".jpg").resolve()
+        try:
+            cached.relative_to(self._asset_cache.resolve())
+        except ValueError:
+            return None
+        if cached.is_file():
+            return cached
+
+        url = f"{IMAGE_SOURCE_BASE}/{relative.as_posix()}"
+        try:
+            async with aiohttp.ClientSession(timeout=IMAGE_TIMEOUT) as session:
+                async with session.get(url) as response:
+                    if response.status != 200:
+                        log.warning("Game portrait not found (%s): HTTP %s", relative, response.status)
+                        return None
+                    content_length = response.headers.get("Content-Length")
+                    if content_length and int(content_length) > MAX_REMOTE_IMAGE_BYTES:
+                        log.warning("Game portrait exceeds cache limit: %s", relative)
+                        return None
+                    raw = await response.read()
+                    if len(raw) > MAX_REMOTE_IMAGE_BYTES:
+                        log.warning("Game portrait exceeds cache limit: %s", relative)
+                        return None
+
+            # Validate and normalize to JPEG, since Telegram sendPhoto is most reliable with JPEG.
+            with Image.open(io.BytesIO(raw)) as image:
+                image.load()
+                if image.width > 4096 or image.height > 4096 or image.width < 32 or image.height < 32:
+                    log.warning("Unexpected game portrait dimensions: %s", relative)
+                    return None
+                converted = image.convert("RGB")
+                cached.parent.mkdir(parents=True, exist_ok=True)
+                converted.save(cached, format="JPEG", quality=90, optimize=True)
+            return cached
+        except (aiohttp.ClientError, TimeoutError, OSError, ValueError, UnidentifiedImageError) as exc:
+            log.warning("Could not cache game portrait %s: %s", relative, exc)
+            return None
 
     def _display_name(self, kind: str, entity: dict[str, Any]) -> str:
         original = str(entity.get("name", "Неизвестный персонаж"))
