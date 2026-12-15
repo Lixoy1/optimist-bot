@@ -17,9 +17,15 @@ def _bool(name: str, default: bool = False) -> bool:
 class Settings:
     telegram_token: str
     deepseek_api_key: str
-    groq_api_key: str
+    deepseek_base_url: str
     deepseek_chat_model: str
     deepseek_reasoning_model: str
+    deepseek_vision_model: str
+    openrouter_api_key: str
+    openrouter_base_url: str
+    openrouter_model: str
+    openrouter_vision_model: str
+    groq_api_key: str
     groq_fallback_model: str
     database_path: Path
     data_dir: Path
@@ -46,10 +52,26 @@ class Settings:
         return cls(
             telegram_token=os.getenv("NOCTURNE_BOT_TOKEN", "").strip(),
             deepseek_api_key=os.getenv("DEEPSEEK_API_KEY", "").strip(),
+            deepseek_base_url=os.getenv("DEEPSEEK_BASE_URL", "https://ai.starimg.ru/v1").strip().rstrip("/"),
+            deepseek_chat_model=os.getenv(
+                "NOCTURNE_DEEPSEEK_MODEL", "deepseek-v4.1-flash-1214"
+            ).strip(),
+            deepseek_reasoning_model=os.getenv(
+                "NOCTURNE_DEEPSEEK_REASONING_MODEL", "deepseek-v4-pro-0813"
+            ).strip(),
+            deepseek_vision_model=os.getenv(
+                "NOCTURNE_DEEPSEEK_VISION_MODEL", "deepseek-v4.1-flash-1214"
+            ).strip(),
+            openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
+            openrouter_base_url=os.getenv(
+                "OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"
+            ).strip().rstrip("/"),
+            openrouter_model=os.getenv("OPENROUTER_MODEL", "").strip(),
+            openrouter_vision_model=os.getenv("OPENROUTER_VISION_MODEL", "").strip(),
             groq_api_key=os.getenv("GROQ_API_KEY", "").strip(),
-            deepseek_chat_model=os.getenv("NOCTURNE_DEEPSEEK_MODEL", "deepseek-flash").strip(),
-            deepseek_reasoning_model=os.getenv("NOCTURNE_DEEPSEEK_REASONING_MODEL", "deepseek-v4-pro").strip(),
-            groq_fallback_model=os.getenv("NOCTURNE_GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b").strip(),
+            groq_fallback_model=os.getenv(
+                "NOCTURNE_GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b"
+            ).strip(),
             database_path=database_path,
             data_dir=data_dir,
             assets_dir=assets_dir,
@@ -72,7 +94,9 @@ class Settings:
     def validate_for_startup(self) -> None:
         if not self.telegram_token:
             raise RuntimeError("NOCTURNE_BOT_TOKEN is required. Use a separate BotFather token.")
-        if not self.deepseek_api_key and not self.groq_api_key:
-            raise RuntimeError("Configure DEEPSEEK_API_KEY or GROQ_API_KEY.")
+        if not self.deepseek_api_key and not self.openrouter_api_key and not self.groq_api_key:
+            raise RuntimeError(
+                "Configure DEEPSEEK_API_KEY, OPENROUTER_API_KEY or GROQ_API_KEY."
+            )
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self.data_dir.mkdir(parents=True, exist_ok=True)
