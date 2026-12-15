@@ -336,18 +336,55 @@ class NocturneApplication:
             if not query:
                 await self._reply_message(message, "Напиши тему, например: <code>/guide Вдохновения Смотрителей</code>")
                 return
-            docs = self.knowledge.search_guides(query)
+            docs = self.knowledge.search_guides(query, limit=5)
             if not docs:
-                await self._reply_message(message, "Пока не нашёл такого материала в локальной библиотеке. Это не значит, что гайда не существует.")
+                await self._reply_message(message, "В локальной библиотеке не нашлось достаточно релевантного материала. Попробуй другое игровое название или формулировку.")
                 return
             blocks = []
             for doc in docs:
-                snippet = html.escape(str(doc["body"])[:700])
+                snippet = html.escape(str(doc.get("excerpt") or doc["body"])[:850])
                 blocks.append(
-                    f"<b>{html.escape(str(doc['title']))}</b>\n"
+                    f"<b>{html.escape(str(doc['title']))}</b> · релевантность {doc.get('relevance_score', '—')}\n"
                     f"<i>{html.escape(str(doc['source']))}</i>\n{snippet}"
                 )
             await self._reply_message(message, "\n\n──────────\n\n".join(blocks)[:3900])
+
+        @self.dispatcher.message(Command("debug_knowledge"))
+        async def debug_knowledge_command(message: Message) -> None:
+            if not self._is_sync_admin(message):
+                await self._reply_message(message, self._admin_denied_text())
+                return
+            query = self._command_argument(message.text or "")
+            if not query:
+                await self._reply_message(
+                    message,
+                    "Формат: <code>/debug_knowledge кто сильнее Кармилла или Рудра</code>",
+                )
+                return
+            docs = self.knowledge.search_guides(query, limit=6)
+            if not docs:
+                await self._reply_message(
+                    message,
+                    "По этой формулировке локальный поиск ничего релевантного не нашёл. "
+                    "Это диагностика поиска, а не утверждение, что таких знаний нигде нет.",
+                )
+                return
+            lines = [
+                "<b>NOCTURNE · ДИАГНОСТИКА ПОИСКА ЗНАНИЙ</b>",
+                f"Запрос: {html.escape(query)}",
+                f"Найдено документов: <b>{len(docs)}</b>",
+            ]
+            for index, doc in enumerate(docs, start=1):
+                matched = ", ".join(map(str, (doc.get("matched_terms") or [])[:10])) or "нет списка совпадений"
+                excerpt = html.escape(str(doc.get("excerpt") or doc.get("body") or "")[:520])
+                lines.append(
+                    f"\n<b>{index}. {html.escape(str(doc.get('title') or 'Материал'))}</b> "
+                    f"· score {html.escape(str(doc.get('relevance_score', '—')))}"
+                    f"\nСовпадения: {html.escape(matched)}"
+                    f"\nИсточник: <code>{html.escape(str(doc.get('source') or '—'))}</code>"
+                    f"\n{excerpt}"
+                )
+            await self._reply_message(message, "\n\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("sources"))
         async def sources_command(message: Message) -> None:
@@ -1240,7 +1277,7 @@ class NocturneApplication:
         guide_query = (message.caption or "").strip() if message.photo else user_text
         if not message.photo:
             guide_query = build_guide_query(guide_query, history)
-        docs = self.knowledge.search_guides(guide_query, limit=2) if guide_query else []
+        docs = self.knowledge.search_guides(guide_query, limit=5) if guide_query else []
         guide_context = self.knowledge.format_guide_context(docs)
         recent_context = "\n".join(
             [user_text, *(item["content"] for item in history[-6:])]
