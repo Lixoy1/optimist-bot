@@ -389,7 +389,7 @@ class GameKnowledge:
         """Resolve catalogue names in Russian case forms without guessing ambiguous matches."""
         haystack = self._word_tokens(text)
         raw_text = (text or "").casefold()
-        if not haystack and not re.search(r"(?<!\\d)\\d{3,}(?!\\d)", raw_text):
+        if not haystack and not re.search(r"(?<!\d)\d{3,}(?!\d)", raw_text):
             return []
         found: list[tuple[str, dict[str, Any]]] = []
         seen: set[tuple[str, int]] = set()
@@ -401,7 +401,7 @@ class GameKnowledge:
                 if identity in seen:
                     continue
                 matched = bool(re.search(
-                    r"(?<!\\d)" + re.escape(str(entity_id)) + r"(?!\\d)",
+                    r"(?<!\d)" + re.escape(str(entity_id)) + r"(?!\d)",
                     raw_text,
                 ))
                 for candidate in self._entity_names(kind, entity):
