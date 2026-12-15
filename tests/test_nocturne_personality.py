@@ -18,3 +18,16 @@ class ConciseOutputTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_polina_reference_never_delays_practical_calculation(self):
+        from nocturne.personality import CORE_PERSONALITY
+
+        self.assertIn("сначала полностью реши задачу", CORE_PERSONALITY)
+        self.assertIn("Не задерживай расчёт вступлением", CORE_PERSONALITY)
+
+    def test_historical_rows_can_be_summed_without_interpolation(self):
+        from nocturne.personality import CORE_PERSONALITY
+
+        self.assertIn("Запрет на интерполяцию не запрещает суммирование", CORE_PERSONALITY)
+        self.assertIn("используй его итог и разбивку", CORE_PERSONALITY)
