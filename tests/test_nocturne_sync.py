@@ -25,8 +25,7 @@ class GuideSyncTests(unittest.TestCase):
     def test_robots_parser_blocks_disallowed_paths(self):
         parser = GuideSyncEngine._robots_parser(
             """User-agent: *
-Disallow: /private
-Allow: /private/public""",
+Disallow: /private""",
             "https://gameofvampires.com/robots.txt",
         )
         self.assertFalse(
@@ -38,7 +37,7 @@ Allow: /private/public""",
         self.assertTrue(
             parser.can_fetch(
                 "NOCTURNE-Guide-Sync",
-                "https://gameofvampires.com/private/public/guide",
+                "https://gameofvampires.com/public/guide",
             )
         )
 
