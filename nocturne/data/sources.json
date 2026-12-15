@@ -20,7 +20,8 @@
         "account_safety",
         "third_party_tools"
       ],
-      "notes": "Use for policy and safe integration boundaries, not game mechanics."
+      "notes": "Use for policy and safe integration boundaries, not game mechanics.",
+      "sync_enabled": false
     },
     {
       "id": "game_app_store",
@@ -32,7 +33,10 @@
         "release_history",
         "publisher_metadata"
       ],
-      "notes": "Use for listing metadata and release history; does not document detailed formulas."
+      "notes": "Use for listing metadata and release history; does not document detailed formulas.",
+      "sync_enabled": true,
+      "sync_interval_hours": 24,
+      "sync_policy": "stage_for_admin_approval"
     },
     {
       "id": "gvo_beginner_guide",
@@ -47,7 +51,10 @@
         "resources",
         "events"
       ],
-      "notes": "Editorial strategy guide. The page does not identify itself as Dream Plus documentation."
+      "notes": "Editorial strategy guide. The page does not identify itself as Dream Plus documentation.",
+      "sync_enabled": true,
+      "sync_interval_hours": 72,
+      "sync_policy": "stage_for_admin_approval"
     },
     {
       "id": "gvo_warden_guide",
@@ -60,7 +67,10 @@
         "attributes",
         "resource_allocation"
       ],
-      "notes": "Recommends focusing on four priority Wardens for F2P and moderate spenders; not a universal rule."
+      "notes": "Recommends focusing on four priority Wardens for F2P and moderate spenders; not a universal rule.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
     },
     {
       "id": "gvo_mechanics_reviews",
@@ -76,7 +86,10 @@
         "skills",
         "inspiration"
       ],
-      "notes": "Mechanics overview and navigation hub. Use as secondary explanatory material."
+      "notes": "Mechanics overview and navigation hub. Use as secondary explanatory material.",
+      "sync_enabled": true,
+      "sync_interval_hours": 72,
+      "sync_policy": "stage_for_admin_approval"
     },
     {
       "id": "wiki_lovers",
@@ -91,7 +104,10 @@
         "scarlet_bonds",
         "children"
       ],
-      "notes": "Community-edited. Check game version and corroborate exact values."
+      "notes": "Community-edited. Check game version and corroborate exact values.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
     },
     {
       "id": "wiki_tasks",
@@ -104,7 +120,10 @@
         "prestige",
         "task_points"
       ],
-      "notes": "Community-edited task descriptions may change between game versions."
+      "notes": "Community-edited task descriptions may change between game versions.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
     },
     {
       "id": "wiki_resources",
@@ -117,7 +136,10 @@
         "resources",
         "collection"
       ],
-      "notes": "Use as a starting point for research, not as the sole authority for current numerical values."
+      "notes": "Use as a starting point for research, not as the sole authority for current numerical values.",
+      "sync_enabled": true,
+      "sync_interval_hours": 168,
+      "sync_policy": "stage_for_admin_approval"
     },
     {
       "id": "local_calculator_data",
@@ -135,7 +157,8 @@
         "presences",
         "skins"
       ],
-      "notes": "Static snapshot; not a live game API and not automatically current."
+      "notes": "Static snapshot; not a live game API and not automatically current.",
+      "sync_enabled": false
     },
     {
       "id": "local_har_audit",
@@ -147,7 +170,8 @@
         "observed_costs",
         "calculation_provenance"
       ],
-      "notes": "Aggregated observations only; no raw HAR, cookies, tokens or player identifiers."
+      "notes": "Aggregated observations only; no raw HAR, cookies, tokens or player identifiers.",
+      "sync_enabled": false
     }
   ]
 }
