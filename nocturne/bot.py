@@ -441,6 +441,8 @@ class NocturneApplication:
                 f"Результаты за один запрос: до {self.web_discovery.max_results}\n"
                 f"Время кэширования: {self.web_discovery.cache_seconds // 60} мин.\n"
                 f"Кэш в памяти: {cache_count} запросов\n"
+                f"Кредитов за последний поиск: {self.web_discovery.last_credits if self.web_discovery.last_credits is not None else 'нет данных'}\n"
+                f"Кредитов за сессию: {self.web_discovery.session_credits_used}\n"
                 f"Автопоиск: {'включён' if ready else 'не активен'}\n\n"
                 "Живой поиск запускается для игровых сравнений, актуальных событий и тем, "
                 "которых не хватает в локальной базе. Личные игровые профили поисковику не отправляются."
