@@ -51,6 +51,21 @@ class GameMemoryExtractionTests(unittest.TestCase):
             [],
         )
 
+    def test_server_shorthand_needs_explicit_game_context(self):
+        self.assertEqual(extract_game_memory_candidates("Я на 104"), [])
+        found = extract_game_memory_candidates("Я на 104 сервере")
+        self.assertEqual([item.memory_type for item in found], ["server"])
+
+    def test_extracts_all_five_supported_facts_from_one_message(self):
+        found = extract_game_memory_candidates(
+            "Я играю на сервере 104, мой уровень 350, мой основной фокус интеллект, "
+            "мой основной Смотритель Lorenzo, коплю кровь к событию."
+        )
+        self.assertEqual(
+            [item.memory_type for item in found],
+            ["server", "level", "focus", "warden", "goal"],
+        )
+
     def test_rejects_out_of_range_game_level(self):
         self.assertEqual(
             extract_game_memory_candidates("Мой уровень 0"),
