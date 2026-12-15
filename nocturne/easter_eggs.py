@@ -9,7 +9,7 @@ from typing import Any
 
 
 NAME_RE = re.compile(
-    r"(?<!\w)(?:полин\w*|пол[яеию]|полечк\w*|полюшк\w*|банши|бэнши|banshee|poison)(?!\w)",
+    r"(?<!\w)(?:полин\w*|полечк\w*|полюшк\w*|банши|бэнши|banshee|poison)(?!\w)",
     re.IGNORECASE,
 )
 GREEN_EYES_RE = re.compile(
@@ -17,6 +17,7 @@ GREEN_EYES_RE = re.compile(
     re.IGNORECASE,
 )
 DEPTH_RE = re.compile(r"(?:омут\w*|утон\w*|на\s+дно|глубин\w*|бездна\w*)", re.IGNORECASE)
+POLYA_CASED_RE = re.compile(r"(?<!\w)Пол(?:я|е|ю)(?!\w)")
 MOON_RE = re.compile(r"(?:лун\w*|ноч\w*|зв[её]зд\w*)", re.IGNORECASE)
 SERIOUS_RE = re.compile(
     r"(?:суицид|самоубийств|хочу\s+умереть|насили|потерял\s+близк|умер\w*|"
@@ -74,11 +75,15 @@ class EasterEggEngine:
         self.cooldown_seconds = cooldown_seconds
 
     @staticmethod
-    def _active_name_context(history: list[str], now: float, state: dict[str, Any]) -> bool:
+    def _has_name(text: str) -> bool:
+        return bool(NAME_RE.search(text or "") or POLYA_CASED_RE.search(text or ""))
+
+    @classmethod
+    def _active_name_context(cls, history: list[str], now: float, state: dict[str, Any]) -> bool:
         active_until = float(state.get("active_until", 0) or 0)
         if active_until > now:
             return True
-        return any(NAME_RE.search(text or "") for text in history[-8:])
+        return any(cls._has_name(item or "") for item in history[-8:])
 
     def maybe_react(
         self,
@@ -98,7 +103,7 @@ class EasterEggEngine:
         if now - last_reaction < self.cooldown_seconds:
             return None
 
-        direct_name = bool(NAME_RE.search(text or ""))
+        direct_name = self._has_name(text or "")
         active = direct_name or self._active_name_context(history, now, state)
         category = None
 
