@@ -64,6 +64,102 @@ class CalculatorTests(unittest.TestCase):
             self.assertIn("точное наблюдение API", context)
             self.assertEqual(calculator.context_for_question("Сколько крови на неизвестном уровне?"), "")
 
+    def test_blood_range_sums_all_transitions_from_start_up_to_target(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "blood_costs.json"
+            values = {
+                "143": 1056594,
+                "144": 1075496,
+                "145": 1094597,
+                "146": 1113897,
+                "147": 1133395,
+                "148": 1153092,
+                "149": 1172987,
+            }
+            path.write_text(json.dumps({
+                "exact_api_observations": {},
+                "historical_workbook_estimates": values,
+            }), encoding="utf-8")
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            result = calculator.blood_cost_range(143, 150)
+
+            self.assertTrue(result["complete"])
+            self.assertEqual(len(result["steps"]), 7)
+            self.assertEqual(result["total_cost"], 7800058)
+            self.assertEqual(result["confidence_counts"]["historical_workbook_estimate"], 7)
+
+    def test_blood_range_prefers_exact_observation_and_excludes_target_level(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "blood_costs.json"
+            path.write_text(json.dumps({
+                "exact_api_observations": {"143": 1000},
+                "historical_workbook_estimates": {"143": 900, "144": 2000, "145": 3000},
+            }), encoding="utf-8")
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            result = calculator.blood_cost_range(143, 145)
+
+            self.assertEqual(result["total_cost"], 3000)
+            self.assertEqual([step["level"] for step in result["steps"]], [143, 144])
+            self.assertEqual(result["confidence_counts"]["exact_api_observation"], 1)
+            self.assertEqual(result["confidence_counts"]["historical_workbook_estimate"], 1)
+
+    def test_natural_range_question_includes_deterministic_total(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "blood_costs.json"
+            values = {
+                "143": 1056594,
+                "144": 1075496,
+                "145": 1094597,
+                "146": 1113897,
+                "147": 1133395,
+                "148": 1153092,
+                "149": 1172987,
+            }
+            path.write_text(json.dumps({
+                "exact_api_observations": {},
+                "historical_workbook_estimates": values,
+            }), encoding="utf-8")
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            context = calculator.context_for_question(
+                "Сколько крови нужно Кармилле с 143 до 150?"
+            )
+
+            self.assertIn("ИТОГО 7 800 058", context)
+            self.assertIn("143→144", context)
+            self.assertIn("149→150", context)
+            self.assertIn("Не утверждай, что данных не хватает", context)
+
+    def test_natural_range_question_reports_only_real_gaps(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "blood_costs.json"
+            path.write_text(json.dumps({
+                "exact_api_observations": {},
+                "historical_workbook_estimates": {"143": 1000, "145": 3000},
+            }), encoding="utf-8")
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            context = calculator.context_for_question(
+                "Сколько крови нужно с 143 до 146 уровня?"
+            )
+
+            self.assertIn("143→144", context)
+            self.assertIn("144→145", context)
+            self.assertIn("нет данных только по переходам: 144→145", context)
+            self.assertNotIn("ИТОГО", context)
+
+    def test_blood_command_calculates_a_range(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "blood_costs.json"
+            path.write_text(json.dumps({
+                "exact_api_observations": {},
+                "historical_workbook_estimates": {"143": 1000, "144": 2000},
+            }), encoding="utf-8")
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            answer = calculator.execute(["blood", "from=143", "to=145"])
+
+            self.assertIn("<b>Итого: 3 000</b>", answer)
+            self.assertIn("143 → 144", answer)
+            self.assertIn("144 → 145", answer)
+
     def test_unknown_blood_cost_is_not_interpolated(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "blood_costs.json"
