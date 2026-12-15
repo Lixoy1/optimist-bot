@@ -109,6 +109,45 @@ class PlayerAdvisorTests(unittest.TestCase):
         self.assertIn("дата снимка неизвестна", result)
         self.assertNotIn("По свежему снимку", result)
 
+    def test_import_upload_time_does_not_make_undated_blood_fresh(self):
+        profile = {
+            "level": 350,
+            "profile_json": json.dumps({
+                "blood": 1000,
+                "import_source": "user_supplied_json",
+                "imported_at": "2026-12-15T10:00:00Z",
+                "_field_updated_at": {"blood": 99_900},
+                "_import_timestamp_fields": [],
+            }),
+        }
+        calculator = FakeCalculator({
+            "cost": 1200,
+            "confidence": "exact_api_observation",
+            "note": "Captured next_cost observation.",
+        })
+        result = build_player_plan(profile, self.knowledge, calculator, now=100_000)
+        self.assertIn("дата снимка неизвестна", result)
+        self.assertNotIn("По свежему снимку", result)
+
+    def test_imported_blood_uses_original_source_timestamp(self):
+        profile = {
+            "level": 350,
+            "profile_json": json.dumps({
+                "blood": 1000,
+                "import_source": "user_supplied_json",
+                "_field_updated_at": {"blood": 1000},
+                "_import_timestamp_fields": ["blood"],
+            }),
+        }
+        calculator = FakeCalculator({
+            "cost": 1200,
+            "confidence": "exact_api_observation",
+            "note": "Captured next_cost observation.",
+        })
+        result = build_player_plan(profile, self.knowledge, calculator, now=1000 + 48 * 3600)
+        self.assertIn("старше 24 часов", result)
+        self.assertNotIn("По свежему снимку до перехода не хватает", result)
+
     def test_estimate_is_explicitly_labelled_and_no_stock_is_invented(self):
         profile = {
             "level": 400,
