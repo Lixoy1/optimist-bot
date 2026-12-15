@@ -488,6 +488,16 @@ class SQLiteStore:
                     # Never let an older pending page overwrite a newer approved revision.
                     candidate["stale"] = True
                     candidate["latest_version_number"] = int(latest["version_number"])
+                    # Close the stale review item so it cannot remain in the
+                    # pending queue forever or be retried accidentally.
+                    self.connection.execute(
+                        "UPDATE knowledge_candidates SET status='rejected',reviewed_by=?,reviewed_at=? "
+                        "WHERE id=? AND status='pending'",
+                        (reviewer_id, now, candidate_id),
+                    )
+                    candidate["status"] = "rejected"
+                    candidate["reviewed_by"] = reviewer_id
+                    candidate["reviewed_at"] = now
                     return candidate
                 version_row = self.connection.execute(
                     "SELECT COALESCE(MAX(version_number),0)+1 AS next_version "
