@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - feature/nocturne-game-bot
-      - deploy/nocturne-launch
+      - 'deploy/nocturne-*'
   pull_request:
     branches:
       - main

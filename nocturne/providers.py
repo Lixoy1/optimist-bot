@@ -66,6 +66,9 @@ class LLMRouter:
                     model=primary_model,
                 )
                 if answer:
+                    self.last_provider = "StarIMG / DeepSeek"
+                    self.last_model = primary_model
+                    self.last_error = ""
                     return answer
             except Exception as exc:
                 self.last_error = str(exc)[:240]
@@ -93,6 +96,9 @@ class LLMRouter:
                     model=fallback_model,
                 )
                 if answer:
+                    self.last_provider = "OpenRouter"
+                    self.last_model = fallback_model
+                    self.last_error = ""
                     return answer
             except Exception as exc:
                 self.last_error = str(exc)[:240]
@@ -115,6 +121,9 @@ class LLMRouter:
                     model=self.settings.groq_fallback_model,
                 )
                 if answer:
+                    self.last_provider = "Groq"
+                    self.last_model = self.settings.groq_fallback_model
+                    self.last_error = ""
                     return answer
             except Exception as exc:
                 self.last_error = str(exc)[:240]

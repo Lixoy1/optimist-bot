@@ -38,7 +38,8 @@ GAME_TERMS = re.compile(
 )
 REASONING_TERMS = re.compile(
     r"(сравни|проанализируй|оптимальн|эффективност|стратеги|рассчитай|"
-    r"выгоднее|план развития|что лучше вложить|оптимизац)",
+    r"выгоднее|план развития|что лучше вложить|оптимизац|как качать|"
+    r"как развивать|стоит ли качать|приоритет прокачки|билд)",
     re.IGNORECASE,
 )
 
@@ -1008,7 +1009,10 @@ class NocturneApplication:
         if not is_private and not addressed and reaction is None and not self.settings.ambient_group_replies:
             return
 
-        docs = self.knowledge.search_guides(user_text, limit=4)
+        # A photo without a caption is a visual-analysis request, not a guide-search
+        # query. Never search the knowledge base using the generic vision placeholder.
+        guide_query = (message.caption or "").strip() if message.photo else user_text
+        docs = self.knowledge.search_guides(guide_query, limit=2) if guide_query else []
         guide_context = self.knowledge.format_guide_context(docs)
         recent_context = "\n".join(
             [user_text, *(item["content"] for item in history[-6:])]
@@ -1036,6 +1040,14 @@ class NocturneApplication:
             egg_hint,
             personal_context=personal_context,
         )
+        if message.photo:
+            system_prompt += (
+                "\n\nРЕЖИМ АНАЛИЗА СКРИНШОТА: сначала определи экран и его назначение. "
+                "Выдели только важные значения и их практический смысл. Не приписывай "
+                "значкам и кнопкам неизвестные функции. Разделяй видимый факт и предположение. "
+                "Не перечисляй декоративные детали и не перепечатывай CID/UID. "
+                "Ответ — короткий: до 4 пунктов или 5 предложений."
+            )
 
         conversation = [{"role": "system", "content": system_prompt}]
         for item in history:
@@ -1071,8 +1083,13 @@ class NocturneApplication:
         task = "vision" if image_data_url else (
             "reasoning" if REASONING_TERMS.search(user_text) else "chat"
         )
+        response_tokens = {"vision": 520, "reasoning": 680, "chat": 420}[task]
         try:
-            answer = await self.llm.complete(conversation, task=task, max_tokens=1400)
+            answer = await self.llm.complete(
+                conversation,
+                task=task,
+                max_tokens=response_tokens,
+            )
         except ProviderError as exc:
             await self._reply_message(message, html.escape(str(exc)))
             return
@@ -1105,7 +1122,7 @@ class NocturneApplication:
         guide_sources_html = self.knowledge.format_guide_source_citations_html(docs)
         catalogue_source_html = self.knowledge.format_entity_source_citation_html(recent_context)
         source_footer_html = guide_sources_html + catalogue_source_html
-        answer = answer[:3200 if source_footer_html else 3900]
+        answer = answer[:2200 if source_footer_html else 2600]
         if is_private or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,

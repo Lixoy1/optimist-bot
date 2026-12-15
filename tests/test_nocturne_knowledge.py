@@ -62,6 +62,85 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("Интеллект", context)
             store.close()
 
+    def test_russian_declension_resolves_warden_in_card_and_dialogue(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "wardens.json").write_text(json.dumps([{
+                "id": 10350,
+                "name": "CARMILLA",
+                "attributes": ["strength"],
+                "talents": [{"attribute": "strength", "stars": 4}],
+                "skins": []
+            }]), encoding="utf-8")
+            (data / "names_ru.json").write_text(
+                json.dumps({"warden": {"CARMILLA": "Кармилла"}}, ensure_ascii=False),
+                encoding="utf-8"
+            )
+            store = SQLiteStore(root / "test.sqlite3")
+            knowledge = GameKnowledge(data, assets, store)
+
+            entity = knowledge.find_entity("wardens", "Кармиллу")
+            matches = knowledge.find_entities_in_text("Стоит ли прокачивать Кармиллу?")
+
+            self.assertIsNotNone(entity)
+            self.assertEqual(entity["id"], 10350)
+            self.assertEqual([(kind, row["id"]) for kind, row in matches], [("wardens", 10350)])
+            store.close()
+
+    def test_guide_search_skips_generic_screenshot_and_unrelated_materials(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "wardens.json").write_text(json.dumps([{
+                "id": 10350, "name": "CARMILLA", "attributes": ["strength"]
+            }]), encoding="utf-8")
+            (data / "names_ru.json").write_text(
+                json.dumps({"warden": {"CARMILLA": "Кармилла"}}, ensure_ascii=False),
+                encoding="utf-8"
+            )
+            store = SQLiteStore(root / "test.sqlite3")
+            store.index_document(
+                "warden-priorities",
+                "# Стратегия развития Смотрителей для новичка\n"
+                "Не распределяй редкие ресурсы равномерно. Выбери приоритетных Смотрителей "
+                "и проверь их атрибуты и таланты.",
+                "strategy/warden-priorities.md",
+                "guide",
+            )
+            store.index_document(
+                "daily-tasks",
+                "# Ежедневные задания и очки активности\n"
+                "Ежедневные задания дают престиж и награды за активности.",
+                "mechanics/daily-tasks.md",
+                "guide",
+            )
+            store.index_document(
+                "lovers-intimacy-attraction",
+                "# Партнёры: Близость и Влечение\n"
+                "Близость и Влечение повышают уровни Кровных уз.",
+                "mechanics/lovers-intimacy-attraction.md",
+                "guide",
+            )
+            knowledge = GameKnowledge(data, assets, store)
+
+            screenshot_docs = knowledge.search_guides(
+                "Посмотри на скриншот игры, определи, что на нём показано, и объясни важные детали."
+            )
+            profile_docs = knowledge.search_guides("Профиль Optimist, господство 71.92M")
+            warden_docs = knowledge.search_guides("Как качать Кармиллу?")
+
+            self.assertEqual(screenshot_docs, [])
+            self.assertEqual(profile_docs, [])
+            self.assertEqual([doc["title"] for doc in warden_docs], ["warden-priorities"])
+            store.close()
+
     def test_external_guide_context_keeps_source_trust_labels(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
