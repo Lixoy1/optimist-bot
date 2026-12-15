@@ -52,6 +52,12 @@ GUIDE_SUFFIXES = (
 )
 
 GUIDE_INTENT_TERMS = {
+    "ranking": (
+        "рейтинг рейтинги рейтинговый событие события событиями прогноз прогнозы "
+        "завтра послезавтра предстоящий календарь расписание копить накопить "
+        "ресурсы запас подготовить траты межсерверный "
+        "ranking rankings event events forecast schedule tomorrow preparation stockpile"
+    ),
     "warden": (
         "смотрители смотрителя талант таланты развитие развивать прокачка "
         "прокачивать приоритеты атрибуты сила харизма интеллект воля "
@@ -461,7 +467,9 @@ class GameKnowledge:
             r"(как|стоит ли|кого|кого лучше|чем лучше|что лучше|прокач|развити|талант|приоритет|билд|стратег)",
             text,
         ))
-        if re.search(r"(близост|влечени|кровн\w*\s+уз|партнер|партнер|lover|intimac|attract)", text):
+        if re.search(r"(рейтинг|прогноз|завтра|послезавтра|предстоящ|расписани|календар|ranking|forecast)", text):
+            return "ranking"
+        if re.search(r"(близост|влечени|кровн\\w*\\s+уз|партнер|партнер|lover|intimac|attract)", text):
             return "lover"
         if re.search(r"(ежеднев|задан|дейлик|престиж|daily task)", text):
             return "daily"
