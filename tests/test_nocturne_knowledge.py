@@ -62,6 +62,37 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("Интеллект", context)
             store.close()
 
+    def test_external_guide_context_keeps_source_trust_labels(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "sources.json").write_text(json.dumps({
+                "sources": [{
+                    "id": "community_guide",
+                    "title": "Community guide",
+                    "url": "https://example.com/guide",
+                    "source_type": "community_wiki",
+                    "trust": "medium_low"
+                }]
+            }), encoding="utf-8")
+            store = SQLiteStore(root / "test.sqlite3")
+            store.index_document(
+                "Guide",
+                "This guide discusses an unverified strategy.",
+                "external:community_guide",
+                "external:community_wiki",
+            )
+            knowledge = GameKnowledge(data, assets, store)
+            docs = store.search_documents("unverified strategy")
+            context = knowledge.format_guide_context(docs)
+            self.assertIn("community_wiki", context)
+            self.assertIn("medium_low", context)
+            self.assertIn("не является официальной документацией", context)
+            store.close()
+
     def test_bundled_character_catalogue_loads_and_localizes(self):
         from pathlib import Path
 
