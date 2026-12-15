@@ -36,6 +36,37 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("Интеллект", card)
             store.close()
 
+    def test_talent_totals_show_individual_star_breakdown(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "wardens.json").write_text(json.dumps([{
+                "id": 10350,
+                "name": "CARMILLA",
+                "attributes": ["allure", "intellect", "spirit", "strength"],
+                "talents": [
+                    {"attribute": attribute, "stars": stars}
+                    for attribute in ("strength", "allure", "intellect", "spirit")
+                    for stars in (3, 1)
+                ],
+                "skins": []
+            }]), encoding="utf-8")
+            (data / "names_ru.json").write_text(
+                json.dumps({"warden": {"CARMILLA": "Кармилла"}}, ensure_ascii=False),
+                encoding="utf-8"
+            )
+            store = SQLiteStore(root / "test.sqlite3")
+            knowledge = GameKnowledge(data, assets, store)
+            entity = knowledge.find_entity("wardens", "Кармилла")
+            card = knowledge.character_card("wardens", entity)
+
+            self.assertIn("3★ + 1★ = 4★ суммарно", card)
+            self.assertEqual(card.count("4★ суммарно"), 4)
+            store.close()
+
     def test_natural_context_finds_localized_character(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

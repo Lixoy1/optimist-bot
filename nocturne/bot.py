@@ -42,6 +42,40 @@ def clean_assistant_answer(text: str) -> str:
     return cleaned.strip()
 
 
+SHOW_IMAGE_INTENT = re.compile(
+    r"(?:покаж(?:и|ите)|хочу\s+увидеть|как\s+выглядит|есть\s+(?:фото|портрет)|"
+    r"(?:фото|портрет|изображени|картинк)\s+(?:героя|персонажа|смотрителя|партнёра|партнера))",
+    re.IGNORECASE,
+)
+
+
+def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
+    """Resolve an explicit portrait request from the current turn or recent dialogue."""
+    if not SHOW_IMAGE_INTENT.search(user_text or ""):
+        return None
+
+    def character_matches(text: str):
+        return [
+            (kind, entity)
+            for kind, entity in knowledge.find_entities_in_text(text, limit=6)
+            if kind in {"wardens", "lovers"}
+        ]
+
+    current = character_matches(user_text)
+    if len(current) == 1:
+        return current[0]
+    if len(current) > 1:
+        return None
+
+    for previous in reversed(history[-6:]):
+        matches = character_matches(previous.get("content", ""))
+        if len(matches) == 1:
+            return matches[0]
+        if len(matches) > 1:
+            return None
+    return None
+
+
 GAME_TERMS = re.compile(
     r"(смотрител|партнер|партн[её]р|талант|вдохновен|веяни|"
     r"кровн\w*\s+уз|ковен|конклав|сад\b|фамильяр|питом|"
@@ -850,7 +884,9 @@ class NocturneApplication:
             thread_id=thread_id,
         )
 
-    async def _reply_photo(self, message: Message, photo_path: Path) -> None:
+    async def _reply_photo(
+        self, message: Message, photo_path: Path, caption: str | None = None
+    ) -> None:
         kwargs = {}
         if message.message_thread_id:
             kwargs["message_thread_id"] = message.message_thread_id
@@ -862,6 +898,7 @@ class NocturneApplication:
         await self.bot.send_photo(
             chat_id=message.chat.id,
             photo=FSInputFile(photo_path),
+            caption=caption,
             **kwargs,
         )
 
@@ -1020,6 +1057,36 @@ class NocturneApplication:
         # matched, or when ambient replies were explicitly enabled.
         if not is_private and not addressed and reaction is None and not self.settings.ambient_group_replies:
             return
+
+        # A natural-language portrait request should use the catalogue asset pipeline,
+        # not ask the language model whether it has access to images.
+        if not message.photo:
+            portrait_target = resolve_portrait_target(
+                self.knowledge, user_text, history
+            )
+            if portrait_target:
+                kind, entity = portrait_target
+                image_path = await self.knowledge.ensure_image(kind, entity)
+                display_name = self.knowledge._display_name(kind, entity)
+                if image_path and image_path.is_file():
+                    caption = f"<b>{html.escape(display_name)}</b> · портрет из игрового архива."
+                    await self._reply_photo(message, image_path, caption=caption)
+                    assistant_record = f"{display_name}: отправлен портрет из игрового архива."
+                else:
+                    assistant_record = (
+                        f"Для {display_name} запись в каталоге найдена, "
+                        "но загрузить портрет из источника сейчас не удалось."
+                    )
+                    await self._reply_message(message, html.escape(assistant_record))
+                if is_private or self.settings.listen_group_history:
+                    self.store.add_message(
+                        message.chat.id,
+                        "assistant",
+                        assistant_record,
+                        author="Ноктюрн",
+                        thread_id=thread_id,
+                    )
+                return
 
         # A photo without a caption is a visual-analysis request, not a guide-search
         # query. Never search the knowledge base using the generic vision placeholder.

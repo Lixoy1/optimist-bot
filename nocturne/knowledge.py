@@ -336,14 +336,22 @@ class GameKnowledge:
         if kind == "wardens":
             talents = entity.get("talents") or []
             if talents:
-                totals = Counter()
+                by_attribute: dict[str, list[int]] = {}
                 for talent in talents:
                     attr = str(talent.get("attribute", ""))
-                    totals[attr] += int(talent.get("stars", 0) or 0)
+                    if attr in ATTRIBUTE_NAMES:
+                        by_attribute.setdefault(attr, []).append(
+                            int(talent.get("stars", 0) or 0)
+                        )
                 lines.append("\n<b>Таланты по атрибутам</b>")
                 for attr in ("strength", "allure", "intellect", "spirit"):
-                    if totals[attr]:
-                        lines.append(f"• {ATTRIBUTE_NAMES[attr]}: {totals[attr]}★")
+                    stars = sorted(by_attribute.get(attr, []), reverse=True)
+                    if stars:
+                        breakdown = " + ".join(f"{value}★" for value in stars)
+                        total = sum(stars)
+                        lines.append(
+                            f"• {ATTRIBUTE_NAMES[attr]}: {breakdown} = {total}★ суммарно"
+                        )
             lover = entity.get("lover") or {}
             if lover.get("name"):
                 lines.append(f"\nПартнёр: <b>{html.escape(self._display_name('lovers', lover))}</b>")
