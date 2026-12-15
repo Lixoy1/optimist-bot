@@ -44,6 +44,8 @@ class GameKnowledge:
         self._data: dict[str, list[dict[str, Any]]] = {}
         self._aliases = self._load_json("aliases_ru.json", default={})
         self._names = self._load_json("names_ru.json", default={})
+        source_registry = self._load_json("sources.json", default={})
+        self._sources = source_registry.get("sources", []) if isinstance(source_registry, dict) else []
         for kind in (
             "wardens", "lovers", "items", "familiars", "pets", "collections", "events",
             "warden_promotes", "conclave_levels", "courtyard_levels",
