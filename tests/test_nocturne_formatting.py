@@ -1,6 +1,7 @@
 import unittest
 
 from nocturne.bot import clean_assistant_answer, resolve_portrait_target
+from nocturne.personality import build_system_prompt
 
 
 class AssistantFormattingTests(unittest.TestCase):
@@ -58,6 +59,14 @@ class AssistantFormattingTests(unittest.TestCase):
                 ]
 
         self.assertIsNone(resolve_portrait_target(FakeKnowledge(), "Покажи Кармиллу", []))
+
+
+    def test_prompt_prioritizes_dialogue_continuity_and_detail_without_filler(self):
+        prompt = build_system_prompt()
+        self.assertIn("Непрерывность беседы", prompt)
+        self.assertIn("связывай его с последним однозначно обсуждавшимся героем", prompt)
+        self.assertIn("Подробный разбор", prompt)
+        self.assertIn("Не путай атрибуты героя с талантами", prompt)
 
     def test_does_not_remove_nokturne_mentioned_in_body(self):
         self.assertEqual(
