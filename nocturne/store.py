@@ -250,6 +250,7 @@ class SQLiteStore:
                 pass
         if extra:
             merged_extra.update(extra)
+        now = time.time()
         self.connection.execute(
             """
             INSERT INTO players(chat_id,user_id,display_name,server,region,level,profile_json,updated_at)
@@ -264,9 +265,37 @@ class SQLiteStore:
             """,
             (
                 chat_id, user_id, display_name[:100], server, region, level,
-                json.dumps(merged_extra, ensure_ascii=False), time.time(),
+                json.dumps(merged_extra, ensure_ascii=False), now,
             ),
         )
+
+        # Keep an already-approved fact in sync when the player edits the same
+        # field through /setprofile or imports a newer local JSON export.
+        changed_facts: dict[str, str] = {}
+        if server is not None:
+            changed_facts["server"] = f"Сервер: {server}"
+        if level is not None:
+            changed_facts["level"] = f"Уровень аккаунта: {level}"
+        supplied_extra = extra or {}
+        for key, label in (
+            ("focus", "Основной фокус"),
+            ("warden", "Основной Смотритель"),
+            ("goal", "Цель"),
+        ):
+            if key in supplied_extra and supplied_extra[key] not in (None, ""):
+                changed_facts[key] = f"{label}: {str(supplied_extra[key])[:300]}"
+
+        for key, content in changed_facts.items():
+            self.connection.execute(
+                "UPDATE player_memories SET content=?,source='profile_updated',updated_at=? "
+                "WHERE chat_id=? AND user_id=? AND memory_type=? AND is_active=1",
+                (content, now, chat_id, user_id, f"suggested_{key}"),
+            )
+            self.connection.execute(
+                "UPDATE pending_player_memories SET status='expired' "
+                "WHERE chat_id=? AND user_id=? AND memory_type=? AND status='pending'",
+                (chat_id, user_id, key),
+            )
         self.connection.commit()
 
     def get_player_profile(self, chat_id: int, user_id: int) -> dict[str, Any] | None:
@@ -319,12 +348,54 @@ class SQLiteStore:
         return [dict(row) for row in rows]
 
     def delete_player_memory(self, chat_id: int, user_id: int, memory_id: int) -> bool:
-        cursor = self.connection.execute(
-            "DELETE FROM player_memories WHERE chat_id=? AND user_id=? AND id=?",
-            (chat_id, user_id, memory_id),
-        )
-        self.connection.commit()
-        return cursor.rowcount == 1
+        with self.connection:
+            row = self.connection.execute(
+                "SELECT memory_type,content FROM player_memories "
+                "WHERE chat_id=? AND user_id=? AND id=?",
+                (chat_id, user_id, memory_id),
+            ).fetchone()
+            if not row:
+                return False
+            memory_type = str(row["memory_type"])
+            if memory_type.startswith("suggested_"):
+                field = memory_type.removeprefix("suggested_")
+                value = str(row["content"]).split(":", 1)[-1].strip()
+                profile = self.connection.execute(
+                    "SELECT server,level,profile_json FROM players WHERE chat_id=? AND user_id=?",
+                    (chat_id, user_id),
+                ).fetchone()
+                if profile:
+                    if field == "server" and str(profile["server"] or "") == value:
+                        self.connection.execute(
+                            "UPDATE players SET server=NULL,updated_at=? WHERE chat_id=? AND user_id=?",
+                            (time.time(), chat_id, user_id),
+                        )
+                    elif field == "level":
+                        try:
+                            stored_level = int(value)
+                        except ValueError:
+                            stored_level = None
+                        if stored_level is not None and profile["level"] == stored_level:
+                            self.connection.execute(
+                                "UPDATE players SET level=NULL,updated_at=? WHERE chat_id=? AND user_id=?",
+                                (time.time(), chat_id, user_id),
+                            )
+                    elif field in {"focus", "warden", "goal"}:
+                        try:
+                            extra = json.loads(profile["profile_json"] or "{}")
+                        except (ValueError, TypeError):
+                            extra = {}
+                        if isinstance(extra, dict) and str(extra.get(field) or "") == value:
+                            extra.pop(field, None)
+                            self.connection.execute(
+                                "UPDATE players SET profile_json=?,updated_at=? WHERE chat_id=? AND user_id=?",
+                                (json.dumps(extra, ensure_ascii=False), time.time(), chat_id, user_id),
+                            )
+            cursor = self.connection.execute(
+                "DELETE FROM player_memories WHERE chat_id=? AND user_id=? AND id=?",
+                (chat_id, user_id, memory_id),
+            )
+            return cursor.rowcount == 1
 
     def stage_player_memory_candidate(
         self,
@@ -500,6 +571,11 @@ class SQLiteStore:
                         ),
                     )
 
+                self.connection.execute(
+                    "UPDATE pending_player_memories SET status='expired' "
+                    "WHERE chat_id=? AND user_id=? AND memory_type=? AND status='pending' AND id<>?",
+                    (chat_id, user_id, str(candidate["memory_type"]), candidate_id),
+                )
                 candidate["memory_id"] = memory_id
                 candidate["updated"] = updated
                 candidate["previous_content"] = previous_content
