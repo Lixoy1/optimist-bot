@@ -198,6 +198,64 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(extra["goal"], "save blood")
             store.close()
 
+    def test_suggested_memory_requires_consent_and_can_update_existing_fact(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            first_id = store.stage_player_memory_candidate(
+                500, 101, "server", "Сервер: 104"
+            )
+            self.assertIsNotNone(first_id)
+            self.assertEqual(store.list_player_memories(500, 101), [])
+            accepted = store.review_player_memory_candidate(
+                500, 101, first_id, approved=True
+            )
+            self.assertEqual(accepted["status"], "accepted")
+            self.assertEqual(len(store.list_player_memories(500, 101)), 1)
+
+            second_id = store.stage_player_memory_candidate(
+                500, 101, "server", "Сервер: 205"
+            )
+            updated = store.review_player_memory_candidate(
+                500, 101, second_id, approved=True
+            )
+            self.assertTrue(updated["updated"])
+            memories = store.list_player_memories(500, 101)
+            self.assertEqual(len(memories), 1)
+            self.assertEqual(memories[0]["content"], "Сервер: 205")
+            store.close()
+
+    def test_pending_memory_cannot_be_approved_by_another_user(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            candidate_id = store.stage_player_memory_candidate(
+                500, 101, "goal", "Цель: коплю кровь к событию"
+            )
+            self.assertIsNone(
+                store.review_player_memory_candidate(
+                    500, 102, candidate_id, approved=True
+                )
+            )
+            self.assertEqual(store.list_player_memories(500, 101), [])
+            rejected = store.review_player_memory_candidate(
+                500, 101, candidate_id, approved=False
+            )
+            self.assertEqual(rejected["status"], "rejected")
+            self.assertEqual(store.list_pending_player_memories(500, 101), [])
+            store.close()
+
+    def test_identical_memory_candidate_is_not_queued_twice(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            candidate_id = store.stage_player_memory_candidate(
+                500, 101, "level", "Уровень аккаунта: 350"
+            )
+            duplicate_id = store.stage_player_memory_candidate(
+                500, 101, "level", "Уровень аккаунта: 350"
+            )
+            self.assertEqual(candidate_id, duplicate_id)
+            self.assertEqual(len(store.list_pending_player_memories(500, 101)), 1)
+            store.close()
+
     def test_easter_egg_state_round_trip(self):
         with tempfile.TemporaryDirectory() as temp:
             store = SQLiteStore(Path(temp) / "test.sqlite3")
