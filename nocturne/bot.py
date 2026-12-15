@@ -90,10 +90,10 @@ GAME_TERMS = re.compile(
     re.IGNORECASE,
 )
 CONTEXTUAL_FOLLOWUP_TERMS = re.compile(
-    r"(?:^|\\s)(?:(?:а|и)\\s+)?(?:он|она|оно|они|его|ее|её|ему|ей|им|их|ним|ней|"
+    r"(?:^|\s)(?:(?:а|и)\s+)?(?:он|она|оно|они|его|ее|её|ему|ей|им|их|ним|ней|"
     r"там|тут|туда|тогда|так|это|этот|эта|эти|такой|такая|такое|дальше|"
-    r"почему|зачем|сколько|какой|какая|какие|если|с\\s+ним|с\\s+ней|"
-    r"что\\s+(?:с|дальше|теперь|потом)|как\\s+(?:с|там|дальше|теперь))\\b",
+    r"почему|зачем|сколько|какой|какая|какие|если|с\s+ним|с\s+ней|"
+    r"что\s+(?:с|дальше|теперь|потом)|как\s+(?:с|там|дальше|теперь))\b",
     re.IGNORECASE,
 )
 
@@ -106,7 +106,7 @@ def build_guide_query(user_text: str, history: list[dict], *, max_messages: int 
 
     previous = [
         str(item.get("content") or "").strip()
-        for item in history[-max(1, min(int(max_messages), 8)): ]
+        for item in history[-max(1, min(int(max_messages), 8)):]
         if item.get("role") in {"user", "assistant"} and str(item.get("content") or "").strip()
     ]
     if not previous:
@@ -977,7 +977,7 @@ class NocturneApplication:
                 return True
         if self.bot_username and ("@" + self.bot_username) in text.casefold():
             return True
-        if re.search(r"\\bноктюрн\\b", text or "", re.IGNORECASE):
+        if re.search(r"\bноктюрн\b", text or "", re.IGNORECASE):
             return True
         return False
 
