@@ -48,7 +48,9 @@ No API key or Telegram token is stored in this repository.
 - /calc talent warden=10010 cap=40 exp=20000 — bounded talent EXP points.
 - /guide inspiration — full-text local guide search.
 - /sources — curated source links and locally indexed material.
-- /profile — private player profile placeholder for the account-import phase.
+- /profile — inspect your private player profile and saved game facts.
+- /setprofile — update selected profile fields without replacing other fields.
+- Send a JSON profile export in private chat to import your roster and resources.
 - /status — provider, catalogue, calculator and image-cache health.
 - /groupstatus — check Telegram Privacy Mode prerequisites and forum-topic access.
 - /myid — show your Telegram numeric ID for administrator setup.
@@ -58,11 +60,13 @@ No API key or Telegram token is stored in this repository.
 - /updates — latest approved knowledge versions.
 - /profile / /setprofile — manage your private game profile.
 - /plan — inspect your saved Warden roster against the archive and estimate the next blood transition.
-- /remember / /memory / /forget id — opt-in private player memory.
+- /remember / /memory / /save id / /discard id / /forget id — opt-in private player memory.
 
 The same archive facts and known costs are injected into normal dialogue when an entity or
 specific level is detected. Group replies retain participant labels so the model can tell
-who said what.
+who said what. Group history retention is OFF by default; enable
+NOCTURNE_LISTEN_GROUP_HISTORY only after informing group members. The bot still replies
+when mentioned or when a relevant Easter Egg triggers, without retaining every delivered message.
 
 ## Automatic guide updates
 
