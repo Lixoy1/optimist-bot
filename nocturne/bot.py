@@ -27,6 +27,7 @@ from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .sync import GuideSyncEngine
 from .profile_import import parse_player_export, ProfileImportError, MAX_EXPORT_BYTES
+from .memory import extract_game_memory_candidates
 
 log = logging.getLogger(__name__)
 
@@ -86,6 +87,12 @@ class NocturneApplication:
             BotCommand(command="approve", description="Принять обновление базы"),
             BotCommand(command="reject", description="Отклонить обновление базы"),
             BotCommand(command="updates", description="Последние подтверждённые обновления"),
+            BotCommand(command="remember", description="Сохранить личную игровую заметку"),
+            BotCommand(command="memory", description="Посмотреть личную память"),
+            BotCommand(command="save", description="Подтвердить предложенную заметку"),
+            BotCommand(command="discard", description="Отклонить предложенную заметку"),
+            BotCommand(command="forget", description="Удалить личную заметку"),
+            BotCommand(command="setprofile", description="Обновить игровой профиль"),
         ])
 
         @self.dispatcher.message(CommandStart())
@@ -115,8 +122,10 @@ class NocturneApplication:
                 "/setprofile — обновить сервер, уровень, цель и фокус\n"
                 "Отправь .json в личный чат — импортировать игровой профиль\n"
                 "/remember — сохранить заметку о своей стратегии\n"
-                "/memory — показать свои сохранённые заметки\n"
-                "/forget ID — удалить свою заметку\n\n"
+                "/memory — показать личные заметки и предложения\n"
+                "/save ID — подтвердить предложение сохранить факт\n"
+                "/discard ID — отклонить предложение\n"
+                "/forget ID — удалить сохранённую заметку\n\n"
                 "Администраторам: /myid, /sync, /review, /approve ID, /reject ID.\n"
                 "Можно задавать вопросы обычным сообщением или присылать скриншоты."
             )
@@ -500,6 +509,71 @@ class NocturneApplication:
                 f"Запомнил. Запись <b>#{memory_id}</b> сохранена только в твоей личной памяти. "
                 "Посмотреть её можно через /memory, удалить — через /forget ID."
             )
+
+        @self.dispatcher.message(Command("save"))
+        async def save_memory_command(message: Message) -> None:
+            if not message.from_user:
+                return
+            if message.chat.type != "private":
+                await self._reply_message(message, "Подтверждать личную память можно только в личном чате.")
+                return
+            try:
+                candidate_id = int(self._command_argument(message.text or "").split()[0].lstrip("#"))
+            except (ValueError, IndexError):
+                await self._reply_message(message, "Формат: <code>/save 12</code>")
+                return
+            try:
+                result = self.store.review_player_memory_candidate(
+                    message.chat.id,
+                    message.from_user.id,
+                    candidate_id,
+                    approved=True,
+                )
+            except ValueError as exc:
+                await self._reply_message(message, html.escape(str(exc)))
+                return
+            if not result:
+                await self._reply_message(message, "Не нашёл это предложение в твоей личной очереди.")
+                return
+            if result["status"] == "expired":
+                await self._reply_message(message, "Предложение устарело. Ничего не сохранено.")
+                return
+            if result.get("updated"):
+                old = html.escape(str(result.get("previous_content") or ""))
+                new = html.escape(str(result["content"]))
+                response = (
+                    f"Обновила запись <b>#{result['memory_id']}</b>.\n"
+                    f"Было: {old}\nСтало: {new}"
+                )
+            else:
+                response = (
+                    f"Запомнила. Запись <b>#{result['memory_id']}</b> теперь в твоей личной памяти. "
+                    "Посмотреть: /memory · удалить: /forget ID."
+                )
+            await self._reply_message(message, response)
+
+        @self.dispatcher.message(Command("discard"))
+        async def discard_memory_command(message: Message) -> None:
+            if not message.from_user:
+                return
+            if message.chat.type != "private":
+                await self._reply_message(message, "Отклонять предложения личной памяти можно только в личном чате.")
+                return
+            try:
+                candidate_id = int(self._command_argument(message.text or "").split()[0].lstrip("#"))
+            except (ValueError, IndexError):
+                await self._reply_message(message, "Формат: <code>/discard 12</code>")
+                return
+            result = self.store.review_player_memory_candidate(
+                message.chat.id,
+                message.from_user.id,
+                candidate_id,
+                approved=False,
+            )
+            if not result:
+                await self._reply_message(message, "Не нашла это предложение в твоей личной очереди.")
+                return
+            await self._reply_message(message, "Не сохраняю. Предложение отклонено.")
 
         @self.dispatcher.message(Command("memory"))
         async def memory_command(message: Message) -> None:
