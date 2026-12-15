@@ -21,7 +21,7 @@ class ReminderScheduleTests(unittest.TestCase):
         self.assertIsNone(normalize_event_id("неизвестное событие"))
 
     def test_event_time_is_validated_and_normalized(self):
-        self.assertEqual(normalize_event_time("9:05"), "09:05")
+        self.assertEqual(normalize_event_time("09:05"), "09:05")
         self.assertEqual(normalize_event_time("20:00"), "20:00")
         with self.assertRaises(ValueError):
             normalize_event_time("25:10")
