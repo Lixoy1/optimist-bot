@@ -11,8 +11,8 @@ class EasterEggTests(unittest.TestCase):
     def test_direct_polina_trigger(self):
         result = self.engine.maybe_react("Полина опять появилась в чате", now=1000)
         self.assertIsNotNone(result)
-        self.assertEqual(result.category, "name")
-        self.assertIn("active_until", result.next_state)
+        self.assertEqual(result.category, "polina_name")
+        self.assertTrue(result.next_state["polina_memory_unlocked"])
 
     def test_green_eyes_need_recent_name_context(self):
         no_context = self.engine.maybe_react("У неё зелёные глаза", now=1000)
@@ -72,7 +72,7 @@ class EasterEggTests(unittest.TestCase):
             now=1000,
         )
         self.assertIsNotNone(result)
-        self.assertEqual(result.category, "depth")
+        self.assertEqual(result.category, "omut")
 
     def test_plain_lowercase_field_does_not_trigger_polya_legend(self):
         result = self.engine.maybe_react("На поле у замка никого не было", now=1000)
