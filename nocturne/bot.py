@@ -11,6 +11,7 @@ import logging
 import re
 import shlex
 import time
+from pathlib import Path
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -1321,7 +1322,13 @@ class NocturneApplication:
                     "Group history retention is disabled; purged %d stored group messages.",
                     purged,
                 )
-        self.knowledge.ingest_guides(self.settings.data_dir / "guides")
+        user_guides_loaded = self.knowledge.ingest_guides(self.settings.data_dir / "guides")
+        bundled_guides_loaded = self.knowledge.ingest_guides(Path(__file__).parent / "guides")
+        log.info(
+            "Loaded %d user guide files and %d bundled reference guides.",
+            user_guides_loaded,
+            bundled_guides_loaded,
+        )
         await self.setup()
         sync_task = None
         reminder_task = asyncio.create_task(
