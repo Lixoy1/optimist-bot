@@ -33,6 +33,10 @@ class EasterEggTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result.category, "depth")
 
+    def test_plain_lowercase_field_does_not_trigger_polya_legend(self):
+        result = self.engine.maybe_react("На поле у замка никого не было", now=1000)
+        self.assertIsNone(result)
+
     def test_serious_context_disables_egg(self):
         result = self.engine.maybe_react(
             "Я переживаю из-за развода, Полина написала", now=1000
