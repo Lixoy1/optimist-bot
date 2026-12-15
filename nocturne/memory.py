@@ -29,7 +29,7 @@ _PATTERNS: tuple[tuple[str, str, str, re.Pattern[str], Callable[[str], str]], ..
         "Уровень аккаунта",
         "level",
         re.compile(
-            r"(?:мой\s+уровень|уровень\s+аккаунта|у\s+меня\s+уровень)\s*[:#№]?\s*(\d{1,5})\b",
+            r"(?:мой\s+уровень(?:\s+аккаунта)?|у\s+меня\s+уровень)\s*[:#№]?\s*(\d{1,5})\b",
             re.IGNORECASE,
         ),
         lambda value: f"Уровень аккаунта: {value}",
