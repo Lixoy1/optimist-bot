@@ -1,7 +1,9 @@
 import json
 import unittest
 
-from nocturne.profile_import import ProfileImportError, parse_player_export, MAX_EXPORT_BYTES
+from nocturne.profile_import import (
+    ProfileImportError, parse_player_export, build_player_export, MAX_EXPORT_BYTES,
+)
 
 
 class ProfileImportTests(unittest.TestCase):
@@ -47,6 +49,39 @@ class ProfileImportTests(unittest.TestCase):
             parse_player_export(b"[]")
         with self.assertRaises(ProfileImportError):
             parse_player_export(b" " * (MAX_EXPORT_BYTES + 1))
+
+    def test_export_round_trips_game_data_and_omits_internal_metadata(self):
+        row = {
+            "server": "104",
+            "region": "EU",
+            "level": 350,
+            "profile_json": json.dumps({
+                "focus": "intellect",
+                "goal": "Save blood",
+                "resources": {"blood": 2500},
+                "_field_updated_at": {"blood": 1_797_000_000, "focus": 1_797_000_100},
+                "_import_timestamp_fields": ["blood", "focus"],
+                "import_source": "user_supplied_json",
+                "imported_at": "2026-12-15T10:00:00Z",
+            }),
+        }
+        exported = build_player_export(row)
+        restored = parse_player_export(exported)
+        self.assertEqual(restored["server"], "104")
+        self.assertEqual(restored["level"], 350)
+        self.assertEqual(restored["resources"], {"blood": 2500})
+        self.assertEqual(restored["field_updated_at"]["blood"], "2026-12-04T22:40:00Z")
+        self.assertNotIn("import_source", restored)
+        self.assertNotIn("imported_at", restored)
+        self.assertNotIn("_field_updated_at", restored)
+
+    def test_timestamp_fields_require_timezone_aware_iso_dates(self):
+        with self.assertRaises(ProfileImportError):
+            parse_player_export(b'{"schema_version":1,"updated_at":"2026-12-15T10:00:00"}')
+        with self.assertRaises(ProfileImportError):
+            parse_player_export(
+                b'{"schema_version":1,"field_updated_at":{"blood":"not-a-date"}}'
+            )
 
     def test_nested_depth_is_bounded(self):
         payload = {"schema_version": 1, "wardens": []}
