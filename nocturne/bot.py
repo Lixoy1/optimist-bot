@@ -5,9 +5,11 @@ import asyncio
 import difflib
 import base64
 import html
+import json
 import io
 import logging
 import re
+import shlex
 import time
 
 from aiogram import Bot, Dispatcher, F
@@ -107,7 +109,12 @@ class NocturneApplication:
                 "/profile — твой игровой профиль\n"
                 "/status — AI-провайдер и доступность базы\n"
                 "/groupstatus — проверка прав чтения в группе и форумных тем\n"
-                "/updates — последние подтверждённые обновления базы\n\n"
+                "/updates — последние подтверждённые обновления базы\n"
+                "/profile — твой игровой профиль (только личный чат)\n"
+                "/setprofile — обновить сервер, уровень, цель и фокус\n"
+                "/remember — сохранить заметку о своей стратегии\n"
+                "/memory — показать свои сохранённые заметки\n"
+                "/forget ID — удалить свою заметку\n\n"
                 "Администраторам: /myid, /sync, /review, /approve ID, /reject ID.\n"
                 "Можно задавать вопросы обычным сообщением или присылать скриншоты."
             )
@@ -384,23 +391,189 @@ class NocturneApplication:
                     "Не удалось проверить статус бота в этой группе. Убедись, что бот добавлен и доступен через Telegram Bot API.",
                 )
 
+
+        @self.dispatcher.message(Command("remember"))
+        async def remember_command(message: Message) -> None:
+            if not message.from_user:
+                return
+            if message.chat.type != "private":
+                await self._reply_message(message, "Личные заметки сохраняются только в личном чате со мной.")
+                return
+            argument = self._command_argument(message.text or "")
+            if not argument:
+                await self._reply_message(
+                    message,
+                    "Напиши, что сохранить. Например:\n<code>/remember goal: коплю кровь к следующему событию</code>"
+                )
+                return
+            memory_type = "note"
+            content = argument
+            if ":" in argument:
+                maybe_type, rest = argument.split(":", 1)
+                if maybe_type.strip().casefold() in {"goal", "цель", "strategy", "стратегия", "preference", "предпочтение"}:
+                    memory_type = {
+                        "goal": "goal", "цель": "goal",
+                        "strategy": "strategy", "стратегия": "strategy",
+                        "preference": "preference", "предпочтение": "preference",
+                    }[maybe_type.strip().casefold()]
+                    content = rest.strip()
+            try:
+                memory_id = self.store.save_player_memory(
+                    message.chat.id,
+                    message.from_user.id,
+                    content,
+                    memory_type=memory_type,
+                )
+            except ValueError as exc:
+                await self._reply_message(message, html.escape(str(exc)))
+                return
+            await self._reply_message(
+                message,
+                f"Запомнил. Запись <b>#{memory_id}</b> сохранена только в твоей личной памяти. "
+                "Посмотреть её можно через /memory, удалить — через /forget ID."
+            )
+
+        @self.dispatcher.message(Command("memory"))
+        async def memory_command(message: Message) -> None:
+            if not message.from_user:
+                return
+            if message.chat.type != "private":
+                await self._reply_message(message, "Личная память доступна только в личном чате.")
+                return
+            memories = self.store.list_player_memories(
+                message.chat.id, message.from_user.id, limit=30
+            )
+            if not memories:
+                await self._reply_message(
+                    message,
+                    "Пока нет сохранённых заметок. Добавить свою можно командой /remember."
+                )
+                return
+            lines = ["<b>ТВОЯ ЛИЧНАЯ ПАМЯТЬ</b>"]
+            for item in memories:
+                lines.append(
+                    f"\n<b>#{item['id']} · {html.escape(item['memory_type'])}</b>\n"
+                    f"{html.escape(item['content'])}"
+                )
+            lines.append("\nУдалить запись: <code>/forget ID</code>.")
+            await self._reply_message(message, "\n".join(lines)[:3900])
+
+        @self.dispatcher.message(Command("forget"))
+        async def forget_command(message: Message) -> None:
+            if not message.from_user:
+                return
+            if message.chat.type != "private":
+                await self._reply_message(message, "Удалять личные заметки можно только в личном чате.")
+                return
+            try:
+                memory_id = int(self._command_argument(message.text or "").split()[0].lstrip("#"))
+            except (ValueError, IndexError):
+                await self._reply_message(message, "Формат: <code>/forget 12</code>")
+                return
+            deleted = self.store.delete_player_memory(
+                message.chat.id, message.from_user.id, memory_id
+            )
+            await self._reply_message(
+                message,
+                "Запись удалена." if deleted else "Не нашёл такую запись в твоей личной памяти."
+            )
+
+        @self.dispatcher.message(Command("setprofile"))
+        async def setprofile_command(message: Message) -> None:
+            if not message.from_user:
+                return
+            if message.chat.type != "private":
+                await self._reply_message(message, "Игровой профиль можно менять только в личном чате.")
+                return
+            argument = self._command_argument(message.text or "")
+            if not argument:
+                await self._reply_message(
+                    message,
+                    "Пример:\n<code>/setprofile server=104 region=EU level=350 focus=intellect goal=\\"коплю кровь\\"</code>"
+                )
+                return
+            try:
+                pairs = shlex.split(argument)
+            except ValueError:
+                await self._reply_message(message, "Не удалось разобрать значения. Текстовые поля с пробелами заключай в кавычки.")
+                return
+            allowed = {"server", "region", "level", "focus", "goal", "warden", "blood", "event"}
+            values = {}
+            for pair in pairs:
+                key, separator, value = pair.partition("=")
+                if not separator or not key or not value:
+                    await self._reply_message(message, f"Неверное поле: <code>{html.escape(pair)}</code>. Используй key=value.")
+                    return
+                key = key.casefold()
+                if key not in allowed:
+                    await self._reply_message(message, f"Неизвестное поле <code>{html.escape(key)}</code>.")
+                    return
+                values[key] = value[:300]
+            level = None
+            if "level" in values:
+                try:
+                    level = int(values.pop("level"))
+                except ValueError:
+                    await self._reply_message(message, "Уровень должен быть целым числом.")
+                    return
+                if not 1 <= level <= 100_000:
+                    await self._reply_message(message, "Уровень вне допустимого диапазона.")
+                    return
+            server = values.pop("server", None)
+            region = values.pop("region", None)
+            existing = self.store.get_player_profile(message.chat.id, message.from_user.id)
+            display_name = message.from_user.full_name
+            if existing:
+                display_name = existing.get("display_name") or display_name
+            self.store.save_player_profile(
+                message.chat.id,
+                message.from_user.id,
+                display_name,
+                server=server,
+                region=region,
+                level=level,
+                extra=values,
+            )
+            await self._reply_message(
+                message,
+                "Профиль обновлён. Посмотреть сохранённые данные: /profile."
+            )
+
         @self.dispatcher.message(Command("profile"))
         async def profile_command(message: Message) -> None:
             if not message.from_user:
                 return
+            if message.chat.type != "private":
+                await self._reply_message(message, "Профиль личный. Открой со мной личный чат, чтобы посмотреть его.")
+                return
             profile = self.store.get_player_profile(message.chat.id, message.from_user.id)
             if not profile:
-                await self._reply_message(message, 
-                    "Игровой профиль пока пуст. Позже добавим импорт аккаунта и ручное заполнение "
-                    "уровней, ресурсов и состава."
+                await self._reply_message(
+                    message,
+                    "Профиль пока пуст. Заполни его командой /setprofile или пришли мне скриншоты аккаунта."
                 )
                 return
-            await self._reply_message(message, 
-                f"<b>{html.escape(profile['display_name'])}</b>\n"
-                f"Сервер: {html.escape(profile.get('server') or 'не указан')}\n"
-                f"Регион: {html.escape(profile.get('region') or 'не указан')}\n"
-                f"Уровень: {html.escape(str(profile.get('level') or 'не указан'))}"
-            )
+            try:
+                extra = json.loads(profile.get("profile_json") or "{}")
+                if not isinstance(extra, dict):
+                    extra = {}
+            except (ValueError, TypeError):
+                extra = {}
+            lines = [
+                f"<b>{html.escape(profile['display_name'])}</b>",
+                f"Сервер: {html.escape(profile.get('server') or 'не указан')}",
+                f"Регион: {html.escape(profile.get('region') or 'не указан')}",
+                f"Уровень: {html.escape(str(profile.get('level') or 'не указан'))}",
+            ]
+            labels = {
+                "focus": "Фокус", "goal": "Цель", "warden": "Основной Смотритель",
+                "blood": "Запас крови", "event": "Событие",
+            }
+            for key, label in labels.items():
+                if extra.get(key):
+                    lines.append(f"{label}: {html.escape(str(extra[key]))}")
+            lines.append("\nИзменить: /setprofile · заметки: /memory")
+            await self._reply_message(message, "\n".join(lines))
 
         @self.dispatcher.message(Command("status"))
         async def status_command(message: Message) -> None:
