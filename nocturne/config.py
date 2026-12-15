@@ -56,7 +56,7 @@ class Settings:
             context_messages=max(8, min(40, int(os.getenv("NOCTURNE_CONTEXT_MESSAGES", "18")))),
             max_image_bytes=max(256_000, int(os.getenv("NOCTURNE_MAX_IMAGE_BYTES", "8_000_000"))),
             ambient_group_replies=_bool("NOCTURNE_AMBIENT_GROUP_REPLIES", False),
-            listen_group_history=_bool("NOCTURNE_LISTEN_GROUP_HISTORY", True),
+            listen_group_history=_bool("NOCTURNE_LISTEN_GROUP_HISTORY", False),
             easter_eggs_in_groups=_bool("NOCTURNE_EASTER_EGGS_IN_GROUPS", True),
             easter_eggs_enabled=_bool("NOCTURNE_EASTER_EGGS_ENABLED", True),
             sync_enabled=_bool("NOCTURNE_SYNC_ENABLED", True),
