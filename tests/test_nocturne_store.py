@@ -65,6 +65,79 @@ class StoreTests(unittest.TestCase):
             )
             store.close()
 
+    def test_older_pending_candidate_cannot_overwrite_newer_approved_version(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            newer_id, _ = store.stage_knowledge_candidate(
+                source_id="same_source",
+                source_url="https://example.com/guide",
+                title="Guide",
+                body="Newer guide revision with updated mechanics and rewards.",
+                content_hash="newer-hash",
+                source_type="third_party_editorial",
+                trust="medium",
+                fetched_at=200,
+            )
+            older_id, _ = store.stage_knowledge_candidate(
+                source_id="same_source",
+                source_url="https://example.com/guide",
+                title="Guide",
+                body="Older guide revision with outdated mechanics and rewards.",
+                content_hash="older-hash",
+                source_type="third_party_editorial",
+                trust="medium",
+                fetched_at=100,
+            )
+            accepted = store.review_knowledge_candidate(
+                newer_id, approved=True, reviewer_id=123
+            )
+            self.assertEqual(accepted["version_number"], 1)
+            stale = store.review_knowledge_candidate(
+                older_id, approved=True, reviewer_id=123
+            )
+            self.assertTrue(stale["stale"])
+            self.assertEqual(
+                store.connection.execute(
+                    "SELECT body FROM knowledge_documents WHERE source='external:same_source'"
+                ).fetchone()[0],
+                "Newer guide revision with updated mechanics and rewards.",
+            )
+            self.assertEqual(store.count_knowledge_candidates(status="pending"), 1)
+            store.close()
+
+    def test_renamed_source_updates_single_search_document(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            first_id, _ = store.stage_knowledge_candidate(
+                source_id="renamed_source",
+                source_url="https://example.com/guide",
+                title="Old page title",
+                body="First guide body with enough information about the game.",
+                content_hash="title-v1",
+                source_type="third_party_editorial",
+                trust="medium",
+                fetched_at=100,
+            )
+            store.review_knowledge_candidate(first_id, approved=True, reviewer_id=123)
+            second_id, _ = store.stage_knowledge_candidate(
+                source_id="renamed_source",
+                source_url="https://example.com/guide",
+                title="New page title",
+                body="Second guide body with updated information about the game.",
+                content_hash="title-v2",
+                source_type="third_party_editorial",
+                trust="medium",
+                fetched_at=200,
+            )
+            store.review_knowledge_candidate(second_id, approved=True, reviewer_id=123)
+            rows = store.connection.execute(
+                "SELECT title,body FROM knowledge_documents WHERE source='external:renamed_source'"
+            ).fetchall()
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["title"], "New page title")
+            self.assertIn("Second guide body", rows[0]["body"])
+            store.close()
+
     def test_rejected_candidate_never_enters_knowledge_index(self):
         with tempfile.TemporaryDirectory() as temp:
             store = SQLiteStore(Path(temp) / "test.sqlite3")
