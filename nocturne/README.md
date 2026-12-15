@@ -48,10 +48,9 @@ No API key or Telegram token is stored in this repository.
 - /calc talent warden=10010 cap=40 exp=20000 — bounded talent EXP points.
 - /guide inspiration — full-text local guide search.
 - /sources — curated source links and locally indexed material.
-- /profile — inspect your private player profile and saved game facts.
-- /setprofile — update selected profile fields without replacing other fields.
-- /exportprofile — download a safe JSON copy of the game profile; private notes are excluded.
-- Send a JSON profile export in private chat to import your roster and resources.
+- /profile — inspect optional facts you have told NOCTURNE in private chat.
+- /setprofile — manually record a few facts such as server, level, focus or current blood; entirely optional.
+- /remember / /memory / /save id / /discard id / /forget id — optional private notes you control.
 - /status — provider, catalogue, calculator and image-cache health.
 - /groupstatus — check Telegram Privacy Mode prerequisites and forum-topic access.
 - /myid — show your Telegram numeric ID for administrator setup.
@@ -59,9 +58,10 @@ No API key or Telegram token is stored in this repository.
 - /review [id] — inspect pending guide updates and their diff (administrator).
 - /approve id / /reject id — review a guide candidate (administrator).
 - /updates — latest approved knowledge versions.
-- /profile / /setprofile — manage your private game profile.
-- /plan — inspect your saved Warden roster against the archive and estimate the next blood transition.
-- /remember / /memory / /save id / /discard id / /forget id — opt-in private player memory.
+
+No player export, account dump or JSON file is required. Ask questions normally, use the calculators
+with values from the game screen, or send a screenshot. Personal facts are optional and only improve
+answers when the question actually depends on them.
 
 The same archive facts and known costs are injected into normal dialogue when an entity or
 specific level is detected. Group replies retain participant labels so the model can tell
@@ -79,20 +79,7 @@ See docs/GUIDE_SYNC.md. Configure NOCTURNE_ADMIN_USER_IDS after running /myid.
 
 ## Private player memory
 
-Players can explicitly save personal strategic notes and an editable game profile. Clear game
-facts in private dialogue can be suggested for memory, but are never saved without `/save ID`.
-Use `/discard ID`, `/memory` and `/forget ID` to control these records. Memory is only available
-in private bot chats, is isolated by chat/user ID, can be listed and deleted, and is never
-injected into group replies. See docs/PLAYER_MEMORY.md.
-
-## Personal player plan
-
-The private `/plan` command compares an imported Warden roster with the archived character
-catalogue, totals the catalogue's available talent-star sets by attribute, and checks the next
-blood transition when a saved level and blood reserve are present. It labels exact HAR
-observations separately from historical workbook estimates. Catalogue talent stars are
-potential entries in the archive, not the player's current invested levels or a universal
-power ranking. See `player_advisor.py`.
+Players may optionally record a few manually supplied game facts or strategy notes in private chat. Clear facts can be suggested for memory, but are never saved without `/save ID`. This layer is not an account importer and is not required for normal use. Use `/discard ID`, `/memory` and `/forget ID` to control these records. Personal context is isolated by chat/user ID and is never injected into group replies. See docs/PLAYER_MEMORY.md.
 
 ## Character Easter egg
 
@@ -115,8 +102,7 @@ mechanics without in-game corroboration.
 
 The bot is read-only. No official game read API has been confirmed.
 For Telegram group/forum setup, see docs/TELEGRAM_GROUPS_AND_TOPICS.md. With group-history listening enabled, new delivered messages are saved separately per topic (up to 500 per topic); tell group members before enabling this mode. It never asks for game
-passwords, cookies or social-login tokens and does not automate gameplay. Player profiles
-are entered manually or from player-supplied screenshots/local exports.
+passwords, cookies or social-login tokens and does not automate gameplay. Optional personal facts are entered in plain language or with `/setprofile`; there is no file-import workflow.
 
 ## Next implementation milestones
 
