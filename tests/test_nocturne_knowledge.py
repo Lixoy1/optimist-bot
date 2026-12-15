@@ -172,6 +172,32 @@ class KnowledgeTests(unittest.TestCase):
             self.assertEqual([doc["title"] for doc in warden_docs], ["warden-priorities"])
             store.close()
 
+    def test_ingest_guides_indexes_bundled_historical_community_material(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            guides = root / "guides"
+            data.mkdir()
+            assets.mkdir()
+            (guides / "community").mkdir(parents=True)
+            (guides / "community" / "historical.md").write_text(
+                "# Historical guide\\n"
+                "Trust: low. Community strategy from an older article. "
+                "The author discusses talent scrolls and 33 percent chances.",
+                encoding="utf-8",
+            )
+            store = SQLiteStore(root / "test.sqlite3")
+            knowledge = GameKnowledge(data, assets, store)
+
+            count = knowledge.ingest_guides(guides)
+            docs = store.search_documents("talent scrolls 33 percent")
+            self.assertEqual(count, 1)
+            self.assertEqual(len(docs), 1)
+            self.assertIn("Trust: low", docs[0]["body"])
+            self.assertEqual(docs[0]["source"], "community/historical.md")
+            store.close()
+
     def test_external_guide_context_keeps_source_trust_labels(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
