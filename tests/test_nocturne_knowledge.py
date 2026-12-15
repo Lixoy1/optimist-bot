@@ -36,6 +36,25 @@ class KnowledgeTests(unittest.TestCase):
             self.assertIn("Интеллект", card)
             store.close()
 
+    def test_bundled_character_catalogue_loads_and_localizes(self):
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "catalogue.sqlite3")
+            knowledge = GameKnowledge(
+                Path("nocturne/data"),
+                Path("nocturne/assets"),
+                store,
+            )
+            self.assertEqual(len(knowledge._data["wardens"]), 68)
+            self.assertEqual(len(knowledge._data["lovers"]), 45)
+            entity = knowledge.find_entity("wardens", "Лоренцо")
+            self.assertIsNotNone(entity)
+            self.assertEqual(entity["name"], "LORENZO")
+            card = knowledge.character_card("wardens", entity)
+            self.assertIn("Лоренцо", card)
+            store.close()
+
 
 if __name__ == "__main__":
     unittest.main()
