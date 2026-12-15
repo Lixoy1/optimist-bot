@@ -701,24 +701,31 @@ class NocturneApplication:
             if message.chat.type != "private":
                 await self._reply_message(message, "Профиль личный. Открой со мной личный чат, чтобы посмотреть его.")
                 return
+
             profile = self.store.get_player_profile(message.chat.id, message.from_user.id)
-            if not profile:
+            memories = self.store.list_player_memories(
+                message.chat.id, message.from_user.id, limit=50
+            )
+            if not profile and not memories:
                 await self._reply_message(
                     message,
-                    "Профиль пока пуст. Заполни его командой /setprofile или пришли мне скриншоты аккаунта."
+                    "Профиль пока пуст. Заполни его командой /setprofile, пришли игровой JSON "
+                    "или расскажи мне игровой факт. Я предложу сохранить его на подтверждение."
                 )
                 return
+
             try:
-                extra = json.loads(profile.get("profile_json") or "{}")
+                extra = json.loads((profile or {}).get("profile_json") or "{}")
                 if not isinstance(extra, dict):
                     extra = {}
             except (ValueError, TypeError):
                 extra = {}
+
             lines = [
-                f"<b>{html.escape(profile['display_name'])}</b>",
-                f"Сервер: {html.escape(profile.get('server') or 'не указан')}",
-                f"Регион: {html.escape(profile.get('region') or 'не указан')}",
-                f"Уровень: {html.escape(str(profile.get('level') or 'не указан'))}",
+                f"<b>{html.escape((profile or {}).get('display_name') or message.from_user.full_name)}</b>",
+                f"Сервер: {html.escape((profile or {}).get('server') or 'не указан')}",
+                f"Регион: {html.escape((profile or {}).get('region') or 'не указан')}",
+                f"Уровень: {html.escape(str((profile or {}).get('level') or 'не указан'))}",
             ]
             labels = {
                 "focus": "Фокус", "goal": "Цель", "warden": "Основной Смотритель",
@@ -727,6 +734,21 @@ class NocturneApplication:
             for key, label in labels.items():
                 if extra.get(key):
                     lines.append(f"{label}: {html.escape(str(extra[key]))}")
+
+            memory_labels = {
+                "server": "Сервер", "level": "Уровень", "focus": "Основной атрибут",
+                "warden": "Основной Смотритель", "goal": "Игровая цель",
+            }
+            if memories:
+                lines += ["", "<b>СОХРАНЁННАЯ ИГРОВАЯ ПАМЯТЬ</b>"]
+                for item in memories:
+                    kind = str(item["memory_type"]).removeprefix("suggested_")
+                    if kind in memory_labels:
+                        lines.append(
+                            f"• {memory_labels[kind]}: {html.escape(str(item['content']))} "
+                            f"(<code>#{item['id']}</code>)"
+                        )
+
             resources = extra.get("resources")
             if isinstance(resources, dict) and resources:
                 resource_lines = [
@@ -740,8 +762,8 @@ class NocturneApplication:
                     lines.append(f"{label} в импорте: {len(value)}")
             if extra.get("updated_at"):
                 lines.append(f"Данные обновлены игроком: {html.escape(str(extra['updated_at']))}")
-            lines.append("\nИзменить: /setprofile · заметки: /memory")
-            await self._reply_message(message, "\n".join(lines))
+            lines.append("\\nИзменить: /setprofile · заметки: /memory")
+            await self._reply_message(message, "\\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("status"))
         async def status_command(message: Message) -> None:
