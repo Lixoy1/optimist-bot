@@ -8,16 +8,14 @@ mostly normal modern Russian, a little humour, and occasional New Moon flavour.
 
 ## AI routing
 
-- **DeepSeek Flash** ("deepseek-flash") is the default model for chat and screenshot analysis.
-  The model supports vision and is the lowest-cost production path in the current DeepSeek catalogue.
-- **DeepSeek V4-Pro** ("deepseek-v4-pro") is selected for difficult text-only strategy and
-  optimization questions. It is not a vision model.
-- **Groq GPT-OSS 120B** is the text-only fallback. Image requests never silently drop the image.
+- **StarIMG gateway** is the primary OpenAI-compatible endpoint (`https://ai.starimg.ru/v1`).
+- **DeepSeek V4.1 Flash 1214** (`deepseek-v4.1-flash-1214`) is the default chat model.
+- **DeepSeek V4 Pro 0813** (`deepseek-v4-pro-0813`) is used for difficult text-only strategy and optimization questions.
+- **DeepSeek V4.1 Flash 1214** is provisionally configured for image input, but Vision support through the reseller gateway must be confirmed with a real request before it is treated as working.
+- **OpenRouter** is the first fallback. Configure its text and vision model IDs explicitly from the current model catalogue. Image requests are never silently converted to text-only requests.
+- **Groq** remains an optional legacy text-only fallback.
 
-Current API details:
-https://api-docs.deepseek.com/quick_start/pricing/
-https://api-docs.deepseek.com/api/create-chat-completion/
-Groq model details: https://console.groq.com/docs/models .
+Configuration is documented in `.env.nocturne.example`. Never commit real API keys or Telegram bot tokens.
 
 ## Run
 
