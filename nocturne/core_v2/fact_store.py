@@ -185,6 +185,15 @@ def upsert_fact(conn: sqlite3.Connection, fact: dict[str, Any]) -> tuple[int, st
         "SELECT * FROM facts WHERE fact_id=? ORDER BY version DESC LIMIT 1", (fact_id,)
     ).fetchone()
     if old and old["content_hash"] == digest:
+        # A fact can gain new evidence without changing its value or confidence.
+        # Preserve the fact version and append only previously unseen evidence links.
+        with transaction(conn):
+            for link in fact.get("evidence",[]):
+                conn.execute(
+                    "INSERT OR IGNORE INTO fact_evidence(fact_id,fact_version,evidence_id,stance,note) VALUES(?,?,?,?,?)",
+                    (fact_id,int(old["version"]),link["evidence_id"],
+                     link.get("stance","supports"),link.get("note","")),
+                )
         return int(old["version"]), "unchanged"
     version = int(old["version"])+1 if old else 1
     change = "initial" if old is None else "value_changed"

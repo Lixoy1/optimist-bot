@@ -13,7 +13,6 @@ from .fact_store import (
 from .normalization import canonical_json, now_iso, sha256_text
 
 SOURCE_ID = "src_dampir_repository_5_1_0"
-EVIDENCE_ID = "ev_dampir_repository_snapshot_2026_12_15"
 
 
 def _read_json(data_dir: Path, name: str) -> Any:
@@ -26,7 +25,7 @@ def _read_json(data_dir: Path, name: str) -> Any:
 def _entity(
     conn, *, entity_id: str, entity_type: str, game_id: Any, name: str,
     display_name: str | None, record: dict[str, Any], dataset_version: str,
-    source_id: str, captured_at: str, language: str | None = None,
+    source_id: str, evidence_id: str, captured_at: str, language: str | None = None,
     aliases: list[tuple[str, str, str]] | None = None,
 ) -> None:
     register_entity(
@@ -43,7 +42,7 @@ def _entity(
         add_alias(
             conn, entity_id, alias, language=lang, alias_type=kind,
             resolution_status="confirmed", source_id=source_id,
-            evidence_id=EVIDENCE_ID,
+            evidence_id=evidence_id,
         )
     for key, value in sorted(record.items()):
         upsert_fact(conn, {
@@ -51,7 +50,7 @@ def _entity(
             "subject_id":entity_id,"predicate":key,"value":value,
             "primary_source_id":source_id,"status":"archive_record",
             "notes":"Dampir repository catalogue snapshot. Archive data only; not confirmation of current live-game mechanics.",
-            "evidence":[{"evidence_id":EVIDENCE_ID,"stance":"supports","note":f"catalogue field: {key}"}],
+            "evidence":[{"evidence_id":evidence_id,"stance":"supports","note":f"catalogue field: {key}"}],
         })
 
 
@@ -97,6 +96,7 @@ def import_local_catalog(conn, data_dir: str | Path) -> dict[str, Any]:
             "names_ru.json","names_en.json"
         )},
     }))
+    evidence_id = f"ev_dampir_catalogue_{digest[:20]}"
     stats = {
         "entities":0,"entity_snapshots":0,"fact_versions":0,"relations":0,
         "aliases":0,"assets":0,
@@ -111,7 +111,7 @@ def import_local_catalog(conn, data_dir: str | Path) -> dict[str, Any]:
     with transaction(conn):
         register_source(conn, source_payload)
         add_evidence_snapshot(conn,{
-            "evidence_id":EVIDENCE_ID,"source_id":SOURCE_ID,
+            "evidence_id":evidence_id,"source_id":SOURCE_ID,
             "source_url":source_meta.get("repository"),
             "page_title":"Vampire Dominion catalogue manifest / Dampir v5.1.0",
             "content_hash":digest,"captured_at":captured_at,
@@ -129,7 +129,7 @@ def import_local_catalog(conn, data_dir: str | Path) -> dict[str, Any]:
             before=conn.execute("SELECT COUNT(*) FROM entities WHERE entity_id=?",(entity_id,)).fetchone()[0]
             _entity(conn,entity_id=entity_id,entity_type=kind,game_id=game_id,
                     name=name,display_name=display,record=record,dataset_version=dataset_version,
-                    source_id=SOURCE_ID,captured_at=captured_at,language="en",aliases=aliases)
+                    source_id=SOURCE_ID,evidence_id=evidence_id,captured_at=captured_at,language="en",aliases=aliases)
             if not before:
                 stats["entities"]+=1
                 stats["entity_snapshots"]+=1
@@ -251,7 +251,7 @@ def import_local_catalog(conn, data_dir: str | Path) -> dict[str, Any]:
             _entity(conn,entity_id=system_id,entity_type="game_system",game_id=None,
                     name=sysname,display_name=display,
                     record={"system":sysname,"row_count":len(rows),"dataset_version":dataset_version},
-                    dataset_version=dataset_version,source_id=SOURCE_ID,captured_at=captured_at,
+                    dataset_version=dataset_version,source_id=SOURCE_ID,evidence_id=evidence_id,captured_at=captured_at,
                     language="ru",aliases=[(display,"ru","localized"),(sysname,"en","localized")])
             for index,record in enumerate(rows):
                 rid=record.get("id",index)

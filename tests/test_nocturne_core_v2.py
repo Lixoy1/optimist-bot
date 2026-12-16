@@ -149,6 +149,35 @@ class NocturneCoreV2Tests(unittest.TestCase):
             self.conn.execute("SELECT COUNT(*) FROM knowledge_candidates_v2").fetchone()[0],0
         )
 
+    def test_real_repository_catalogue_import_counts_and_integrity(self):
+        apply_core_schema(self.conn)
+        data_dir = Path(__file__).resolve().parents[1] / "nocturne" / "data"
+        result = import_local_catalog(self.conn,data_dir)
+        stats = knowledge_stats(self.conn)
+        self.assertEqual(result["catalogue_counts"]["wardens"],68)
+        self.assertEqual(result["catalogue_counts"]["lovers"],45)
+        self.assertEqual(result["catalogue_counts"]["items"],237)
+        self.assertEqual(result["catalogue_counts"]["conclave_levels"],180)
+        self.assertEqual(result["catalogue_counts"]["courtyard_levels"],210)
+        self.assertEqual(stats["entities"],1856)
+        self.assertEqual(stats["evidence"],1)
+        self.assertEqual(stats["sources"],1)
+        self.assertEqual(stats["latest_facts"],
+                         self.conn.execute(
+                             "SELECT COUNT(DISTINCT fact_id) FROM facts"
+                         ).fetchone()[0])
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) FROM assets").fetchone()[0],496
+        )
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) FROM facts WHERE status!='archive_record'").fetchone()[0],0
+        )
+        self.assertEqual(self.conn.execute("PRAGMA integrity_check").fetchone()[0],"ok")
+        self.assertEqual(self.conn.execute("PRAGMA foreign_key_check").fetchall(),[])
+        before = knowledge_stats(self.conn)
+        import_local_catalog(self.conn,data_dir)
+        self.assertEqual(before,knowledge_stats(self.conn))
+
     def test_adapter_resolves_localized_names_and_marks_archive(self):
         apply_core_schema(self.conn)
         import_local_catalog(self.conn,self._catalogue())
@@ -159,6 +188,9 @@ class NocturneCoreV2Tests(unittest.TestCase):
         self.assertIn("не подтверждение текущей механики",context)
         before = knowledge_stats(self.conn)
         self.assertEqual(adapter.format_context("Совершенно неизвестный объект"),"")
+        strategy_context = adapter.format_context("Как прокачивать Смотрителей?")
+        self.assertIn("не выдумывай",strategy_context.casefold())
+        self.assertIn("архивные значения",strategy_context.casefold())
         self.assertEqual(before,knowledge_stats(self.conn))
 
 
