@@ -1,7 +1,8 @@
 """Additive, versioned schema installation for the NOCTURNE Core v2 store.
 
-The migration never renames, drops, or rewrites legacy tables. Core v2 uses
-knowledge_candidates_v2 because the legacy bot already owns knowledge_candidates.
+Version 1 is immutable. New tables are added through numbered migrations so a
+previously migrated local database can be upgraded without checksum drift.
+The migration never renames, drops, or rewrites legacy tables.
 """
 from __future__ import annotations
 
@@ -12,7 +13,12 @@ from pathlib import Path
 from typing import Iterable
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
-SCHEMA_VERSION = 1
+MIGRATIONS_DIR = Path(__file__).with_name("migrations")
+MIGRATION_FILES = (
+    (1, SCHEMA_PATH),
+    (2, MIGRATIONS_DIR / "002_event_evidence.sql"),
+)
+SCHEMA_VERSION = MIGRATION_FILES[-1][0]
 MIGRATION_TABLE = "nocturne_core_schema_migrations"
 
 
@@ -39,7 +45,13 @@ def _schema_statements(schema: str) -> Iterable[str]:
             if statement:
                 yield statement
     if buffer.strip():
-        raise MigrationError("Incomplete SQL statement at end of Core v2 schema")
+        raise MigrationError("Incomplete SQL statement at end of Core v2 migration")
+
+
+def _migration_digest(path: Path) -> str:
+    if not path.is_file():
+        raise MigrationError(f"Missing Core v2 migration file: {path}")
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def backup_connection(connection: sqlite3.Connection, destination: str | Path) -> Path:
@@ -63,17 +75,17 @@ def backup_connection(connection: sqlite3.Connection, destination: str | Path) -
     return target
 
 
-def _installed_version(connection: sqlite3.Connection) -> tuple[int, str | None]:
+def _installed_migrations(connection: sqlite3.Connection) -> dict[int, str]:
     exists = connection.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
         (MIGRATION_TABLE,),
     ).fetchone()
     if not exists:
-        return 0, None
-    row = connection.execute(
-        f"SELECT version, schema_sha256 FROM {MIGRATION_TABLE} ORDER BY version DESC LIMIT 1"
-    ).fetchone()
-    return (int(row[0]), str(row[1])) if row else (0, None)
+        return {}
+    rows = connection.execute(
+        f"SELECT version, schema_sha256 FROM {MIGRATION_TABLE} ORDER BY version"
+    ).fetchall()
+    return {int(row[0]): str(row[1]) for row in rows}
 
 
 def apply_core_schema(
@@ -81,66 +93,87 @@ def apply_core_schema(
     *,
     backup_path: str | Path | None = None,
 ) -> MigrationResult:
-    """Install Core v2 schema on the existing SQLite connection.
+    """Apply all numbered Core v2 migrations to an existing SQLite connection.
 
-    If backup_path is supplied, a full consistent backup is created before the
-    first migration. Re-running the same migration is a no-op. A changed schema
-    at the same version is rejected rather than silently drifting.
+    A supplied backup path is used before the first unapplied migration. Existing
+    backups are never overwritten. Every installed migration is checksum-checked;
+    changing an old migration requires a new numbered migration instead.
     """
     if connection.in_transaction:
         raise MigrationError("Apply Core v2 migrations only outside an active transaction")
     connection.execute("PRAGMA foreign_keys=ON")
-    schema = SCHEMA_PATH.read_text(encoding="utf-8")
-    digest = hashlib.sha256(schema.encode("utf-8")).hexdigest()
-    installed, installed_digest = _installed_version(connection)
 
-    if installed > SCHEMA_VERSION:
+    installed = _installed_migrations(connection)
+    installed_version = max(installed, default=0)
+    if installed_version > SCHEMA_VERSION:
         raise MigrationError(
-            f"Database Core v2 schema version {installed} is newer than supported {SCHEMA_VERSION}"
+            f"Database Core v2 schema version {installed_version} is newer than supported {SCHEMA_VERSION}"
         )
-    if installed == SCHEMA_VERSION:
-        if installed_digest != digest:
+    for expected_version in range(1, installed_version + 1):
+        if expected_version not in installed:
             raise MigrationError(
-                "Core v2 schema checksum differs from installed version; "
-                "add a new numbered migration instead of editing version 1"
+                f"Core v2 migration history is incomplete: version {expected_version} is missing"
             )
-        return MigrationResult(SCHEMA_VERSION, False, digest)
+
+    digests = {version: _migration_digest(path) for version, path in MIGRATION_FILES}
+    for version, installed_digest in installed.items():
+        expected_digest = digests.get(version)
+        if expected_digest is None or installed_digest != expected_digest:
+            raise MigrationError(
+                f"Core v2 migration {version} checksum differs from the installed version; "
+                "add a new numbered migration instead of editing an applied migration"
+            )
+
+    pending = [(version, path) for version, path in MIGRATION_FILES if version not in installed]
+    if not pending:
+        return MigrationResult(SCHEMA_VERSION, False, digests[SCHEMA_VERSION])
 
     created_backup: Path | None = None
     if backup_path is not None:
         created_backup = backup_connection(connection, backup_path)
 
-    try:
-        connection.execute("BEGIN IMMEDIATE")
-        connection.execute(
-            f"""CREATE TABLE IF NOT EXISTS {MIGRATION_TABLE} (
-                version INTEGER PRIMARY KEY,
-                schema_sha256 TEXT NOT NULL,
-                applied_at TEXT NOT NULL
-            )"""
-        )
-        for statement in _schema_statements(schema):
-            if statement.lstrip().upper().startswith("PRAGMA FOREIGN_KEYS"):
-                continue
-            connection.execute(statement)
-        connection.execute(
-            f"INSERT INTO {MIGRATION_TABLE}(version,schema_sha256,applied_at) "
-            "VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
-            (SCHEMA_VERSION, digest),
-        )
-        connection.commit()
-    except Exception as exc:
-        connection.rollback()
-        raise MigrationError(f"Core v2 schema migration failed: {exc}") from exc
+    applied_any = False
+    for version, path in pending:
+        if version != max(installed, default=0) + 1:
+            raise MigrationError(f"Core v2 migration sequence is not contiguous at version {version}")
+        digest = digests[version]
+        schema = path.read_text(encoding="utf-8")
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            if version == 1:
+                connection.execute(
+                    f"""CREATE TABLE IF NOT EXISTS {MIGRATION_TABLE} (
+                        version INTEGER PRIMARY KEY,
+                        schema_sha256 TEXT NOT NULL,
+                        applied_at TEXT NOT NULL
+                    )"""
+                )
+            for statement in _schema_statements(schema):
+                if statement.lstrip().upper().startswith("PRAGMA FOREIGN_KEYS"):
+                    continue
+                connection.execute(statement)
+            connection.execute(
+                f"INSERT INTO {MIGRATION_TABLE}(version,schema_sha256,applied_at) "
+                "VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'))",
+                (version, digest),
+            )
+            violations = connection.execute("PRAGMA foreign_key_check").fetchall()
+            if violations:
+                raise MigrationError(
+                    f"Migration {version} would create {len(violations)} foreign-key violations"
+                )
+            connection.commit()
+        except Exception as exc:
+            connection.rollback()
+            if isinstance(exc, MigrationError):
+                raise
+            raise MigrationError(f"Core v2 migration {version} failed: {exc}") from exc
+        installed[version] = digest
+        applied_any = True
 
-    violations = connection.execute("PRAGMA foreign_key_check").fetchall()
-    if violations:
-        raise MigrationError(
-            f"Core v2 migration completed but foreign_key_check found {len(violations)} violations"
-        )
     return MigrationResult(
         SCHEMA_VERSION,
-        True,
-        digest,
+        applied_any,
+        digests[SCHEMA_VERSION],
         str(created_backup) if created_backup else None,
     )
