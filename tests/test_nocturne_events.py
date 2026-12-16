@@ -135,7 +135,7 @@ class NocturneEventKnowledgeTests(unittest.TestCase):
         self.assertIn("user_report / observed", rendered)
         self.assertIn("community", rendered)
         self.assertNotIn("official_announcement", rendered)
-        self.assertIn("не является live-проверкой", rendered)
+        self.assertIn("перепроверять по клиенту", rendered)
 
     def test_generic_event_query_keeps_old_forecast_expired(self):
         import_event_catalog(self.conn, self._catalogue())
@@ -169,6 +169,7 @@ class NocturneEventKnowledgeTests(unittest.TestCase):
         payload = self._catalogue()
         import_event_catalog(self.conn, payload)
         changed = dict(payload["events"][0]["observations"][0])
+        changed["event_id"] = "underworld"
         changed["details"] = {"local_start_time": "13:00", "timezone": "Europe/Moscow"}
         with self.assertRaisesRegex(ValueError, "immutable"):
             add_event_observation(self.conn, changed)
@@ -213,15 +214,17 @@ class NocturneEventKnowledgeTests(unittest.TestCase):
         self.assertEqual(stats["event_observations"], 13)
         self.assertEqual(stats["forecast_observations"], 11)
         rows = self.conn.execute(
-            """SELECT t.status,o.schedule_kind,o.status
+            """SELECT t.status AS template_status,
+                      o.schedule_kind,
+                      o.status AS observation_status
                FROM event_templates t JOIN event_observations o USING(event_id)"""
         ).fetchall()
         self.assertEqual(
-            sum(1 for row in rows if row["schedule_kind"] == "user_report" and row["status"] == "observed"),
+            sum(1 for row in rows if row["schedule_kind"] == "user_report" and row["observation_status"] == "observed"),
             2,
         )
         self.assertEqual(
-            sum(1 for row in rows if row["schedule_kind"] == "community_forecast" and row["status"] == "expired"),
+            sum(1 for row in rows if row["schedule_kind"] == "community_forecast" and row["observation_status"] == "expired"),
             11,
         )
         current_confirmed = self.conn.execute(
