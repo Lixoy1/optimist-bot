@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 
+from .events import format_event_context
 from .fact_store import get_latest_facts, get_latest_relations, resolve_alias
 from .normalization import normalize_name
 
@@ -12,7 +13,8 @@ from .normalization import normalize_name
 GAME_QUERY_TERMS = re.compile(
     r"(смотрител|партнер|партн[её]р|талант|вдохновен|веяни|кровн\w*\s+уз|"
     r"ковен|конклав|сад\b|фамильяр|питом|warden|lover|familiar|coven|"
-    r"conclave|new moon|vampire|наследи[ея]\s+вампиров)",
+    r"conclave|new moon|vampire|наследи[ея]\s+вампиров|событи|ивент|"
+    r"рейтинг|календар|расписан|прогноз|event|ranking|schedule)",
     re.IGNORECASE,
 )
 
@@ -70,8 +72,17 @@ class CoreKnowledgeAdapter:
         max_facts_per_entity: int = 8, max_chars: int = 4500,
     ) -> str:
         entities = self._matches(query, max_entities)
+        event_context = format_event_context(self.connection, query)
+        is_game_query = bool(GAME_QUERY_TERMS.search(query or ""))
+
         if not entities:
-            return EXPERT_PROTOCOL if GAME_QUERY_TERMS.search(query or "") else ""
+            parts = []
+            if is_game_query:
+                parts.append(EXPERT_PROTOCOL)
+            if event_context:
+                parts.append(event_context)
+            return "\n\n".join(parts)
+
         lines = [
             EXPERT_PROTOCOL,
             "",
@@ -132,5 +143,8 @@ class CoreKnowledgeAdapter:
                 (entity_id,),
             ).fetchall()
             lines.extend(f"- ОТКРЫТЫЙ КОНФЛИКТ: {x['summary']}" for x in conflicts)
+
+        if event_context:
+            lines.extend(["", event_context])
         rendered = "\n".join(lines)
         return rendered if len(rendered) <= max_chars else rendered[:max_chars-20].rstrip() + "\n[контекст обрезан]"
