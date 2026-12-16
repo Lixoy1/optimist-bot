@@ -426,7 +426,10 @@ def _format_event_observation(row: sqlite3.Row) -> list[str]:
     label = f"{row['schedule_kind']} / {row['status']}"
     lines = [f"  • Наблюдение: {label}; зафиксировано {row['observed_at']}."]
     if row["starts_at"]:
-        lines.append(f"    Дата/начало: {row['starts_at']}.")
+        if len(str(row["starts_at"])) == 10:
+            lines.append(f"    Дата по источнику (без точного времени): {row['starts_at']}.")
+        else:
+            lines.append(f"    Дата/начало: {row['starts_at']}.")
     if row["ends_at"]:
         lines.append(f"    Окончание: {row['ends_at']}.")
     if row["region"]:
@@ -476,7 +479,7 @@ def format_event_context(
         r"(событи|ивент|рейтинг|календар|расписан|прогноз|ивнт|event|ranking|schedule)",
         re.IGNORECASE,
     )
-    if not query or not event_terms.search(query):
+    if not query:
         return ""
 
     normalized_query = normalize_name(query)
@@ -489,6 +492,8 @@ def format_event_context(
         (normalized_query,),
     ).fetchall()
     matched_ids = [str(row["event_id"]) for row in alias_rows]
+    if not matched_ids and not event_terms.search(query):
+        return ""
 
     if matched_ids:
         placeholders = ",".join("?" for _ in matched_ids)
