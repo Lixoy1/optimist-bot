@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sqlite3
 import tempfile
@@ -192,6 +193,77 @@ class NocturneCoreV2Tests(unittest.TestCase):
         self.assertIn("не выдумывай",strategy_context.casefold())
         self.assertIn("архивные значения",strategy_context.casefold())
         self.assertEqual(before,knowledge_stats(self.conn))
+
+
+    def test_existing_version_one_database_upgrades_to_v2_additively(self):
+        from nocturne.core_v2.migrations import MIGRATION_TABLE, SCHEMA_PATH
+
+        schema_text = SCHEMA_PATH.read_text(encoding="utf-8")
+        self.conn.executescript(schema_text)
+        self.conn.execute(
+            f"""CREATE TABLE {MIGRATION_TABLE} (
+                version INTEGER PRIMARY KEY,
+                schema_sha256 TEXT NOT NULL,
+                applied_at TEXT NOT NULL
+            )"""
+        )
+        digest = hashlib.sha256(schema_text.encode("utf-8")).hexdigest()
+        self.conn.execute(
+            f"INSERT INTO {MIGRATION_TABLE}(version,schema_sha256,applied_at) VALUES(1,?,?)",
+            (digest, "2026-12-16T00:00:00Z"),
+        )
+        self.conn.execute(
+            "INSERT INTO meta(key,value_json,updated_at) VALUES(?,?,?)",
+            ("legacy_v1_marker", '{"preserve":true}', "2026-12-16T00:00:00Z"),
+        )
+        self.conn.commit()
+
+        backup = self.root / "version-one-before-events.bak"
+        result = apply_core_schema(self.conn, backup_path=backup)
+        self.assertTrue(result.applied)
+        self.assertEqual(result.version, 2)
+        self.assertTrue(backup.is_file())
+        self.assertEqual(
+            self.conn.execute(
+                f"SELECT MAX(version) FROM {MIGRATION_TABLE}"
+            ).fetchone()[0],
+            2,
+        )
+        self.assertEqual(
+            self.conn.execute(
+                "SELECT value_json FROM meta WHERE key='legacy_v1_marker'"
+            ).fetchone()[0],
+            '{"preserve":true}',
+        )
+        tables = {
+            row[0] for row in self.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        self.assertIn("event_aliases", tables)
+        self.assertIn("event_template_evidence", tables)
+        self.assertEqual(self.conn.execute("PRAGMA foreign_key_check").fetchall(), [])
+
+        backup_conn = sqlite3.connect(backup)
+        backup_tables = {
+            row[0] for row in backup_conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        self.assertNotIn("event_aliases", backup_tables)
+        self.assertEqual(
+            backup_conn.execute(
+                f"SELECT MAX(version) FROM {MIGRATION_TABLE}"
+            ).fetchone()[0],
+            1,
+        )
+        self.assertEqual(
+            backup_conn.execute(
+                "SELECT value_json FROM meta WHERE key='legacy_v1_marker'"
+            ).fetchone()[0],
+            '{"preserve":true}',
+        )
+        backup_conn.close()
 
 
 if __name__ == "__main__":
