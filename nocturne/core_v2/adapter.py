@@ -77,7 +77,7 @@ class CoreKnowledgeAdapter:
 
         if not entities:
             parts = []
-            if is_game_query:
+            if is_game_query or event_context:
                 parts.append(EXPERT_PROTOCOL)
             if event_context:
                 parts.append(event_context)
