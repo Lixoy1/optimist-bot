@@ -539,6 +539,34 @@ def format_event_context(
             lines.append(f"  • Повторяемость по источнику: {event['recurrence_text']}.")
         if event["timezone"]:
             lines.append(f"  • Часовой пояс карточки: {event['timezone']}.")
+
+        template_version = conn.execute(
+            """SELECT MAX(version) FROM event_template_versions WHERE event_id=?""",
+            (event["event_id"],),
+        ).fetchone()[0]
+        template_evidence = conn.execute(
+            """SELECT te.stance,te.note,e.evidence_id,e.review_status,e.excerpt,
+                      s.title AS source_title,s.source_type AS source_type
+               FROM event_template_evidence te
+               JOIN evidence_snapshots e ON e.evidence_id=te.evidence_id
+               JOIN sources s ON s.source_id=e.source_id
+               WHERE te.event_id=? AND te.event_version=?
+               ORDER BY s.title,e.evidence_id""",
+            (event["event_id"], template_version),
+        ).fetchall()
+        for item in template_evidence:
+            lines.append(
+                f"  • Основание шаблона: {item['source_title']} ({item['source_type']}; "
+                f"{item['stance']}; {item['review_status']}; evidence={item['evidence_id']})."
+            )
+            if item["note"]:
+                lines.append(f"    Связь с тезисом: {item['note']}")
+            if item["excerpt"]:
+                excerpt = str(item["excerpt"]).replace("\n", " ").strip()
+                if len(excerpt) > 180:
+                    excerpt = excerpt[:177].rstrip() + "..."
+                lines.append(f"    Выдержка: {excerpt}")
+
         for field, label in (
             ("access_conditions_json", "Условия участия"),
             ("rules_json", "Правила"),
