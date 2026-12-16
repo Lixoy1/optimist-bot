@@ -45,6 +45,7 @@ class Settings:
     web_search_max_results: int = 5
     web_search_cache_seconds: int = 900
     web_search_cooldown_seconds: int = 35
+    core_v2_enabled: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -99,6 +100,7 @@ class Settings:
             web_search_max_results=max(1, min(8, int(os.getenv("NOCTURNE_WEB_SEARCH_MAX_RESULTS", "5")))),
             web_search_cache_seconds=max(60, min(3600, int(os.getenv("NOCTURNE_WEB_SEARCH_CACHE_SECONDS", "900")))),
             web_search_cooldown_seconds=max(0, min(300, int(os.getenv("NOCTURNE_WEB_SEARCH_COOLDOWN_SECONDS", "35")))),
+            core_v2_enabled=_bool("NOCTURNE_CORE_V2_ENABLED", False),
         )
 
     def validate_for_startup(self) -> None:

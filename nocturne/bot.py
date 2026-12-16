@@ -20,6 +20,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import FSInputFile, Message, BotCommand, ReplyParameters
 
 from .config import Settings
+from .core_v2 import CoreKnowledgeAdapter, apply_core_schema
 from .easter_eggs import EasterEggEngine
 from .knowledge import GameKnowledge
 from .game.calculator import GameCalculator
@@ -151,6 +152,7 @@ class NocturneApplication:
     def __init__(self, settings: Settings):
         self.settings = settings
         self.store = SQLiteStore(settings.database_path)
+        self.core_knowledge: CoreKnowledgeAdapter | None = None
         self.knowledge = GameKnowledge(settings.data_dir, settings.assets_dir, self.store)
         self.calculator = GameCalculator(settings.data_dir, self.knowledge)
         self.sync_engine = GuideSyncEngine(
@@ -1399,8 +1401,14 @@ class NocturneApplication:
                                 len(staged),
                                 chat_id,
                             )
+        core_context = (
+            self.core_knowledge.format_context(recent_context)
+            if self.core_knowledge is not None else ""
+        )
         context_parts = [
-            part for part in (guide_context, entity_context, calculator_context) if part
+            part for part in (
+                guide_context, entity_context, calculator_context, core_context
+            ) if part
         ]
         knowledge_context = "\n\n---\n\n".join(context_parts)
         personal_context = ""
@@ -1528,6 +1536,20 @@ class NocturneApplication:
 
     async def run(self) -> None:
         self.settings.validate_for_startup()
+        if self.settings.core_v2_enabled:
+            stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+            backup_path = self.settings.database_path.with_name(
+                f"{self.settings.database_path.name}.pre-core-v2-{stamp}.bak"
+            )
+            migration = apply_core_schema(
+                self.store.connection, backup_path=backup_path
+            )
+            self.core_knowledge = CoreKnowledgeAdapter(self.store.connection)
+            log.info(
+                "NOCTURNE Core v2 enabled; schema=%s; migrated=%s; backup=%s",
+                migration.version, migration.applied,
+                migration.backup_path or "not-needed",
+            )
         if not self.settings.listen_group_history:
             purged = self.store.clear_group_message_history()
             if purged:
