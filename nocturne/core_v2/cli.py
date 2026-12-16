@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .catalog_ingest import import_local_catalog
 from .db import connect
+from .events import event_stats, import_event_catalog
 from .fact_store import knowledge_stats
 from .migrations import apply_core_schema
 
@@ -43,6 +44,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("migrate")
     importer = sub.add_parser("import-dampir")
     importer.add_argument("--data-dir", type=Path, default=_default_data_dir())
+    event_importer = sub.add_parser("import-events")
+    event_importer.add_argument(
+        "--input", type=Path, default=_default_data_dir() / "events.json"
+    )
     sub.add_parser("verify")
     args = parser.parse_args(argv)
     try:
@@ -57,6 +62,16 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(report, ensure_ascii=False, indent=2))
             conn.close()
             return 0
+        if args.command == "import-events":
+            conn = _open_and_migrate(args.database)
+            payload = json.loads(args.input.read_text(encoding="utf-8"))
+            report = import_event_catalog(conn, payload)
+            report["database"] = str(args.database.resolve())
+            report["input"] = str(args.input.resolve())
+            report["event_stats"] = event_stats(conn)
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            conn.close()
+            return 0
         if args.command == "verify":
             if not args.database.exists():
                 raise FileNotFoundError(args.database)
@@ -66,15 +81,17 @@ def main(argv: list[str] | None = None) -> int:
             version = conn.execute(
                 "SELECT version FROM nocturne_core_schema_migrations ORDER BY version DESC LIMIT 1"
             ).fetchone()
+            schema_version = int(version[0]) if version else None
             report = {
                 "integrity_check": integrity,
                 "foreign_key_violations": len(fk),
-                "schema_version": int(version[0]) if version else None,
-                "knowledge": knowledge_stats(conn) if version else None,
+                "schema_version": schema_version,
+                "knowledge": knowledge_stats(conn) if schema_version else None,
+                "events": event_stats(conn) if schema_version and schema_version >= 2 else None,
             }
             print(json.dumps(report, ensure_ascii=False, indent=2))
             conn.close()
-            return 0 if integrity == "ok" and not fk and version else 2
+            return 0 if integrity == "ok" and not fk and schema_version else 2
     except Exception as exc:
         print(f"NOCTURNE Core v2 error: {exc}", file=sys.stderr)
         return 2
