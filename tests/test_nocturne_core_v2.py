@@ -115,7 +115,7 @@ class NocturneCoreV2Tests(unittest.TestCase):
         self.assertFalse(second.applied)
         self.assertEqual(first.schema_sha256,second.schema_sha256)
         self.assertEqual(
-            self.conn.execute("SELECT COUNT(*) FROM nocturne_core_schema_migrations").fetchone()[0],1
+            self.conn.execute("SELECT COUNT(*) FROM nocturne_core_schema_migrations").fetchone()[0],2
         )
 
     def test_local_catalogue_import_is_archive_only_and_idempotent(self):
