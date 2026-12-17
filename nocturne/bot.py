@@ -20,7 +20,8 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import FSInputFile, Message, BotCommand, ReplyParameters
 
 from .config import Settings
-from .core_v2 import CoreKnowledgeAdapter, apply_core_schema
+from .core_v2 import CoreKnowledgeAdapter, apply_core_schema, installed_schema_version
+from .core_v2.migrations import SCHEMA_VERSION
 from .easter_eggs import EasterEggEngine
 from .knowledge import GameKnowledge
 from .game.calculator import GameCalculator
@@ -245,9 +246,9 @@ class NocturneApplication:
                 "/forget ID — удалить сохранённую заметку\n"
                 "/reminders on|off — включить или выключить напоминания\n"
                 "/reminders — показать расписание и статус\n"
-                "/reminders set behemoth|underworld ЧЧ:ММ — изменить время в этом чате\n\n"
-                "Напоминания приходят в начале события по московскому времени.\n"
-                "Расписание указано по московскому времени.\n"
+                "/reminders set fishing|underworld|behemoth ЧЧ:ММ — изменить время в этом чате\n\n"
+                "Напоминания приходят в начале Рыбалки, Нижнего мира и Бегемота.\n"
+                "Расписание указано по московскому времени (МСК).\n"
                 "Администраторам: /myid, /sync, /review, /approve ID, /reject ID.\n"
                 "Можно задавать вопросы обычным сообщением или присылать скриншоты."
             )
@@ -265,10 +266,13 @@ class NocturneApplication:
                     message,
                     "⏰ <b>Игровые напоминания включены для этого чата.</b>\n\n"
                     f"{format_schedule(overrides)}\n\n"
-                    "Уведомления придут к началу событий. Время Нижнего мира — 12:00 МСК, "
-                    "Тёмной пропасти — 20:00 МСК. При необходимости измени время командой "
-                    "<code>/reminders set behemoth 20:00</code> или "
-                    "<code>/reminders set underworld 12:00</code>.\n"
+                    "Уведомления придут в начале Рыбалки, Нижнего мира и Бегемота. "
+                    "Окно Рыбалки — два часа, Бегемота — один час; Нижний мир доступен до "
+                    "следующего суточного сброса.\n"
+                    "Время можно изменить отдельно для каждого события: "
+                    "<code>/reminders set fishing 12:00</code>, "
+                    "<code>/reminders set underworld 12:00</code> или "
+                    "<code>/reminders set behemoth 20:00</code>.\n"
                     "Часовой пояс: Москва (UTC+3)."
                 )
                 return
@@ -282,15 +286,17 @@ class NocturneApplication:
                 if len(parts) != 4:
                     await self._reply_message(
                         message,
-                        "Формат: <code>/reminders set behemoth 20:00</code>\n"
-                        "Или: <code>/reminders set underworld 12:00</code>.",
+                        "Формат: <code>/reminders set fishing 12:00</code>, "
+                        "<code>/reminders set underworld 12:00</code> или "
+                        "<code>/reminders set behemoth 20:00</code>.",
                     )
                     return
                 event_id = normalize_event_id(parts[2])
                 if event_id is None:
                     await self._reply_message(
                         message,
-                        "Не знаю такое событие. Используй <code>behemoth</code> или <code>underworld</code>.",
+                        "Не знаю такое событие. Используй <code>fishing</code>, "
+                        "<code>underworld</code> или <code>behemoth</code>.",
                     )
                     return
                 try:
@@ -311,7 +317,7 @@ class NocturneApplication:
                     message,
                     "Команды: <code>/reminders on</code>, <code>/reminders off</code>, "
                     "<code>/reminders</code> или "
-                    "<code>/reminders set behemoth 20:00</code>.",
+                    "<code>/reminders set fishing 12:00</code>.",
                 )
                 return
 
@@ -322,10 +328,11 @@ class NocturneApplication:
                 message,
                 f"⏰ <b>Игровые напоминания: {status}</b>\n\n"
                 f"{format_schedule(overrides)}\n\n"
-                "Время указано по Москве: Тёмная пропасть — 20:00, Нижний мир — 12:00.\n"
+                "Время указано по Москве (UTC+3). Окно Рыбалки — 2 часа, Бегемота — 1 час; "
+                "Нижний мир доступен до следующего суточного сброса.\n"
                 "Включить: <code>/reminders on</code>\n"
                 "Выключить: <code>/reminders off</code>\n"
-                "Изменить время: <code>/reminders set behemoth 20:00</code>.",
+                "Изменить время: <code>/reminders set fishing 12:00</code>.",
             )
 
         @self.dispatcher.message(Command("warden"))
@@ -1368,6 +1375,10 @@ class NocturneApplication:
             guide_query = build_guide_query(guide_query, history)
         docs = self.knowledge.search_guides(guide_query, limit=5) if guide_query else []
         guide_context = self.knowledge.format_guide_context(docs)
+        # Read the structured Wiki snapshot directly. This path is independent of
+        # Core v2 schema installation and never writes to the production database.
+        wiki_facts = self.knowledge.search_wiki_facts(guide_query, limit=16) if guide_query else []
+        wiki_context = self.knowledge.format_wiki_context(wiki_facts)
         recent_context = "\n".join(
             [user_text, *(item["content"] for item in history[-6:])]
         )
@@ -1391,7 +1402,7 @@ class NocturneApplication:
             if should_live_search(
                 decision_text,
                 has_game_entity=has_game_entity,
-                has_local_knowledge=bool(docs),
+                has_local_knowledge=bool(docs or wiki_facts),
             ):
                 now = time.monotonic()
                 chat_id = int(message.chat.id)
@@ -1424,7 +1435,7 @@ class NocturneApplication:
             )
         context_parts = [
             part for part in (
-                guide_context, entity_context, calculator_context, core_context
+                guide_context, wiki_context, entity_context, calculator_context, core_context
             ) if part
         ]
         knowledge_context = "\n\n---\n\n".join(context_parts)
@@ -1530,6 +1541,7 @@ class NocturneApplication:
                     for item in self.knowledge._sources
                     if isinstance(item, dict) and item.get("id")
                 }
+                offered_facts.extend(self.knowledge.wiki_facts_for_expert(wiki_facts))
                 for index, doc in enumerate(docs, start=1):
                     raw_source = str(doc.get("source") or "")
                     status = "archive_record"
@@ -1551,13 +1563,9 @@ class NocturneApplication:
                         "predicate": f"relevant_guide_excerpt:{doc.get('title', index)}",
                         "value": str(doc.get("excerpt") or doc.get("body") or "")[:1800],
                     })
-                if core_context:
-                    offered_facts.append({
-                        "fact_id": "core:formatted_context",
-                        "status": "archive_record",
-                        "predicate": "core_v2_event_and_context_excerpt",
-                        "value": core_context,
-                    })
+                # The formatted Core context remains prompt-only. It aggregates
+                # multiple records and must not become one catch-all citation:
+                # claims must cite the exact fact/relation IDs below.
                 if web_context:
                     offered_facts.append({
                         "fact_id": "web:current_search",
@@ -1566,6 +1574,10 @@ class NocturneApplication:
                         "value": web_context,
                     })
                 offered_facts.extend(core_facts)
+                if self.core_knowledge is not None:
+                    offered_facts.extend(
+                        self.core_knowledge.event_evidence_bundle(recent_context)
+                    )
                 offered_relations = core_relations
                 offered_calculations = (
                     [{"calculation_id": "calculator:current", "result": calculator_context}]
@@ -1659,18 +1671,32 @@ class NocturneApplication:
     async def run(self) -> None:
         self.settings.validate_for_startup()
         if self.settings.core_v2_enabled:
-            stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-            backup_path = self.settings.database_path.with_name(
-                f"{self.settings.database_path.name}.pre-core-v2-{stamp}.bak"
-            )
-            migration = apply_core_schema(
-                self.store.connection, backup_path=backup_path
-            )
+            migration_applied = False
+            backup_path_text = "not-needed"
+            schema_version = installed_schema_version(self.store.connection)
+            if schema_version < SCHEMA_VERSION and self.settings.core_v2_auto_migrate:
+                stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+                backup_path = self.settings.database_path.with_name(
+                    f"{self.settings.database_path.name}.pre-core-v2-{stamp}.bak"
+                )
+                migration = apply_core_schema(
+                    self.store.connection, backup_path=backup_path
+                )
+                schema_version = migration.version
+                migration_applied = migration.applied
+                backup_path_text = migration.backup_path or "not-needed"
+            if schema_version < SCHEMA_VERSION:
+                raise RuntimeError(
+                    "NOCTURNE_CORE_V2_ENABLED is set, but the Core v2 schema is not installed. "
+                    "Startup will not modify the production database automatically. "
+                    f"Run the manual migration command after taking a verified backup: "
+                    f"python -m nocturne.core_v2 --database {self.settings.database_path} migrate. "
+                    "Only set NOCTURNE_CORE_V2_AUTO_MIGRATE=true when automatic schema changes are explicitly intended."
+                )
             self.core_knowledge = CoreKnowledgeAdapter(self.store.connection)
             log.info(
                 "NOCTURNE Core v2 enabled; schema=%s; migrated=%s; backup=%s",
-                migration.version, migration.applied,
-                migration.backup_path or "not-needed",
+                schema_version, migration_applied, backup_path_text,
             )
         if not self.settings.listen_group_history:
             purged = self.store.clear_group_message_history()

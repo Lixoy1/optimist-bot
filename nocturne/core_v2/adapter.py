@@ -67,6 +67,60 @@ class CoreKnowledgeAdapter:
                 break
         return found
 
+    def _fact_evidence(self, fact_id: str, version: int) -> list[dict]:
+        rows = self.connection.execute(
+            """SELECT fe.stance,e.evidence_id,e.review_status,e.evidence_kind,
+                      e.page_title,e.excerpt,s.title AS source_title,
+                      s.source_type,s.url_status
+               FROM fact_evidence fe
+               JOIN evidence_snapshots e ON e.evidence_id=fe.evidence_id
+               JOIN sources s ON s.source_id=e.source_id
+               WHERE fe.fact_id=? AND fe.fact_version=?
+               ORDER BY e.evidence_id,fe.stance""",
+            (fact_id, version),
+        ).fetchall()
+        return [
+            {
+                "evidence_id": str(row["evidence_id"]),
+                "stance": str(row["stance"]),
+                "review_status": str(row["review_status"]),
+                "evidence_kind": str(row["evidence_kind"]),
+                "page_title": str(row["page_title"] or ""),
+                "source_title": str(row["source_title"] or ""),
+                "source_type": str(row["source_type"] or "unknown"),
+                "url_status": str(row["url_status"] or "unverified"),
+                "excerpt": str(row["excerpt"] or "")[:220],
+            }
+            for row in rows
+        ]
+
+    def _relation_evidence(self, relation_id: str, version: int) -> list[dict]:
+        rows = self.connection.execute(
+            """SELECT re.stance,e.evidence_id,e.review_status,e.evidence_kind,
+                      e.page_title,e.excerpt,s.title AS source_title,
+                      s.source_type,s.url_status
+               FROM relation_evidence re
+               JOIN evidence_snapshots e ON e.evidence_id=re.evidence_id
+               JOIN sources s ON s.source_id=e.source_id
+               WHERE re.relation_id=? AND re.relation_version=?
+               ORDER BY e.evidence_id,re.stance""",
+            (relation_id, version),
+        ).fetchall()
+        return [
+            {
+                "evidence_id": str(row["evidence_id"]),
+                "stance": str(row["stance"]),
+                "review_status": str(row["review_status"]),
+                "evidence_kind": str(row["evidence_kind"]),
+                "page_title": str(row["page_title"] or ""),
+                "source_title": str(row["source_title"] or ""),
+                "source_type": str(row["source_type"] or "unknown"),
+                "url_status": str(row["url_status"] or "unverified"),
+                "excerpt": str(row["excerpt"] or "")[:220],
+            }
+            for row in rows
+        ]
+
     def evidence_bundle(
         self, query: str, *, max_entities: int = 4,
         max_facts_per_entity: int = 12, max_relations_per_entity: int = 6,
@@ -96,6 +150,9 @@ class CoreKnowledgeAdapter:
                     "value": value,
                     "subject_id": entity_id,
                     "version": row.get("version"),
+                    # Keep every linked record, including rejected material, visible
+                    # to conflict analysis. The validator decides what may support.
+                    "evidence": self._fact_evidence(fact_id, int(row.get("version") or 1)),
                 })
                 seen_facts.add(fact_id)
             for row in get_latest_relations(self.connection, entity_id)[:max_relations_per_entity]:
@@ -109,9 +166,198 @@ class CoreKnowledgeAdapter:
                     "from_entity_id": str(row.get("from_entity_id") or ""),
                     "to_entity_id": str(row.get("to_entity_id") or ""),
                     "version": row.get("version"),
+                    "evidence": self._relation_evidence(
+                        relation_id, int(row.get("version") or 1)
+                    ),
                 })
                 seen_relations.add(relation_id)
         return facts_out, relations_out
+
+    def event_evidence_bundle(
+        self, query: str, *, max_events: int = 6,
+        max_observations_per_event: int = 3,
+    ) -> list[dict]:
+        """Return event templates and observations as separately citable records.
+
+        Historical forecasts and user reports keep their original trust status;
+        this method never turns a schedule into a live/current announcement.
+        """
+        event_terms = re.compile(
+            r"(событи|ивент|рейтинг|календар|расписан|прогноз|ивнт|event|ranking|schedule)",
+            re.IGNORECASE,
+        )
+        if not query:
+            return []
+
+        normalized = normalize_name(query)
+        alias_rows = self.connection.execute(
+            """SELECT DISTINCT event_id FROM event_aliases
+               WHERE resolution_status='confirmed'
+                 AND length(normalized_alias)>=3
+                 AND instr(?,normalized_alias)>0
+               ORDER BY event_id""",
+            (normalized,),
+        ).fetchall()
+        matched_ids = [str(row["event_id"]) for row in alias_rows]
+        if not matched_ids and not event_terms.search(query):
+            return []
+
+        if matched_ids:
+            placeholders = ",".join("?" for _ in matched_ids)
+            templates = self.connection.execute(
+                f"""SELECT * FROM event_templates WHERE event_id IN ({placeholders})
+                    ORDER BY CASE status
+                      WHEN 'official' THEN 0 WHEN 'confirmed' THEN 1 WHEN 'community' THEN 2
+                      WHEN 'forecast' THEN 3 WHEN 'hypothesis' THEN 4 ELSE 5 END,
+                      updated_at DESC LIMIT ?""",
+                (*matched_ids, max_events),
+            ).fetchall()
+        else:
+            templates = self.connection.execute(
+                """SELECT * FROM event_templates
+                   ORDER BY CASE status
+                     WHEN 'official' THEN 0 WHEN 'confirmed' THEN 1 WHEN 'community' THEN 2
+                     WHEN 'forecast' THEN 3 WHEN 'hypothesis' THEN 4 ELSE 5 END,
+                     updated_at DESC LIMIT ?""",
+                (max_events,),
+            ).fetchall()
+
+        status_map = {
+            "official": "official", "confirmed": "confirmed",
+            "community": "community", "forecast": "hypothesis",
+            "hypothesis": "hypothesis", "outdated": "outdated",
+        }
+        output: list[dict] = []
+        for event in templates:
+            event_id = str(event["event_id"])
+            version_row = self.connection.execute(
+                "SELECT MAX(version) FROM event_template_versions WHERE event_id=?",
+                (event_id,),
+            ).fetchone()
+            template_version = int(version_row[0] or 1)
+            template_evidence_rows = self.connection.execute(
+                """SELECT te.stance,te.note,e.evidence_id,e.review_status,e.evidence_kind,
+                          e.page_title,e.excerpt,s.title AS source_title,s.source_type,s.url_status
+                   FROM event_template_evidence te
+                   JOIN evidence_snapshots e ON e.evidence_id=te.evidence_id
+                   JOIN sources s ON s.source_id=e.source_id
+                   WHERE te.event_id=? AND te.event_version=?
+                   ORDER BY s.title,e.evidence_id""",
+                (event_id, template_version),
+            ).fetchall()
+            template_evidence = [
+                {
+                    "evidence_id": str(row["evidence_id"]),
+                    "stance": str(row["stance"]),
+                    "review_status": str(row["review_status"]),
+                    "evidence_kind": str(row["evidence_kind"]),
+                    "page_title": str(row["page_title"] or ""),
+                    "source_title": str(row["source_title"] or ""),
+                    "source_type": str(row["source_type"] or "unknown"),
+                    "url_status": str(row["url_status"] or "unverified"),
+                    "excerpt": str(row["excerpt"] or "")[:220],
+                    "note": str(row["note"] or ""),
+                }
+                for row in template_evidence_rows
+            ]
+            template_value = {
+                "event_id": event_id,
+                "name": str(event["canonical_name"]),
+                "event_type": str(event["event_type"]),
+                "status": str(event["status"]),
+                "duration_days": event["duration_days"],
+                "recurrence_text": event["recurrence_text"],
+                "timezone": event["timezone"],
+                "access_conditions": self._json_object(event["access_conditions_json"]),
+                "rules": self._json_object(event["rules_json"]),
+                "notes": str(event["notes"] or ""),
+                "template_version": template_version,
+            }
+            output.append({
+                "fact_id": f"event_template:{event_id}:v{template_version}",
+                "status": status_map.get(str(event["status"]), "unknown"),
+                "predicate": "event_template",
+                "value": template_value,
+                "evidence": template_evidence,
+            })
+
+            observations = self.connection.execute(
+                """SELECT o.*,s.title AS source_title,s.source_type,e.evidence_id,
+                          e.review_status,e.evidence_kind,e.page_title,e.excerpt,
+                          s.url_status
+                   FROM event_observations o
+                   LEFT JOIN sources s ON s.source_id=o.source_id
+                   LEFT JOIN evidence_snapshots e ON e.evidence_id=o.evidence_id
+                   WHERE o.event_id=?
+                   ORDER BY o.observed_at DESC,o.observation_id
+                   LIMIT ?""",
+                (event_id, max_observations_per_event),
+            ).fetchall()
+            for observation in observations:
+                schedule_kind = str(observation["schedule_kind"])
+                observation_state = str(observation["status"])
+                if observation_state == "expired":
+                    observation_trust = "outdated"
+                elif observation_state == "disputed":
+                    observation_trust = "disputed"
+                elif schedule_kind == "community_forecast":
+                    observation_trust = "hypothesis"
+                elif schedule_kind == "historical_archive":
+                    observation_trust = "historical"
+                elif schedule_kind == "user_report":
+                    observation_trust = "user_provided"
+                elif schedule_kind in {"official_announcement", "in_game_screen"}:
+                    # Even a reviewed announcement/screen is a dated observation,
+                    # not proof that the schedule is still live now.
+                    observation_trust = "archive_record"
+                else:
+                    observation_trust = "unknown"
+
+                evidence = []
+                if observation["evidence_id"]:
+                    evidence.append({
+                        "evidence_id": str(observation["evidence_id"]),
+                        "stance": "supports",
+                        "review_status": str(observation["review_status"] or "unreviewed"),
+                        "evidence_kind": str(observation["evidence_kind"] or "other"),
+                        "page_title": str(observation["page_title"] or ""),
+                        "source_title": str(observation["source_title"] or ""),
+                        "source_type": str(observation["source_type"] or "unknown"),
+                        "url_status": str(observation["url_status"] or "unverified"),
+                        "excerpt": str(observation["excerpt"] or "")[:220],
+                    })
+                try:
+                    details = json.loads(observation["details_json"] or "{}")
+                except (TypeError, ValueError):
+                    details = {"raw": str(observation["details_json"] or "")}
+                observation_value = {
+                    "event_id": event_id,
+                    "event_name": str(event["canonical_name"]),
+                    "observation_id": str(observation["observation_id"]),
+                    "server_scope": observation["server_scope"],
+                    "region": observation["region"],
+                    "starts_at": observation["starts_at"],
+                    "ends_at": observation["ends_at"],
+                    "observed_at": str(observation["observed_at"]),
+                    "schedule_kind": schedule_kind,
+                    "observation_status": observation_state,
+                    "details": details,
+                }
+                output.append({
+                    "fact_id": f"event_observation:{observation['observation_id']}",
+                    "status": observation_trust,
+                    "predicate": "event_schedule_observation",
+                    "value": observation_value,
+                    "evidence": evidence,
+                })
+        return output
+
+    @staticmethod
+    def _json_object(raw: str | None) -> Any:
+        try:
+            return json.loads(raw or "{}")
+        except (TypeError, ValueError):
+            return {"raw": str(raw or "")}
 
     def format_context(
         self, query: str, *, max_entities: int = 4,
@@ -171,6 +417,17 @@ class CoreKnowledgeAdapter:
                     ).fetchone()
                     if source:
                         line += f"; источник: {source['title']} ({source['source_type']})"
+                evidence = self._fact_evidence(str(fact["fact_id"]), int(fact["version"]))
+                if evidence:
+                    evidence_labels = []
+                    for item in evidence[:4]:
+                        marker = "ОТКЛОНЕНО" if item["review_status"] == "rejected" else item["review_status"]
+                        evidence_labels.append(
+                            f"{item['source_title']} ({item['stance']}; {marker}; {item['evidence_id']})"
+                        )
+                    line += "; evidence: " + " | ".join(evidence_labels)
+                else:
+                    line += "; evidence: отсутствует/не проверено"
                 lines.append(line)
             for relation in get_latest_relations(self.connection, entity_id)[:4]:
                 other_id = (
@@ -182,7 +439,19 @@ class CoreKnowledgeAdapter:
                     (other_id,),
                 ).fetchone()
                 other_name = (other["display_name"] or other["canonical_name"]) if other else other_id
-                lines.append(f"- Связь: {relation['relation_type']} → {other_name} [{relation['status']}; ref={relation['relation_id']}]")
+                relation_line = f"- Связь: {relation['relation_type']} → {other_name} [{relation['status']}; ref={relation['relation_id']}]"
+                relation_evidence = self._relation_evidence(
+                    str(relation["relation_id"]), int(relation["version"])
+                )
+                if relation_evidence:
+                    labels = []
+                    for item in relation_evidence[:3]:
+                        marker = "ОТКЛОНЕНО" if item["review_status"] == "rejected" else item["review_status"]
+                        labels.append(f"{item['source_title']} ({item['stance']}; {marker})")
+                    relation_line += "; evidence: " + " | ".join(labels)
+                else:
+                    relation_line += "; evidence: отсутствует/не проверено"
+                lines.append(relation_line)
             conflicts = self.connection.execute(
                 """SELECT summary FROM conflicts WHERE subject_id=? AND state='open'
                    ORDER BY updated_at DESC LIMIT 3""",

@@ -19,6 +19,11 @@ class LiveSearchDecisionTests(unittest.TestCase):
             should_live_search("Какие рейтинги идут сейчас?", has_local_knowledge=True)
         )
 
+    def test_current_banquet_question_triggers_live_search(self):
+        self.assertTrue(
+            should_live_search("Какие банкеты идут сейчас?", has_local_knowledge=True)
+        )
+
     def test_comparison_triggers_live_search_even_with_local_guides(self):
         self.assertTrue(
             should_live_search(

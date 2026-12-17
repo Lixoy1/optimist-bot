@@ -71,6 +71,27 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("calc:current", prompt)
         self.assertIn("не используй личную легенду", prompt)
 
+    def test_contract_explains_evidence_review_rules(self):
+        prompt = build_expert_contract(
+            offered_facts=[{
+                "fact_id": "f_1", "status": "official", "predicate": "level",
+                "value": 10,
+                "evidence": [{
+                    "evidence_id": "ev_1", "stance": "supports",
+                    "review_status": "unreviewed", "source_title": "Test source",
+                    "excerpt": "Unreviewed extract",
+                }],
+            }],
+            offered_relations=[],
+            offered_calculations=[{
+                "calculation_id": "calc_1", "result": 10, "executable": False,
+            }],
+        )
+        self.assertIn("review=unreviewed", prompt)
+        self.assertIn("ev_1", prompt)
+        self.assertIn("Отклонённое или ограниченное evidence никогда не подтверждает claim", prompt)
+        self.assertIn("executable=false", prompt)
+
     async def test_valid_answer_is_unwrapped_to_natural_text(self):
         text = "Для перехода понадобится 120000 единиц крови."
         llm = FakeLLM([envelope(text, fact_ids=["f_blood"])])

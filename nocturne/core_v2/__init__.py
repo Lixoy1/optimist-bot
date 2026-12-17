@@ -9,7 +9,7 @@ from .events import (
     upsert_event_template,
 )
 from .fact_store import knowledge_stats
-from .migrations import apply_core_schema, backup_connection
+from .migrations import apply_core_schema, backup_connection, installed_schema_version
 
 __all__ = [
     "CoreKnowledgeAdapter",
@@ -20,6 +20,7 @@ __all__ = [
     "format_event_context",
     "import_event_catalog",
     "import_local_catalog",
+    "installed_schema_version",
     "knowledge_stats",
     "upsert_event_template",
 ]

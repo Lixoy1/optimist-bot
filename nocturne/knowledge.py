@@ -66,6 +66,28 @@ GUIDE_QUERY_EXPANSIONS = (
      "кровные узы scarlet bonds attribute bonus"),
 )
 
+WIKI_QUERY_EXPANSIONS = (
+    (r"\bбанкет\w*|\bbanquet\w*|\bпир\w*",
+     "banquet banquets banquet store banquet points banquet entries banquet participation banquet refresh банкеты магазин обновление очки"),
+    (r"\bрейтинг\w*|\bранг\w*|\bтоп\w*|\bleaderboard\w*|\branking\w*",
+     "ranking rankings leaderboard ranked event personal guild mvp score points рейтинг рейтинги таблица лидеров личный гильдейский"),
+    (r"\bивент\w*|\bсобыти\w*|\bevent\w*|\bminigame\w*",
+     "event events event_type event_mechanics minigame seasonal cross-server schedule reward rewards ивенты события миниигра"),
+    (r"\bнаград\w*|\bприз\w*|\breward\w*|\bprize\w*",
+     "reward rewards prize prizes reward_types ranking_reward progress_rewards награды призы магазин"),
+    (r"\bмагазин\w*|\bstore\w*|\bshop\w*",
+     "store stores shop shop_stock inventory refresh banquet_store event_store магазин магазины ассортимент обновление"),
+)
+
+WIKI_EVENT_INTENT_RE = re.compile(
+    r"(событи|ивент|event|minigame|календар|расписан|предстоящ|банкет|banquet)",
+    re.IGNORECASE,
+)
+WIKI_RANKING_INTENT_RE = re.compile(
+    r"(рейтинг|ранг|топ|leaderboard|ranking|ranked)", re.IGNORECASE
+)
+
+
 GUIDE_INTENT_TERMS = {
     "ranking": (
         "рейтинг рейтинги рейтинговый событие события событиями прогноз прогнозы "
@@ -116,7 +138,51 @@ class GameKnowledge:
             self._data[kind] = value if isinstance(value, list) else []
         self._data["limits"] = self._load_json("limits.json", default={})
         self._names_en = self._load_json("names_en.json", default={})
+        self._wiki_manifest: dict[str, Any] = {}
+        self._wiki_sources: dict[str, dict[str, Any]] = {}
+        self._wiki_entities: list[dict[str, Any]] = []
+        self._wiki_facts: list[dict[str, Any]] = []
+        self._wiki_relations: list[dict[str, Any]] = []
+        self._load_wiki_package()
         self._asset_cache.mkdir(parents=True, exist_ok=True)
+
+    def _load_wiki_package(self) -> None:
+        """Load the versioned Wiki snapshot directly, without touching SQLite/Core v2."""
+        package_dir = self.data_dir / "knowledge_base"
+        if not package_dir.is_dir():
+            return
+
+        def read_items(filename: str) -> list[dict[str, Any]]:
+            path = package_dir / filename
+            try:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                log.warning("Could not load NOCTURNE Wiki package file: %s", path)
+                return []
+            items = payload.get("items", []) if isinstance(payload, dict) else []
+            return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+        try:
+            manifest_path = package_dir / "manifest.json"
+            value = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self._wiki_manifest = value if isinstance(value, dict) else {}
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            self._wiki_manifest = {}
+
+        sources = read_items("sources.json")
+        self._wiki_sources = {
+            str(item.get("source_id")): item
+            for item in sources if item.get("source_id")
+        }
+        self._wiki_entities = read_items("entities.json")
+        self._wiki_facts = read_items("facts.json")
+        self._wiki_relations = read_items("relations.json")
+        if self._wiki_facts:
+            log.info(
+                "Loaded read-only NOCTURNE Wiki snapshot: %d facts, %d entities, %d sources; snapshot=%s",
+                len(self._wiki_facts), len(self._wiki_entities),
+                len(self._wiki_sources), self._wiki_manifest.get("snapshot_date", "unknown"),
+            )
 
     def _load_json(self, filename: str, *, default: Any) -> Any:
         # A plain JSON file overrides the compact archived snapshot.
@@ -689,6 +755,210 @@ class GameKnowledge:
         return [
             doc for _, doc in ranked[:max(1, min(int(limit), 6))]
         ]
+
+    def search_wiki_facts(self, query: str, limit: int = 14) -> list[dict[str, Any]]:
+        """Search the bundled Wiki facts without requiring Core v2 tables or migrations.
+
+        Facts stay source-qualified: this method does not promote community Wiki claims
+        to official truth and does not infer a live event schedule from static pages.
+        """
+        query = (query or "").strip()
+        if not query or not self._wiki_facts:
+            return []
+
+        raw = query.casefold().replace("ё", "е")
+        raw_tokens = set(self._word_tokens(query, remove_stop_words=True))
+        expanded_tokens = set(raw_tokens)
+        for pattern, expansion in WIKI_QUERY_EXPANSIONS:
+            if re.search(pattern, raw, flags=re.IGNORECASE):
+                expanded_tokens.update(
+                    self._word_tokens(expansion, remove_stop_words=True)
+                )
+        if not expanded_tokens:
+            return []
+
+        banquet_intent = bool(re.search(r"(банкет|banquet|пир)", raw, re.IGNORECASE))
+        general_event_intent = bool(re.search(
+            r"(событи|ивент|event|minigame|календар|расписан|предстоящ)",
+            raw, re.IGNORECASE,
+        ))
+        event_intent = general_event_intent or banquet_intent
+        ranking_intent = bool(WIKI_RANKING_INTENT_RE.search(raw))
+        scored: list[tuple[float, dict[str, Any]]] = []
+        for fact in self._wiki_facts:
+            status = str(fact.get("status") or "unknown").casefold()
+            if status in {"rejected", "false", "invalid", "superseded_rejected"}:
+                continue
+            source_ids = fact.get("source_ids") or []
+            if not isinstance(source_ids, list):
+                source_ids = []
+            source_records = [
+                self._wiki_sources[str(source_id)]
+                for source_id in source_ids
+                if str(source_id) in self._wiki_sources
+            ]
+            source_names = " ".join(str(source.get("name") or "") for source in source_records)
+            subject_text = str(fact.get("subject") or "")
+            predicate_text = str(fact.get("predicate") or "")
+            value_text = json.dumps(fact.get("value"), ensure_ascii=False, default=str)
+            comment_text = str(fact.get("comment") or "")
+            category_text = str(fact.get("category") or "")
+            full_text = " ".join((
+                subject_text, predicate_text, value_text, comment_text,
+                category_text, source_names,
+            )).casefold()
+            # A banquet-specific question must not be swamped by unrelated event
+            # pages that happen to mention generic words such as store or reward.
+            if banquet_intent and not general_event_intent and "banquet" not in full_text and "банкет" not in full_text:
+                continue
+
+            subject_tokens = set(self._word_tokens(subject_text, remove_stop_words=True))
+            predicate_tokens = set(self._word_tokens(predicate_text, remove_stop_words=True))
+            value_tokens = set(self._word_tokens(value_text, remove_stop_words=True))
+            comment_tokens = set(self._word_tokens(comment_text, remove_stop_words=True))
+            category_tokens = set(self._word_tokens(category_text, remove_stop_words=True))
+            source_tokens = set(self._word_tokens(source_names, remove_stop_words=True))
+
+            raw_subject = raw_tokens & subject_tokens
+            raw_predicate = raw_tokens & predicate_tokens
+            raw_value = raw_tokens & value_tokens
+            expanded_subject = (expanded_tokens - raw_tokens) & subject_tokens
+            expanded_predicate = (expanded_tokens - raw_tokens) & predicate_tokens
+            expanded_value = (expanded_tokens - raw_tokens) & value_tokens
+            expanded_comment = (expanded_tokens - raw_tokens) & comment_tokens
+            expanded_source = (expanded_tokens - raw_tokens) & source_tokens
+
+            score = (
+                5.0 * len(raw_subject)
+                + 4.0 * len(raw_predicate)
+                + 2.0 * len(raw_value)
+                + 0.8 * len(raw_tokens & comment_tokens)
+                + 2.8 * len(expanded_subject)
+                + 2.2 * len(expanded_predicate)
+                + 1.0 * len(expanded_value)
+                + 0.3 * len(expanded_comment)
+                + 0.8 * len(expanded_source)
+            )
+            if general_event_intent and (
+                subject_text.casefold().startswith("event:")
+                or category_text.casefold() in {"events", "rankings", "schedule", "event_mechanics"}
+            ):
+                score += 3.0
+            if banquet_intent and ("banquet" in full_text or "банкет" in full_text):
+                score += 5.0
+            if ranking_intent and (
+                "ranking" in predicate_text.casefold()
+                or category_text.casefold() == "rankings"
+                or "ranked" in predicate_text.casefold()
+            ):
+                score += 3.5
+            if any("wiki" in str(source.get("name") or "").casefold() for source in source_records):
+                score += 0.5
+
+            if score <= 0:
+                continue
+            item = dict(fact)
+            item["relevance_score"] = round(score, 2)
+            item["source_records"] = source_records
+            scored.append((score, item))
+
+        scored.sort(
+            key=lambda pair: (
+                -pair[0],
+                str(pair[1].get("subject") or "").casefold(),
+                str(pair[1].get("predicate") or "").casefold(),
+            )
+        )
+
+        # Keep several useful mechanics per specific subject, but avoid filling a
+        # broad event/ranking answer with ten facts from one event page.
+        per_subject = 3 if event_intent or ranking_intent else 5
+        counts: Counter[str] = Counter()
+        results: list[dict[str, Any]] = []
+        for _, item in scored:
+            subject = str(item.get("subject") or item.get("subject_entity_id") or "unknown")
+            if counts[subject] >= per_subject:
+                continue
+            counts[subject] += 1
+            results.append(item)
+            if len(results) >= max(1, min(int(limit), 20)):
+                break
+        return results
+
+    def format_wiki_context(self, facts: list[dict[str, Any]], *, max_chars: int = 8_500) -> str:
+        """Render exact Wiki facts with provenance and a hard warning about live status."""
+        if not facts:
+            return ""
+        snapshot = str(self._wiki_manifest.get("snapshot_date") or "дата не указана")
+        lines = [
+            "ЛОКАЛЬНЫЙ WIKI-ИНДЕКС NOCTURNE (структурированные факты):",
+            f"Снимок пакета: {snapshot}. Это сохранённая энциклопедическая база, не live-календарь.",
+            "Факты со статусом community являются сведениями сообщества/Fandom Wiki, а не официальными заявлениями разработчика.",
+            "Описания механик, наград и типов рейтингов можно использовать как Wiki-справку; они не доказывают, что событие активно прямо сейчас.",
+        ]
+        for fact in facts:
+            value = json.dumps(fact.get("value"), ensure_ascii=False, separators=(",", ":"), default=str)
+            if len(value) > 650:
+                value = value[:647] + "..."
+            sources = fact.get("source_records") or []
+            source_names = ", ".join(
+                str(source.get("name") or source.get("source_id") or "Wiki")
+                for source in sources[:3]
+            ) or "источник не указан"
+            source_reliability = ", ".join(
+                sorted({str(source.get("reliability")) for source in sources if source.get("reliability")})
+            )
+            metadata = [
+                f"status={fact.get('status', 'unknown')}",
+                f"observed_at={fact.get('observed_at') or 'не указана'}",
+                f"source={source_names}",
+            ]
+            if source_reliability:
+                metadata.append(f"reliability={source_reliability}")
+            comment = str(fact.get("comment") or "").strip()
+            line = (
+                f"- {fact.get('subject') or fact.get('subject_entity_id') or 'game'} / "
+                f"{fact.get('predicate') or 'fact'}: {value} "
+                f"[{'; '.join(metadata)}]"
+            )
+            if comment:
+                line += f" Примечание: {comment[:360]}"
+            lines.append(line)
+            if len("\n".join(lines)) >= max_chars:
+                break
+        rendered = "\n".join(lines)
+        return rendered if len(rendered) <= max_chars else rendered[:max_chars - 24].rstrip() + "\n[Wiki-контекст обрезан]"
+
+    def wiki_facts_for_expert(self, facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Expose each retrieved Wiki fact as its own evidence item to the validator."""
+        offered: list[dict[str, Any]] = []
+        for fact in facts[:20]:
+            fact_id = str(fact.get("fact_id") or "").strip()
+            if not fact_id:
+                continue
+            status = str(fact.get("status") or "unknown").casefold()
+            if status in {"rejected", "false", "invalid", "superseded_rejected"}:
+                continue
+            sources = fact.get("source_records") or []
+            source_text = ", ".join(
+                str(source.get("name") or source.get("source_id") or "Wiki")
+                for source in sources[:3]
+            ) or "source unknown"
+            notes = str(fact.get("comment") or "").strip()
+            predicate = (
+                f"{fact.get('subject') or fact.get('subject_entity_id') or 'game'} / "
+                f"{fact.get('predicate') or 'fact'}; category={fact.get('category') or 'unknown'}; "
+                f"source={source_text}; observed_at={fact.get('observed_at') or 'unknown'}"
+            )
+            if notes:
+                predicate += f"; note={notes[:360]}"
+            offered.append({
+                "fact_id": f"wiki:{fact_id}",
+                "status": status,
+                "predicate": predicate,
+                "value": fact.get("value"),
+            })
+        return offered
 
     def _catalogue_source_link(self) -> tuple[str, str, str] | None:
         source = self._catalogue_source
