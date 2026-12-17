@@ -57,6 +57,7 @@ class Settings:
     expert_validation_enabled: bool = True
     expert_repair_attempts: int = 1
     polina_chronicle_path: Path | None = None
+    auto_translate_approved_guides: bool = True
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -121,6 +122,9 @@ class Settings:
                 "NOCTURNE_POLINA_CHRONICLE_PATH",
                 str(data_dir / "private_data" / "polina" / "chronicle.json"),
             )).expanduser(),
+            auto_translate_approved_guides=_bool(
+                "NOCTURNE_AUTO_TRANSLATE_APPROVED_GUIDES", True
+            ),
         )
 
     def validate_for_startup(self) -> None:
