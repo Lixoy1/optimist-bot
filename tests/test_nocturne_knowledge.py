@@ -389,5 +389,53 @@ class RussianFirstRetrievalTests(unittest.TestCase):
         self.assertIn("banquet", tokens)
 
 
+class UnifiedRussianKnowledgeCorpusTests(unittest.TestCase):
+    def test_canonical_registry_contains_russian_sources_for_sync(self):
+        from pathlib import Path
+        import tempfile
+        from nocturne.store import SQLiteStore
+
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "knowledge.sqlite3")
+            knowledge = GameKnowledge(
+                Path("nocturne/data"),
+                Path("nocturne/assets"),
+                store,
+            )
+            russian_sources = [
+                source for source in knowledge._sources
+                if str(source.get("language") or "").casefold() == "ru"
+            ]
+            self.assertGreaterEqual(len(russian_sources), 20)
+            self.assertTrue(any("gameofvampires.com/ru/" in str(x.get("url") or "") for x in russian_sources))
+            self.assertTrue(any("rutube.ru/" in str(x.get("url") or "") for x in russian_sources))
+            store.close()
+
+    def test_russian_guide_synthesis_is_indexed_and_searchable(self):
+        from pathlib import Path
+        import tempfile
+        from nocturne.store import SQLiteStore
+
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "knowledge.sqlite3")
+            knowledge = GameKnowledge(
+                Path("nocturne/data"),
+                Path("nocturne/assets"),
+                store,
+            )
+            loaded = knowledge.ingest_guides(Path("nocturne/data/knowledge_base"))
+            self.assertGreaterEqual(loaded, 1)
+            guides = knowledge.search_guides(
+                "Как Близость Влечение Доверие и Кровные узы влияют на Партнёров?"
+            )
+            self.assertTrue(guides)
+            self.assertTrue(any(
+                "COMMUNITY_GUIDE_SYNTHESIS_RU" in str(item.get("source") or "")
+                for item in guides
+            ))
+            store.close()
+
+
+
 if __name__ == "__main__":
     unittest.main()
