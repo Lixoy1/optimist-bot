@@ -151,5 +151,123 @@ class WikiKnowledgeTests(unittest.TestCase):
         self.assertEqual(item["value"], 20)
 
 
+    def test_russian_adaptation_is_used_for_wiki_search_and_expert_evidence(self):
+        repository_data = Path(__file__).resolve().parents[1] / "nocturne" / "data"
+        knowledge = GameKnowledge(repository_data, self.assets, self.store)
+
+        facts = knowledge.search_wiki_facts(
+            "Объясни Господство профиля и его влияние на сбор ресурсов в Замке и Исследование.",
+            limit=20,
+        )
+        by_id = {fact["fact_id"]: fact for fact in facts}
+        self.assertIn("kb_ffa48fbb7737", by_id)
+        self.assertIn("kb_c9a63b318a8b", by_id)
+
+        context = knowledge.format_wiki_context(facts)
+        self.assertIn("Господство профиля", context)
+        self.assertIn("Летучих мышей", context)
+        self.assertIn("original:", context)
+
+        evidence = knowledge.wiki_facts_for_expert(facts)
+        translated = next(item for item in evidence if item["fact_id"] == "wiki:kb_ffa48fbb7737")
+        self.assertIn("Господство", translated["predicate"])
+        self.assertIn("Господство", str(translated["value"]))
+
+    def test_unified_retrieval_returns_guide_and_structured_wiki_facts(self):
+        repository_data = Path(__file__).resolve().parents[1] / "nocturne" / "data"
+        self.store.index_document(
+            "Господство профиля и ресурсы",
+            "# Господство профиля\\nГосподство связано с ресурсами Замка, атрибутами и Исследованием.",
+            "community/ru-dominance.md",
+            "guide",
+        )
+        knowledge = GameKnowledge(repository_data, self.assets, self.store)
+
+        result = knowledge.retrieve_knowledge(
+            "Объясни Господство профиля и влияние на ресурсы",
+            guide_limit=5,
+            fact_limit=20,
+        )
+
+        self.assertTrue(result["guides"])
+        self.assertTrue(result["wiki_facts"])
+        self.assertIn("Господство профиля", knowledge.format_guide_context(result["guides"]))
+        self.assertIn("Господство профиля", knowledge.format_wiki_context(result["wiki_facts"]))
+
+    def test_russian_guide_wins_a_relevance_tie_for_russian_query(self):
+        common = (
+            "Смотрители Warden таланты talent развитие development "
+            "прокачка upgrade ресурсы resources специализация specialization. "
+        )
+        russian_body = common + ("Смотрители развитие таланты ресурсы специализация. " * 30)
+        english_body = common + ("Wardens development talents resources specialization. " * 30)
+        self.store.index_document(
+            "Warden Strategy",
+            russian_body,
+            "community/ru-warden-strategy.md",
+            "guide",
+        )
+        self.store.index_document(
+            "Warden Strategy",
+            english_body,
+            "community/en-warden-strategy.md",
+            "guide",
+        )
+        knowledge = GameKnowledge(self.data, self.assets, self.store)
+
+        docs = knowledge.search_guides(
+            "Как развивать Смотрителей и таланты?",
+            limit=5,
+        )
+
+        self.assertGreaterEqual(len(docs), 2)
+        self.assertEqual(docs[0]["source"], "community/ru-warden-strategy.md")
+        self.assertEqual(docs[0]["language"], "ru")
+        self.assertTrue(any(doc["language"] == "en" for doc in docs))
+
+    def test_english_guide_remains_available_as_fallback_for_russian_query(self):
+        body = (
+            "Warden development and talent strategy. "
+            + ("Wardens talents resources specialization progression upgrade. " * 30)
+        )
+        self.store.index_document(
+            "Warden progression",
+            body,
+            "community/en-warden-progression.md",
+            "guide",
+        )
+        knowledge = GameKnowledge(self.data, self.assets, self.store)
+
+        docs = knowledge.search_guides("Как развивать Смотрителей?", limit=5)
+
+        self.assertEqual(len(docs), 1)
+        self.assertEqual(docs[0]["language"], "en")
+        self.assertEqual(docs[0]["source"], "community/en-warden-progression.md")
+
+    def test_canonical_source_registry_preserves_old_ids_as_aliases(self):
+        package = self.data / "knowledge_base"
+        (package / "source_registry.json").write_text(json.dumps({
+            "items": [{
+                "id": "canonical_source",
+                "source_id": "wiki_source",
+                "aliases": ["legacy_source"],
+                "name": "Unified Russian source",
+                "title": "Unified Russian source",
+                "url": "https://example.com/guide",
+                "language": "ru",
+                "source_type": "community_guide",
+                "trust": "medium",
+                "reliability": "medium",
+            }]
+        }, ensure_ascii=False), encoding="utf-8")
+        knowledge = GameKnowledge(self.data, self.assets, self.store)
+
+        self.assertIn("legacy_source", knowledge._wiki_sources)
+        self.assertIn("wiki_source", knowledge._wiki_sources)
+        self.assertIn("canonical_source", knowledge._wiki_sources)
+        self.assertEqual(knowledge._wiki_sources["legacy_source"]["url"], "https://example.com/guide")
+        self.assertEqual(len(knowledge._sources), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
