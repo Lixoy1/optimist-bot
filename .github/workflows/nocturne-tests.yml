@@ -4,10 +4,12 @@ on:
   push:
     branches:
       - feature/nocturne-game-bot
+      - feature/nocturne-master-v2-integration
       - 'deploy/nocturne-*'
   pull_request:
     branches:
       - main
+      - feature/nocturne-core-v2-foundation
       - 'deploy/nocturne-*'
 
 jobs:
