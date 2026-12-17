@@ -81,6 +81,24 @@ WIKI_QUERY_EXPANSIONS = (
      "reward rewards prize prizes reward_types ranking_reward progress_rewards награды призы магазин"),
     (r"\bмагазин\w*|\bstore\w*|\bshop\w*",
      "store stores shop shop_stock inventory refresh banquet_store event_store магазин магазины ассортимент обновление"),
+    (r"\bсмотрител\w*|\bwarden\w*",
+     "смотритель смотрители смотрителя смотрителей таланты звезды специализация развитие прокачка warden wardens talents stars specialization development"),
+    (r"\bпартнер\w*|\bпартн[её]р\w*|\bвозлюблен\w*|\blover\w*",
+     "партнер партнеры возлюбленный возлюбленные близость влечение доверие свидание романтика наследник кровные узы lover lovers intimacy attraction affinity date romance heir scarlet bonds"),
+    (r"\bсила\w*|\bхаризм\w*|\bинтеллект\w*|\bвол\w*|\bstrength\b|\ballure\b|\bintellect\b|\bspirit\b",
+     "сила харизма интеллект воля атрибут характеристика нектар кровь летучие мыши исследование арена power strength allure intellect spirit attribute"),
+    (r"\bвдохновен\w*|\binspiration\b",
+     "вдохновение дикая охота монстры нуара рудра вотан артемида финн эдди scarlet sam grendel inspiration wild hunt noir monsters"),
+    (r"\bконклав\w*|\bconclave\w*|\bпеча\w*",
+     "конклав совет советы баллы совета флаги печати дерево ветви книги атрибуты conclave assembly points seals tree"),
+    (r"\bарен\w*|\barena\b",
+     "арена атакующий ростер смотрители флаги вызов реванш охота тренажерный зал arena challenge revenge hunt roster"),
+    (r"\bфамильяр\w*|\bпитом\w*|\bfamiliar\w*",
+     "фамильяры питомцы яйцо скрещивание мутация наследование связь вольер бонды familiar egg conjunction mutation inheritance bond"),
+    (r"\bисследован\w*|\bexploration\b",
+     "исследование главы этапы летучие мыши сила основной квест exploration chapters bats strength main quest"),
+    (r"\bнектар\w*|\bbats\b|\bлетуч\w*\s+мыш\w*|\bкровь\b",
+     "нектар летучие мыши кровь харизма интеллект воля сбор замок ресурсы расход nectar bats blood allure intellect spirit castle collection"),
 )
 
 WIKI_EVENT_INTENT_RE = re.compile(
@@ -173,11 +191,22 @@ class GameKnowledge:
         except (OSError, UnicodeDecodeError, json.JSONDecodeError):
             self._wiki_manifest = {}
 
-        sources = read_items("sources.json")
-        self._wiki_sources = {
-            str(item.get("source_id")): item
-            for item in sources if item.get("source_id")
-        }
+        # A canonical bilingual registry joins the legacy sync catalog and the Wiki
+        # provenance catalog. Old IDs remain aliases so pending candidates and fact
+        # source_ids keep resolving after deduplication by canonical URL.
+        sources = read_items("source_registry.json") or read_items("sources.json")
+        if sources and any(item.get("id") for item in sources):
+            self._sources = sources
+        self._wiki_sources = {}
+        for item in sources:
+            keys = [
+                item.get("source_id"),
+                item.get("id"),
+                *(item.get("aliases") or []),
+            ]
+            for key in keys:
+                if key:
+                    self._wiki_sources[str(key)] = item
         self._wiki_entities = read_items("entities.json")
         self._wiki_facts = read_items("facts.json")
         self._wiki_relations = read_items("relations.json")
@@ -185,7 +214,7 @@ class GameKnowledge:
             log.info(
                 "Loaded read-only NOCTURNE Wiki snapshot: %d facts, %d entities, %d sources; snapshot=%s",
                 len(self._wiki_facts), len(self._wiki_entities),
-                len(self._wiki_sources), self._wiki_manifest.get("snapshot_date", "unknown"),
+                len(sources), self._wiki_manifest.get("snapshot_date", "unknown"),
             )
 
     def _load_json(self, filename: str, *, default: Any) -> Any:
@@ -666,6 +695,7 @@ class GameKnowledge:
             r"посмотри на скриншот игры|определи, что на нем показано", query, re.I
         ):
             return []
+        query_is_russian = bool(re.search(r"[а-яё]", query, re.IGNORECASE))
 
         query_tokens = self._expanded_guide_tokens(query)
         intent = self._guide_intent(query)
@@ -699,6 +729,13 @@ class GameKnowledge:
             doc = dict(row)
             title_text = str(doc.get("title") or "")
             body_text = str(doc.get("body") or "")
+            cyrillic_count = len(re.findall(r"[а-яё]", title_text + " " + body_text, re.IGNORECASE))
+            latin_count = len(re.findall(r"[a-z]", title_text + " " + body_text, re.IGNORECASE))
+            doc_language = (
+                "ru" if cyrillic_count >= 20 and cyrillic_count > latin_count * 1.15
+                else "en" if latin_count >= 20 and latin_count > cyrillic_count * 1.15
+                else "mixed"
+            )
             headings = " ".join(
                 re.findall(r"^#+\s+(.+)$", body_text, flags=re.MULTILINE)
             )
@@ -737,9 +774,14 @@ class GameKnowledge:
                     continue
                 score = 4.2 * len(query_title_hits) + 2.1 * len(query_body_hits)
 
+            if query_is_russian and doc_language == "ru":
+                # Language is a modest tie-breaker, never a hard filter:
+                # a clearly more relevant English source remains eligible.
+                score += 0.35
             if score <= 0:
                 continue
 
+            doc["language"] = doc_language
             doc["relevance_score"] = round(score, 2)
             doc["matched_terms"] = sorted(
                 query_title_hits | query_body_hits | intent_title_hits
@@ -806,10 +848,20 @@ class GameKnowledge:
                 if str(source_id) in self._wiki_sources
             ]
             source_names = " ".join(str(source.get("name") or "") for source in source_records)
-            subject_text = str(fact.get("subject") or "")
-            predicate_text = str(fact.get("predicate") or "")
-            value_text = json.dumps(fact.get("value"), ensure_ascii=False, default=str)
-            comment_text = str(fact.get("comment") or "")
+            subject_text = " ".join(filter(None, (
+                str(fact.get("subject_ru") or ""), str(fact.get("subject") or "")
+            )))
+            predicate_text = " ".join(filter(None, (
+                str(fact.get("predicate_ru") or ""), str(fact.get("predicate") or "")
+            )))
+            value_text = " ".join(filter(None, (
+                json.dumps(fact.get("value_ru"), ensure_ascii=False, default=str)
+                if fact.get("value_ru") is not None else "",
+                json.dumps(fact.get("value"), ensure_ascii=False, default=str),
+            )))
+            comment_text = " ".join(filter(None, (
+                str(fact.get("comment_ru") or ""), str(fact.get("comment") or "")
+            )))
             category_text = str(fact.get("category") or "")
             full_text = " ".join((
                 subject_text, predicate_text, value_text, comment_text,
@@ -908,7 +960,12 @@ class GameKnowledge:
             "Материалы category=strategy — практические подходы игроков и аналитические цепочки из гайдов. Их можно использовать для конкретных планов; не выдавай аналитический переход за официальное правило.",
         ]
         for fact in facts:
-            value = json.dumps(fact.get("value"), ensure_ascii=False, separators=(",", ":"), default=str)
+            display_value = (
+                fact.get("value_ru")
+                if fact.get("value_ru") is not None
+                else fact.get("value")
+            )
+            value = json.dumps(display_value, ensure_ascii=False, separators=(",", ":"), default=str)
             if len(value) > 650:
                 value = value[:647] + "..."
             sources = fact.get("source_records") or []
@@ -926,10 +983,22 @@ class GameKnowledge:
             ]
             if source_reliability:
                 metadata.append(f"reliability={source_reliability}")
-            comment = str(fact.get("comment") or "").strip()
+            comment = str(fact.get("comment_ru") or fact.get("comment") or "").strip()
+            display_subject = (
+                fact.get("subject_ru") or fact.get("subject")
+                or fact.get("subject_entity_id") or "game"
+            )
+            display_predicate = fact.get("predicate_ru") or fact.get("predicate") or "fact"
+            original_subject = str(fact.get("subject") or "")
+            original_predicate = str(fact.get("predicate") or "")
+            original_terms = (
+                f" (original: {original_subject} / {original_predicate})"
+                if (fact.get("subject_ru") or fact.get("predicate_ru"))
+                and (original_subject != display_subject or original_predicate != display_predicate)
+                else ""
+            )
             line = (
-                f"- {fact.get('subject') or fact.get('subject_entity_id') or 'game'} / "
-                f"{fact.get('predicate') or 'fact'}: {value} "
+                f"- {display_subject} / {display_predicate}: {value}{original_terms} "
                 f"[{'; '.join(metadata)}]"
             )
             if comment:
@@ -957,8 +1026,10 @@ class GameKnowledge:
             ) or "source unknown"
             notes = str(fact.get("comment") or "").strip()
             predicate = (
-                f"{fact.get('subject') or fact.get('subject_entity_id') or 'game'} / "
-                f"{fact.get('predicate') or 'fact'}; category={fact.get('category') or 'unknown'}; "
+                f"{fact.get('subject_ru') or fact.get('subject') or fact.get('subject_entity_id') or 'game'} / "
+                f"{fact.get('predicate_ru') or fact.get('predicate') or 'fact'}; "
+                f"original={fact.get('subject') or 'game'} / {fact.get('predicate') or 'fact'}; "
+                f"category={fact.get('category') or 'unknown'}; "
                 f"source={source_text}; observed_at={fact.get('observed_at') or 'unknown'}"
             )
             if notes:
@@ -967,7 +1038,11 @@ class GameKnowledge:
                 "fact_id": f"wiki:{fact_id}",
                 "status": status,
                 "predicate": predicate,
-                "value": fact.get("value"),
+                "value": (
+                    fact.get("value_ru")
+                    if fact.get("value_ru") is not None
+                    else fact.get("value")
+                ),
             })
         return offered
 
@@ -998,11 +1073,18 @@ class GameKnowledge:
 
     def format_guide_source_citations_html(self, docs: list[dict[str, Any]]) -> str:
         """Render deterministic Telegram citations for the retrieved guide documents."""
-        source_registry = {
-            str(item.get("id")): item
-            for item in self._sources
-            if isinstance(item, dict) and item.get("id")
-        }
+        source_registry: dict[str, dict[str, Any]] = {}
+        for item in self._sources:
+            if not isinstance(item, dict):
+                continue
+            keys = [
+                item.get("id"),
+                item.get("source_id"),
+                *(item.get("aliases") or []),
+            ]
+            for key in keys:
+                if key:
+                    source_registry[str(key)] = item
         seen: set[tuple[str, str]] = set()
         lines: list[str] = []
         for doc in docs[:4]:
