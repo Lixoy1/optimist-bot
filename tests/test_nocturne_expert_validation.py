@@ -60,6 +60,71 @@ class ExpertValidationTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertTrue(any(error["code"] == "hypothesis_cannot_support_number" for error in result.errors))
 
+    def test_rejected_evidence_cannot_support_a_claim(self):
+        facts = [{
+            "fact_id": "f_rejected",
+            "value": "A game rule",
+            "status": "official",
+            "evidence": [{
+                "stance": "supports",
+                "review_status": "rejected",
+                "source_title": "Rejected source",
+            }],
+        }]
+        text = "Это правило действует."
+        result = validate_reply(
+            self.reply(text, [self.claim(text, kind="fact", fact_ids=["f_rejected"])]),
+            offered_facts=facts,
+        )
+        self.assertFalse(result.ok)
+        self.assertTrue(any(
+            error["code"] == "fact_without_usable_evidence"
+            for error in result.errors
+        ))
+
+    def test_unreviewed_evidence_remains_usable_without_refusal(self):
+        facts = [{
+            "fact_id": "f_unreviewed",
+            "value": "A game rule",
+            "status": "official",
+            "evidence": [{
+                "stance": "supports",
+                "review_status": "unreviewed",
+                "source_title": "Search extract",
+            }],
+        }]
+        text = "Это правило используется в игровом процессе."
+        result = validate_reply(
+            self.reply(text, [self.claim(text, kind="fact", fact_ids=["f_unreviewed"])]),
+            offered_facts=facts,
+        )
+        self.assertTrue(result.ok, result.errors)
+        self.assertTrue(any(
+            warning.startswith("L4:evidence_not_independently_reviewed")
+            for warning in result.warnings
+        ))
+
+    def test_contradictory_evidence_is_retained_as_warning(self):
+        facts = [{
+            "fact_id": "f_conflict",
+            "value": "A game rule",
+            "status": "official",
+            "evidence": [
+                {"stance": "supports", "review_status": "reviewed"},
+                {"stance": "contradicts", "review_status": "reviewed"},
+            ],
+        }]
+        text = "Это правило действует."
+        result = validate_reply(
+            self.reply(text, [self.claim(text, kind="fact", fact_ids=["f_conflict"])]),
+            offered_facts=facts,
+        )
+        self.assertTrue(result.ok, result.errors)
+        self.assertTrue(any(
+            warning.startswith("L4:contradictory_evidence_present")
+            for warning in result.warnings
+        ))
+
     def test_unknown_fact_reference_fails(self):
         text = "Факт неизвестен."
         claim = self.claim(text, kind="fact", fact_ids=["missing"])
