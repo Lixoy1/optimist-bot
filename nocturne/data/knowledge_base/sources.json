@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-17",
-  "count": 118,
+  "count": 122,
   "items": [
     {
       "source_id": "src_play_en",
@@ -1796,6 +1796,66 @@
       "aliases": [
         "src_dampirology_channel",
         "dampirology"
+      ]
+    },
+    {
+      "source_id": "src_gov_warden_guide",
+      "type": "community_guide",
+      "name": "Game of Vampires RU — выбор и развитие Смотрителей",
+      "url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "source_status": "community",
+      "live_game_verified": false,
+      "notes": "Развёрнутый сторонний гайд для ранней/средней стадии: специализация Смотрителей, звёзды талантов, группы Вдохновения и бюджетная стратегия. Это руководство игрокам, не официальный документ разработчика.",
+      "aliases": [
+        "src_gov_warden_guide"
+      ]
+    },
+    {
+      "source_id": "src_gov_beginner_guide",
+      "type": "community_guide",
+      "name": "Game of Vampires RU — гайд для новичков",
+      "url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "source_status": "community",
+      "live_game_verified": false,
+      "notes": "Сторонний практический гайд по начальной прокачке, выбору Смотрителей и Партнёров, сохранению ресурсов и выбору событий. Советы привязаны к ранней/средней стадии аккаунта.",
+      "aliases": [
+        "src_gov_beginner_guide"
+      ]
+    },
+    {
+      "source_id": "src_gov_partner_overview",
+      "type": "community_guide",
+      "name": "Game of Vampires RU — обзор Партнёров",
+      "url": "https://gameofvampires.com/ru/partnery-obzor/",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "source_status": "community",
+      "live_game_verified": false,
+      "notes": "Сторонний обзор разделяет Близость, Влечение, Доверие и Кровные узы; терминологию следует сверять с англоязычной Wiki и локальным клиентом.",
+      "aliases": [
+        "src_gov_partner_overview"
+      ]
+    },
+    {
+      "source_id": "src_gov_conclave_overview",
+      "type": "community_guide",
+      "name": "Game of Vampires RU — обзор Дерева Конклава",
+      "url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "source_status": "community",
+      "live_game_verified": false,
+      "notes": "Сторонний обзор устройства Дерева Конклава и источников Баллов совета. Конкретный приоритет ветви остаётся стратегическим решением аккаунта.",
+      "aliases": [
+        "src_gov_conclave_overview"
       ]
     }
   ]
