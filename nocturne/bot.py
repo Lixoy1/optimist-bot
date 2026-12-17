@@ -995,8 +995,46 @@ class NocturneApplication:
 
         @self.dispatcher.message(Command("status"))
         async def status_command(message: Message) -> None:
+            core_stats = None
+            try:
+                tables = {
+                    str(row["name"])
+                    for row in self.store.connection.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table'"
+                    ).fetchall()
+                }
+                if "nocturne_core_schema_migrations" in tables:
+                    core_stats = {
+                        "entities": int(self.store.connection.execute(
+                            "SELECT COUNT(*) FROM entities"
+                        ).fetchone()[0]),
+                        "facts": int(self.store.connection.execute(
+                            "SELECT COUNT(DISTINCT fact_id) FROM facts"
+                        ).fetchone()[0]),
+                        "relations": int(self.store.connection.execute(
+                            "SELECT COUNT(DISTINCT relation_id) FROM relations"
+                        ).fetchone()[0]),
+                        "sources": int(self.store.connection.execute(
+                            "SELECT COUNT(*) FROM sources"
+                        ).fetchone()[0]),
+                        "evidence": int(self.store.connection.execute(
+                            "SELECT COUNT(*) FROM evidence_snapshots"
+                        ).fetchone()[0]),
+                        "pending_v2": int(self.store.connection.execute(
+                            "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
+                        ).fetchone()[0]),
+                    }
+            except Exception:
+                log.exception("Could not read NOCTURNE Core v2 statistics")
+            core_line = (
+                f"Core v2: 🟢 entities {core_stats['entities']}; facts {core_stats['facts']}; "
+                f"relations {core_stats['relations']}; sources {core_stats['sources']}; "
+                f"evidence {core_stats['evidence']}; pending {core_stats['pending_v2']}\n"
+                if core_stats is not None else "Core v2: не активирован\n"
+            )
             await self._reply_message(message, 
                 "<b>NOCTURNE STATUS</b>\n"
+                + core_line
                 f"StarIMG / DeepSeek key: {'🟢' if self.settings.deepseek_api_key else '⚪'}\n"
                 f"OpenRouter fallback: {'🟢' if self.settings.openrouter_api_key else '⚪'}\n"
                 f"Groq legacy fallback: {'🟢' if self.settings.groq_api_key else '⚪'}\n"
