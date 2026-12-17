@@ -266,6 +266,59 @@ async def complete_expert_reply(
             ]
 
     assert last_result is not None
+
+    # Some otherwise capable providers ignore the JSON-only envelope and return
+    # ordinary prose (or malformed JSON) twice. Do not turn that formatting
+    # failure into a dead-end refusal: make one final plain-language request
+    # against the original system/user context, without the structured contract.
+    # This fallback is deliberately limited to invalid_json; semantic/evidence
+    # validation failures must still fail closed.
+    if last_result.errors and all(
+        item.get("code") == "invalid_json" for item in last_result.errors
+    ):
+        plain_messages = copy.deepcopy(messages)
+        if plain_messages and isinstance(plain_messages[0], Mapping):
+            plain_messages[0]["content"] = str(
+                plain_messages[0].get("content") or ""
+            ) + (
+                "\\n\\nФОРМАТ РЕЗЕРВНОГО ОТВЕТА: предыдущая попытка не смогла "
+                "сформировать служебный JSON. Теперь ответь обычным естественным "
+                "русским текстом, без JSON, без Markdown-кода и без служебных "
+                "обозначений. Используй только сведения из контекста. Отделяй "
+                "данные Wiki/сообщества от официальных правил. Не выдумывай "
+                "числа, условия или текущий статус событий."
+            )
+        try:
+            plain_raw = await llm.complete(
+                plain_messages,
+                task=task,
+                max_tokens=max(max_tokens, 1100),
+            )
+        except Exception:
+            plain_raw = ""
+        plain_parsed = _parse_envelope(plain_raw)
+        if isinstance(plain_parsed, Mapping):
+            plain_text = plain_parsed.get("text")
+            if isinstance(plain_text, str) and plain_text.strip():
+                return ExpertReply(
+                    text=plain_text.strip(),
+                    validated=False,
+                    attempts=retries + 2,
+                    errors=last_result.errors,
+                    warnings=last_result.warnings + ["plain_text_fallback_after_invalid_json"],
+                )
+        elif isinstance(plain_raw, str):
+            plain_text = plain_raw.strip()
+            # Never expose a malformed JSON object as a user-facing answer.
+            if plain_text and not plain_text.startswith(("{", "[", "```")):
+                return ExpertReply(
+                    text=plain_text,
+                    validated=False,
+                    attempts=retries + 2,
+                    errors=last_result.errors,
+                    warnings=last_result.warnings + ["plain_text_fallback_after_invalid_json"],
+                )
+
     return ExpertReply(
         text=_safe_fallback(last_result),
         validated=False,
