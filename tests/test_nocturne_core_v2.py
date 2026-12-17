@@ -7,7 +7,10 @@ from pathlib import Path
 
 from nocturne.core_v2 import CoreKnowledgeAdapter, apply_core_schema, import_local_catalog
 from nocturne.core_v2.db import connect
-from nocturne.core_v2.fact_store import knowledge_stats
+from nocturne.core_v2.fact_store import (
+    add_evidence_snapshot, add_relation, get_latest_facts, get_latest_relations,
+    knowledge_stats, register_entity, register_source, upsert_fact,
+)
 
 
 def write_json(root: Path, name: str, value):
@@ -118,6 +121,59 @@ class NocturneCoreV2Tests(unittest.TestCase):
         self.assertEqual(
             self.conn.execute("SELECT COUNT(*) FROM nocturne_core_schema_migrations").fetchone()[0],2
         )
+
+    def test_latest_fact_and_relation_reads_include_evidence_provenance(self):
+        apply_core_schema(self.conn)
+        register_source(self.conn, {
+            "source_id": "src_evidence_test",
+            "source_type": "official",
+            "title": "Official test page",
+            "url": "https://example.com/game",
+            "url_status": "verified_opened",
+            "access_status": "public",
+            "metadata": {"test": True},
+        })
+        register_entity(self.conn, "entity_evidence_a", "item", "Test item A")
+        register_entity(self.conn, "entity_evidence_b", "item", "Test item B")
+        add_evidence_snapshot(self.conn, {
+            "evidence_id": "ev_evidence_test",
+            "source_id": "src_evidence_test",
+            "source_url": "https://example.com/game",
+            "page_title": "Official test page",
+            "captured_at": "2026-12-17T00:00:00Z",
+            "evidence_kind": "official_page",
+            "review_status": "reviewed",
+            "locator": {"section": "mechanics"},
+        })
+        upsert_fact(self.conn, {
+            "fact_id": "fact_evidence_test",
+            "subject_id": "entity_evidence_a",
+            "predicate": "test_rule",
+            "value": {"amount": 42},
+            "status": "official",
+            "claim_confidence": 0.95,
+            "primary_source_id": "src_evidence_test",
+            "evidence": [{"evidence_id": "ev_evidence_test", "stance": "supports"}],
+        })
+        add_relation(
+            self.conn,
+            relation_id="relation_evidence_test",
+            from_entity_id="entity_evidence_a",
+            to_entity_id="entity_evidence_b",
+            relation_type="related_to",
+            status="confirmed",
+            source_id="src_evidence_test",
+            evidence_ids=["ev_evidence_test"],
+        )
+
+        facts = get_latest_facts(self.conn, "entity_evidence_a", include_evidence=True)
+        relations = get_latest_relations(
+            self.conn, "entity_evidence_a", include_evidence=True
+        )
+        self.assertEqual(facts[0]["evidence"][0]["review_status"], "reviewed")
+        self.assertEqual(facts[0]["evidence"][0]["source_title"], "Official test page")
+        self.assertEqual(relations[0]["evidence"][0]["stance"], "supports")
+        self.assertEqual(relations[0]["evidence"][0]["review_status"], "reviewed")
 
     def test_local_catalogue_import_is_archive_only_and_idempotent(self):
         apply_core_schema(self.conn)
