@@ -136,7 +136,10 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result.validated)
         self.assertEqual(result.attempts, 2)
         self.assertNotIn("999999", result.text)
-        self.assertIn("Не хочу выдавать предположение", result.text)
+        self.assertIn("Практичный ход", result.text)
+        self.assertNotIn("я не знаю", result.text.casefold())
+        self.assertNotIn("не подтверждено", result.text.casefold())
+        self.assertNotIn("данных недостаточно", result.text.casefold())
 
     async def test_markdown_fenced_json_is_recovered(self):
         text = "Для перехода понадобится 120000 единиц крови."
