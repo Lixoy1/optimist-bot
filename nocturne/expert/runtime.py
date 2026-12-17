@@ -195,12 +195,11 @@ def _safe_fallback(result: ValidationResult) -> str:
     parsed = result.parsed or {}
     mode = parsed.get("mode") if isinstance(parsed, Mapping) else None
     if any(error.get("code") in {
+        # Only these codes specifically mean a number could not be grounded.
+        # Broad evidence-quality failures use the mode-specific fallback instead.
         "ungrounded_number_for_claim",
         "number_outside_claim_span",
         "hypothesis_cannot_support_number",
-        "weak_evidence_without_hedge",
-        "rejected_evidence_cannot_support_claim",
-        "evidence_does_not_support_claim",
     } for error in result.errors):
         return (
             "Не хочу выдавать предположение за точную игровую цифру. "
