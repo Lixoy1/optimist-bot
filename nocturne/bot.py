@@ -91,7 +91,7 @@ def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
 GAME_TERMS = re.compile(
     r"(смотрител|партнер|партн[её]р|талант|вдохновен|веяни|"
     r"кровн\w*\s+уз|ковен|конклав|сад\b|фамильяр|питом|"
-    r"warden|lover|familiar|coven|conclave|new moon|vampire)",
+    r"господств|dominance|warden|lover|familiar|coven|conclave|new moon|vampire)",
     re.IGNORECASE,
 )
 CONTEXTUAL_FOLLOWUP_TERMS = re.compile(
@@ -1382,8 +1382,10 @@ class NocturneApplication:
         recent_context = "\n".join(
             [user_text, *(item["content"] for item in history[-6:])]
         )
-        entity_context = self.knowledge.format_entity_context(recent_context)
-        calculator_context = self.calculator.context_for_question(recent_context)
+        # Knowledge retrieval follows the current request. build_guide_query only
+        # carries history forward for explicit referential follow-ups (e.g. "а ему?").
+        entity_context = self.knowledge.format_entity_context(guide_query)
+        calculator_context = self.calculator.context_for_question(guide_query)
 
         # Live discovery receives only the current game question and any locally
         # resolved character names. Player profile, private memory and full chat
@@ -1391,7 +1393,7 @@ class NocturneApplication:
         web_context = ""
         if not message.photo and self.web_discovery.is_ready:
             current_entities = self.knowledge.find_entities_in_text(user_text, limit=4)
-            history_entities = self.knowledge.find_entities_in_text(recent_context, limit=4)
+            history_entities = self.knowledge.find_entities_in_text(guide_query, limit=4)
             has_game_entity = bool(current_entities or history_entities)
             entity_names = []
             for kind, entity in (current_entities or history_entities):
@@ -1424,14 +1426,14 @@ class NocturneApplication:
                                 chat_id,
                             )
         core_context = (
-            self.core_knowledge.format_context(recent_context)
+            self.core_knowledge.format_context(guide_query)
             if self.core_knowledge is not None else ""
         )
         core_facts: list[dict] = []
         core_relations: list[dict] = []
         if self.core_knowledge is not None:
             core_facts, core_relations = self.core_knowledge.evidence_bundle(
-                recent_context, max_entities=4, max_facts_per_entity=8, max_relations_per_entity=4
+                guide_query, max_entities=4, max_facts_per_entity=8, max_relations_per_entity=4
             )
         context_parts = [
             part for part in (
@@ -1502,7 +1504,7 @@ class NocturneApplication:
         try:
             game_context_available = bool(
                 docs or entity_context or calculator_context or core_context
-                or GAME_TERMS.search(recent_context)
+                or GAME_TERMS.search(guide_query)
             )
             use_expert_contract = bool(getattr(
                 self.settings, "expert_validation_enabled", True
@@ -1528,7 +1530,7 @@ class NocturneApplication:
                         "value": personal_context,
                     })
                 for index, (kind, entity) in enumerate(
-                    self.knowledge.find_entities_in_text(recent_context, limit=4), start=1
+                    self.knowledge.find_entities_in_text(guide_query, limit=4), start=1
                 ):
                     offered_facts.append({
                         "fact_id": f"catalogue:{kind}:{entity.get('id', index)}",
@@ -1576,7 +1578,7 @@ class NocturneApplication:
                 offered_facts.extend(core_facts)
                 if self.core_knowledge is not None:
                     offered_facts.extend(
-                        self.core_knowledge.event_evidence_bundle(recent_context)
+                        self.core_knowledge.event_evidence_bundle(guide_query)
                     )
                 offered_relations = core_relations
                 offered_calculations = (
