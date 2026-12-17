@@ -125,17 +125,22 @@ class EasterEggTests(unittest.TestCase):
         )
         self.assertIsNone(result)
 
-    def test_cooldown_is_per_participant(self):
+    def test_direct_polina_name_bypasses_cooldowns_and_stays_participant_scoped(self):
         first = self.engine.maybe_react("Поля, как дела?", now=1000, user_id=10, allow_personal_memory=True)
         self.assertIsNotNone(first)
         second = self.engine.maybe_react(
             "Полина", ["Поля"], first.next_state, now=1010, user_id=10, allow_personal_memory=True
         )
-        self.assertIsNone(second)
+        self.assertIsNotNone(second)
+        self.assertEqual(second.category, "polina_name")
         third = self.engine.maybe_react(
-            "Полина", ["Поля"], first.next_state, now=1010, user_id=11, allow_personal_memory=True
+            "Полина", ["Поля"], second.next_state, now=1011, user_id=10, allow_personal_memory=True
         )
         self.assertIsNotNone(third)
+        fourth = self.engine.maybe_react(
+            "Полина", ["Поля"], third.next_state, now=1010, user_id=11, allow_personal_memory=True
+        )
+        self.assertIsNotNone(fourth)
 
 
 if __name__ == "__main__":
