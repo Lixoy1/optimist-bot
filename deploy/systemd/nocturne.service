@@ -1,0 +1,29 @@
+[Unit]
+Description=NOCTURNE Telegram Game Expert
+Documentation=https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-master-v2-integration/docs/NOCTURNE_LAUNCH_RUNBOOK.md
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=nocturne
+Group=nocturne
+WorkingDirectory=/opt/nocturne
+EnvironmentFile=/etc/nocturne/nocturne.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/nocturne/.venv/bin/python -u /opt/nocturne/nocturne_bot.py
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+UMask=0027
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/nocturne
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

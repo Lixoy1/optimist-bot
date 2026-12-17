@@ -13,6 +13,11 @@ def _bool(name: str, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _int_ids(name: str) -> tuple[int, ...]:
+    values = os.getenv(name, "").split(",")
+    return tuple(int(value.strip()) for value in values if value.strip().isdigit())
+
+
 @dataclass(frozen=True)
 class Settings:
     telegram_token: str
@@ -36,10 +41,20 @@ class Settings:
     listen_group_history: bool
     easter_eggs_in_groups: bool
     easter_eggs_enabled: bool
+    polina_memory_enabled: bool
+    private_memory_owner_ids: tuple[int, ...]
     sync_enabled: bool
     sync_on_start: bool
     sync_interval_hours: int
     admin_user_ids: tuple[int, ...]
+    tavily_api_key: str = ""
+    web_search_enabled: bool = True
+    web_search_max_results: int = 5
+    web_search_cache_seconds: int = 900
+    web_search_cooldown_seconds: int = 35
+    core_v2_enabled: bool = False
+    expert_validation_enabled: bool = True
+    expert_repair_attempts: int = 1
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -81,6 +96,8 @@ class Settings:
             listen_group_history=_bool("NOCTURNE_LISTEN_GROUP_HISTORY", False),
             easter_eggs_in_groups=_bool("NOCTURNE_EASTER_EGGS_IN_GROUPS", True),
             easter_eggs_enabled=_bool("NOCTURNE_EASTER_EGGS_ENABLED", True),
+            polina_memory_enabled=_bool("NOCTURNE_POLINA_MEMORY_ENABLED", False),
+            private_memory_owner_ids=_int_ids("NOCTURNE_PRIVATE_MEMORY_OWNER_IDS"),
             sync_enabled=_bool("NOCTURNE_SYNC_ENABLED", True),
             sync_on_start=_bool("NOCTURNE_SYNC_ON_START", True),
             sync_interval_hours=max(6, min(168, int(os.getenv("NOCTURNE_SYNC_INTERVAL_HOURS", "24")))),
@@ -89,9 +106,21 @@ class Settings:
                 for value in os.getenv("NOCTURNE_ADMIN_USER_IDS", "").split(",")
                 if value.strip().isdigit()
             ),
+            tavily_api_key=os.getenv("NOCTURNE_TAVILY_API_KEY", "").strip(),
+            web_search_enabled=_bool("NOCTURNE_WEB_SEARCH_ENABLED", True),
+            web_search_max_results=max(1, min(8, int(os.getenv("NOCTURNE_WEB_SEARCH_MAX_RESULTS", "5")))),
+            web_search_cache_seconds=max(60, min(3600, int(os.getenv("NOCTURNE_WEB_SEARCH_CACHE_SECONDS", "900")))),
+            web_search_cooldown_seconds=max(0, min(300, int(os.getenv("NOCTURNE_WEB_SEARCH_COOLDOWN_SECONDS", "35")))),
+            core_v2_enabled=_bool("NOCTURNE_CORE_V2_ENABLED", False),
+            expert_validation_enabled=_bool("NOCTURNE_EXPERT_VALIDATION_ENABLED", True),
+            expert_repair_attempts=max(0, min(1, int(os.getenv("NOCTURNE_EXPERT_REPAIR_ATTEMPTS", "1")))),
         )
 
     def validate_for_startup(self) -> None:
+        if self.polina_memory_enabled and not self.private_memory_owner_ids:
+            raise RuntimeError(
+                "NOCTURNE_POLINA_MEMORY_ENABLED requires NOCTURNE_PRIVATE_MEMORY_OWNER_IDS."
+            )
         if not self.telegram_token:
             raise RuntimeError("NOCTURNE_BOT_TOKEN is required. Use a separate BotFather token.")
         if not self.deepseek_api_key and not self.openrouter_api_key and not self.groq_api_key:

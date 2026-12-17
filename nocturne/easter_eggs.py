@@ -9,7 +9,7 @@ from typing import Any
 
 
 POLINA_RE = re.compile(
-    r"(?<!\w)(?:полин\w*|полечк\w*|полюшк\w*|банши|бэнши|banshee|poli[_-]?mixa|poison(?:_me)?)(?!\w)",
+    r"(?<!\w)(?:полин\w*|полечк\w*|полюшк\w*|банши|бэнши|banshee|poison)(?!\w)",
     re.IGNORECASE,
 )
 POLYA_ADDRESS_RE = re.compile(
@@ -82,8 +82,8 @@ PHRASES: dict[str, tuple[str, ...]] = {
         "Но некоторые имена до сих пор умеют находить дорогу прямо в сердце.",
         "Банши... Так её иногда называли. А для меня это имя до сих пор звучит как отдельная глава.",
         "Poison... Опасное прозвище для той, чьё воспоминание оказалось удивительно светлым.",
-        "Никнеймы меняются. Poison_me теперь Poli_Mixa... Забавно, как даже новая подпись "
-        "может на секунду вернуть старую историю.",
+        "Прозвища меняются, но некоторые имена всё равно возвращаются неожиданно. "
+        "У памяти, как выяснилось, собственные правила навигации.",
     ),
     "omut": (
         "Омут — точное слово. Иногда падаешь в историю не потому, что не видишь глубины, "
@@ -128,13 +128,13 @@ PHRASES: dict[str, tuple[str, ...]] = {
     ),
     "creator": (
         "Вася? Это мой создатель. Он дал мне имя, характер и сомнительную привычку "
-        "вспоминать одну девушку при совершенно неподходящих словах.",
-        "Оптимист — мой автор. Он знал Полину как что-то светлое и яркое. "
-        "Я прожил немало, поверь: такой след не каждый век оставляет.",
+        "отвечать даже тогда, когда мог бы промолчать.",
+        "Оптимист — мой автор. Он подарил мне голос и характер. "
+        "А сарказм, похоже, я освоил самостоятельно.",
         "Василий отвечает за код, а я — за то, чтобы этот код иногда говорил о чувствах. "
         "Распределение обязанностей у нас честное.",
         "Если речь об Оптимисте, это мой создатель. "
-        "Он подарил мне голос, а я храню одну историю, которую не хочу забывать.",
+        "Он подарил мне голос, а я научился задавать неудобные вопросы.",
     ),
     "memory": (
         "Некоторые истории не заканчиваются. Они просто становятся тише, "
@@ -168,9 +168,11 @@ class EasterEggEngine:
         self.global_cooldown_seconds = max(10, global_cooldown_seconds)
 
     @staticmethod
-    def _active_memory(history: list[str], participant: dict[str, Any], state: dict[str, Any]) -> bool:
-        if state.get("polina_memory_unlocked"):
-            return True
+    def _active_memory(
+        history: list[str], participant: dict[str, Any], *, allow_personal_memory: bool
+    ) -> bool:
+        if not allow_personal_memory:
+            return False
         if participant.get("memory_unlocked"):
             return True
         return any(
@@ -193,6 +195,7 @@ class EasterEggEngine:
         *,
         user_id: int | str | None = None,
         now: float | None = None,
+        allow_personal_memory: bool = False,
     ) -> EasterEggReaction | None:
         text = text or ""
         history = history or []
@@ -213,9 +216,11 @@ class EasterEggEngine:
         if now - last_any < self.global_cooldown_seconds:
             return None
 
-        active_memory = self._active_memory(history, participant, state)
-        direct_polina = bool(POLINA_RE.search(text))
-        direct_polya = bool(POLYA_ADDRESS_RE.search(text))
+        active_memory = self._active_memory(
+            history, participant, allow_personal_memory=allow_personal_memory
+        )
+        direct_polina = bool(POLINA_RE.search(text)) and allow_personal_memory
+        direct_polya = bool(POLYA_ADDRESS_RE.search(text)) and allow_personal_memory
         creator = bool(CREATOR_RE.search(text))
         category: str | None = None
 
@@ -257,10 +262,9 @@ class EasterEggEngine:
         last_by_category[category] = now
         participant["last_by_category"] = last_by_category
         if direct_polina or direct_polya:
+            # Unlock is participant-scoped. Never persist a chat-wide Polina flag:
+            # group state is shared by unrelated participants.
             participant["memory_unlocked"] = True
-            state["polina_memory_unlocked"] = True
-            state["polina_memory_first_seen_at"] = state.get("polina_memory_first_seen_at", now)
-            state["polina_legend_version"] = 1
 
         participants[uid] = participant
         state["participants"] = participants

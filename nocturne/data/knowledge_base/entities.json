@@ -1,0 +1,5152 @@
+{
+  "schema_version": "nocturne-entities/2",
+  "snapshot_date": "2026-12-17",
+  "count": 401,
+  "items": [
+    {
+      "entity_id": "warden_alastair",
+      "entity_type": "warden",
+      "name": "Alastair",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_artemis",
+      "entity_type": "warden",
+      "name": "Artemis",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "intellect",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Wild Hunt",
+      "associated_lover": "Dionysus"
+    },
+    {
+      "entity_id": "warden_asra",
+      "entity_type": "warden",
+      "name": "Asra",
+      "name_ru": null,
+      "rarity": "2-star",
+      "specialty": "allure/intellect",
+      "talents": {
+        "total": 12,
+        "STR": [
+          "Potent Presence (1)"
+        ],
+        "ALL": [
+          "Dark Seduction (3)",
+          "Exquisite Domination (2)"
+        ],
+        "INT": [
+          "Arcane Knowledge (3)",
+          "Shadowed Stratagems (2)"
+        ],
+        "SPI": [
+          "Abyssal Command (1)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "collection": "Starting Wardens"
+    },
+    {
+      "entity_id": "warden_aurelia",
+      "entity_type": "warden",
+      "name": "Aurelia",
+      "name_ru": null,
+      "rarity": "4-star",
+      "specialty": "strength/allure",
+      "talents": {
+        "total": 28,
+        "STR": [
+          "Bridezilla (6)",
+          "Eternal Resolve (3)",
+          "Furious Strikes (2)"
+        ],
+        "ALL": [
+          "Veiled Beauty (6)",
+          "Dark Seduction (3)",
+          "Exquisite Domination (2)"
+        ],
+        "INT": [
+          "Arcane Knowledge (3)"
+        ],
+        "SPI": [
+          "Fiendish Foresight (3)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Estella/Nick"
+    },
+    {
+      "entity_id": "warden_candace",
+      "entity_type": "warden",
+      "name": "Candace",
+      "name_ru": null,
+      "rarity": "4-star",
+      "specialty": "strength/intellect",
+      "talents": {
+        "total": 20,
+        "STR": [
+          "Ancient Law (4)",
+          "Furious Strikes (2)"
+        ],
+        "ALL": [
+          "Dark Seduction (3)"
+        ],
+        "INT": [
+          "Queen of Ethiopia (5)",
+          "Arcane Knowledge (3)"
+        ],
+        "SPI": [
+          "Fiendish Foresight (3)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Aisha/Ajani"
+    },
+    {
+      "entity_id": "warden_carmilla",
+      "entity_type": "warden",
+      "name": "Carmilla",
+      "name_ru": null,
+      "rarity": "3-star",
+      "specialty": "any",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Raven"
+    },
+    {
+      "entity_id": "warden_cesare",
+      "entity_type": "warden",
+      "name": "Cesare",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "strength_intellect",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Bloody Tyrants"
+    },
+    {
+      "entity_id": "warden_charlemagne",
+      "entity_type": "warden",
+      "name": "Charlemagne",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_cleo",
+      "entity_type": "warden",
+      "name": "Cleo",
+      "name_ru": null,
+      "rarity": "4-star",
+      "specialty": "Any Attribute (flexible)",
+      "talents": {
+        "total": 24,
+        "STR": [
+          "Picture Perfect (6)"
+        ],
+        "ALL": [
+          "Captivating Glance (5)",
+          "Sanguine Allure (1)"
+        ],
+        "INT": [
+          "Unite and Conquer (5)",
+          "Alchemist’s Lore (1)"
+        ],
+        "SPI": [
+          "Ocean Sunset (5)",
+          "Abyssal Command (1)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Nefertiti/Ramses"
+    },
+    {
+      "entity_id": "warden_cornelius",
+      "entity_type": "warden",
+      "name": "Cornelius",
+      "name_ru": null,
+      "rarity": "3-star",
+      "specialty": "strength",
+      "talents": {
+        "total": 16,
+        "STR": [
+          "Money Bags (4)",
+          "Eternal Resolve (3)",
+          "Potent Presence (1)"
+        ],
+        "ALL": [
+          "Exquisite Domination (2)"
+        ],
+        "INT": [
+          "Shadowed Stratagems (2)"
+        ],
+        "SPI": [
+          "Ambitious Heart (4)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Cordelia/Ward"
+    },
+    {
+      "entity_id": "warden_damian",
+      "entity_type": "warden",
+      "name": "Damian",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_diana",
+      "entity_type": "warden",
+      "name": "Diana",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_diavolo",
+      "entity_type": "warden",
+      "name": "Diavolo",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "strength_spirit",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Cirque du Macabre"
+    },
+    {
+      "entity_id": "warden_dominique",
+      "entity_type": "warden",
+      "name": "Dominique",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "all_attributes",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Cirque du Macabre"
+    },
+    {
+      "entity_id": "warden_dracula",
+      "entity_type": "warden",
+      "name": "Dracula",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_drusilla",
+      "entity_type": "warden",
+      "name": "Drusilla",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_eddie",
+      "entity_type": "warden",
+      "name": "Eddie",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "strength",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Monster Noir"
+    },
+    {
+      "entity_id": "warden_edward",
+      "entity_type": "warden",
+      "name": "Edward",
+      "name_ru": null,
+      "rarity": "2-star",
+      "specialty": "intellect",
+      "talents": {
+        "total": 10,
+        "STR": [
+          "Furious Strikes (2)"
+        ],
+        "ALL": [
+          "Exquisite Domination (2)"
+        ],
+        "INT": [
+          "Arcane Knowledge (3)",
+          "Shadowed Stratagems (2)"
+        ],
+        "SPI": [
+          "Abyssal Command (1)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "collection": "Starting Wardens"
+    },
+    {
+      "entity_id": "warden_elsie",
+      "entity_type": "warden",
+      "name": "Elsie",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_erik",
+      "entity_type": "warden",
+      "name": "Erik",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_erzsebet",
+      "entity_type": "warden",
+      "name": "Erzsebet",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "allure/intellect",
+      "talents": {
+        "total": 34,
+        "STR": [
+          "Protector’s Hand (5)",
+          "Potent Presence (1)"
+        ],
+        "ALL": [
+          "Seductive Embrace (6)",
+          "Dark Seduction (3)",
+          "Sanguine Allure (1)"
+        ],
+        "INT": [
+          "Knowledge of the Void (6)",
+          "Arcane Knowledge (3)",
+          "Alchemist’s Lore (1)"
+        ],
+        "SPI": [
+          "Fearful Hunting (5)",
+          "Abyssal Command (1)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "collection": "Bloody Tyrants"
+    },
+    {
+      "entity_id": "warden_finn",
+      "entity_type": "warden",
+      "name": "Finn",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "spirit",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Wild Hunt",
+      "associated_lover": "Culann"
+    },
+    {
+      "entity_id": "warden_franco",
+      "entity_type": "warden",
+      "name": "Franco",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_frederick",
+      "entity_type": "warden",
+      "name": "Frederick",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_gilgamesh",
+      "entity_type": "warden",
+      "name": "Gilgamesh",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_grendel",
+      "entity_type": "warden",
+      "name": "Grendel",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "spirit",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Monster Noir"
+    },
+    {
+      "entity_id": "warden_hans",
+      "entity_type": "warden",
+      "name": "Hans",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_harker",
+      "entity_type": "warden",
+      "name": "Harker",
+      "name_ru": null,
+      "rarity": "3-star",
+      "specialty": "strength",
+      "talents": {
+        "total": 16,
+        "STR": [
+          "Badge and Coffee (4)",
+          "Eternal Resolve (3)",
+          "Furious Strikes (2)"
+        ],
+        "ALL": [
+          "Dark Seduction (3)"
+        ],
+        "INT": [
+          "Alchemist's Lore (1)"
+        ],
+        "SPI": [
+          "Fiendish Foresight (3)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Alexis"
+    },
+    {
+      "entity_id": "warden_ivan",
+      "entity_type": "warden",
+      "name": "Ivan",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "allure_spirit",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "collection": "Bloody Tyrants"
+    },
+    {
+      "entity_id": "warden_jester",
+      "entity_type": "warden",
+      "name": "Jester",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "allure_intellect",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Cirque du Macabre"
+    },
+    {
+      "entity_id": "warden_john",
+      "entity_type": "warden",
+      "name": "John",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_josey",
+      "entity_type": "warden",
+      "name": "Josey",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_julie",
+      "entity_type": "warden",
+      "name": "Julie",
+      "name_ru": null,
+      "rarity": "3-star",
+      "specialty": "allure/intellect",
+      "talents": {
+        "total": 16,
+        "STR": [
+          "Furious Strikes (2)"
+        ],
+        "ALL": [
+          "Femme Fatale (4)",
+          "Exquisite Domination (2)"
+        ],
+        "INT": [
+          "Thief in the Night (4)",
+          "Shadowed Stratagems (2)"
+        ],
+        "SPI": [
+          "Shattered Reflections (2)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Gabrielle/Gabriel"
+    },
+    {
+      "entity_id": "warden_lorenzo",
+      "entity_type": "warden",
+      "name": "Lorenzo",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_lucian",
+      "entity_type": "warden",
+      "name": "Lucian",
+      "name_ru": null,
+      "rarity": "2-star",
+      "specialty": "spirit",
+      "talents": {
+        "total": 10,
+        "STR": [
+          "Potent Presence (1)"
+        ],
+        "ALL": [
+          "Exquisite Domination (2)"
+        ],
+        "INT": [
+          "Alchemist's Lore (1)"
+        ],
+        "SPI": [
+          "Fiendish Foresight (3)",
+          "Shattered Reflections (2)",
+          "Abyssal Command (1)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "collection": "Starting Wardens"
+    },
+    {
+      "entity_id": "warden_mara",
+      "entity_type": "warden",
+      "name": "Mara",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_maria",
+      "entity_type": "warden",
+      "name": "Maria",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "all_attributes",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "collection": "Bloody Tyrants"
+    },
+    {
+      "entity_id": "warden_max",
+      "entity_type": "warden",
+      "name": "Max",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "strength_spirit",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Bloody Tyrants"
+    },
+    {
+      "entity_id": "warden_mike",
+      "entity_type": "warden",
+      "name": "Mike",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_morien",
+      "entity_type": "warden",
+      "name": "Morien",
+      "name_ru": null,
+      "rarity": "3-star",
+      "specialty": "strength",
+      "talents": {
+        "total": 16,
+        "STR": [
+          "Gallant Sojourner (4)",
+          "Eternal Resolve (3)",
+          "Furious Strikes (2)"
+        ],
+        "ALL": [
+          "Exquisite Domination (2)"
+        ],
+        "INT": [
+          "Shadowed Stratagems (2)"
+        ],
+        "SPI": [
+          "Fiendish Foresight (3)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Elaine/Gawain"
+    },
+    {
+      "entity_id": "warden_mortimer",
+      "entity_type": "warden",
+      "name": "Mortimer",
+      "name_ru": null,
+      "rarity": "2-star",
+      "specialty": "Any Attribute (flexible)",
+      "talents": {
+        "total": 9,
+        "STR": [
+          "Eternal Resolve (3)"
+        ],
+        "ALL": [
+          "Dark Seduction (2)"
+        ],
+        "INT": [
+          "Shadowed Stratagems (2)"
+        ],
+        "SPI": [
+          "Shattered Reflections (2)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents"
+    },
+    {
+      "entity_id": "warden_naja",
+      "entity_type": "warden",
+      "name": "Naja",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "allure_spirit",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Cirque du Macabre"
+    },
+    {
+      "entity_id": "warden_nikolai",
+      "entity_type": "warden",
+      "name": "Nikolai",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_nostradamus",
+      "entity_type": "warden",
+      "name": "Nostradamus",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_nyx",
+      "entity_type": "warden",
+      "name": "Nyx",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_pavan",
+      "entity_type": "warden",
+      "name": "Pavan",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_piper",
+      "entity_type": "warden",
+      "name": "Piper",
+      "name_ru": null,
+      "rarity": "3-star",
+      "specialty": "spirit",
+      "talents": {
+        "total": 16,
+        "STR": [
+          "Eternal Resolve (3)"
+        ],
+        "ALL": [
+          "Exquisite Domination (2)"
+        ],
+        "INT": [
+          "Arcane Knowledge (3)"
+        ],
+        "SPI": [
+          "Eyes in the Dark (4)",
+          "Fiendish Foresight (3)",
+          "Abyssal Command (1)"
+        ]
+      },
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Hanna/Hugo"
+    },
+    {
+      "entity_id": "warden_poe",
+      "entity_type": "warden",
+      "name": "Poe",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_robert",
+      "entity_type": "warden",
+      "name": "Robert",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_rollo",
+      "entity_type": "warden",
+      "name": "Rollo",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_rudra",
+      "entity_type": "warden",
+      "name": "Rudra",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "strength",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_and_talents",
+      "associated_lover": "Agneyi",
+      "collection": "Wild Hunt"
+    },
+    {
+      "entity_id": "warden_saber",
+      "entity_type": "warden",
+      "name": "Saber",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_sam",
+      "entity_type": "warden",
+      "name": "Sam",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "intellect",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Monster Noir"
+    },
+    {
+      "entity_id": "warden_sarasvati",
+      "entity_type": "warden",
+      "name": "Sarasvati",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_scarlet",
+      "entity_type": "warden",
+      "name": "Scarlet",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "allure",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Monster Noir"
+    },
+    {
+      "entity_id": "warden_temujin",
+      "entity_type": "warden",
+      "name": "Temujin",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_thanatos",
+      "entity_type": "warden",
+      "name": "Thanatos",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_thorgrim",
+      "entity_type": "warden",
+      "name": "Thorgrim",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "strength_intellect",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "collection": "Cirque du Macabre"
+    },
+    {
+      "entity_id": "warden_tomas",
+      "entity_type": "warden",
+      "name": "Tomas",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_ulfred",
+      "entity_type": "warden",
+      "name": "Ulfred",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_vance",
+      "entity_type": "warden",
+      "name": "Vance",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_vicente",
+      "entity_type": "warden",
+      "name": "Vicente",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_victor",
+      "entity_type": "warden",
+      "name": "Victor",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_william",
+      "entity_type": "warden",
+      "name": "William",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "warden_woden",
+      "entity_type": "warden",
+      "name": "Woden",
+      "name_ru": null,
+      "rarity": "5-star",
+      "specialty": "allure",
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "alternate_spellings": [
+        "Wotan"
+      ],
+      "collection": "Wild Hunt",
+      "associated_lover": "Hela"
+    },
+    {
+      "entity_id": "lover_agneyi",
+      "entity_type": "lover",
+      "name": "Agneyi",
+      "alternate_names": [],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": null
+    },
+    {
+      "entity_id": "lover_aisha",
+      "entity_type": "lover",
+      "name": "Aisha",
+      "alternate_names": [
+        "Ajani"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_alexis",
+      "entity_type": "lover",
+      "name": "Alexis",
+      "alternate_names": [],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": null    },
+    {
+      "entity_id": "lover_antonia",
+      "entity_type": "lover",
+      "name": "Antonia",
+      "alternate_names": [
+        "Antonio"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_april",
+      "entity_type": "lover",
+      "name": "April",
+      "alternate_names": [
+        "Axel"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_aretha",
+      "entity_type": "lover",
+      "name": "Aretha",
+      "alternate_names": [
+        "Arthur"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_ava",
+      "entity_type": "lover",
+      "name": "Ava",
+      "alternate_names": [
+        "Ace"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_bess",
+      "entity_type": "lover",
+      "name": "Bess",
+      "alternate_names": [
+        "Bas"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_briony",
+      "entity_type": "lover",
+      "name": "Briony",
+      "alternate_names": [
+        "Byron"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_cordelia",
+      "entity_type": "lover",
+      "name": "Cordelia",
+      "alternate_names": [
+        "Ward"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_culann",
+      "entity_type": "lover",
+      "name": "Culann",
+      "alternate_names": [],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": null
+    },
+    {
+      "entity_id": "lover_dionysus",
+      "entity_type": "lover",
+      "name": "Dionysus",
+      "alternate_names": [],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": null
+    },
+    {
+      "entity_id": "lover_elaine",
+      "entity_type": "lover",
+      "name": "Elaine",
+      "alternate_names": [
+        "Gawain"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_elizabeth",
+      "entity_type": "lover",
+      "name": "Elizabeth",
+      "alternate_names": [
+        "Ellis"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_ember",
+      "entity_type": "lover",
+      "name": "Ember",
+      "alternate_names": [
+        "Ash"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_estella",
+      "entity_type": "lover",
+      "name": "Estella",
+      "alternate_names": [
+        "Nick"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_frances",
+      "entity_type": "lover",
+      "name": "Frances",
+      "alternate_names": [
+        "Francis"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_gerda",
+      "entity_type": "lover",
+      "name": "Gerda",
+      "alternate_names": [
+        "Kai"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_hanna",
+      "entity_type": "lover",
+      "name": "Hanna",
+      "alternate_names": [
+        "Hugo"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_harriet",
+      "entity_type": "lover",
+      "name": "Harriet",
+      "alternate_names": [
+        "Harry"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_hela",
+      "entity_type": "lover",
+      "name": "Hela",
+      "alternate_names": [],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": null
+    },
+    {
+      "entity_id": "lover_inanna",
+      "entity_type": "lover",
+      "name": "Inanna",
+      "alternate_names": [
+        "Enki"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_isabella",
+      "entity_type": "lover",
+      "name": "Isabella",
+      "alternate_names": [
+        "Izan"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_jen",
+      "entity_type": "lover",
+      "name": "Jen",
+      "alternate_names": [
+        "Kal"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_johanna",
+      "entity_type": "lover",
+      "name": "Johanna",
+      "alternate_names": [
+        "Johan"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_lucy",
+      "entity_type": "lover",
+      "name": "Lucy",
+      "alternate_names": [
+        "Luca"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_mairi",
+      "entity_type": "lover",
+      "name": "Mairi",
+      "alternate_names": [
+        "Mitchell"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_mary",
+      "entity_type": "lover",
+      "name": "Mary",
+      "alternate_names": [
+        "Martin"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_michelle",
+      "entity_type": "lover",
+      "name": "Michelle",
+      "alternate_names": [
+        "Michael"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_morrigan",
+      "entity_type": "lover",
+      "name": "Morrigan",
+      "alternate_names": [
+        "Azrael"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_nefertiti",
+      "entity_type": "lover",
+      "name": "Nefertiti",
+      "alternate_names": [
+        "Ramses"
+      ],
+      "associated_warden": "Cleo",
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_otchigon",
+      "entity_type": "lover",
+      "name": "Otchigon",
+      "alternate_names": [
+        "Subutai"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_raven",
+      "entity_type": "lover",
+      "name": "Raven",
+      "alternate_names": [],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": null
+    },
+    {
+      "entity_id": "lover_regina",
+      "entity_type": "lover",
+      "name": "Regina",
+      "alternate_names": [
+        "Ray"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_roxana",
+      "entity_type": "lover",
+      "name": "Roxana",
+      "alternate_names": [
+        "Richmond"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_ruby",
+      "entity_type": "lover",
+      "name": "Ruby",
+      "alternate_names": [
+        "Redd"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_runa",
+      "entity_type": "lover",
+      "name": "Runa",
+      "alternate_names": [
+        "Ragnor"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_skylar",
+      "entity_type": "lover",
+      "name": "Skylar",
+      "alternate_names": [
+        "Scott"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_suria",
+      "entity_type": "lover",
+      "name": "Suria",
+      "alternate_names": [
+        "Chandra"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "lover_viola",
+      "entity_type": "lover",
+      "name": "Viola",
+      "alternate_names": [
+        "Valerian"
+      ],
+      "associated_warden": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Gender-switch pair kept as one wiki page."
+    },
+    {
+      "entity_id": "attribute_strength",
+      "entity_type": "attribute",
+      "name": "Strength",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "attribute_allure",
+      "entity_type": "attribute",
+      "name": "Allure",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "attribute_intellect",
+      "entity_type": "attribute",
+      "name": "Intellect",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "attribute_spirit",
+      "entity_type": "attribute",
+      "name": "Spirit",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "resource_blood",
+      "entity_type": "resource",
+      "name": "Blood",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "resource_nectar",
+      "entity_type": "resource",
+      "name": "Nectar",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "resource_bats",
+      "entity_type": "resource",
+      "name": "Bats",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "stat_dominance",
+      "entity_type": "progress_marker",
+      "name": "Dominance",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "module_underworld",
+      "entity_type": "game_module",
+      "name": "Underworld",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "module_exploration",
+      "entity_type": "game_module",
+      "name": "Exploration",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "module_castle",
+      "entity_type": "game_module",
+      "name": "The Castle",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "event_rite_of_war",
+      "entity_type": "event",
+      "name": "Rite of War",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "event_sinistria",
+      "entity_type": "event",
+      "name": "Sinistria",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "aura_wild_hunt",
+      "entity_type": "aura",
+      "name": "Wild Hunt",
+      "source_status": "community",
+      "detail_status": "partial"
+    },
+    {
+      "entity_id": "ranking_arena_pts_growth",
+      "entity_type": "ranking",
+      "name": "Arena Pts Growth",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_attraction_growth",
+      "entity_type": "ranking",
+      "name": "Attraction Growth",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_attraction_rush",
+      "entity_type": "ranking",
+      "name": "Attraction Rush",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_banquet_pts_growth",
+      "entity_type": "ranking",
+      "name": "Banquet Pts Growth",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_bat_consumption",
+      "entity_type": "ranking",
+      "name": "Bat Consumption",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_blood_consumption",
+      "entity_type": "ranking",
+      "name": "Blood Consumption",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_children_attribute_growth",
+      "entity_type": "ranking",
+      "name": "Children Attribute Growth",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_dominance_growth",
+      "entity_type": "ranking",
+      "name": "Dominance Growth",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_dominance_rush",
+      "entity_type": "ranking",
+      "name": "Dominance Rush",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_exploration_ranking_event",
+      "entity_type": "ranking",
+      "name": "Exploration Ranking Event",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_guild_arena_pts_growth",
+      "entity_type": "ranking",
+      "name": "Guild Arena Pts Growth",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_guild_exp_growth",
+      "entity_type": "ranking",
+      "name": "Guild EXP Growth",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_intimacy_growth",
+      "entity_type": "ranking",
+      "name": "Intimacy Growth",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_intimacy_rush",
+      "entity_type": "ranking",
+      "name": "Intimacy Rush",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_nectar_consumption",
+      "entity_type": "ranking",
+      "name": "Nectar Consumption",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_talent_increase",
+      "entity_type": "ranking",
+      "name": "Talent Increase",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "ranking_talent_rush",
+      "entity_type": "ranking",
+      "name": "Talent Rush",
+      "source_status": "community",
+      "detail_status": "name_only"
+    },
+    {
+      "entity_id": "resource_talent_exp",
+      "entity_type": "resource",
+      "name": "Talent EXP",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "mechanics",
+      "source_ids": [
+        "src_fandom_resources"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "resource_prestige",
+      "entity_type": "resource",
+      "name": "Prestige",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "mechanics",
+      "source_ids": [
+        "src_fandom_resources"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "resource_guild_coins",
+      "entity_type": "resource",
+      "name": "Guild Coins",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "mechanics",
+      "source_ids": [
+        "src_fandom_resources"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "resource_guild_exp",
+      "entity_type": "resource",
+      "name": "Guild EXP",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "mechanics",
+      "source_ids": [
+        "src_fandom_resources"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "resource_guild_wealth",
+      "entity_type": "resource",
+      "name": "Guild Wealth",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "mechanics",
+      "source_ids": [
+        "src_fandom_resources"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "resource_affinity",
+      "entity_type": "resource",
+      "name": "Affinity",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "mechanics",
+      "source_ids": [
+        "src_fandom_resources"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "resource_intimacy",
+      "entity_type": "resource",
+      "name": "Intimacy",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "mechanics",
+      "source_ids": [
+        "src_fandom_resources"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "resource_attraction",
+      "entity_type": "resource",
+      "name": "Attraction",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "mechanics",
+      "source_ids": [
+        "src_fandom_resources"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_the_castle",
+      "entity_type": "game_system",
+      "name": "The Castle",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_family",
+      "entity_type": "game_system",
+      "name": "Family",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_masquerade",
+      "entity_type": "game_system",
+      "name": "Masquerade",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_ruler_of_the_night",
+      "entity_type": "game_system",
+      "name": "Ruler of the Night",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_workshop",
+      "entity_type": "game_system",
+      "name": "Workshop",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_the_conclave",
+      "entity_type": "game_system",
+      "name": "The Conclave",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_underworld",
+      "entity_type": "game_system",
+      "name": "Underworld",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_bloodtide",
+      "entity_type": "game_system",
+      "name": "Bloodtide",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_arena",
+      "entity_type": "game_system",
+      "name": "Arena",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_venerate",
+      "entity_type": "game_system",
+      "name": "Venerate",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_lover_s_lodge",
+      "entity_type": "game_system",
+      "name": "Lover's Lodge",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_reset",
+      "entity_type": "game_system",
+      "name": "Reset",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_daily_tasks",
+      "entity_type": "game_system",
+      "name": "Daily Tasks",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_timed_tasks",
+      "entity_type": "game_system",
+      "name": "Timed Tasks",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_system_dracula_s_vault",
+      "entity_type": "game_system",
+      "name": "Dracula's Vault",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_mode_exploration",
+      "entity_type": "game_mode",
+      "name": "Exploration",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_mode_fishing",
+      "entity_type": "game_mode",
+      "name": "Fishing",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_mode_dark_chasm",
+      "entity_type": "game_mode",
+      "name": "Dark Chasm",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_mode_cursed_ruins",
+      "entity_type": "game_mode",
+      "name": "Cursed Ruins",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_mode_ghost_hunting",
+      "entity_type": "game_mode",
+      "name": "Ghost Hunting",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_mode_web_of_shadows",
+      "entity_type": "game_mode",
+      "name": "Web of Shadows",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_mode_catacombs",
+      "entity_type": "game_mode",
+      "name": "Catacombs",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_mode_league",
+      "entity_type": "game_mode",
+      "name": "League",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_diamonds",
+      "entity_type": "currency",
+      "name": "Diamonds",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_macabrian_coins",
+      "entity_type": "currency",
+      "name": "Macabrian Coins",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_city_badges",
+      "entity_type": "currency",
+      "name": "City Badges",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_supremacy_badges",
+      "entity_type": "currency",
+      "name": "Supremacy Badges",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_circus_tickets",
+      "entity_type": "currency",
+      "name": "Circus Tickets",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_flamekissed_tokens",
+      "entity_type": "currency",
+      "name": "Flamekissed Tokens",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_triskele_tokens",
+      "entity_type": "currency",
+      "name": "Triskele Tokens",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_helheim_tokens",
+      "entity_type": "currency",
+      "name": "Helheim Tokens",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_ambrosia_tokens",
+      "entity_type": "currency",
+      "name": "Ambrosia Tokens",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_arena_trophies",
+      "entity_type": "currency",
+      "name": "Arena Trophies",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_heart_of_war_tokens",
+      "entity_type": "currency",
+      "name": "Heart of War Tokens",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_crimson_permits",
+      "entity_type": "currency",
+      "name": "Crimson Permits",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_crimson_tickets",
+      "entity_type": "currency",
+      "name": "Crimson Tickets",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_wolf_fangs",
+      "entity_type": "currency",
+      "name": "Wolf Fangs",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_graveyard_points",
+      "entity_type": "currency",
+      "name": "Graveyard Points",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_soulfire_oil",
+      "entity_type": "currency",
+      "name": "Soulfire Oil",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_accolades",
+      "entity_type": "currency",
+      "name": "Accolades",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_bucks",
+      "entity_type": "currency",
+      "name": "Bucks",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_black_shells",
+      "entity_type": "currency",
+      "name": "Black Shells",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_tentacle_amulets",
+      "entity_type": "currency",
+      "name": "Tentacle Amulets",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_renown",
+      "entity_type": "currency",
+      "name": "Renown",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "currency_stygian_coins",
+      "entity_type": "currency",
+      "name": "Stygian Coins",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_books",
+      "entity_type": "item",
+      "name": "Books",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_talent_items",
+      "entity_type": "item",
+      "name": "Talent Items",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_talent_scrolls",
+      "entity_type": "item",
+      "name": "Talent Scrolls",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_random_script",
+      "entity_type": "item",
+      "name": "Random Script",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_basic_talent_scroll",
+      "entity_type": "item",
+      "name": "Basic Talent Scroll",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_fine_talent_scroll",
+      "entity_type": "item",
+      "name": "Fine Talent Scroll",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_superior_talent_scroll",
+      "entity_type": "item",
+      "name": "Superior Talent Scroll",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_mutation_potion",
+      "entity_type": "item",
+      "name": "Mutation Potion",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_familiar_food",
+      "entity_type": "item",
+      "name": "Familiar Food",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_doll_vessel",
+      "entity_type": "item",
+      "name": "Doll Vessel",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_effigy_of_robustness",
+      "entity_type": "item",
+      "name": "Effigy of Robustness",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_proposal_rings",
+      "entity_type": "item",
+      "name": "Proposal Rings",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_winery_pendants",
+      "entity_type": "item",
+      "name": "Winery Pendants",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_conclave_standard",
+      "entity_type": "item",
+      "name": "Conclave Standard",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_valiant_slate",
+      "entity_type": "item",
+      "name": "Valiant Slate",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_resource_collector_card",
+      "entity_type": "item",
+      "name": "Resource Collector Card",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_pocket_watch",
+      "entity_type": "item",
+      "name": "Pocket Watch",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_vito",
+      "entity_type": "item",
+      "name": "Vito",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_plazma",
+      "entity_type": "item",
+      "name": "Plazma",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_beast",
+      "entity_type": "item",
+      "name": "Beast",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_guild_chest",
+      "entity_type": "item",
+      "name": "Guild Chest",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_bucket",
+      "entity_type": "item",
+      "name": "Bucket",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "item_donation_award",
+      "entity_type": "item",
+      "name": "Donation Award",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "metric_dominance",
+      "entity_type": "metric",
+      "name": "Dominance",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "metric_power",
+      "entity_type": "metric",
+      "name": "Power",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "metric_lord_level",
+      "entity_type": "metric",
+      "name": "Lord Level",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "metric_vip_level",
+      "entity_type": "metric",
+      "name": "VIP Level",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "mechanics",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_dominance_growth",
+      "entity_type": "event",
+      "name": "Dominance Growth",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_dominance_rush",
+      "entity_type": "event",
+      "name": "Dominance Rush",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_talent_increase",
+      "entity_type": "event",
+      "name": "Talent Increase",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_talent_rush",
+      "entity_type": "event",
+      "name": "Talent Rush",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_intimacy_growth",
+      "entity_type": "event",
+      "name": "Intimacy Growth",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_intimacy_rush",
+      "entity_type": "event",
+      "name": "Intimacy Rush",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_attraction_growth",
+      "entity_type": "event",
+      "name": "Attraction Growth",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_attraction_rush",
+      "entity_type": "event",
+      "name": "Attraction Rush",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_blood_consumption",
+      "entity_type": "event",
+      "name": "Blood Consumption",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_bat_consumption",
+      "entity_type": "event",
+      "name": "Bat Consumption",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_nectar_consumption",
+      "entity_type": "event",
+      "name": "Nectar Consumption",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_banquet_pts_growth",
+      "entity_type": "event",
+      "name": "Banquet Pts Growth",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_arena_pts_growth",
+      "entity_type": "event",
+      "name": "Arena Pts Growth",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_guild_arena_pts_growth",
+      "entity_type": "event",
+      "name": "Guild Arena Pts Growth",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_guild_exp_growth",
+      "entity_type": "event",
+      "name": "Guild EXP Growth",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },    {
+      "entity_id": "event_hunter_s_rest",
+      "entity_type": "event",
+      "name": "Hunter's Rest",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "described_or_named",
+      "source_ids": [
+        "fandom_hunter_rest"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_nightwings_race",
+      "entity_type": "event",
+      "name": "Nightwings Race",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_sinister_spindle",
+      "entity_type": "event",
+      "name": "Sinister Spindle",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_nocturne_gallery",
+      "entity_type": "event",
+      "name": "Nocturne Gallery",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_cupcake_chaos",
+      "entity_type": "event",
+      "name": "Cupcake Chaos",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_abiogenesis_attack",
+      "entity_type": "event",
+      "name": "Abiogenesis Attack",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_finders_keepers",
+      "entity_type": "event",
+      "name": "Finders Keepers",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_bad_blood",
+      "entity_type": "event",
+      "name": "Bad Blood",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_infernal_wishes",
+      "entity_type": "event",
+      "name": "Infernal Wishes",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_herald_of_fate",
+      "entity_type": "event",
+      "name": "Herald of Fate",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_soulfire_cemetery",
+      "entity_type": "event",
+      "name": "Soulfire Cemetery",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_shrouded_seas",
+      "entity_type": "event",
+      "name": "Shrouded Seas",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_guardian_gargoyle",
+      "entity_type": "event",
+      "name": "Guardian Gargoyle",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_magic_show",
+      "entity_type": "event",
+      "name": "Magic Show",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_street_of_the_dead",
+      "entity_type": "event",
+      "name": "Street of the Dead",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_ghost_hunting",
+      "entity_type": "event",
+      "name": "Ghost Hunting",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_monster_maker",
+      "entity_type": "event",
+      "name": "Monster Maker",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_monster_mash",
+      "entity_type": "event",
+      "name": "Monster Mash",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_castle_decor",
+      "entity_type": "event",
+      "name": "Castle Decor",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_road_to_riches",
+      "entity_type": "event",
+      "name": "Road to Riches",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_heart_breaker",
+      "entity_type": "event",
+      "name": "Heart Breaker",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_winter_solstice",
+      "entity_type": "event",
+      "name": "Winter Solstice",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_clockwork_fortune",
+      "entity_type": "event",
+      "name": "Clockwork Fortune",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_twilight_auction",
+      "entity_type": "event",
+      "name": "Twilight Auction",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_tasting_party",
+      "entity_type": "event",
+      "name": "Tasting Party",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_librarian_s_gardens",
+      "entity_type": "event",
+      "name": "Librarian's Gardens",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_vamp_o_matic",
+      "entity_type": "event",
+      "name": "Vamp-o-Matic",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_enigma_lockers",
+      "entity_type": "event",
+      "name": "Enigma Lockers",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_cake_caper",
+      "entity_type": "event",
+      "name": "Cake Caper",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_spring_bunny",
+      "entity_type": "event",
+      "name": "Spring Bunny",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_winter_cheer",
+      "entity_type": "event",
+      "name": "Winter Cheer",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_halloween_streets",
+      "entity_type": "event",
+      "name": "Halloween Streets",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_all_heart_s_eve",
+      "entity_type": "event",
+      "name": "All Heart's Eve",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_festival_fun",
+      "entity_type": "event",
+      "name": "Festival Fun",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_wishing_well",
+      "entity_type": "event",
+      "name": "Wishing Well",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_macabrian_mysteries",
+      "entity_type": "event",
+      "name": "Macabrian Mysteries",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_disco_damned",
+      "entity_type": "event",
+      "name": "Disco Damned",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_solstice_stories",
+      "entity_type": "event",
+      "name": "Solstice Stories",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_haunted_library",
+      "entity_type": "event",
+      "name": "Haunted Library",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_macabrian_miniatures",
+      "entity_type": "event",
+      "name": "Macabrian Miniatures",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "event_dhampir_s_destiny",
+      "entity_type": "event",
+      "name": "Dhampir's Destiny",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described_or_named",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "character_set_wild_hunt",
+      "entity_type": "character_set",
+      "name": "Wild Hunt",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "character_set_monster_noir",
+      "entity_type": "character_set",
+      "name": "Monster Noir",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "character_set_bloody_tyrants",
+      "entity_type": "character_set",
+      "name": "Bloody Tyrants",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "character_set_cirque_du_macabre",
+      "entity_type": "character_set",
+      "name": "Cirque du Macabre",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "character_set_wild_heart",
+      "entity_type": "character_set",
+      "name": "Wild Heart",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_soul_crystals",
+      "entity_type": "game_item_or_currency",
+      "name": "Soul Crystals",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_wells_of_tears",
+      "entity_type": "game_item_or_currency",
+      "name": "Wells of Tears",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_corpseshrooms",
+      "entity_type": "game_item_or_currency",
+      "name": "Corpseshrooms",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_cemetery_dice",
+      "entity_type": "game_item_or_currency",
+      "name": "Cemetery Dice",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_loaded_dice",
+      "entity_type": "game_item_or_currency",
+      "name": "Loaded Dice",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_resolve",
+      "entity_type": "game_item_or_currency",
+      "name": "Resolve",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_wolf_fangs",
+      "entity_type": "game_item_or_currency",
+      "name": "Wolf Fangs",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_crimson_permits",
+      "entity_type": "game_item_or_currency",
+      "name": "Crimson Permits",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_crimson_tickets",
+      "entity_type": "game_item_or_currency",
+      "name": "Crimson Tickets",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_insight",
+      "entity_type": "game_item_or_currency",
+      "name": "Insight",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_focus",
+      "entity_type": "game_item_or_currency",
+      "name": "Focus",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_conviction",
+      "entity_type": "game_item_or_currency",
+      "name": "Conviction",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_goddess_effigy",
+      "entity_type": "game_item_or_currency",
+      "name": "Goddess Effigy",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_compass",
+      "entity_type": "game_item_or_currency",
+      "name": "Compass",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_sonar",
+      "entity_type": "game_item_or_currency",
+      "name": "Sonar",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_rusty_key",
+      "entity_type": "game_item_or_currency",
+      "name": "Rusty Key",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "game_item_or_currency_cryptic_key",
+      "entity_type": "game_item_or_currency",
+      "name": "Cryptic Key",
+      "name_ru": null,
+      "aliases": [],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "unknown",
+      "detail_status": "described",
+      "source_ids": [],
+      "notes": ""
+    },
+    {
+      "entity_id": "familiar_nest_hollowmoor",
+      "entity_type": "familiar_nest",
+      "name": "Hollowmoor",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Community Wiki Nest classification."
+    },
+    {
+      "entity_id": "familiar_nest_shadewoods",
+      "entity_type": "familiar_nest",
+      "name": "Shadewoods",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Community Wiki Nest classification."
+    },
+    {
+      "entity_id": "familiar_nest_briargrove",
+      "entity_type": "familiar_nest",
+      "name": "Briargrove",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Community Wiki Nest classification."
+    },
+    {
+      "entity_id": "familiar_nest_mistglen",
+      "entity_type": "familiar_nest",
+      "name": "Mistglen",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Community Wiki Nest classification."
+    },
+    {
+      "entity_id": "familiar_nest_barrowhunt",
+      "entity_type": "familiar_nest",
+      "name": "Barrowhunt",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Community Wiki Nest classification."
+    },
+    {
+      "entity_id": "familiar_nest_mythborn",
+      "entity_type": "familiar_nest",
+      "name": "Mythborn",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Community Wiki Nest classification."
+    },
+    {
+      "entity_id": "familiar_species_gremlin",
+      "entity_type": "familiar_species",
+      "name": "Gremlin",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_gargoyle",
+      "entity_type": "familiar_species",
+      "name": "Gargoyle",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_purraoh",
+      "entity_type": "familiar_species",
+      "name": "Purraoh",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_gravehart",
+      "entity_type": "familiar_species",
+      "name": "Gravehart",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_griphalkin",
+      "entity_type": "familiar_species",
+      "name": "Griphalkin",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_psychopomp",
+      "entity_type": "familiar_species",
+      "name": "Psychopomp",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_wraithwolf",
+      "entity_type": "familiar_species",
+      "name": "Wraithwolf",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_imp",
+      "entity_type": "familiar_species",
+      "name": "Imp",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_gloomcap",
+      "entity_type": "familiar_species",
+      "name": "Gloomcap",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_pricklesaur",
+      "entity_type": "familiar_species",
+      "name": "Pricklesaur",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_pixie",
+      "entity_type": "familiar_species",
+      "name": "Pixie",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_sungazer",
+      "entity_type": "familiar_species",
+      "name": "Sungazer",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_zombunny",
+      "entity_type": "familiar_species",
+      "name": "Zombunny",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_inkfeather",
+      "entity_type": "familiar_species",
+      "name": "Inkfeather",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_faefox",
+      "entity_type": "familiar_species",
+      "name": "Faefox",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot.",
+      "nest": "Mistglen",
+      "type": "Undead",
+      "availability": "common_restricted"
+    },
+    {
+      "entity_id": "familiar_species_frankenpug",
+      "entity_type": "familiar_species",
+      "name": "Frankenpug",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_gravescourge",
+      "entity_type": "familiar_species",
+      "name": "Gravescourge",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_peryton",
+      "entity_type": "familiar_species",
+      "name": "Peryton",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot.",
+      "nest": "Mythborn",
+      "type": "Exclusive",
+      "availability": "permanently_restricted"
+    },
+    {
+      "entity_id": "familiar_species_ripplegleam",
+      "entity_type": "familiar_species",
+      "name": "Ripplegleam",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_wyvern",
+      "entity_type": "familiar_species",
+      "name": "Wyvern",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_clawbear",
+      "entity_type": "familiar_species",
+      "name": "Clawbear",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "bestiary_name_only",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_faeree",
+      "entity_type": "familiar_species",
+      "name": "Faeree",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "bestiary_name_only",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "familiar_species_strixhorn",
+      "entity_type": "familiar_species",
+      "name": "Strixhorn",
+      "name_ru": null,
+      "source_status": "community",
+      "detail_status": "bestiary_name_only",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+    },
+    {
+      "entity_id": "item_affinity_band",
+      "entity_type": "item",
+      "name": "Affinity Band",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_affinity_cuff",
+      "entity_type": "item",
+      "name": "Affinity Cuff",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_affinity_armlets",
+      "entity_type": "item",
+      "name": "Affinity Armlets",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_intimacy_gift_box",
+      "entity_type": "item",
+      "name": "Intimacy Gift Box",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_intimacy_holders",
+      "entity_type": "item",
+      "name": "Intimacy holders",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_demon_coin",
+      "entity_type": "item",
+      "name": "Demon Coin",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "game_system_minigames",
+      "entity_type": "game_system",
+      "name": "Minigames",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "game_system_nightclub",
+      "entity_type": "game_system",
+      "name": "Nightclub",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial",
+      "notes": "Source page has an inconsistent game-title reference; low confidence."
+    },
+    {
+      "entity_id": "resource_stygian_coins",
+      "entity_type": "resource",
+      "name": "Stygian Coins",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_alchemy_formula",
+      "entity_type": "item",
+      "name": "Alchemy Formula",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_cemetery_dice",
+      "entity_type": "item",
+      "name": "Cemetery Dice",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_loaded_dice",
+      "entity_type": "item",
+      "name": "Loaded Dice",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_clockwork_key",
+      "entity_type": "item",
+      "name": "Clockwork Key",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_enigmatic_key",
+      "entity_type": "item",
+      "name": "Enigmatic Key",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "item_looking_glass",
+      "entity_type": "item",
+      "name": "Looking Glass",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "source_status": "community",
+      "detail_status": "profile_partial"
+    },
+    {
+      "entity_id": "game",
+      "entity_type": "game_concept",
+      "name": "Game of Vampires: Twilight Sun",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Game-level subject used for publisher/game identity facts."
+    },
+    {
+      "entity_id": "game_system_attributes",
+      "entity_type": "game_system",
+      "name": "Attributes",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Aggregate subject for the four-attribute system; not an individual attribute."
+    },
+    {
+      "entity_id": "game_system_summoning",
+      "entity_type": "game_system",
+      "name": "Summoning",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Summoning and character-set acquisition system."
+    },
+    {
+      "entity_id": "game_feature_castle_resource_collection",
+      "entity_type": "game_feature",
+      "name": "Castle Resource Collection",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Resource collection loop within The Castle."
+    },
+    {
+      "entity_id": "concept_warden_roster",
+      "entity_type": "game_concept",
+      "name": "Warden Roster",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Aggregate subject for the Warden collection."
+    },
+    {
+      "entity_id": "game_system_titles",
+      "entity_type": "game_system",
+      "name": "Titles",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Title acquisition, activation and title effects."
+    },
+    {
+      "entity_id": "concept_combat",
+      "entity_type": "game_concept",
+      "name": "Combat",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Aggregate combat rules subject; no battle formula implied."
+    },
+    {
+      "entity_id": "concept_wiki_catalogue",
+      "entity_type": "game_concept",
+      "name": "Wiki Catalogue",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Community Wiki catalogue metadata, not an in-game mechanic."
+    },
+    {
+      "entity_id": "game_activity_behemoth_activity",
+      "entity_type": "game_activity",
+      "name": "Behemoth Activity",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Player-observed Behemoth activity; schedule is user observation, not verified rotation."
+    },
+    {
+      "entity_id": "game_system_familiars",
+      "entity_type": "game_system",
+      "name": "Familiars",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Familiar species, nests, Conjunction, breeding and chores."
+    },
+    {
+      "entity_id": "game_system_lovers",
+      "entity_type": "game_system",
+      "name": "Lovers",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Lover collection, Intimacy, Attraction, Affinity and dating."
+    },
+    {
+      "entity_id": "game_system_gym",
+      "entity_type": "game_system",
+      "name": "Gym",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Training feature for Wardens and their skills/talents."
+    },
+    {
+      "entity_id": "item_familiar_egg",
+      "entity_type": "game_feature",
+      "name": "Familiar Egg",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Egg creation, mutation and hatching feature."
+    },
+    {
+      "entity_id": "item_personal_assistant",
+      "entity_type": "game_feature",
+      "name": "Personal Assistant",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Automation feature for eligible resource collection and daily actions."
+    },
+    {
+      "entity_id": "game_system_daily_reset",
+      "entity_type": "game_system",
+      "name": "Daily Reset",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Daily refresh and activity window system."
+    },
+    {
+      "entity_id": "game_system_resources",
+      "entity_type": "game_system",
+      "name": "Resources",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Resource collection and expenditure system."
+    },
+    {
+      "entity_id": "game_system_guild",
+      "entity_type": "game_system",
+      "name": "Guild",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Guild membership, donations, store and activities."
+    },
+    {
+      "entity_id": "game_mode_banquet",
+      "entity_type": "game_mode",
+      "name": "Banquet",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Banquet participation and scoring mode."
+    },
+    {
+      "entity_id": "game_mode_the_league",
+      "entity_type": "game_mode",
+      "name": "The League",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "League competition mode."
+    },
+    {
+      "entity_id": "game_system_stores",
+      "entity_type": "game_system",
+      "name": "Stores",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "In-game store family and refresh mechanics."
+    },
+    {
+      "entity_id": "game_system_warden_equipment",
+      "entity_type": "game_system",
+      "name": "Warden Equipment",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Equipment-related Warden progression."
+    },
+    {
+      "entity_id": "game_system_talent_items",
+      "entity_type": "game_system",
+      "name": "Talent Items",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Talent consumable category and use."
+    },
+    {
+      "entity_id": "metric_prestige",
+      "entity_type": "metric",
+      "name": "Prestige",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Lord Protector experience/progression metric."
+    },
+    {
+      "entity_id": "game_system_rankings",
+      "entity_type": "game_system",
+      "name": "Rankings",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Ranking and leaderboard system."
+    },
+    {
+      "entity_id": "feature_bag",
+      "entity_type": "game_feature",
+      "name": "Bag",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Bag'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_conclave",
+      "entity_type": "game_feature",
+      "name": "Conclave",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Conclave'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_conclave_seals",
+      "entity_type": "game_feature",
+      "name": "Conclave Seals",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Conclave Seals'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_familiar_conjunction",
+      "entity_type": "game_feature",
+      "name": "Familiar Conjunction",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Familiar Conjunction'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_familiar_incubator",
+      "entity_type": "game_feature",
+      "name": "Familiar Incubator",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Familiar Incubator'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_guild_exp_growth",
+      "entity_type": "game_feature",
+      "name": "Guild EXP Growth",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Guild EXP Growth'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_main_quest",
+      "entity_type": "game_feature",
+      "name": "Main Quest",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Main Quest'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_rite_of_war_preparation",
+      "entity_type": "game_feature",
+      "name": "Rite of War Preparation",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Rite of War Preparation'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_stamina",
+      "entity_type": "game_feature",
+      "name": "Stamina",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Stamina'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_summon",
+      "entity_type": "game_feature",
+      "name": "Summon",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Summon'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_title",
+      "entity_type": "game_feature",
+      "name": "Title",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Title'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "feature_warden_promotion",
+      "entity_type": "game_feature",
+      "name": "Warden Promotion",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Warden Promotion'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "mode_banquet_store",
+      "entity_type": "game_mode",
+      "name": "Banquet Store",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'mode:Banquet Store'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "system_attribute_items",
+      "entity_type": "game_system",
+      "name": "Attribute Items",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'system:Attribute Items'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "system_bag",
+      "entity_type": "game_system",
+      "name": "Bag",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'system:Bag'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "system_books",
+      "entity_type": "game_system",
+      "name": "Books",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'system:Books'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "system_conclave",
+      "entity_type": "game_system",
+      "name": "Conclave",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'system:Conclave'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "system_dark_chasm",
+      "entity_type": "game_system",
+      "name": "Dark Chasm",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'system:Dark Chasm'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "system_power",
+      "entity_type": "game_system",
+      "name": "Power",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'system:Power'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "system_prestige",
+      "entity_type": "game_system",
+      "name": "Prestige",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical concept created from explicit fact subject label 'system:Prestige'; imported facts still retain original source provenance."
+    },
+    {
+      "entity_id": "game_activity_behemoth",
+      "entity_type": "game_activity",
+      "name": "Behemoth Activity",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "User-observed timed activity subject; not an independently verified schedule."
+    },
+    {
+      "entity_id": "game_area_twilight_falls",
+      "entity_type": "game_area",
+      "name": "Twilight Falls",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Underworld area; the associated fact says raiding is not allowed here."
+    },
+    {
+      "entity_id": "metric_warden_dominance",
+      "entity_type": "metric",
+      "name": "Warden Dominance",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Individual Warden Dominance metric; distinct from Warden Power."
+    },
+    {
+      "entity_id": "item_prestige_box",
+      "entity_type": "item",
+      "name": "Prestige Box",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Item that grants Prestige according to community Wiki."
+    },
+    {
+      "entity_id": "item_advanced_donation_award",
+      "entity_type": "item",
+      "name": "Advanced Donation Award",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_allure_token_1",
+      "entity_type": "item",
+      "name": "Allure Token 1",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {      "entity_id": "item_allure_token_2",
+      "entity_type": "item",
+      "name": "Allure Token 2",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_allure_token_3",
+      "entity_type": "item",
+      "name": "Allure Token 3",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_allure_token_4",
+      "entity_type": "item",
+      "name": "Allure Token 4",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_allure_token_5",
+      "entity_type": "item",
+      "name": "Allure Token 5",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_allure_token_6",
+      "entity_type": "item",
+      "name": "Allure Token 6",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_allure_token_7",
+      "entity_type": "item",
+      "name": "Allure Token 7",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_arena_trophy",
+      "entity_type": "item",
+      "name": "Arena Trophy",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_blood_origin_necklace",
+      "entity_type": "item",
+      "name": "Blood Origin Necklace",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_coin_pouch",
+      "entity_type": "item",
+      "name": "Coin Pouch",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_donation_award_scrap",
+      "entity_type": "item",
+      "name": "Donation Award Scrap",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_heart_of_war_token",
+      "entity_type": "item",
+      "name": "Heart of War Token",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "item_summoning_token",
+      "entity_type": "item",
+      "name": "Summoning Token",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
+    },
+    {
+      "entity_id": "release_1_053_006",
+      "entity_type": "release",
+      "name": "1.053.006",
+      "name_ru": null,
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "concept_only",
+      "notes": "Publisher release-note record; linked to release_notes.json."
+    }
+  ]
+}

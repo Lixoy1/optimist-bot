@@ -1,0 +1,656 @@
+{
+  "schema_version": 1,
+  "game": "Наследие вампиров: Новолуние",
+  "note": "Неофициальные/пользовательские и исторические записи. Пустое live-расписание не означает отсутствие события.",
+  "sources": [
+    {
+      "source_id": "src_user_supplied_ingame_schedule_2026_12",
+      "source_type": "user_report",
+      "title": "Расписание из предоставленного пользователем игрового экрана/объявления",
+      "url": null,
+      "language": "ru",
+      "publisher": "Пользователь NOCTURNE",
+      "url_status": "not_applicable",
+      "access_status": "not_applicable",
+      "retrieved_at": "2026-12-15",
+      "notes": "Время уже используется в reminders.py. Сохранено как пользовательское наблюдение, не как официально проверенный live-календарь.",
+      "metadata": {
+        "official_source": false,
+        "provenance_note": "The repository reminder module states that event times were recorded from the user-provided in-game schedule and announcement."
+      }
+    },
+    {
+      "source_id": "src_dampirology_historical_forecasts",
+      "source_type": "community_telegram_channel",
+      "title": "Дампирология — исторические прогнозы рейтингов и событий",
+      "url": "https://t.me/dampirology",
+      "language": "ru",
+      "publisher": "Дампирология",
+      "url_status": "search_snippet_only",
+      "access_status": "public",
+      "retrieved_at": "2026-12-15",
+      "notes": "Неофициальный игроковый канал. Старые прогнозы сохранены только как исторические примеры; текущий календарь по ним не выводится.",
+      "metadata": {
+        "official_source": false,
+        "confidence": "low_for_future_forecasts"
+      }
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev_user_event_schedule_record_20261215",
+      "source_id": "src_user_supplied_ingame_schedule_2026_12",
+      "source_url": null,
+      "page_title": "NOCTURNE reminders.py — сохранённое расписание, предоставленное пользователем",
+      "content_hash": "repository:feature/nocturne-core-v2-foundation:nocturne/reminders.py:2026-12-15",
+      "captured_at": "2026-12-15",
+      "evidence_kind": "user_report",
+      "excerpt": "В reminders.py зафиксированы пользовательские значения: «Тёмная пропасть — Бегемот» 20:00–21:00 МСК; «Нижний мир» 12:00 МСК. Модуль указывает, что время записано по предоставленному пользователем игровому расписанию и объявлению.",
+      "locator": {
+        "repository": "Lixoy1/optimist-bot",
+        "path": "nocturne/reminders.py",
+        "ref": "feature/nocturne-core-v2-foundation"
+      },
+      "review_status": "reviewed",
+      "notes": "Время не перепроверялось по live-серверу 2026-12-17; источник классифицирован как user_report."
+    },
+    {
+      "evidence_id": "ev_dampirology_forecast_20261109",
+      "source_id": "src_dampirology_historical_forecasts",
+      "source_url": "https://t.me/dampirology",
+      "page_title": "Дампирология — прогноз на 10.11.2026",
+      "content_hash": "guide:dampirology-rankings:publication-2026-11-09",
+      "captured_at": "2026-12-15",
+      "published_at": "2026-11-09",
+      "language": "ru",
+      "evidence_kind": "community_message",
+      "excerpt": "В прогнозе на следующий день были названы рост Господства, траты крови, Дегустация и межсерверная Охота на призраков.",
+      "locator": {
+        "repository": "Lixoy1/optimist-bot",
+        "path": "nocturne/guides/community/dampirology-rankings.md"
+      },
+      "review_status": "reviewed",
+      "notes": "Внутренняя сводка; прямая ссылка на конкретное сообщение не сохранена."
+    },
+    {
+      "evidence_id": "ev_dampirology_forecast_20261118",
+      "source_id": "src_dampirology_historical_forecasts",
+      "source_url": "https://t.me/dampirology",
+      "page_title": "Дампирология — прогноз на 19.11.2026",
+      "content_hash": "guide:dampirology-rankings:publication-2026-11-18",
+      "captured_at": "2026-12-15",
+      "published_at": "2026-11-18",
+      "language": "ru",
+      "evidence_kind": "community_message",
+      "excerpt": "Прогноз на следующий день включал рост талантов, траты летучих мышей, межсерверный рост Близости, Желание бездны, межсерверную Обитель духов и Синистрию.",
+      "locator": {
+        "repository": "Lixoy1/optimist-bot",
+        "path": "nocturne/guides/community/dampirology-rankings.md"
+      },
+      "review_status": "reviewed",
+      "notes": "Внутренняя сводка; прямая ссылка на конкретное сообщение не сохранена."
+    },
+    {
+      "evidence_id": "ev_dampirology_thanksgiving_20261119",
+      "source_id": "src_dampirology_historical_forecasts",
+      "source_url": "https://t.me/dampirology",
+      "page_title": "Дампирология — сообщение о Пире благодарения",
+      "content_hash": "guide:dampirology-rankings:publication-2026-11-19",
+      "captured_at": "2026-12-15",
+      "published_at": "2026-11-19",
+      "language": "ru",
+      "evidence_kind": "community_message",
+      "excerpt": "Публикация от 19.11.2026 сообщала о событии «Пир благодарения», ожидавшемся 25.11.2026.",
+      "locator": {
+        "repository": "Lixoy1/optimist-bot",
+        "path": "nocturne/guides/community/dampirology-rankings.md"
+      },
+      "review_status": "reviewed",
+      "notes": "Внутренняя сводка; прямая ссылка на конкретное сообщение не сохранена."
+    }
+  ],
+  "events": [
+    {
+      "event_id": "behemoth",
+      "canonical_name": "Тёмная пропасть — Бегемот",
+      "event_type": "boss_activity",
+      "status": "community",
+      "source_id": "src_user_supplied_ingame_schedule_2026_12",
+      "timezone": "Europe/Moscow",
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Время взято из пользовательского игрового расписания, сохранённого для напоминаний. Перед оперативным планированием сверить с текущим экраном игры.",
+      "evidence": [
+        {
+          "evidence_id": "ev_user_event_schedule_record_20261215",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [
+        {
+          "alias_text": "Бегемот",
+          "language": "ru"
+        },
+        {
+          "alias_text": "Тёмная пропасть",
+          "language": "ru"
+        }
+      ],
+      "observations": [
+        {
+          "observation_id": "obs_behemoth_user_schedule_20261215",
+          "observed_at": "2026-12-15",
+          "schedule_kind": "user_report",
+          "status": "observed",
+          "source_id": "src_user_supplied_ingame_schedule_2026_12",
+          "evidence_id": "ev_user_event_schedule_record_20261215",
+          "details": {
+            "local_start_time": "20:00",
+            "local_end_time": "21:00",
+            "timezone": "Europe/Moscow",
+            "note": "Время из ранее предоставленного пользователем расписания; не является live-проверкой на текущую дату."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "underworld",
+      "canonical_name": "Нижний мир",
+      "event_type": "recurring_activity",
+      "status": "community",
+      "source_id": "src_user_supplied_ingame_schedule_2026_12",
+      "timezone": "Europe/Moscow",
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Время взято из пользовательского игрового расписания, сохранённого для напоминаний. Перед оперативным планированием сверить с текущим экраном игры.",
+      "evidence": [
+        {
+          "evidence_id": "ev_user_event_schedule_record_20261215",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [
+        {
+          "alias_text": "Underworld",
+          "language": "en"
+        },
+        {
+          "alias_text": "Нижний мир",
+          "language": "ru"
+        }
+      ],
+      "observations": [
+        {
+          "observation_id": "obs_underworld_user_schedule_20261215",
+          "observed_at": "2026-12-15",
+          "schedule_kind": "user_report",
+          "status": "observed",
+          "source_id": "src_user_supplied_ingame_schedule_2026_12",
+          "evidence_id": "ev_user_event_schedule_record_20261215",
+          "details": {
+            "local_start_time": "12:00",
+            "timezone": "Europe/Moscow",
+            "note": "Время из ранее предоставленного пользователем расписания; не является live-проверкой на текущую дату."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "dominion_growth",
+      "canonical_name": "Рост Господства",
+      "event_type": "growth_ranking",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261109",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_dominion_growth_20261110",
+          "event_id": "dominion_growth",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-10",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261109",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-09",
+            "target_date": "2026-11-10",
+            "note": "Архивный прогноз Дампирологии. В публикации от 09.11.2026 назван среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "blood_spending",
+      "canonical_name": "Траты крови",
+      "event_type": "resource_spending_ranking",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261109",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_blood_spending_20261110",
+          "event_id": "blood_spending",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-10",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261109",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-09",
+            "target_date": "2026-11-10",
+            "note": "Архивный прогноз Дампирологии. В публикации от 09.11.2026 назван среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "tasting",
+      "canonical_name": "Дегустация",
+      "event_type": "event_activity",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261109",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_tasting_20261110",
+          "event_id": "tasting",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-10",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261109",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-09",
+            "target_date": "2026-11-10",
+            "note": "Архивный прогноз Дампирологии. В публикации от 09.11.2026 названа среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "ghost_hunt",
+      "canonical_name": "Межсерверная Охота на призраков",
+      "event_type": "cross_server_event",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261109",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_ghost_hunt_20261110",
+          "event_id": "ghost_hunt",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-10",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261109",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-09",
+            "target_date": "2026-11-10",
+            "note": "Архивный прогноз Дампирологии. В публикации от 09.11.2026 названа среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "talent_growth",
+      "canonical_name": "Рост талантов",
+      "event_type": "growth_ranking",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_talent_growth_20261119",
+          "event_id": "talent_growth",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-19",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-18",
+            "target_date": "2026-11-19",
+            "note": "Архивный прогноз Дампирологии. В публикации от 18.11.2026 назван среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "bat_spending",
+      "canonical_name": "Траты летучих мышей",
+      "event_type": "resource_spending_ranking",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_bat_spending_20261119",
+          "event_id": "bat_spending",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-19",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-18",
+            "target_date": "2026-11-19",
+            "note": "Архивный прогноз Дампирологии. В публикации от 18.11.2026 названы среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "cross_server_intimacy_growth",
+      "canonical_name": "Межсерверный рост Близости",
+      "event_type": "cross_server_ranking",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_cross_server_intimacy_growth_20261119",
+          "event_id": "cross_server_intimacy_growth",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-19",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-18",
+            "target_date": "2026-11-19",
+            "note": "Архивный прогноз Дампирологии. В публикации от 18.11.2026 назван среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "abyss_wish",
+      "canonical_name": "Желание бездны",
+      "event_type": "event_activity",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_abyss_wish_20261119",
+          "event_id": "abyss_wish",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-19",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-18",
+            "target_date": "2026-11-19",
+            "note": "Архивный прогноз Дампирологии. В публикации от 18.11.2026 названо среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "spirit_abode",
+      "canonical_name": "Межсерверная Обитель духов",
+      "event_type": "cross_server_event",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_spirit_abode_20261119",
+          "event_id": "spirit_abode",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-19",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-18",
+            "target_date": "2026-11-19",
+            "note": "Архивный прогноз Дампирологии. В публикации от 18.11.2026 названа среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "sinistria",
+      "canonical_name": "Синистрия",
+      "event_type": "event_activity",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_sinistria_20261119",
+          "event_id": "sinistria",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-19",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_forecast_20261118",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-18",
+            "target_date": "2026-11-19",
+            "note": "Архивный прогноз Дампирологии. В публикации от 18.11.2026 названа среди прогнозов на следующий день. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    },
+    {
+      "event_id": "thanksgiving_feast",
+      "canonical_name": "Пир благодарения",
+      "event_type": "seasonal_event",
+      "status": "outdated",
+      "source_id": "src_dampirology_historical_forecasts",
+      "timezone": null,
+      "duration_days": null,
+      "recurrence_text": null,
+      "access_conditions": {},
+      "rules": {},
+      "notes": "Исторический прогноз игрокового канала. Не подтверждает факт проведения и не является календарём на будущие даты.",
+      "evidence": [
+        {
+          "evidence_id": "ev_dampirology_thanksgiving_20261119",
+          "stance": "supports",
+          "note": "Основание для записи; статус сохраняется без повышения."
+        }
+      ],
+      "aliases": [],
+      "observations": [
+        {
+          "observation_id": "obs_thanksgiving_feast_20261125",
+          "event_id": "thanksgiving_feast",
+          "observed_at": "2026-12-15",
+          "starts_at": "2026-11-25",
+          "ends_at": null,
+          "schedule_kind": "community_forecast",
+          "status": "expired",
+          "source_id": "src_dampirology_historical_forecasts",
+          "evidence_id": "ev_dampirology_thanksgiving_20261119",
+          "region": null,
+          "server_scope": null,
+          "details": {
+            "publication_date": "2026-11-19",
+            "target_date": "2026-11-25",
+            "note": "Архивный прогноз Дампирологии. В публикации от 19.11.2026 событие ожидалось 25.11.2026. Запись сохранена для истории, не для экстраполяции."
+          }
+        }
+      ]
+    }
+  ]
+}
