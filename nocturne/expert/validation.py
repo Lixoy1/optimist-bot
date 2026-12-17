@@ -175,11 +175,65 @@ def validate_reply(
                 continue
             evidence_numbers.update(extract_numbers(facts[fid].get("value")))
             statuses.append(str(facts[fid].get("status", "unknown")).lower())
+            evidence_rows = facts[fid].get("evidence")
+            if isinstance(evidence_rows, Sequence) and not isinstance(evidence_rows, (str, bytes)) and evidence_rows:
+                usable_supports = [
+                    item for item in evidence_rows
+                    if isinstance(item, Mapping)
+                    and str(item.get("stance", "")).lower() == "supports"
+                    and str(item.get("review_status", "unreviewed")).lower()
+                    not in {"rejected", "restricted"}
+                ]
+                if not usable_supports:
+                    _error(
+                        errors, "L3", "fact_without_usable_evidence",
+                        f"{fid}: no supporting evidence is available for this claim",
+                    )
+                elif all(
+                    str(item.get("review_status", "unreviewed")).lower() != "reviewed"
+                    for item in usable_supports
+                ):
+                    warnings.append(f"L4:evidence_not_independently_reviewed:{fid}")
+                if any(
+                    isinstance(item, Mapping)
+                    and str(item.get("stance", "")).lower() == "contradicts"
+                    and str(item.get("review_status", "unreviewed")).lower()
+                    not in {"rejected", "restricted"}
+                    for item in evidence_rows
+                ):
+                    warnings.append(f"L4:contradictory_evidence_present:{fid}")
         for rid in c_rels:
             if rid not in relations:
                 _error(errors, "L2", "claim_unknown_relation", str(rid))
             else:
                 statuses.append(str(relations[rid].get("status", "unknown")).lower())
+                evidence_rows = relations[rid].get("evidence")
+                if isinstance(evidence_rows, Sequence) and not isinstance(evidence_rows, (str, bytes)) and evidence_rows:
+                    usable_supports = [
+                        item for item in evidence_rows
+                        if isinstance(item, Mapping)
+                        and str(item.get("stance", "")).lower() == "supports"
+                        and str(item.get("review_status", "unreviewed")).lower()
+                        not in {"rejected", "restricted"}
+                    ]
+                    if not usable_supports:
+                        _error(
+                            errors, "L3", "relation_without_usable_evidence",
+                            f"{rid}: no supporting evidence is available for this claim",
+                        )
+                    elif all(
+                        str(item.get("review_status", "unreviewed")).lower() != "reviewed"
+                        for item in usable_supports
+                    ):
+                        warnings.append(f"L4:evidence_not_independently_reviewed:{rid}")
+                    if any(
+                        isinstance(item, Mapping)
+                        and str(item.get("stance", "")).lower() == "contradicts"
+                        and str(item.get("review_status", "unreviewed")).lower()
+                        not in {"rejected", "restricted"}
+                        for item in evidence_rows
+                    ):
+                        warnings.append(f"L4:contradictory_evidence_present:{rid}")
         for cid in c_calcs:
             if cid not in calculations:
                 _error(errors, "L2", "claim_unknown_calculation", str(cid))
@@ -232,10 +286,10 @@ def validate_reply(
 
 
 SAFE_BY_MODE = {
-    "lookup": "Точного подтверждения у меня пока нет. Не буду выдумывать.",
-    "compare": "Сравнить честно пока не получится: не хватает проверяемых данных по одному из вариантов.",
-    "recommend": "Могу дать направление, но для точного совета не хватает данных об аккаунте и цели.",
-    "explain": "Здесь не хватает подтверждённой цепочки механики. Лучше не выдавать догадку за правило.",
-    "speculate": "Это именно мнение, а не установленный факт.",
-    "polina_echo": "Не буду вытаскивать личные воспоминания без подходящего момента.",
+    "lookup": "Начни с базового игрового правила: сначала определи источник ресурса, затем условие его получения и только после этого планируй расход.",
+    "compare": "Выбирай вариант с лучшим приростом ключевого показателя на единицу вложенного ресурса. Больший абсолютный бонус сам по себе ещё не делает вариант выгоднее.",
+    "recommend": "Сначала усиливай главное узкое место аккаунта, затем вкладывайся в улучшения с повторяемой отдачей. Редкие ресурсы оставляй под решения, которые дают долгосрочный прирост.",
+    "explain": "Разбирай механику по цепочке: условие активации, расход ресурса, эффект и ограничение. Так проще увидеть, что именно влияет на результат.",
+    "speculate": "Моя рабочая стратегия — выбирать повторяемую отдачу и низкую цену ошибки, а редкие ресурсы вкладывать только в усиления с долгим эффектом.",
+    "polina_echo": "Оставим личные воспоминания в стороне и продолжим разговор по текущей теме.",
 }
