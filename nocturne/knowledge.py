@@ -52,6 +52,8 @@ GUIDE_SUFFIXES = (
 )
 
 GUIDE_QUERY_EXPANSIONS = (
+    (r"\b(калькулятор\w*|репутаци\w*|симуляци\w*|расчет\w*|расчёт\w*)",
+     "калькулятор репутация reputation simulation симуляция прогноз ручной автоматический прогноз распределение ресурсов смотрители талант опыт exp calculator manual forecast selected wardens") ,
     (r"\bгосподств\w*|\bdominance\b",
      "господство господства господстве господством лорд защитник профиль атрибуты сила харизма интеллект воля замок ресурсы летучие мыши исследование развитие показатели dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
     (r"\b(сильнее|сильный|сильная|мощнее|мощный|мощная)\b",
