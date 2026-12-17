@@ -66,9 +66,9 @@ class KnowledgePackageTests(unittest.TestCase):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
         dry_run = import_knowledge_package(self.conn, package, dry_run=True)
         self.assertTrue(dry_run["ok"], dry_run["errors"])
-        self.assertEqual(dry_run["sources"], 114)
+        self.assertEqual(dry_run["sources"], 122)
         self.assertEqual(dry_run["entities"], 401)
-        self.assertEqual(dry_run["facts"], 661)
+        self.assertEqual(dry_run["facts"], 690)
         self.assertEqual(dry_run["relations"], 106)
         self.assertEqual(dry_run["fact_candidates"], 5)
         self.assertEqual(dry_run["relation_candidates"], 8)
@@ -76,7 +76,7 @@ class KnowledgePackageTests(unittest.TestCase):
 
         applied = import_knowledge_package(self.conn, package, dry_run=False)
         self.assertTrue(applied["applied"])
-        self.assertEqual(applied["facts_imported"], 656)
+        self.assertEqual(applied["facts_imported"], 685)
         self.assertEqual(applied["relations_imported"], 98)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 401)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 656)
