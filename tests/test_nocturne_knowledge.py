@@ -411,6 +411,27 @@ class UnifiedRussianKnowledgeCorpusTests(unittest.TestCase):
             self.assertTrue(any("rutube.ru/" in str(x.get("url") or "") for x in russian_sources))
             store.close()
 
+    def test_russian_reputation_calculator_guide_is_indexed_and_distinct(self):
+        from pathlib import Path
+        import tempfile
+        from nocturne.store import SQLiteStore
+
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "knowledge.sqlite3")
+            knowledge = GameKnowledge(Path("nocturne/data"), Path("nocturne/assets"), store)
+            loaded = knowledge.ingest_guides(Path("nocturne/guides/community"))
+            self.assertGreaterEqual(loaded, 14)
+            docs = knowledge.search_guides(
+                "Как работает автоматический прогноз Калькулятора Репутации и какие у него ограничения?"
+            )
+            self.assertTrue(docs)
+            matched = [doc for doc in docs if "ru_13_reputation_calculator_and_simulation" in str(doc.get("source") or "")]
+            self.assertTrue(matched)
+            excerpt = " ".join(str(doc.get("excerpt") or "") for doc in matched).casefold()
+            self.assertIn("vampire dominion v2.1", excerpt)
+            self.assertIn("не подбирает", excerpt)
+            store.close()
+
     def test_russian_guide_synthesis_is_indexed_and_searchable(self):
         from pathlib import Path
         import tempfile
