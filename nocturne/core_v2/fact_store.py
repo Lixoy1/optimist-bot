@@ -322,7 +322,13 @@ def get_latest_relations(
     if entity_id is not None:
         sql += " AND (r.from_entity_id=? OR r.to_entity_id=?)"
         args = (entity_id, entity_id)
-    return [dict(row) for row in conn.execute(sql,args).fetchall()]
+    result = [dict(row) for row in conn.execute(sql,args).fetchall()]
+    if include_evidence:
+        for relation in result:
+            relation["evidence"] = get_relation_evidence(
+                conn, str(relation["relation_id"]), int(relation["version"])
+            )
+    return result
 
 
 def knowledge_stats(conn: sqlite3.Connection) -> dict[str, int]:
