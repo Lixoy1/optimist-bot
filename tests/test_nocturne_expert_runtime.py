@@ -150,6 +150,25 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("999999", result.text)
         self.assertIn("Не хочу выдавать предположение", result.text)
 
+    async def test_invalid_json_uses_plain_language_recovery(self):
+        llm = FakeLLM([
+            "I can help with that, but here is the answer:",
+            "The answer is about dominance and resources.",
+            "Господство объединяет характеристики лорда и развитие его ресурсов. "
+            "Сила, влияние и остальные показатели выполняют разные игровые задачи; "
+            "точные эффекты нужно сверять с описанием каждого показателя в игре.",
+        ])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."}, {"role": "user", "content": "Объясни господство."}],
+            offered_facts=self.facts,
+            repair_attempts=1,
+        )
+        self.assertFalse(result.validated)
+        self.assertIn("Господство объединяет", result.text)
+        self.assertEqual(len(llm.calls), 3)
+        self.assertIn("ФОРМАТ РЕЗЕРВНОГО ОТВЕТА", llm.calls[2]["messages"][0]["content"])
+
     async def test_markdown_fenced_json_is_recovered(self):
         text = "Для перехода понадобится 120000 единиц крови."
         fence = chr(96) * 3
