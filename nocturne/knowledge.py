@@ -688,6 +688,26 @@ class GameKnowledge:
             return "general"
         return None
 
+    def retrieve_knowledge(
+        self,
+        query: str,
+        *,
+        guide_limit: int = 5,
+        fact_limit: int = 16,
+    ) -> dict[str, list[dict[str, Any]]]:
+        """Single retrieval entry point for Russian/English guides and structured Wiki facts.
+
+        The specialist rankers remain separate so their scoring rules stay testable,
+        but every dialogue turn obtains both evidence families from one query.
+        """
+        query = (query or "").strip()
+        if not query:
+            return {"guides": [], "wiki_facts": []}
+        return {
+            "guides": self.search_guides(query, limit=guide_limit),
+            "wiki_facts": self.search_wiki_facts(query, limit=fact_limit),
+        }
+
     def search_guides(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         """Hybrid lexical/topic retrieval with relevant passages selected from full documents."""
         query = (query or "").strip()
@@ -1024,7 +1044,7 @@ class GameKnowledge:
                 str(source.get("name") or source.get("source_id") or "Wiki")
                 for source in sources[:3]
             ) or "source unknown"
-            notes = str(fact.get("comment") or "").strip()
+            notes = str(fact.get("comment_ru") or fact.get("comment") or "").strip()
             predicate = (
                 f"{fact.get('subject_ru') or fact.get('subject') or fact.get('subject_entity_id') or 'game'} / "
                 f"{fact.get('predicate_ru') or fact.get('predicate') or 'fact'}; "
@@ -1139,11 +1159,13 @@ class GameKnowledge:
 
     def format_guide_context(self, docs: list[dict[str, Any]]) -> str:
         blocks = []
-        source_registry = {
-            str(item.get("id")): item
-            for item in self._sources
-            if isinstance(item, dict) and item.get("id")
-        }
+        source_registry: dict[str, dict[str, Any]] = {}
+        for item in self._sources:
+            if not isinstance(item, dict):
+                continue
+            for key in (item.get("id"), item.get("source_id"), *(item.get("aliases") or [])):
+                if key:
+                    source_registry[str(key)] = item
         for doc in docs:
             excerpt = str(doc.get("excerpt") or doc.get("body") or "")[:1800]
             raw_source = str(doc.get("source") or "")
@@ -1198,6 +1220,7 @@ class GameKnowledge:
         return "\n\n---\n\n".join(blocks)
 
     def ingest_guides(self, guides_dir: Path) -> int:
+        """Index all Markdown/text reference materials below a local guide directory."""
         if not guides_dir.exists():
             return 0
         count = 0
