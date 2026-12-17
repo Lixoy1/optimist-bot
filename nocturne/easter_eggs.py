@@ -212,15 +212,17 @@ class EasterEggEngine:
             participants = {}
         participant = dict(participants.get(uid) or {})
 
+        direct_polina = bool(POLINA_RE.search(text)) and allow_personal_memory
+        direct_polya = bool(POLYA_ADDRESS_RE.search(text)) and allow_personal_memory
         last_any = float(participant.get("last_any_at", 0) or 0)
-        if now - last_any < self.global_cooldown_seconds:
+        # A direct, authorized Polina mention is an intentional lore trigger,
+        # not ambient banter. Let it pass both cooldown layers.
+        if now - last_any < self.global_cooldown_seconds and not (direct_polina or direct_polya):
             return None
 
         active_memory = self._active_memory(
             history, participant, allow_personal_memory=allow_personal_memory
         )
-        direct_polina = bool(POLINA_RE.search(text)) and allow_personal_memory
-        direct_polya = bool(POLYA_ADDRESS_RE.search(text)) and allow_personal_memory
         creator = bool(CREATOR_RE.search(text))
         category: str | None = None
 
@@ -253,7 +255,7 @@ class EasterEggEngine:
             last_by_category = {}
         last_category_at = float(last_by_category.get(category, 0) or 0)
         category_cooldown = self.cooldown_seconds if category not in {"creator", "flirt"} else self.cooldown_seconds * 2
-        if now - last_category_at < category_cooldown:
+        if now - last_category_at < category_cooldown and not (direct_polina or direct_polya):
             return None
 
         phrase = self._choose(category, participant, self.rng)
