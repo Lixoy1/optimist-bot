@@ -52,6 +52,8 @@ GUIDE_SUFFIXES = (
 )
 
 GUIDE_QUERY_EXPANSIONS = (
+    (r"\bгосподств\w*|\bdominance\b",
+     "dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
     (r"\b(сильнее|сильный|сильная|мощнее|мощный|мощная)\b",
      "сила мощь боевая мощь боевая сила power strength combat"),
     (r"\b(прокач|развив|качат|влож|инвестир)\w*",
@@ -67,6 +69,8 @@ GUIDE_QUERY_EXPANSIONS = (
 )
 
 WIKI_QUERY_EXPANSIONS = (
+    (r"\bгосподств\w*|\bdominance\b",
+     "dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
     (r"\bбанкет\w*|\bbanquet\w*|\bпир\w*",
      "banquet banquets banquet store banquet points banquet entries banquet participation banquet refresh банкеты магазин обновление очки"),
     (r"\bрейтинг\w*|\bранг\w*|\bтоп\w*|\bleaderboard\w*|\branking\w*",
