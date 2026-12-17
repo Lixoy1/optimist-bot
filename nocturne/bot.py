@@ -95,9 +95,16 @@ def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
 
 
 GAME_TERMS = re.compile(
-    r"(смотрител|партнер|партн[её]р|талант|вдохновен|веяни|"
-    r"кровн\w*\s+уз|ковен|конклав|сад\b|фамильяр|питом|"
-    r"господств|dominance|warden|lover|familiar|coven|conclave|new moon|vampire)",
+    r"(смотрител|warden|партнер|партн[её]р|lover|талант|talent|вдохновен|inspiration|"
+    r"кровн\w*\s+уз|ковен|coven|конклав|conclave|фамильяр|familiar|питом|"
+    r"господств|dominance|power|сила|харизм|интеллект|воля|strength|allure|spirit|"
+    r"арен|arena|рейтин|ranking|ивент|событи|event|minigame|банкет|banquet|"
+    r"нектар|nectar|кровь|blood|летуч\w*\s+мыш|\bbats\b|"
+    r"исследован|exploration|нижн\w*\s+мир|underworld|кровав\w*\s+прилив|bloodtide|"
+    r"синистри|sinistria|гильд|guild|алхими|workshop|дом\s+таро|tarot|"
+    r"проклят\w*\s+руин|catacomb|фамильяр|питом|наследник|heir|"
+    r"бегемот|behemoth|рыбалк|fishing|маскарад|masquerade|"
+    r"сад\b|new moon|vampire)",
     re.IGNORECASE,
 )
 CONTEXTUAL_FOLLOWUP_TERMS = re.compile(
@@ -394,8 +401,10 @@ class NocturneApplication:
                     "Формат: <code>/debug_knowledge кто сильнее Кармилла или Рудра</code>",
                 )
                 return
-            docs = self.knowledge.search_guides(query, limit=6)
-            if not docs:
+            found = self.knowledge.retrieve_knowledge(query, guide_limit=6, fact_limit=12)
+            docs = found["guides"]
+            facts = found["wiki_facts"]
+            if not docs and not facts:
                 await self._reply_message(
                     message,
                     "По этой формулировке локальный поиск ничего релевантного не нашёл. "
@@ -405,17 +414,37 @@ class NocturneApplication:
             lines = [
                 "<b>NOCTURNE · ДИАГНОСТИКА ПОИСКА ЗНАНИЙ</b>",
                 f"Запрос: {html.escape(query)}",
-                f"Найдено документов: <b>{len(docs)}</b>",
+                f"Найдено гайдов: <b>{len(docs)}</b> · Wiki-фактов: <b>{len(facts)}</b>",
             ]
             for index, doc in enumerate(docs, start=1):
                 matched = ", ".join(map(str, (doc.get("matched_terms") or [])[:10])) or "нет списка совпадений"
-                excerpt = html.escape(str(doc.get("excerpt") or doc.get("body") or "")[:520])
+                excerpt = html.escape(str(doc.get("excerpt") or doc.get("body") or "")[:420])
                 lines.append(
-                    f"\n<b>{index}. {html.escape(str(doc.get('title') or 'Материал'))}</b> "
-                    f"· score {html.escape(str(doc.get('relevance_score', '—')))}"
+                    f"\n<b>Гайд {index}. {html.escape(str(doc.get('title') or 'Материал'))}</b> "
+                    f"· {html.escape(str(doc.get('language') or 'unknown'))} · "
+                    f"score {html.escape(str(doc.get('relevance_score', '—')))}"
                     f"\nСовпадения: {html.escape(matched)}"
                     f"\nИсточник: <code>{html.escape(str(doc.get('source') or '—'))}</code>"
                     f"\n{excerpt}"
+                )
+            for index, fact in enumerate(facts, start=1):
+                source_names = ", ".join(
+                    str(item.get("name") or item.get("source_id") or "источник")
+                    for item in (fact.get("source_records") or [])[:2]
+                ) or "источник не указан"
+                subject = fact.get("subject_ru") or fact.get("subject") or "game"
+                predicate = fact.get("predicate_ru") or fact.get("predicate") or "fact"
+                value = fact.get("value_ru")
+                if value is None:
+                    value = fact.get("value")
+                value_text = json.dumps(value, ensure_ascii=False, default=str)[:360]
+                lines.append(
+                    f"\n<b>Wiki {index}. {html.escape(str(subject))} / {html.escape(str(predicate))}</b> "
+                    f"· {html.escape(str(fact.get('status') or 'unknown'))}"
+                    f" · score {html.escape(str(fact.get('relevance_score', '—')))}"
+                    f"\nID: <code>{html.escape(str(fact.get('fact_id') or '—'))}</code>"
+                    f"\nИсточник: {html.escape(source_names)}"
+                    f"\n{html.escape(value_text)}"
                 )
             await self._reply_message(message, "\n\n".join(lines)[:3900])
 
@@ -1544,7 +1573,7 @@ class NocturneApplication:
         response_tokens = {"vision": 520, "reasoning": 680, "chat": 420}[task]
         try:
             game_context_available = bool(
-                docs or entity_context or calculator_context or core_context
+                docs or wiki_facts or entity_context or calculator_context or core_context
                 or GAME_TERMS.search(guide_query) or polina_context
             )
             use_expert_contract = bool(getattr(
