@@ -18,7 +18,7 @@ from .validation import SAFE_BY_MODE, ValidationResult, validate_reply
 GAME_EXPERT_INTENT_RE = re.compile(
     r"(?:наследи[ея] вампиров|смотрител|партн[её]р|кровн\w* уз|"
     r"талант|вдохновен|веяни|ковен|конклав|фамильяр|питом|"
-    r"рейтинг|ивент|событи|прокач|уров(?:ень|ня|не|ню)|"
+    r"рейтинг|ивент|событи|прокач|господств|dominance|уров(?:ень|ня|не|ню)|"
     r"сколько крови|расход ресурс|билд|состав команды|"
     r"warden|lover|coven|conclave|new moon|vampire|ranking)",
     re.IGNORECASE,
