@@ -16,6 +16,13 @@ class TranslationIntegrityTests(unittest.TestCase):
         self.assertEqual(detect_text_language("Это русский текст о Смотрителях и талантах." * 4), "ru")
         self.assertEqual(detect_text_language("This is an English guide about Wardens and talents. " * 4), "en")
 
+    def test_detects_short_guide_snippets_without_url_language_bias(self):
+        self.assertEqual(
+            detect_text_language("У Смотрителя шанс 25%. Читай https://example.com/guide."),
+            "ru",
+        )
+        self.assertEqual(detect_text_language("Warden guide has a 25% chance."), "en")
+
     def test_translation_keeps_numbers_percentages_and_urls(self):
         original = "A 4-star Warden has 25% chance. Read https://example.com/guide."
         translated = "У Смотрителя с 4 звёздами шанс составляет 25%. Читай https://example.com/guide."
