@@ -116,10 +116,10 @@ The bot is read-only. No official game read API has been confirmed.
 For Telegram group/forum setup, see docs/TELEGRAM_GROUPS_AND_TOPICS.md. With group-history listening enabled, new delivered messages are saved separately per topic (up to 500 per topic); tell group members before enabling this mode. It never asks for game
 passwords, cookies or social-login tokens and does not automate gameplay. Optional personal facts are entered in plain language or with `/setprofile`; there is no file-import workflow.
 
-## Next implementation milestones
+## Release and launch status
 
-1. Finish porting the remaining useful calculator functions into deterministic Python modules.
-2. Improve source-aware answers: exact guide title, source type, confidence and revision where available.
-3. Strengthen screenshot analysis and ask for missing values instead of guessing.
-4. Expand event and guide refresh while preserving evidence and source confidence labels.
-5. Deploy a separate NOCTURNE runtime and test it in a dedicated Telegram group before broad rollout.
+The integrated release now includes the live conversational expert route, Core v2 evidence layer, hybrid guide retrieval, and optional live web discovery. The L1–L6 validator is connected to substantive game answers; casual dialogue stays plain-text. It is a deterministic reference/numeric/status validator, not an independent semantic judge.
+
+NOCTURNE is a standalone long-polling Telegram bot. Use a separate BotFather token and run `python nocturne_bot.py`; do not reuse the Optimist token or change the Optimist service's entrypoint. A persistent volume is required for SQLite memory and cached assets. A serverless-only host needs a webhook adapter, which is not implemented yet.
+
+For exact environment variables, persistent paths, Core v2 import order, host requirements and first-run checks, see [the launch runbook](../docs/NOCTURNE_LAUNCH_RUNBOOK.md).
