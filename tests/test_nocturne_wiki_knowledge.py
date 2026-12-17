@@ -101,6 +101,33 @@ class WikiKnowledgeTests(unittest.TestCase):
         self.assertIn("event:Nectar Consumption", ranking_subjects)
         self.assertIn("feature:Rankings", ranking_subjects)
 
+    def test_repository_snapshot_retrieves_practical_warden_strategy(self):
+        repository_data = Path(__file__).resolve().parents[1] / "nocturne" / "data"
+        knowledge = GameKnowledge(repository_data, self.assets, self.store)
+
+        facts = knowledge.search_wiki_facts(
+            "Как лучше качать Смотрителей и кого выбрать в основу?",
+            limit=20,
+        )
+        ids = {fact["fact_id"] for fact in facts}
+        self.assertIn("kb_gd_warden_focus", ids)
+        self.assertIn("kb_gd_warden_selection", ids)
+        selected = next(item for item in facts if item["fact_id"] == "kb_gd_warden_focus")
+        self.assertEqual(selected["status"], "community")
+        self.assertEqual(selected["category"], "strategy")
+        context = knowledge.format_wiki_context(facts)
+        self.assertIn("практические подходы игроков", context)
+
+    def test_resource_chain_query_retrieves_strategy_synthesis(self):
+        repository_data = Path(__file__).resolve().parents[1] / "nocturne" / "data"
+        knowledge = GameKnowledge(repository_data, self.assets, self.store)
+
+        facts = knowledge.search_wiki_facts(
+            "Как связаны Интеллект, Воля, Нектар и Летучие мыши?",
+            limit=20,
+        )
+        self.assertIn("kb_gd_resource_chain", {fact["fact_id"] for fact in facts})
+
     def test_expert_evidence_keeps_each_wiki_fact_separate(self):
         facts = self.knowledge.search_wiki_facts("банкет", limit=10)
         offered = self.knowledge.wiki_facts_for_expert(facts)
