@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-17",
-  "count": 114,
+  "count": 118,
   "items": [
     {
       "source_id": "src_play_en",
@@ -997,7 +997,8 @@
       ],
       "source_status": "community",
       "live_game_verified": false,
-      "retrieval_note": "Fandom community page/index result; not direct game-client proof."    },
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
     {
       "source_id": "wiki_attraction_rush",
       "type": "community_wiki",
@@ -1730,6 +1731,72 @@
       "source_status": "community",
       "live_game_verified": false,
       "retrieval_note": "Fandom search-indexed page content; not independently confirmed in the client."
+    },
+    {
+      "source_id": "src_gov_guides_ru",
+      "type": "community_site",
+      "name": "Game of Vampires RU — гайды и обзоры",
+      "url": "https://gameofvampires.com/ru/gaidy/",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Game of Vampires website",
+      "source_status": "community",
+      "live_game_verified": false,
+      "notes": "Сторонний русскоязычный сайт, не официальный источник разработчика. Использованы обзоры Смотрителей, Партнёров и Дерева Конклава, а также гайд по приоритетной прокачке. Часть сайта содержит рекламу отдельного стороннего бота; рекламные заявления не импортируются как механика игры.",
+      "aliases": [
+        "src_gov_guides_ru"
+      ]
+    },
+    {
+      "source_id": "src_bluestacks_tips",
+      "type": "third_party_blog",
+      "name": "BlueStacks — Tips and Tricks / Beginner's Guide",
+      "url": "https://www.bluestacks.com/blog/game-guides/game-of-vampires-twilight-sun/gov-tips-tricks-en.html",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-17",
+      "publisher": "BlueStacks Content Team",
+      "source_status": "community",
+      "live_game_verified": false,
+      "notes": "Сторонние руководства, опубликованные в 2024 году. Полезны для общей логики ресурсной экономики и раннего развития, но старые числовые награды и детали интерфейса необходимо перепроверять в актуальном клиенте.",
+      "aliases": [
+        "src_bluestacks_tips"
+      ]
+    },
+    {
+      "source_id": "src_vampire_dominion_guides",
+      "type": "user_supplied_guide_compendium",
+      "name": "Vampire Dominion v2.1 — гайды и инструкция калькулятора",
+      "url": "https://github.com/Lixoy1/Vampire-dominion",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Пользовательский проект OPTIMIST",
+      "source_status": "community",
+      "live_game_verified": false,
+      "notes": "Пользовательский сборник игровых инструкций, практических советов и расчётных правил, основанный на рабочей таблице и её уточнениях. Примеры личных аккаунтов и образцовые значения профиля не импортируются как универсальные факты. Числа из гайдов считать версионно-зависимыми и сверять с карточками предметов/клиентом.",
+      "aliases": [
+        "src_vampire_dominion_guides",
+        "vampire_dominion"
+      ]
+    },
+    {
+      "source_id": "src_dampirology_channel",
+      "type": "telegram_community_channel",
+      "name": "Дампирология — пересланная публикация об обновлении питомцев",
+      "url": "https://t.me/dampirology",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-08-21",
+      "publisher": "Дампирология",
+      "source_status": "community",
+      "live_game_verified": false,
+      "notes": "В доступном пользовательском Telegram-экспорте найден один пересланный пост от 21.08.2026 об анонсе V1.050.n и шесть вложенных изображений, сами изображения в экспорте недоступны. Это не полный архив канала и не основание приписывать каналу другие гайды. Указанные в посте сведения сохраняются только как историческая community-публикация.",
+      "aliases": [
+        "src_dampirology_channel",
+        "dampirology"
+      ]
     }
   ]
 }
