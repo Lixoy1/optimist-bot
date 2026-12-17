@@ -1,11 +1,79 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-17",
-  "sources": 114,
-  "entities": 401,
-  "facts": 661,
+  "sources": 122,
+  "entities": 405,
+  "facts": 699,
   "relations": 106,
-  "provenance_policy": "Preserve source status and confidence. Community/Fandom records remain community. Unresolved subject/edge records are quarantined on import.",
+  "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
-  "schedule_is_live": false
+  "schedule_is_live": false,
+  "guide_expansion": {
+    "date": "2026-12-17",
+    "added_facts": 29,
+    "added_sources": 8,
+    "themes": [
+      "warden progression",
+      "inspiration sets",
+      "partners and scarlet bonds",
+      "resource economy",
+      "exploration",
+      "daily tasks",
+      "event saving",
+      "conclave",
+      "books",
+      "talent EXP",
+      "arena",
+      "lord progression",
+      "Dampirology historical update",
+      "Russian Reputation calculator and simulation workflow"
+    ],
+    "source_types": [
+      "community wiki",
+      "third-party guides",
+      "user-supplied guide compendium",
+      "Telegram community post"
+    ],
+    "caveat": "Guide synthesis is usable for practical recommendations. Community and old guide figures are not promoted to official or live facts.",
+    "exact_guide_sources": [
+      "src_gov_warden_guide",
+      "src_gov_beginner_guide",
+      "src_gov_partner_overview",
+      "src_gov_conclave_overview"
+    ]
+  },
+  "canonical_sources": 157,
+  "legacy_sources": 42,
+  "wiki_source_records": 122,
+  "deduplicated_url_groups": 18,
+  "russian_fact_localizations": 77,
+  "release_note_facts": 9,
+  "bundled_russian_guides": 14,
+  "source_registry_path": "source_registry.json",
+  "source_registry_language_counts": {
+    "en": 111,
+    "ru": 26,
+    "unknown": 20
+  },
+  "russian_guide_corpus": {
+    "as_of": "2026-12-17",
+    "bundled_guides": 14,
+    "topics": [
+      "methodology and evidence trust",
+      "beginner progression",
+      "Warden selection and Inspiration",
+      "Partners, Heirs and Scarlet Bonds",
+      "attributes, resources, Dominance and Power",
+      "Conclave, Arena, talents and books",
+      "Vampire Dominion v2.1 calculator",
+      "events, rankings and resource saving",
+      "official release 1.053.006",
+      "Familiars: nests, breeding, mutation and Bonds",
+      "Underworld, Arena and Bloodtide",
+      "Sinistria and Russian video research",
+      "disputed values and open research questions",
+      "Russian Reputation calculator: manual simulation and automatic forecast"
+    ],
+    "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
+  }
 }

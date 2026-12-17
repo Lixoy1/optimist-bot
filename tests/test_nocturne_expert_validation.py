@@ -93,6 +93,13 @@ class ExpertValidationTests(unittest.TestCase):
         result = validate_reply(self.reply(text, [], mode="explain"), offered_facts=self.facts, offered_memories=[])
         self.assertTrue(result.ok, result.errors)
 
+    def test_wiki_cyrillic_qualification_is_accepted_for_community_fact(self):
+        facts = [{"fact_id": "wiki:banquet", "value": 20, "status": "community"}]
+        text = "По данным Вики, банкет открывается на 20-й главе исследования."
+        claim = self.claim(text, fact_ids=["wiki:banquet"])
+        result = validate_reply(self.reply(text, [claim]), offered_facts=facts)
+        self.assertTrue(result.ok, result.errors)
+
     def test_archive_numeric_claim_requires_archive_qualification(self):
         facts = [{"fact_id": "f_archive", "value": {"amount": 120000}, "status": "archive_record"}]
         text = "В архивной записи указано 120000 единиц."
@@ -142,6 +149,118 @@ class ExpertValidationTests(unittest.TestCase):
             offered_facts=facts,
         )
         self.assertTrue(result.ok, result.errors)
+
+
+    def test_rejected_evidence_cannot_support_a_claim(self):
+        facts = [{
+            "fact_id": "f_rejected", "value": {"amount": 120000}, "status": "official",
+            "evidence": [{
+                "evidence_id": "ev_rejected", "stance": "supports",
+                "review_status": "rejected",
+            }],
+        }]
+        text = "В источнике указано 120000 единиц."
+        claim = self.claim(text, fact_ids=["f_rejected"])
+        result = validate_reply(self.reply(text, [claim]), offered_facts=facts)
+        self.assertFalse(result.ok)
+        self.assertTrue(any(
+            error["code"] == "rejected_evidence_cannot_support_claim"
+            for error in result.errors
+        ))
+
+    def test_rejected_link_does_not_cancel_a_separate_reviewed_support(self):
+        facts = [{
+            "fact_id": "f_mixed", "value": {"amount": 120000}, "status": "community",
+            "evidence": [
+                {"evidence_id": "ev_rejected", "stance": "supports", "review_status": "rejected"},
+                {"evidence_id": "ev_reviewed", "stance": "supports", "review_status": "reviewed", "url_status": "verified_opened"},
+            ],
+        }]
+        text = "По данным сообщества, в записи указано 120000 единиц."
+        result = validate_reply(
+            self.reply(text, [self.claim(text, fact_ids=["f_mixed"])]),
+            offered_facts=facts,
+        )
+        self.assertTrue(result.ok, result.errors)
+
+    def test_unreviewed_evidence_is_uncertain_not_false(self):
+        facts = [{
+            "fact_id": "f_unreviewed", "value": {"amount": 120000}, "status": "official",
+            "evidence": [{
+                "evidence_id": "ev_unreviewed", "stance": "supports",
+                "review_status": "unreviewed",
+            }],
+        }]
+        qualified = "Предварительно, в записи указано 120000 единиц."
+        result = validate_reply(
+            self.reply(qualified, [self.claim(qualified, fact_ids=["f_unreviewed"])]),
+            offered_facts=facts,
+        )
+        self.assertTrue(result.ok, result.errors)
+
+        unqualified = "В записи указано 120000 единиц."
+        result = validate_reply(
+            self.reply(unqualified, [self.claim(unqualified, fact_ids=["f_unreviewed"])]),
+            offered_facts=facts,
+        )
+        self.assertFalse(result.ok)
+        self.assertTrue(any(
+            error["code"] == "weak_evidence_without_hedge"
+            for error in result.errors
+        ))
+
+    def test_unverified_source_url_is_qualified_even_when_record_was_reviewed(self):
+        facts = [{
+            "fact_id": "f_url_unverified", "value": {"amount": 120000}, "status": "official",
+            "evidence": [{
+                "evidence_id": "ev_url_unverified", "stance": "supports",
+                "review_status": "reviewed", "url_status": "search_snippet_only",
+            }],
+        }]
+        text = "Предварительно, в сниппете указано 120000 единиц."
+        result = validate_reply(
+            self.reply(text, [self.claim(text, fact_ids=["f_url_unverified"])]),
+            offered_facts=facts,
+        )
+        self.assertTrue(result.ok, result.errors)
+
+    def test_contradictory_evidence_does_not_support_a_claim(self):
+        facts = [{
+            "fact_id": "f_contradiction", "value": {"amount": 120000}, "status": "confirmed",
+            "evidence": [{
+                "evidence_id": "ev_against", "stance": "contradicts",
+                "review_status": "reviewed",
+            }],
+        }]
+        text = "Указано 120000 единиц."
+        result = validate_reply(
+            self.reply(text, [self.claim(text, fact_ids=["f_contradiction"])]),
+            offered_facts=facts,
+        )
+        self.assertFalse(result.ok)
+        self.assertTrue(any(
+            error["code"] == "evidence_does_not_support_claim"
+            for error in result.errors
+        ))
+
+    def test_non_executable_calculation_cannot_be_cited(self):
+        text = "Расчёт даёт 120000 единиц."
+        reply = self.reply(text, [self.claim(text, kind="numeric")])
+        reply["used_calculation_ids"] = ["calc_formula"]
+        reply["claims"][0]["calculation_ids"] = ["calc_formula"]
+        result = validate_reply(
+            reply,
+            offered_facts=[],
+            offered_calculations=[{
+                "calculation_id": "calc_formula", "result": 120000,
+                "executable": False,
+            }],
+        )
+        self.assertFalse(result.ok)
+        self.assertTrue(any(
+            error["code"] == "non_executable_calculation"
+            for error in result.errors
+        ))
 
     def test_invalid_json_fails(self):
         result = validate_reply("{broken", offered_facts=self.facts)

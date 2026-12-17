@@ -1,7 +1,9 @@
 """Daily game-event reminders for NOCTURNE.
 
-Event times are recorded from the user-provided in-game schedule and announcement.
-All times are interpreted as Europe/Moscow.
+Default times use the saved player-provided schedule for Underworld and Behemoth.
+Fishing shares the Wiki-described +12h opening window with Underworld and is aligned
+with the saved 12:00 MSK Underworld observation. The Wiki schedule is community
+reference, not a live server calendar. All configured times use Europe/Moscow.
 """
 from __future__ import annotations
 
@@ -22,16 +24,35 @@ class GameEvent:
     title: str
     default_time: str | None
     aliases: tuple[str, ...] = ()
+    duration_minutes: int | None = None
+    until_daily_reset: bool = False
 
 
 DEFAULT_EVENTS = (
+    GameEvent(
+        "fishing",
+        "Рыбалка — Храм Тёмного озера",
+        "12:00",
+        (
+            "рыбалка", "рыбалки", "рыболовство", "fishing",
+            "dark lake temple", "храм темного озера", "храм тёмного озера",
+        ),
+        duration_minutes=120,
+    ),
+    GameEvent(
+        "underworld",
+        "Нижний мир",
+        "12:00",
+        ("нижний мир", "underworld"),
+        until_daily_reset=True,
+    ),
     GameEvent(
         "behemoth",
         "Тёмная пропасть — Бегемот",
         "20:00",
         ("бегемот", "behemoth", "begemot", "темная пропасть", "тёмная пропасть"),
+        duration_minutes=60,
     ),
-    GameEvent("underworld", "Нижний мир", "12:00", ("нижний мир", "underworld")),
 )
 EVENTS_BY_ID = {event.event_id: event for event in DEFAULT_EVENTS}
 
@@ -79,6 +100,14 @@ def event_due_at(event_time: str, now: datetime) -> datetime | None:
     return None
 
 
+def event_end_time(event: GameEvent, event_time: str) -> str | None:
+    """Return the event's calculated local end time when its duration is known."""
+    if event.duration_minutes is None:
+        return None
+    start = datetime.strptime(normalize_event_time(event_time), "%H:%M")
+    return (start + timedelta(minutes=event.duration_minutes)).strftime("%H:%M")
+
+
 def format_schedule(overrides: dict[str, str] | None = None) -> str:
     overrides = overrides or {}
     lines = []
@@ -86,18 +115,30 @@ def format_schedule(overrides: dict[str, str] | None = None) -> str:
         event_time = get_event_time(event, overrides)
         if event_time is None:
             lines.append(f"• {event.title} — <i>время пока не подтверждено</i>")
-        elif event.event_id == "behemoth" and event_time == "20:00":
-            lines.append(f"• {event.title} — <b>{event_time}–21:00 МСК</b>")
+            continue
+        end_time = event_end_time(event, event_time)
+        if end_time:
+            time_label = f"{event_time}–{end_time} МСК"
+        elif event.until_daily_reset:
+            time_label = f"{event_time} МСК (до следующего сброса)"
         else:
-            lines.append(f"• {event.title} — <b>{event_time} МСК</b>")
+            time_label = f"{event_time} МСК"
+        lines.append(f"• {event.title} — <b>{time_label}</b>")
     return "\n".join(lines)
 
 
 def reminder_text(event: GameEvent, event_time: str) -> str:
+    details = []
+    end_time = event_end_time(event, event_time)
+    if end_time:
+        details.append(f"Окно события: <b>{event_time}–{end_time} МСК</b>.")
+    elif event.until_daily_reset:
+        details.append("Событие доступно до следующего суточного сброса.")
+    suffix = f"\n{' '.join(details)}" if details else ""
     return (
         f"⏰ <b>Игровое напоминание</b>\n"
         f"Сейчас начинается: <b>{event.title}</b>.\n"
-        f"Время: {event_time} по Москве."
+        f"Время: {event_time} по Москве.{suffix}"
     )
 
 

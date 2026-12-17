@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-17",
-  "count": 401,
+  "count": 405,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -997,7 +997,8 @@
       "associated_warden": null,
       "source_status": "community",
       "detail_status": "name_only",
-      "notes": null    },
+      "notes": null
+    },
     {
       "entity_id": "lover_antonia",
       "entity_type": "lover",
@@ -1996,7 +1997,8 @@
       "name_ru": null,
       "aliases": [],
       "rarity": null,
-      "specialty": null,      "talents": null,
+      "specialty": null,
+      "talents": null,
       "source_status": "unknown",
       "detail_status": "mechanics",
       "source_ids": [],
@@ -2995,7 +2997,8 @@
       "detail_status": "described_or_named",
       "source_ids": [],
       "notes": ""
-    },    {
+    },
+    {
       "entity_id": "event_hunter_s_rest",
       "entity_type": "event",
       "name": "Hunter's Rest",
@@ -3994,7 +3997,8 @@
       "detail_status": "described",
       "source_ids": [
         "fandom_familiars"
-      ],      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
+      ],
+      "notes": "Familiar species from Wiki. Species outside the six Nest lists are not mapped to a Nest in this snapshot."
     },
     {
       "entity_id": "familiar_species_gravehart",
@@ -4993,7 +4997,8 @@
       "detail_status": "concept_only",
       "notes": "Canonical item entity created from a named item fact subject; source provenance remains on the original facts."
     },
-    {      "entity_id": "item_allure_token_2",
+    {
+      "entity_id": "item_allure_token_2",
       "entity_type": "item",
       "name": "Allure Token 2",
       "name_ru": null,
@@ -5147,6 +5152,67 @@
       "source_status": "community",
       "detail_status": "concept_only",
       "notes": "Publisher release-note record; linked to release_notes.json."
+    },
+    {
+      "entity_id": "event_masters_of_the_air",
+      "entity_type": "event",
+      "name": "Masters of the Air",
+      "name_ru": "Masters of the Air",
+      "aliases": [
+        "Мастера воздуха"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "The 1.053.006 release notes identify this as a co-op activity with guildmates; detailed mechanics not captured."
+    },
+    {
+      "entity_id": "event_winter_market",
+      "entity_type": "event",
+      "name": "Winter Market",
+      "name_ru": "Зимний рынок",
+      "aliases": [
+        "Winter Market"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Release-note announcement only: buy low/sell high, Solstice Tree decoration, reindeer chase and gifts. No full rules captured."
+    },
+    {
+      "entity_id": "feature_treasury_system",
+      "entity_type": "game_feature",
+      "name": "Treasury System",
+      "name_ru": "Treasury System",
+      "aliases": [
+        "Система сокровищницы",
+        "Treasury"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Release notes announce artifact collection for greater power; no upgrade formula or exact artifact stats captured."
+    },
+    {
+      "entity_id": "feature_courtyard_treasures",
+      "entity_type": "game_feature",
+      "name": "Courtyard Treasures",
+      "name_ru": "Сокровища Дворика",
+      "aliases": [
+        "Courtyard Treasures"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Release-note UI change: a shortcut to the Boons page; no new gameplay rules captured."
     }
   ]
 }

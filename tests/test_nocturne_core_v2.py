@@ -208,6 +208,27 @@ class NocturneCoreV2Tests(unittest.TestCase):
         self.assertIn(f"ref={facts[0]['fact_id']}", context)
         self.assertIn(f"ref={relations[0]['relation_id']}", context)
 
+
+    def test_adapter_keeps_rejected_evidence_visible_but_marks_it(self):
+        apply_core_schema(self.conn)
+        import_local_catalog(self.conn, self._catalogue())
+        evidence_id = self.conn.execute(
+            "SELECT evidence_id FROM fact_evidence ORDER BY evidence_id LIMIT 1"
+        ).fetchone()[0]
+        self.conn.execute(
+            "UPDATE evidence_snapshots SET review_status='rejected' WHERE evidence_id=?",
+            (evidence_id,),
+        )
+        self.conn.commit()
+
+        adapter = CoreKnowledgeAdapter(self.conn)
+        facts, _ = adapter.evidence_bundle("Расскажи про Лоренцо и его таланты")
+        linked = [item for fact in facts for item in fact.get("evidence", [])]
+        self.assertTrue(any(item["evidence_id"] == evidence_id for item in linked))
+        self.assertTrue(any(item["review_status"] == "rejected" for item in linked))
+        context = adapter.format_context("Расскажи про Лоренцо и его таланты")
+        self.assertIn("ОТКЛОНЕНО", context)
+
     def test_existing_version_one_database_upgrades_to_v2_additively(self):
         from nocturne.core_v2.migrations import MIGRATION_TABLE, SCHEMA_PATH
 

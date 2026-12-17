@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-17",
-  "count": 661,
+  "count": 699,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -113,7 +113,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "metric_dominance"
+      "subject_entity_id": "metric_dominance",
+      "subject_ru": "Господство профиля",
+      "predicate_ru": "Определение",
+      "value_ru": "Господство — отдельный показатель развития профиля Лорда-протектора, основанный на сумме атрибутов профиля. Это не четвёртый атрибут.",
+      "comment_ru": "Формулировка взята из Wiki сообщества; точную формулу источник не приводит.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_c9a63b318a8b",
@@ -130,7 +136,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "metric_dominance"
+      "subject_entity_id": "metric_dominance",
+      "subject_ru": "Господство профиля",
+      "predicate_ru": "Влияние на игровые системы",
+      "value_ru": "Господство профиля увеличивает объём ресурсов, получаемых при сборе в Замке, и уменьшает расход Летучих мышей на Исследование. Числовые коэффициенты в источнике отсутствуют.",
+      "comment_ru": "Не выводить проценты или формулу из этого качественного описания.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a9c15f265193",
@@ -158,7 +170,24 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "metric_dominance"
+      "subject_entity_id": "metric_dominance",
+      "subject_ru": "Господство профиля",
+      "predicate_ru": "Источники роста",
+      "value_ru": [
+        "Открытие и развитие Смотрителей",
+        "Открытие и развитие Партнёров",
+        "Таланты",
+        "Кровные узы",
+        "Предметы повышения уровня Лорда",
+        "Фамильяры",
+        "Деревья Печатей Конклава",
+        "Бонусы фамильяров",
+        "Облики",
+        "Обучение и брак Наследников"
+      ],
+      "comment_ru": "Список в Wiki не исчерпывающий; в источнике отдельно сказано «и другие активности».",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_08be0c9fbaf6",
@@ -175,7 +204,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "metric_warden_dominance"
+      "subject_entity_id": "metric_warden_dominance",
+      "subject_ru": "Господство Смотрителя",
+      "predicate_ru": "Определение",
+      "value_ru": "Господство конкретного Смотрителя — сумма его атрибутов. На неё могут влиять облики, некоторые ауры, таланты и Кровные узы связанного с ним Партнёра.",
+      "comment_ru": "Это отдельное значение, не смешивать с Господством всего профиля и с боевой мощью Power.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_514a35c77f1f",
@@ -192,7 +227,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "attribute_strength"
+      "subject_entity_id": "attribute_strength",
+      "subject_ru": "Атрибут «Сила»",
+      "predicate_ru": "Влияние на сбор ресурсов",
+      "value_ru": "Сила не увеличивает сбор ресурсов в Замке. По данным Wiki, она влияет на эффективность в Исследовании и Кровавом приливе и участвует в формировании боевой мощи Power.",
+      "comment_ru": "Не приписывать Силе производство Крови, Нектара или Летучих мышей.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_acfa69944a5a",
@@ -226,7 +267,12 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "resource_blood"
+      "subject_entity_id": "resource_blood",
+      "subject_ru": "Ресурс «Кровь»",
+      "predicate_ru": "Количество за сбор в Замке",
+      "value_ru": "Количество Крови за одну попытку сбора в Замке равно общему значению атрибута Харизма профиля.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_0a41819b52b3",
@@ -243,7 +289,12 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "attribute_allure"
+      "subject_entity_id": "attribute_allure",
+      "subject_ru": "Атрибут «Харизма»",
+      "predicate_ru": "Связь со сбором в Замке",
+      "value_ru": "Общее значение Харизмы профиля определяет количество Крови, получаемое за одну попытку сбора в Замке.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_da9752785c79",
@@ -260,7 +311,12 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "resource_nectar"
+      "subject_entity_id": "resource_nectar",
+      "subject_ru": "Ресурс «Нектар»",
+      "predicate_ru": "Количество за сбор в Замке",
+      "value_ru": "Количество Нектара за одну попытку сбора в Замке равно общему значению атрибута Интеллект профиля.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_27a31a547415",
@@ -277,7 +333,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "resource_bats"
+      "subject_entity_id": "resource_bats",
+      "subject_ru": "Ресурс «Летучие мыши»",
+      "predicate_ru": "Количество и стоимость сбора в Замке",
+      "value_ru": "Количество Летучих мышей за одну попытку сбора в Замке равно общему значению Воли профиля. Для сбора такого же количества расходуется Нектар в соотношении один к одному.",
+      "comment_ru": "Это важная связка двух ресурсов: высокий показатель Воли сам по себе не снимает ограничение по запасу Нектара.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_1f740cbb7482",
@@ -294,7 +356,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_feature_castle_resource_collection"
+      "subject_entity_id": "game_feature_castle_resource_collection",
+      "subject_ru": "Сбор ресурсов в Замке",
+      "predicate_ru": "Лимит попыток",
+      "value_ru": "Попытки сбора восполняются в течение дня до лимита, который зависит от уровня Лорда. Дополнительные попытки можно получить с помощью карточек Сборщика ресурсов. Точную таблицу лимитов страница Wiki не приводит.",
+      "comment_ru": "Не выдумывать числовой лимит без актуальной таблицы или скриншота клиента.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_690b4821354d",
@@ -311,7 +379,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_feature_castle_resource_collection"
+      "subject_entity_id": "game_feature_castle_resource_collection",
+      "subject_ru": "Сбор Крови в Замке",
+      "predicate_ru": "Благословение сумерек",
+      "value_ru": "Ручной сбор Крови может активировать «Благословение сумерек». Кнопка «Собрать всё» может сработать с этим бонусом не более одного раза в день. Автоматический сбор через Помощника не активирует бонус.",
+      "comment_ru": "Сообщественная Wiki-заметка. Точные VIP-лимиты и текущие условия следует проверять в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_03c3888e7949",
@@ -335,7 +409,20 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "item_random_script"
+      "subject_entity_id": "item_random_script",
+      "subject_ru": "Свитки талантов",
+      "predicate_ru": "Шанс успеха по числу звёзд",
+      "value_ru": {
+        "1": "100%",
+        "2": "50%",
+        "3": "33,3%",
+        "4": "не указано",
+        "5": "20%",
+        "6": "16,6%"
+      },
+      "comment_ru": "Wiki приписывает проценты сообщению из Discord за март 2025 года, но первоисточник разработчика отдельно не проверен. Для таланта с 4 звёздами шанс на странице не указан. Не подставлять догадку.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e7ae09742aef",
@@ -617,7 +704,16 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "module_underworld"
+      "subject_entity_id": "module_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Зоны",
+      "value_ru": [
+        "Сумеречные водопады",
+        "Гниющая лощина",
+        "Проклятые хранилища"
+      ],
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_daf55f0b4098",
@@ -638,7 +734,16 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "module_underworld"
+      "subject_entity_id": "module_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Типы узлов",
+      "value_ru": [
+        "Кристаллы душ",
+        "Колодцы слёз",
+        "Трупогрибы"
+      ],
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_b8dff060a9c5",
@@ -723,7 +828,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_sinistria"
+      "subject_entity_id": "event_sinistria",
+      "subject_ru": "Событие «Синистрия»",
+      "predicate_ru": "Формат и условия входа",
+      "value_ru": "Трёхнедельное межсерверное событие. По Wiki, вступление доступно начиная с уровня 5 «Молодого Лорда», а личный рейтинг измеряется Признанием (Renown).",
+      "comment_ru": "Срок и порог входа относятся к описанию конкретной версии Синистрии; проверяй текущий сезон.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_65fedf7bcd15",
@@ -764,7 +875,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_activity_behemoth"
+      "subject_entity_id": "game_activity_behemoth",
+      "subject_ru": "Событие «Бегемот»",
+      "predicate_ru": "Предполагаемое время окна",
+      "value_ru": "В пересказе видео указано окно 20:00–21:00 по Москве.",
+      "comment_ru": "СТАТУС HYPOTHESIS: отдельной страницы Бегемота в рассмотренной Wiki нет, а источник — пересказ видео, не первоисточник. Не выдавать расписание за правило без свежего скриншота/наблюдения сервера.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_52881a318b33",
@@ -997,7 +1114,8 @@
       "comment": "Факт извлечён из Fandom community wiki; требует сверки с текущим клиентом/официальным источником.",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "category": "mechanics",      "import_state": "review"
+      "category": "mechanics",
+      "import_state": "review"
     },
     {
       "fact_id": "kb_55d0c84b4b38",
@@ -1274,7 +1392,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_nightwings_race"
+      "subject_entity_id": "event_nightwings_race",
+      "subject_ru": "Событие «Гонка Крылатых»",
+      "predicate_ru": "Продолжительность основного этапа",
+      "value_ru": "Основное событие длится три дня. Wiki описывает один подготовительный день, поэтому общий видимый баннер может длиться четыре дня.",
+      "comment_ru": "Есть отдельный конфликт с гайдом, где указаны два подготовительных дня. Сохраняй конфликт до свежего наблюдения клиента.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_bd0a2b29ee21",
@@ -1291,7 +1415,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_nightwings_race"
+      "subject_entity_id": "event_nightwings_race",
+      "subject_ru": "Событие «Гонка Крылатых»",
+      "predicate_ru": "Подготовительный этап",
+      "value_ru": "По Wiki, один день подготовки позволяет участникам Гильдии жертвовать Нектар до начала трёхдневной гонки.",
+      "comment_ru": "Конфликтует с отдельным руководством, где описаны два подготовительных дня. Не считать точную длительность закрытой.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9681f06cc5a6",
@@ -1410,7 +1540,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_bad_blood"
+      "subject_entity_id": "event_bad_blood",
+      "subject_ru": "Событие «Дурная кровь»",
+      "predicate_ru": "Тип события",
+      "value_ru": "Гильдейское событие, объединяющее расследования и столкновение с боссом Алексеем.",
+      "comment_ru": "Описывает структуру события, не его текущую активность.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_2e96f314efac",
@@ -1427,7 +1563,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_bad_blood"
+      "subject_entity_id": "event_bad_blood",
+      "subject_ru": "Событие «Дурная кровь»",
+      "predicate_ru": "Шкала Расследования",
+      "value_ru": "Insight восстанавливается до лимита 40. Подсказки (Clues) могут восстановить одну единицу Insight за Алмазы.",
+      "comment_ru": "Английские названия оставлены для однозначного сопоставления с интерфейсом. Цена и лимит требуют проверки.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8d7228fa71ac",
@@ -1444,7 +1586,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_bad_blood"
+      "subject_entity_id": "event_bad_blood",
+      "subject_ru": "Событие «Дурная кровь»",
+      "predicate_ru": "Расход Фокуса",
+      "value_ru": "Фокус используется для действий при расследовании и атак на босса. Пончики и коробки с пончиками восстанавливают Фокус.",
+      "comment_ru": "Проверяй стоимость каждого удара и предметы восстановления в текущем событии.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_b88ddc51d17b",
@@ -1461,7 +1609,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_bad_blood"
+      "subject_entity_id": "event_bad_blood",
+      "subject_ru": "Событие «Дурная кровь»",
+      "predicate_ru": "Влияние Господства на сложность",
+      "value_ru": "По Wiki, сложность действий в столкновениях масштабируется относительно Господства игрока: более высокое Господство может позволить проходить открытия более высокого уровня с меньшим числом ударов.",
+      "comment_ru": "Это качественное описание community Wiki, не универсальная формула урона или числа ударов.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8263564c5915",
@@ -1614,7 +1768,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Порог уровня для атакующего Смотрителя",
+      "value_ru": "В Wiki указан порог выше 60-го уровня. Русскоязычный гайд формулирует условие как «60+», поэтому точную границу нужно проверить в текущем клиенте.",
+      "comment_ru": "Сохраняем расхождение источников, не округляем его до одного бесспорного правила.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_47b1bb2e7c3b",
@@ -1636,7 +1796,18 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Типы вызовов",
+      "value_ru": [
+        "Случайный вызов (Random)",
+        "Прямой вызов (Direct)",
+        "Реванш (Revenge)",
+        "Охота (Hunt)"
+      ],
+      "comment_ru": "Названия в скобках оставлены для сопоставления с английским интерфейсом.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_cdd385a3e533",
@@ -1653,7 +1824,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Случайные вызовы",
+      "value_ru": "Wiki указывает четыре бесплатных случайных вызова в день с перезарядкой в один час. Флаги реванша могут обходить перезарядку или добавлять попытки в пределах лимита.",
+      "comment_ru": "Проверять текущие лимиты и типы флагов в интерфейсе; источник — community Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8ae71ef7cf13",
@@ -1670,7 +1847,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Параметры Смотрителя в бою",
+      "value_ru": "Максимальные HP и ATK Смотрителя зависят от суммарных атрибутов, навыков Арены и усилений Арены. Связь Фамильяров Арены выше 2-го уровня может влиять на исход боя.",
+      "comment_ru": "Источник даёт качественную зависимость, но не полную формулу здоровья или атаки.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_5ec0f989aee6",
@@ -1693,7 +1876,19 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Типы флагов",
+      "value_ru": [
+        "Флаг союзника",
+        "Флаг вызова",
+        "Флаг реванша",
+        "Флаг охоты",
+        "Флаг защитника"
+      ],
+      "comment_ru": "Названия — перевод английских названий. Сопоставляй с иконками/описаниями предметов в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_0d27857c29d0",
@@ -1710,7 +1905,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Навыки Арены",
+      "predicate_ru": "Где улучшать",
+      "value_ru": "Навыки Арены улучшаются в Тренажёрном зале с помощью специальных предметов навыков.",
+      "comment_ru": "Проверяй доступность улучшения и требуемые предметы в интерфейсе Тренажёрного зала.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3d69a6cad244",
@@ -1727,7 +1928,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Окно доступа относительно сброса",
+      "value_ru": "Открывается через 12 часов после ежедневного сброса и закрывается при следующем сбросе.",
+      "comment_ru": "Это относительное расписание по данным community Wiki, а не live-подтверждение текущего окна на сервере.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_5198937cf9e1",
@@ -1786,7 +1993,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Награды за типы узлов",
+      "value_ru": "Кристаллы душ дают Богатство гильдии и очки пожертвований; Колодцы слёз дают Престиж; Трупогрибы дают Talent EXP команде Смотрителей.",
+      "comment_ru": "Названия переведены для удобства. Проверяй точные локализованные названия наград в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e1fbd01e3ba6",
@@ -1803,7 +2016,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Состав команды",
+      "value_ru": "Для вылазки требуется один Партнёр и от одного до трёх Смотрителей; дополнительно можно пригласить помощника из друзей или гильдии. Полная команда приносит пять случайных наград.",
+      "comment_ru": "Community Wiki. Это ограничения состава, а не формула вероятности успеха.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_1a888b7b234b",
@@ -1820,7 +2039,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Правила рейда",
+      "value_ru": "Успешный рейд в Гниющей лощине или Проклятых хранилищах забирает 50% ресурсов, собранных защищающейся командой к этому моменту, и заменяет команду на узле.",
+      "comment_ru": "По Wiki, это правило не распространяется на все зоны одинаково.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_74c4b1d9beff",
@@ -1837,7 +2062,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Доступность рейдов по зонам",
+      "value_ru": "В Сумеречных водопадах рейды недоступны; в Гниющей лощине допускаются рейды только внутри одного сервера; Проклятые хранилища используют межсерверные рейды.",
+      "comment_ru": "Сверяй текущую карту и ограничения сервера перед отправкой команды.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_101fefb1bb77",
@@ -1854,7 +2085,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Перезарядка команды",
+      "value_ru": "После сбора ресурсов, поражения в рейде или неудачной попытки рейда Партнёр и Смотрители этой команды остаются на перезарядке до следующего дня.",
+      "comment_ru": "Community Wiki; учитывай серверный суточный сброс.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_c0654bf1f7d0",
@@ -1871,7 +2108,12 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_the_conclave"
+      "subject_entity_id": "game_system_the_conclave",
+      "subject_ru": "Конклав",
+      "predicate_ru": "Вместимость стола Совета",
+      "value_ru": "Создатель стола может пригласить ещё трёх игроков.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_92a046457796",
@@ -1888,7 +2130,12 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_the_conclave"
+      "subject_entity_id": "game_system_the_conclave",
+      "subject_ru": "Конклав",
+      "predicate_ru": "Продолжительность стола",
+      "value_ru": "Конклавские стандарты определяют количество часов, в течение которых стол Совета остаётся открытым.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_d63615df1a3d",
@@ -1905,7 +2152,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_the_conclave"
+      "subject_entity_id": "game_system_the_conclave",
+      "subject_ru": "Дерево Конклава",
+      "predicate_ru": "Деревья Печатей",
+      "value_ru": "Четыре дерева Печатей повышают соответствующие атрибуты Силы, Харизмы, Интеллекта и Воли у действующих Смотрителей.",
+      "comment_ru": "Дополнительные эффекты отдельных узлов и книг нужно смотреть по их описаниям.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_1461c18c55fd",
@@ -1922,7 +2175,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_the_conclave"
+      "subject_entity_id": "game_system_the_conclave",
+      "subject_ru": "Дерево Конклава",
+      "predicate_ru": "Влияние на Господство и Power",
+      "value_ru": "Улучшение деревьев Печатей увеличивает Господство, но не повышает боевую мощь Power.",
+      "comment_ru": "Ключевое различие двух показателей по community Wiki; не путать бонус к атрибутам с Power.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_7078be815af0",
@@ -1939,7 +2198,19 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_the_conclave"
+      "subject_entity_id": "game_system_the_conclave",
+      "subject_ru": "Конклавский бонус Фамильяра",
+      "predicate_ru": "Бонус к Баллам сборки по уровню Связи",
+      "value_ru": {
+        "уровень 2": "2%",
+        "уровень 3": "4%",
+        "уровень 4": "6%",
+        "уровень 5": "8%",
+        "уровень 6": "10%"
+      },
+      "comment_ru": "Проценты приведены в Wiki сообщества; перепроверять уровни и действующие правила в интерфейсе.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_596d589efd28",
@@ -1996,7 +2267,8 @@
       "fact_id": "kb_9ae3aa3c4299",
       "subject": "system:Bloodtide",
       "predicate": "damage_driver",
-      "value": "Warden damage dealt depends on Power",      "status": "community",
+      "value": "Warden damage dealt depends on Power",
+      "status": "community",
       "source_ids": [
         "fandom_bloodtide"
       ],
@@ -2040,7 +2312,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_lovers"
+      "subject_entity_id": "game_system_lovers",
+      "subject_ru": "Партнёры",
+      "predicate_ru": "Эффекты Близости",
+      "value_ru": "Предметы и подарки Близости, а также встречи в Маскараде повышают Близость. Близость открывает Кровные узы и повышает начальные атрибуты Наследника.",
+      "comment_ru": "Факт из Wiki сообщества; сверять названия и эффекты с текущей русской локализацией.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_7d43d2a6eb36",
@@ -2057,7 +2335,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_lovers"
+      "subject_entity_id": "game_system_lovers",
+      "subject_ru": "Партнёры",
+      "predicate_ru": "Эффекты Влечения",
+      "value_ru": "Предметы и подарки Влечения повышают Влечение. Более высокое Влечение увеличивает количество Доверия (Affinity), получаемого за Свидание или Романтику.",
+      "comment_ru": "Английское Affinity и русское «Доверие» встречаются в разных источниках. Не считать их точными синонимами без проверки интерфейса.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3a3db0cd2e85",
@@ -2074,7 +2358,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_lovers"
+      "subject_entity_id": "game_system_lovers",
+      "subject_ru": "Партнёры",
+      "predicate_ru": "Эффект Кровных уз",
+      "value_ru": "Доверие (Affinity) можно расходовать на повышение уровня Кровных уз. Они дают бонусы к атрибутам связанному Смотрителю.",
+      "comment_ru": "Названия Trust/Affinity в русской и английской версиях требуют отдельной сверки.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_57e622fcde7c",
@@ -2091,7 +2381,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_lovers"
+      "subject_entity_id": "game_system_lovers",
+      "subject_ru": "Партнёры",
+      "predicate_ru": "Свидания",
+      "value_ru": "Попытки Свиданий восстанавливаются до лимита, который зависит от уровня Лорда. По данным Wiki, Вито добавляет ещё три попытки.",
+      "comment_ru": "Проверять текущий лимит и бонус Вито в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_f0bb0c8e4caa",
@@ -2108,7 +2404,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_lovers"
+      "subject_entity_id": "game_system_lovers",
+      "subject_ru": "Партнёры",
+      "predicate_ru": "Романтика",
+      "value_ru": "Прямая Романтика расходует Алмазы; цена растёт по мере развития Партнёра. Романтика повышает Близость и Доверие (Affinity) и может привести к рождению Наследника, если есть свободное место.",
+      "comment_ru": "Сумму Алмазов и доступность места проверять перед подтверждением действия.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_82cabf579ca6",
@@ -2166,7 +2468,20 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Фамильяры",
+      "predicate_ru": "Гнёзда",
+      "value_ru": [
+        "Полая топь",
+        "Тенелесье",
+        "Терновая роща",
+        "Туманный дол",
+        "Курганная охота",
+        "Мифорождённые"
+      ],
+      "comment_ru": "Названия — редакционная русская адаптация английских названий гнёзд. Приоритет имеет название в текущем клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e39bfddc9792",
@@ -2187,7 +2502,17 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Фамильяры",
+      "predicate_ru": "Классы доступности",
+      "value_ru": [
+        "Обычные (Common)",
+        "Ограниченные (Restricted)",
+        "Эксклюзивные (Exclusive)"
+      ],
+      "comment_ru": "Сохраняй английский термин для сопоставления с международной Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9a41357c7fa1",
@@ -2204,7 +2529,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Гнёзда Фамильяров",
+      "predicate_ru": "Эффект уровня гнезда",
+      "value_ru": "Повышение уровня гнезда за счёт сбора видов открывает эффекты гнезда. Обычно они добавляют атрибуты новым вылупившимся Фамильярам.",
+      "comment_ru": "Это не означает, что бонус задним числом меняет всех уже полученных Фамильяров.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3c3d131e2915",
@@ -2221,7 +2552,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Разведение Фамильяров",
+      "predicate_ru": "Конъюнкция",
+      "value_ru": "Яйцо Фамильяра получается через Конъюнкцию собственного Фамильяра и вспомогательного Фамильяра другого игрока.",
+      "comment_ru": "Точные условия участия и доступность функции проверяй в актуальном интерфейсе.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a7bc67625e6f",
@@ -2238,7 +2575,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Яйца Фамильяров",
+      "predicate_ru": "Наследование типа Связи",
+      "value_ru": "Яйцо наследует тип Связи от одного из родителей. Если оба родителя имеют одинаковый тип Связи, он передаётся потомству.",
+      "comment_ru": "Это описание Wiki сообщества; не выводи из него наследование всех характеристик.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_01b94e27192d",
@@ -2255,7 +2598,17 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Зелья мутации Фамильяров",
+      "predicate_ru": "Добавочные шансы мутации",
+      "value_ru": {
+        "Обычное зелье мутации": "+3% (до 4)",
+        "Магическое зелье мутации": "+12% (до 2)",
+        "Эксклюзивное зелье мутации": "+12% для эксклюзивных яиц"
+      },
+      "comment_ru": "Данные из community Wiki. Проверяй ограничения количества и актуальные проценты в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e43fc6d1230b",
@@ -2272,7 +2625,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Фамильяры",
+      "predicate_ru": "Эффект Чучела стойкости",
+      "value_ru": "Чучело стойкости может предотвратить снижение базовых атрибутов потомка ниже базовых атрибутов родительского Фамильяра игрока.",
+      "comment_ru": "Не трактовать как гарантию повышения атрибутов выше родительского значения.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_6444f1e3301e",
@@ -2746,7 +3105,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Условие доступа к реваншу",
+      "value_ru": "По Wiki, запись о реванше появляется, если в одном матче было побеждено более пяти Смотрителей защищающегося игрока. Для вызова требуется Флаг вызова.",
+      "comment_ru": "Строгое условие источника — больше пяти, а не пять. Страница Wiki требует проверки.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_88d5cf29687a",
@@ -2763,7 +3128,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Эффект Охоты",
+      "value_ru": "При успешной Охоте соперник теряет вдвое больше очков Арены по сравнению с обычным матчем.",
+      "comment_ru": "Формула самих очков Арены в источнике не приведена.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9345cb720fd4",
@@ -2797,7 +3168,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_lovers"
+      "subject_entity_id": "game_system_lovers",
+      "subject_ru": "Партнёры и Наследники",
+      "predicate_ru": "Уровни отношений",
+      "value_ru": "Wiki описывает десять уровней любви. Более высокий уровень отношений увеличивает бонусы к атрибутам Наследников.",
+      "comment_ru": "Подробную таблицу бонусов нужно брать из актуального интерфейса, если требуется точный расчёт.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_ae1f2db4e372",
@@ -2831,7 +3208,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Яйца Фамильяров",
+      "predicate_ru": "Ранг яйца и способности",
+      "value_ru": "По Wiki, яйцо ранга S даёт Фамильяра с двумя Особенностями (Knacks), а яйца более низких рангов — с одной.",
+      "comment_ru": "Проверяй термин Knack и точное число особенностей по текущему клиенту.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_31a220a08165",
@@ -2967,7 +3350,13 @@
       "game_version": null,
       "category": "economy",
       "import_state": "review",
-      "subject_entity_id": "resource_bats"
+      "subject_entity_id": "resource_bats",
+      "subject_ru": "Ресурс «Летучие мыши»",
+      "predicate_ru": "Стоимость сбора",
+      "value_ru": "Сбор Летучих мышей расходует такое же количество Нектара. Если Нектара не хватает, получить весь объём Летучих мышей не получится.",
+      "comment_ru": "Планируемый объём сбора ограничен не только Волей, но и запасом Нектара.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_cc70613ea66a",
@@ -2984,7 +3373,13 @@
       "game_version": null,
       "category": "economy",
       "import_state": "review",
-      "subject_entity_id": "resource_blood"
+      "subject_entity_id": "resource_blood",
+      "subject_ru": "Ресурс «Кровь»",
+      "predicate_ru": "Основные траты",
+      "value_ru": "В первую очередь Кровь расходуется на развитие Смотрителей; она также используется в Доме Таро и для некоторых покупок в магазинах событий.",
+      "comment_ru": "Приоритет трат зависит от текущего события, магазина и целей аккаунта.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_7f8b09539e78",
@@ -2995,12 +3390,19 @@
       "source_ids": [
         "src_fandom_resources"
       ],
-      "confidence": null,      "comment": "Multiple competing sinks; event conditions can change priority.",
+      "confidence": null,
+      "comment": "Multiple competing sinks; event conditions can change priority.",
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "economy",
       "import_state": "review",
-      "subject_entity_id": "resource_nectar"
+      "subject_entity_id": "resource_nectar",
+      "subject_ru": "Ресурс «Нектар»",
+      "predicate_ru": "Основные траты",
+      "value_ru": "Нектар нужен для сбора Летучих мышей, поддержания Удачи в Маскараде, пожертвований в Гонке Крылатых и корма Фамильярам.",
+      "comment_ru": "Это несколько конкурирующих способов расходования; приоритет зависит от событий и текущей задачи.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_6747b6af12bc",
@@ -3187,7 +3589,13 @@
       "game_version": null,
       "category": "progress_metric",
       "import_state": "review",
-      "subject_entity_id": "metric_dominance"
+      "subject_entity_id": "metric_dominance",
+      "subject_ru": "Господство профиля",
+      "predicate_ru": "Определение",
+      "value_ru": "Показатель развития профиля, основанный на суммарных атрибутах отдельных профилей Лорда-протектора. Разные профили на одном аккаунте имеют отдельные значения Господства.",
+      "comment_ru": "Wiki говорит, что подробное отличие от Power объясняется в Discord, но эта публикация не была независимо изучена.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_bf2e08ea1846",
@@ -3204,7 +3612,13 @@
       "game_version": null,
       "category": "progress_metric",
       "import_state": "review",
-      "subject_entity_id": "metric_dominance"
+      "subject_entity_id": "metric_dominance",
+      "subject_ru": "Господство профиля",
+      "predicate_ru": "Игровые эффекты",
+      "value_ru": "Увеличивает сбор ресурсов в Замке и уменьшает расход Летучих мышей в Исследовании; также может влиять на результаты некоторых событий и мини-игр.",
+      "comment_ru": "Коэффициенты и точные зависимости не указаны.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_ac886d03d06b",
@@ -3221,7 +3635,13 @@
       "game_version": null,
       "category": "progress_metric",
       "import_state": "review",
-      "subject_entity_id": "metric_dominance"
+      "subject_entity_id": "metric_dominance",
+      "subject_ru": "Господство профиля",
+      "predicate_ru": "Источники роста",
+      "value_ru": "Может увеличиваться за счёт открытия и развития Смотрителей и Партнёров, талантов, Кровных уз, уровня Лорда, Фамильяров, Печатей Конклава, обликов, Наследников и других этапов развития.",
+      "comment_ru": "Перечень не заявлен как полный.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_b2614cf126a3",
@@ -3254,7 +3674,13 @@
       "game_version": null,
       "category": "progress_metric",
       "import_state": "review",
-      "subject_entity_id": "metric_power"
+      "subject_entity_id": "metric_power",
+      "subject_ru": "Боевая мощь Смотрителя (Power)",
+      "predicate_ru": "Определение",
+      "value_ru": "По описанию Wiki, Power Смотрителя зависит от его уровня, суммарных талантов Силы и бонуса Книг Силы. Это отдельный показатель, не равный Господству профиля.",
+      "comment_ru": "Страница Power помечена как краткая/неполная. Не считать формулу проверенной.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_7938599816e8",
@@ -3271,7 +3697,13 @@
       "game_version": null,
       "category": "game_modes",
       "import_state": "review",
-      "subject_entity_id": "metric_power"
+      "subject_entity_id": "metric_power",
+      "subject_ru": "Боевая мощь Смотрителя (Power)",
+      "predicate_ru": "Режимы применения",
+      "value_ru": "Wiki связывает Power Смотрителя с эффективностью в Рыбалке, Тёмной пропасти, Кровавом приливе и некоторых событиях. Суммарная Power Смотрителей используется в Охоте за призраками.",
+      "comment_ru": "Страница является краткой community-статьёй; не выводить из неё формулу урона или боевых характеристик.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_25b92e8d83a7",
@@ -3994,7 +4426,8 @@
       "value": "Donation Award grants 800 Guild Coins and 400 each Guild EXP/Wealth; three can combine into Advanced Donation Award, which grants 2400 Coins and 1200 each Guild EXP/Wealth.",
       "status": "community",
       "source_ids": [
-        "wiki_guild_items"      ],
+        "wiki_guild_items"
+      ],
       "confidence": null,
       "comment": "Wiki values; validate in client.",
       "observed_at": "2026-12-17",
@@ -4993,7 +5426,8 @@
       "fact_id": "kb_f6cfe8ca060f",
       "subject": "item:Arena Trophy",
       "predicate": "summon_use",
-      "value": "20 Arena Trophies summon Nyx or upgrade Nyx Auras; Arena Trophy Parts combine 20:1.",      "status": "community",
+      "value": "20 Arena Trophies summon Nyx or upgrade Nyx Auras; Arena Trophy Parts combine 20:1.",
+      "status": "community",
       "source_ids": [
         "wiki_summoning_items"
       ],
@@ -5428,7 +5862,13 @@
       "game_version": null,
       "category": "rankings",
       "import_state": "review",
-      "subject_entity_id": "game_system_rankings"
+      "subject_entity_id": "game_system_rankings",
+      "subject_ru": "Рейтинги",
+      "predicate_ru": "Категории серверных и межсерверных рейтингов",
+      "value_ru": "В серверных рейтингах Wiki перечисляет Господство, Исследование и Близость. В межсерверных — Господство, Гильдию и Смотрителей.",
+      "comment_ru": "Состав рейтингов может меняться с обновлениями; проверять текущую вкладку рейтинга.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e415d47b1ce2",
@@ -5992,7 +6432,8 @@
       "subject_entity_id": "game_system_lovers"
     },
     {
-      "fact_id": "kb_e615698bf42d",      "subject": "feature:Lovers",
+      "fact_id": "kb_e615698bf42d",
+      "subject": "feature:Lovers",
       "predicate": "dating_attempts",
       "value": "Dating attempts refill throughout the day to a cap based on Lord Level; each use of Vito adds three attempts.",
       "status": "community",
@@ -6991,7 +7432,8 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review",      "subject_entity_id": "event_nectar_consumption"
+      "import_state": "review",
+      "subject_entity_id": "event_nectar_consumption"
     },
     {
       "fact_id": "kb_19247445556c",
@@ -7668,7 +8110,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_attributes"
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Атрибуты Смотрителей",
+      "predicate_ru": "Специализация",
+      "value_ru": "Каждый Смотритель специализируется как минимум на одном атрибуте. У каждого есть хотя бы один талант для каждого из четырёх атрибутов; некоторые Смотрители специализируются сразу на всех четырёх.",
+      "comment_ru": "Для выбора основного Смотрителя сравнивать звёзды талантов именно нужного атрибута, а не только общий рейтинг.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_7c0f3592bf9a",
@@ -7685,7 +8133,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_attributes"
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Наследники",
+      "predicate_ru": "Вклад атрибутов в Господство профиля",
+      "value_ru": "Атрибуты Наследников входят в суммарные атрибуты профиля Лорда-протектора и, согласно Wiki, продолжают учитываться даже после отправки Наследника.",
+      "comment_ru": "Долгосрочное последствие развития; источник — community Wiki, требуется проверка текущим клиентом.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_d949fadea511",
@@ -7707,7 +8161,18 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_attributes"
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Источники бонусов к атрибутам",
+      "predicate_ru": "Системы усиления",
+      "value_ru": [
+        "Бонусы Фамильяров во Дворике",
+        "Ауры Смотрителей",
+        "Кровные узы Партнёров",
+        "Печати Конклава"
+      ],
+      "comment_ru": "Wiki перечисляет несколько систем, которые могут повышать атрибуты. Некоторые ауры и Печати могут также влиять на бонусы Книг и Подвесок.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8fb0f109fd5a",
@@ -7990,7 +8455,8 @@
       "status": "community",
       "source_ids": [
         "src_fandom_underworld"
-      ],      "confidence": 0.73,
+      ],
+      "confidence": 0.73,
       "comment": "Do not simplify this into a Skill-only formula; other variables are not fully enumerated.",
       "observed_at": "2026-12-17",
       "game_version": null,
@@ -8574,7 +9040,17 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_attributes"
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Атрибут «Сила»",
+      "predicate_ru": "Эффекты",
+      "value_ru": [
+        "Исследование",
+        "Кровавый прилив",
+        "Потенциал боевой мощи Смотрителя (Power)"
+      ],
+      "comment_ru": "Сила влияет на боевую эффективность в отдельных режимах и на Power, но не определяет сбор ресурсов в Замке.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_f18401a980b9",
@@ -8591,7 +9067,12 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_attributes"
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Атрибут «Харизма»",
+      "predicate_ru": "Сбор в Замке",
+      "value_ru": "Количество Крови за одну попытку сбора.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_f9ad56f10fb7",
@@ -8608,7 +9089,12 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_attributes"
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Атрибут «Интеллект»",
+      "predicate_ru": "Сбор в Замке",
+      "value_ru": "Количество Нектара за одну попытку сбора.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_d2d703c72e99",
@@ -8625,7 +9111,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_attributes"
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Атрибут «Воля»",
+      "predicate_ru": "Сбор в Замке",
+      "value_ru": "Количество Летучих мышей за одну попытку сбора. Для их получения расходуется равное количество Нектара.",
+      "comment_ru": "Поэтому оценивать Волю нужно вместе с доступным запасом и производством Нектара.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_0ceb8cf5145a",
@@ -8642,7 +9134,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_attributes"
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Сбор Летучих мышей",
+      "predicate_ru": "Стоимость в Нектаре",
+      "value_ru": "Каждая попытка сбора Летучих мышей расходует равное количество Нектара.",
+      "comment_ru": "Это связанное ограничение ресурсов; планировать Нектар и Летучих мышей нужно вместе.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_2ccd79487854",
@@ -8659,14 +9157,20 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_attributes"
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Таланты Смотрителей",
+      "predicate_ru": "Покрытие четырёх атрибутов",
+      "value_ru": "У каждого Смотрителя есть как минимум один талант каждого из четырёх атрибутов. При этом набор и число звёзд отдельных талантов у разных персонажей различаются.",
+      "comment_ru": "Общее правило Wiki не заменяет просмотр конкретной карточки Смотрителя.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a2d1f01d0e4d",
       "subject": "system:Talent Items",
       "predicate": "script_success_by_star",
       "value": {
-        "1": 1.0,
+        "1": 1,
         "2": 0.5,
         "3": 0.333,
         "4": null,
@@ -8989,7 +9493,8 @@
       "category": "mechanics",
       "import_state": "review",
       "subject_entity_id": "metric_power"
-    },    {
+    },
+    {
       "fact_id": "kb_fddc9e53e1b1",
       "subject": "mode:Underworld",
       "predicate": "areas",
@@ -9988,7 +10493,8 @@
       "source_ids": [
         "wiki_cleo"
       ],
-      "confidence": 0.75,      "comment": "Cleo: Talent distribution by Attribute and star level.",
+      "confidence": 0.75,
+      "comment": "Cleo: Talent distribution by Attribute and star level.",
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "warden_profile",
@@ -10987,7 +11493,8 @@
       "value": "A random Lover receives 10,000–50,000 Affinity.",
       "status": "community",
       "source_ids": [
-        "wiki_affinity_items"      ],
+        "wiki_affinity_items"
+      ],
       "confidence": 0.72,
       "comment": "Range is Wiki-listed; random target means not suitable for deterministic individual-target optimizer.",
       "observed_at": "2026-12-17",
@@ -11986,7 +12493,8 @@
       ],
       "confidence": 0.7,
       "comment": "Wiki snapshot; verify current store price and daily free dice.",
-      "observed_at": "2026-12-17",      "game_version": null,
+      "observed_at": "2026-12-17",
+      "game_version": null,
       "category": "gameplay",
       "import_state": "review",
       "subject_entity_id": "event_soulfire_cemetery"
@@ -12094,7 +12602,13 @@
       "game_version": null,
       "category": "gameplay",
       "import_state": "review",
-      "subject_entity_id": "event_ghost_hunting"
+      "subject_entity_id": "event_ghost_hunting",
+      "subject_ru": "Событие «Охота на призраков»",
+      "predicate_ru": "Соль и срок действия предметов",
+      "value_ru": "Соль — восстанавливаемая энергия события, используемая для изгнания призраков. Её можно пополнять предметами Соли, но такие предметы могут истекать по завершении события. Простые и Призрачные колокольчики, а также Карты рейтинга — отдельные типы расходников; часть билетов и карт тоже истекает вместе с событием.",
+      "comment_ru": "Не смешивай разные подтипы расходников в один пул. Проверяй сроки действия в инвентаре.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_d8aa038b2830",
@@ -12540,7 +13054,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "event_mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Событие «Синистрия»",
+      "predicate_ru": "Открытие Святилищ",
+      "value_ru": "Каждый легендарный Смотритель связан с определённым Осквернённым святилищем в центральной зоне. По Wiki, исследование такого места открывается на третьем этапе.",
+      "comment_ru": "Сверяй карту текущего сезона и номер этапа.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a7ec659d98b5",
@@ -12557,7 +13077,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "event_mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Событие «Синистрия»",
+      "predicate_ru": "Доступ Ковена к Святилищу",
+      "value_ru": "Ковен, удерживающий Осквернённое святилище, временно связывает с ним соответствующего создателя и открывает UR-Фетча всем участникам Ковена на время удержания святилища.",
+      "comment_ru": "Это механика события Синистрия; не переносить её на обычную Гильдию и основную систему Смотрителей.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_11ef02677b10",
@@ -12591,7 +13117,739 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "event_mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Событие «Синистрия»",
+      "predicate_ru": "Наследование сборки UR-Фетчем",
+      "value_ru": "UR-Фетч автоматически копирует самого сильного SSR-Фетча игрока, включая уровень Вознесения и уровень улучшения способности. Игрок может выбрать другого SSR-Фетча для копирования. Собственные способности UR-Фетча не меняются.",
+      "comment_ru": "Специальное правило Синистрии; не распространять на обычных Смотрителей.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_gd_warden_focus",
+      "subject": "strategy:warden_progression",
+      "predicate": "early_midgame_priority",
+      "value": "Для аккаунта на ранней и средней стадии, особенно без доната или с умеренным донатом, практичная схема — выбрать до четырёх приоритетных Смотрителей: по одному под Силу, Харизму, Интеллект и Волю. Основные ограниченные ресурсы концентрировать на них, а не равномерно распределять по всему ростеру.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide",
+        "src_gov_beginner_guide",
+        "src_vampire_dominion_guides"
+      ],
+      "confidence": 0.82,
+      "comment": "Это рекомендация из гайдов, а не обязательное правило и не оптимальная схема для любого позднего аккаунта. Позже ростер можно расширять; остальные Смотрители могут быть нужны для Вдохновения, коллекции и отдельных режимов.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster"
+    },
+    {
+      "fact_id": "kb_gd_warden_selection",
+      "subject": "strategy:warden_progression",
+      "predicate": "choose_by_attribute_talent_stars",
+      "value": "Выбирая основного Смотрителя под конкретный атрибут, сравнивай сумму звёзд именно талантов этого атрибута, а не общий рейтинг талантов персонажа. Дополнительно учитывай доступность персонажа, наличие связанного Партнёра, уже вложенные ресурсы, сложность раскрытия потенциала и Вдохновение.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.84,
+      "comment": "Практическая методика выбора основного персонажа из стороннего гайда. При равном потенциале уже развитого Смотрителя обычно невыгодно менять на другого без заметного выигрыша.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster"
+    },
+    {
+      "fact_id": "kb_gd_warden_reselect",
+      "subject": "strategy:warden_progression",
+      "predicate": "when_to_replace_core_warden",
+      "value": "Если появляется новый Смотритель с лучшей специализацией, не переключай на него основной запас автоматически. Сравни прирост по целевому атрибуту, уже вложенные ресурсы, связанного Партнёра и доступность его дальнейшего усиления. Перенос основного фокуса оправдан, когда будущая выгода перекрывает потерю темпа от распыления.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide",
+        "src_gov_beginner_guide",
+        "src_vampire_dominion_guides"
+      ],
+      "confidence": 0.78,
+      "comment": "Это стратегический вывод из гайдов о концентрации ресурсов и выборе Смотрителей; точный порог окупаемости в источниках не задан.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster"
+    },
+    {
+      "fact_id": "kb_gd_inspiration_parallel",
+      "subject": "strategy:inspiration",
+      "predicate": "parallel_collection_track",
+      "value": "Разделяй две цели: основные Смотрители получают основную прокачку, а другие персонажи могут собираться ради группового Вдохновения. Не обязательно делать каждого участника группы Вдохновения главным бойцом аккаунта.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.84,
+      "comment": "Такой параллельный план позволяет не путать личную эффективность Смотрителя с глобальным бонусом от полного набора Вдохновения.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster"
+    },
+    {
+      "fact_id": "kb_gd_wild_hunt_inspiration",
+      "subject": "strategy:inspiration",
+      "predicate": "wild_hunt_set_value",
+      "value": "Группа Вдохновения «Дикая Охота»: Рудра, Вотан, Артемида и Финн. В стороннем гайде полный набор описан как суммарный бонус +12% к талантам; дальнейшее усиление Печатями Макабрии указано до +30%.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide",
+        "fandom_summon"
+      ],
+      "confidence": 0.78,
+      "comment": "Значения и список персонажей нужно сверять с актуальным экраном Вдохновения: состав и числа взяты из community-руководства, а не из проверенного текущего клиента.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "character_set_wild_hunt"
+    },
+    {
+      "fact_id": "kb_gd_noir_monsters_inspiration",
+      "subject": "strategy:inspiration",
+      "predicate": "noir_monsters_set_value",
+      "value": "Группа Вдохновения «Монстры Нуара»: Эдди, Скарлет, Сэм и Грендель. Сторонний русскоязычный гайд указывает +12% к книгам за сбор четвёрки и возможность развить бонус Печатями Города ещё до +30%.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.76,
+      "comment": "Рассматривай как отдельную долгосрочную цель коллекции, а не как рекомендацию немедленно вкладывать все ресурсы в этих четырёх Смотрителей. Значения требуют проверки в клиенте.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "character_set_monster_noir"
+    },
+    {
+      "fact_id": "kb_gd_partner_focus",
+      "subject": "strategy:partner_progression",
+      "predicate": "select_core_partners",
+      "value": "На ранней и средней стадии разумно выбрать примерно 3–4 приоритетных Партнёра вместо равномерной прокачки всех. В первую очередь оценивай связь Партнёра с основными Смотрителями: развитие Партнёра может одновременно поддерживать наследников и связанного Смотрителя через Кровные узы.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_beginner_guide",
+        "src_gov_partner_overview"
+      ],
+      "confidence": 0.8,
+      "comment": "Количество 3–4 — ориентир из гайда для старта, не лимит системы. Поздний аккаунт может требовать более широкого состава.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers"
+    },
+    {
+      "fact_id": "kb_gd_partner_system_chain",
+      "subject": "system:partners",
+      "predicate": "development_chain",
+      "value": "Практическая цепочка развития Партнёра по русскоязычному гайду: Близость повышает стартовые атрибуты наследников и их рост при обучении; достижение порога Близости открывает Кровные узы; Доверие расходуется на развитие Кровных уз; Кровные узы дают атрибутные бонусы связанному Смотрителю. Влечение отдельно влияет на объём Доверия, получаемого на свиданиях.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_partner_overview",
+        "fandom_lovers"
+      ],
+      "confidence": 0.8,
+      "comment": "Fandom-материалы используют термин Affinity там, где русскоязычный гайд говорит «Доверие». Не склеивать разные локализации молча: при числовых расчётах сверять название и описание ресурса в текущем клиенте.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers"
+    },
+    {
+      "fact_id": "kb_gd_partner_terminology",
+      "subject": "system:partners",
+      "predicate": "translation_term_difference",
+      "value": "В доступных community-источниках встречается терминологическое расхождение: русскоязычный обзор называет ресурс, получаемый на свиданиях и расходуемый на Кровные узы, «Доверием», а англоязычная Fandom Wiki использует Affinity. Для точных советов по интерфейсу Ноктюрн должен сверять название с языком и версией игрового клиента, а не автоматически объявлять термины тождественными.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_partner_overview",
+        "fandom_lovers"
+      ],
+      "confidence": 0.8,
+      "comment": "Сохранено как разница терминологии источников, а не как установленное различие игровых ресурсов.",
+      "category": "mechanics",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers"
+    },
+    {
+      "fact_id": "kb_gd_resource_chain",
+      "subject": "strategy:resource_economy",
+      "predicate": "nectar_spirit_bat_loop",
+      "value": "Связка ресурсов: Интеллект увеличивает сбор Нектара, Воля — сбор Летучих мышей, а получение мышей расходует Нектар. Поэтому высокая Воля без достаточного Интеллекта может упереться в нехватку Нектара. При планировании экономики оценивай не только производство мышей, но и стоимость их получения.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides",
+        "src_fandom_attributes",
+        "src_bluestacks"
+      ],
+      "confidence": 0.84,
+      "comment": "Синтез цепочки из пользовательского калькуляторного гайда, Fandom и BlueStacks. Не является формулой конверсии: точный расход и коэффициенты здесь не утверждаются.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_resources"
+    },
+    {
+      "fact_id": "kb_gd_strength_expedition",
+      "subject": "attribute:Strength",
+      "predicate": "exploration_bat_cost_strategy",
+      "value": "BlueStacks описывает Силу как характеристику, уменьшающую расход Летучих мышей на экспедиции Исследования. Это следует отличать от производства мышей: увеличение Воли описывается как рост сбора мышей, тогда как Сила помогает экономить их при прохождении.",
+      "status": "community",
+      "source_ids": [
+        "src_bluestacks",
+        "src_fandom_attributes"
+      ],
+      "confidence": 0.68,
+      "comment": "Полезное разграничение расхода и производства. BlueStacks-гайд старый (2024); практический эффект Силы на стоимость этапа лучше перепроверять по предпросмотру расхода в актуальном клиенте.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_mode_exploration"
+    },
+    {
+      "fact_id": "kb_gd_exploration_pacing",
+      "subject": "strategy:exploration",
+      "predicate": "push_until_economy_wall",
+      "value": "Продвигай Исследование настолько далеко, насколько позволяет текущая экономика и состав. Если упёрся в дефицит Летучих мышей или поражения, не нажимай этапы вслепую: вернись к сбору ресурсов, усиливай подходящих Смотрителей и проверяй, снизит ли развитие Силы стоимость следующего прохождения.",
+      "status": "community",
+      "source_ids": [
+        "src_bluestacks_tips",
+        "src_gov_beginner_guide"
+      ],
+      "confidence": 0.78,
+      "comment": "Практический цикл «продвинулся → увидел ограничение → усилил нужную систему → продолжил», синтезированный из двух руководств.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_mode_exploration"
+    },
+    {
+      "fact_id": "kb_gd_daily_allowances",
+      "subject": "strategy:daily_routine",
+      "predicate": "avoid_allowance_cap",
+      "value": "Не держи восстановившиеся попытки сбора ресурсов в Замке и посещения Маскарада долго на максимуме: регулярно используй доступные попытки, чтобы не терять восстановление. Это один из базовых способов накапливать ресурсы и продвигать систему Партнёров.",
+      "status": "community",
+      "source_ids": [
+        "src_bluestacks_tips",
+        "fandom_tasks"
+      ],
+      "confidence": 0.78,
+      "comment": "BlueStacks-гайд говорит о регулярном использовании восстанавливающихся попыток. Точные интервалы восстановления и капы в этом совете не предполагаются.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_daily_tasks"
+    },
+    {
+      "fact_id": "kb_gd_daily_tasks_efficiency",
+      "subject": "strategy:daily_tasks",
+      "predicate": "prioritize_point_thresholds",
+      "value": "В ежедневных заданиях смотри на пороги шкалы очков, а не только на число выполненных задач. Fandom Wiki указывает, что для получения всех наград шкалы не обязательно выполнять вообще каждое задание: если цель по очкам уже достигнута, оставшиеся неудобные задачи можно оценивать по их дополнительной пользе.",
+      "status": "community",
+      "source_ids": [
+        "fandom_tasks"
+      ],
+      "confidence": 0.76,
+      "comment": "Снимок Wiki может отставать от текущей версии; проверяй фактические пороги и награды в ежедневном окне. Не трактовать как утверждение, что ежедневки можно игнорировать без потерь.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_daily_tasks"
+    },
+    {
+      "fact_id": "kb_gd_questline_fallback",
+      "subject": "strategy:progression",
+      "predicate": "use_main_quest_when_stuck",
+      "value": "Когда непонятно, чем заняться дальше, основной квест — полезный маршрут: он подталкивает к продвижению по Исследованию, постепенно открывает игровые системы и выдаёт ресурсы для развития. Это хороший fallback для новичка, а не обязательное ограничение для опытного аккаунта.",
+      "status": "community",
+      "source_ids": [
+        "src_bluestacks_tips",
+        "src_gov_beginner_guide"
+      ],
+      "confidence": 0.73,
+      "comment": "Обобщение двух сторонних руководств. Для позднего аккаунта приоритет квеста зависит от наград, текущих событий и личной цели.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "feature_main_quest"
+    },
+    {
+      "fact_id": "kb_gd_event_saving",
+      "subject": "strategy:event_economy",
+      "predicate": "save_for_matching_event",
+      "value": "Не пытайся занимать высокое место в каждом рейтинге подряд. Сравни ресурс с будущими задачами аккаунта: иногда выгоднее сохранить книги, предметы развития талантов, подарки, ресурсы прокачки и Печати до подходящего события, где то же развитие дополнительно даёт очки рейтинга и призы.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_beginner_guide",
+        "src_vampire_dominion_guides"
+      ],
+      "confidence": 0.84,
+      "comment": "Это стратегия управления альтернативной стоимостью, не гарантия расписания. Перед тратой проверяй активный рейтинг и текущие правила события.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_rankings"
+    },
+    {
+      "fact_id": "kb_gd_dominance_basket",
+      "subject": "strategy:dominance_growth",
+      "predicate": "pre_event_resource_basket",
+      "value": "Для подготовки к росту Господства пользовательский сборник рекомендует заранее учитывать несколько независимых источников прироста: уровни Смотрителей, Таланты и Talent EXP, книги атрибутов, Вдохновение, Кровные узы, развитие наследников и браки, Печати Дерева Конклава. Перед расходом сначала внеси доступные запасы в калькулятор и сравни ожидаемый прирост с дефицитом ресурсов.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides",
+        "src_gov_warden_guide",
+        "src_fandom_dominance"
+      ],
+      "confidence": 0.8,
+      "comment": "Сводный список источников роста, а не исчерпывающий официальный состав формулы Господства. Точная формула и веса из этой записи не выводятся.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "metric_dominance"
+    },
+    {
+      "fact_id": "kb_gd_conclave_loop",
+      "subject": "strategy:conclave",
+      "predicate": "participate_before_spending_seals",
+      "value": "Чтобы развивать Дерево Конклава, сначала обеспечь регулярное получение Баллов совета: присоединяйся к свободным местам в чужих Советах, а если подходящих мест нет — рассмотри создание собственного за флаги Конклава. Затем направляй баллы в ветви, которые поддерживают приоритетный атрибут и нужные тебе книги.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_conclave_overview",
+        "fandom_conclave"
+      ],
+      "confidence": 0.82,
+      "comment": "Первая часть описывает источник Баллов совета, вторая — стратегический выбор ветки. Какие печати выгоднее конкретному аккаунту зависит от основного атрибута и плана книжной прокачки.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "system_conclave"
+    },
+    {
+      "fact_id": "kb_gd_book_priority",
+      "subject": "strategy:attribute_books",
+      "predicate": "target_books_first",
+      "value": "При ограниченном запасе книг направляй профильные книги в Смотрителей, которых действительно развиваешь под нужный атрибут. Перед использованием учитывай бонус соответствующей ветви Печатей Конклава: если планируешь поднять книжный бонус, сравни эффект расхода после прокачки печати и до неё.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides",
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.8,
+      "comment": "Стратегический вывод из инструкции калькулятора и устройства Дерева Конклава. Не утверждает конкретный процент без текущего уровня печати.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "system_books"
+    },
+    {
+      "fact_id": "kb_gd_book_denominations",
+      "subject": "system:attribute_books",
+      "predicate": "guide_nominal_values",
+      "value": "В пользовательском калькуляторном руководстве указаны номиналы обычных книг: I = 100, II = 400, III = 1 000, IV = 5 000, V = 10 000. Для предметов «Магия» указано: Магия I — по 100 каждому из 15 Смотрителей, Магия II — по 1 000 каждому из 15; номинал Магии III предлагается вводить прямо с карточки предмета в игре.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides",
+        "fandom_books"
+      ],
+      "confidence": 0.78,
+      "comment": "Сверяй точное название, класс и текущий номинал предмета в клиенте. Бонус книг Конклава может изменить итоговый прирост. Значение Магии III намеренно не домысливается.",
+      "category": "mechanics",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "system_books"
+    },
+    {
+      "fact_id": "kb_gd_talent_exp_thresholds",
+      "subject": "system:warden_talents",
+      "predicate": "talent_exp_upgrade_thresholds",
+      "value": "Пользовательское руководство калькулятора приводит пороги Talent EXP для полного повышения таланта по множителю: ×1 = 200 EXP, ×2 = 400, ×3 = 600, ×4 = 800, ×5 = 1 000, ×6 = 1 200.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides"
+      ],
+      "confidence": 0.78,
+      "comment": "Это таблица из пользовательского руководства. Перед крупным расходом сравни с текущей подсказкой таланта в клиенте; не превращай в executable formula без отдельной проверки.",
+      "category": "mechanics",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_talent_items"
+    },
+    {
+      "fact_id": "kb_gd_talent_exp_efficiency",
+      "subject": "strategy:warden_talents",
+      "predicate": "avoid_exp_waste",
+      "value": "Перед использованием Talent EXP сначала проверь, насколько близко талант к следующему полному повышению. Если не хватает небольшого остатка, выгоднее добрать недостающий EXP предметом с подходящим номиналом, чем расходовать большой запас так, чтобы часть опыта осталась неиспользованной.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides"
+      ],
+      "confidence": 0.82,
+      "comment": "Практический совет из руководства калькулятора; пример в нём — 3 557 из 3 600 EXP и простой свиток +50. Это пример порога, не универсальная стоимость каждого таланта.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_talent_items"
+    },
+    {
+      "fact_id": "kb_gd_scripts_probabilistic",
+      "subject": "strategy:talent_scripts",
+      "predicate": "separate_guaranteed_and_chance",
+      "value": "Не смешивай гарантированные повышения талантов со свитками/рукописями, у которых шанс успеха ниже 100%. Для планирования рейтинга считай как гарантированный только результат, где интерфейс показывает 100%; вероятностные предметы оценивай отдельно по ожидаемому результату и риску.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides",
+        "src_fandom_talent_items"
+      ],
+      "confidence": 0.84,
+      "comment": "Полезная тактика управления риском. Известные шансы отдельных звёзд уже есть в Wiki facts; шанс 4★ в текущей выборке не установлен, не выдумывать его.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_talent_items"
+    },
+    {
+      "fact_id": "kb_gd_random_gift_floor",
+      "subject": "strategy:partner_items",
+      "predicate": "use_guaranteed_minimum",
+      "value": "Для рейтингов близости и влечения ориентируйся на гарантированный минимум случайных коробок, а среднее значение используй для сценарного планирования. Максимум — удачный исход, а не обещанный прирост. Не строй бюджет события по верхней границе диапазона.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides"
+      ],
+      "confidence": 0.86,
+      "comment": "В Vampire Dominion для случайных предметов показаны диапазоны и три сценария: минимум, среднее, максимум. Это принцип расчёта риска; конкретные диапазоны нужно проверять по карточкам актуальных предметов.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers"
+    },
+    {
+      "fact_id": "kb_gd_arena_threshold",
+      "subject": "strategy:arena",
+      "predicate": "avoid_unplanned_level_60",
+      "value": "Не переводи случайных Смотрителей через порог 60 уровня автоматически, если не понимаешь, как это повлияет на твой состав Арены. Community Wiki указывает, что атаковать можно Смотрителями выше 60 уровня, а пользовательский гайд отдельно предупреждает о влиянии уровня 60+ на арену. Сначала определи атакующий состав и цель развития.",
+      "status": "community",
+      "source_ids": [
+        "fandom_arena",
+        "src_vampire_dominion_guides",
+        "src_gov_guides_ru"
+      ],
+      "confidence": 0.78,
+      "comment": "Это предупреждение о планировании ростера, не запрет прокачивать персонажей. Источники формулируют порог немного по-разному («выше 60» и «после 60»); уточняй актуальное условие в клиенте.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_arena"
+    },
+    {
+      "fact_id": "kb_gd_arena_flag_reserve",
+      "subject": "strategy:arena",
+      "predicate": "save_flags_for_rank_push",
+      "value": "Для рейтингового рывка на Арене заранее планируй запас флагов вызова, реванша/погони и защиты, а не расходуй их бессистемно. В пользовательском руководстве отдельно советуют использовать флаг спарринга при атаках на согильдийцев и хранить жёлтые флаги для целевого набора очков.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides",
+        "fandom_arena"
+      ],
+      "confidence": 0.72,
+      "comment": "Названия и функции флагов могут различаться между версиями/локализациями. Проверяй предмет в текущем клиенте перед использованием.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_arena"
+    },
+    {
+      "fact_id": "kb_gd_arena_training",
+      "subject": "strategy:arena",
+      "predicate": "prepare_attack_team",
+      "value": "Подготовь атакующий ростер заранее: прокачивай навыки в Тренажёрном зале, используй усиления перед боем и следи за расходом боевых заслуг. Пользовательский гайд рекомендует держать несколько тренировочных мест (в примере — пять) и занимать их сильнейшими Смотрителями.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides",
+        "fandom_arena"
+      ],
+      "confidence": 0.72,
+      "comment": "Число тренировочных мест — совет автора пользовательского гайда, а не обязательное требование игры. Текущую ёмкость и состав баффов проверяй в интерфейсе.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "game_system_arena"
+    },
+    {
+      "fact_id": "kb_gd_lord_exp_route",
+      "subject": "strategy:lord_progression",
+      "predicate": "experience_sources",
+      "value": "Для развития уровня Лорда пользовательский гайд перечисляет несколько направлений: Исследование, Лига Смотрителей, ежедневные происшествия, ежедневные задания, Проклятые руины, Бегемот, межсерверные награды и Нижний мир. Планируй опыт не по одному источнику, а по доступным ежедневным и событийным активностям.",
+      "status": "community",
+      "source_ids": [
+        "src_vampire_dominion_guides",
+        "src_fandom_lord_level"
+      ],
+      "confidence": 0.76,
+      "comment": "Числовые ориентиры того же гайда (примерно 240 EXP за главу, 5 EXP за этаж Руин, до 280 EXP с ежедневок, 50 EXP из коробки) сохранены как версионно-зависимые наблюдения в руководстве, а не как гарантированная текущая таблица.",
+      "category": "strategy",
+      "observed_at": "2026-12-17",
+      "game_version": null,
+      "import_state": "review",
+      "subject_entity_id": "metric_lord_level"
+    },
+    {
+      "fact_id": "kb_gd_dampirology_pet_update",
+      "subject": "release:version_1_050_n",
+      "predicate": "historical_community_preview",
+      "value": "В пересланной публикации Дампирологии от 21.08.2026 анонсировались изменения системы питомцев в V1.050.n: Двор питомцев, Портал, очищение Осквернённых питомцев, Падшие перья, призыв Феникса и улучшения Синистрии. Пост содержал шесть изображений, но сами вложения недоступны в сохранённом экспорте.",
+      "status": "community",
+      "source_ids": [
+        "src_dampirology_channel"
+      ],
+      "confidence": 0.68,
+      "comment": "Исторический community-анонс, а не актуальная инструкция и не полный архив канала. Позднейшие официальные release notes и текущий клиент имеют приоритет при вопросе о доступности/механике этих систем.",
+      "category": "release_notes",
+      "observed_at": "2026-12-17",
+      "game_version": "1.050.n",
+      "import_state": "review",
+      "subject_entity_id": "game_system_familiars"
+    },
+    {
+      "fact_id": "release_1053006_winter_solstice",
+      "subject": "feature:Winter Solstice",
+      "predicate": "release_announcement",
+      "value": "Winter Solstice and Holiday Hunt were announced as live in the 1.053.006 release notes.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "event_winter_solstice",
+      "subject_ru": "Winter Solstice / Holiday Hunt",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "В заметках версии 1.053.006 объявлены зимний сезон Winter Solstice и активность Holiday Hunt. Запись подтверждает анонс обновления, а не текущую доступность события на конкретном сервере.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_masters_of_air",
+      "subject": "feature:Masters of the Air",
+      "predicate": "release_announcement",
+      "value": "Masters of the Air is described as a co-op activity with guildmates.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "event_masters_of_the_air",
+      "subject_ru": "Masters of the Air",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Masters of the Air описана как совместная активность с участием согильдийцев.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_winter_market",
+      "subject": "feature:Winter Market",
+      "predicate": "release_announcement",
+      "value": "Winter Market includes buy-low/sell-high trading, Solstice Tree decoration, reindeer chasing and gift collection.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "event_winter_market",
+      "subject_ru": "Winter Market",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Winter Market включает торговлю по принципу «покупай дешевле, продавай дороже», украшение Дерева Солнцестояния, погоню за оленями и сбор подарков.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_festival_fun",
+      "subject": "feature:Festival Fun",
+      "predicate": "release_announcement",
+      "value": "Festival Fun is described as catching elves for rewards.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "event_festival_fun",
+      "subject_ru": "Festival Fun",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Festival Fun описана как активность по ловле эльфов ради наград.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_new_familiars",
+      "subject": "system:Familiars",
+      "predicate": "content_addition",
+      "value": "The 1.053.006 release notes announce two new Familiars, avatars and skins.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Familiars and cosmetics",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "В заметках версии 1.053.006 объявлены два новых Фамильяра, аватары и облики.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_treasury",
+      "subject": "feature:Treasury System",
+      "predicate": "release_announcement",
+      "value": "Treasury System is described as a system for collecting artifacts to increase power.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.96,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "feature_treasury_system",
+      "subject_ru": "Treasury System",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Treasury System описана как система сбора артефактов для усиления. Подробная формула влияния артефактов не приводится.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_rite_of_war_watchtowers",
+      "subject": "event:Rite of War",
+      "predicate": "ranking_rule_announcement",
+      "value": "Occupying Watchtowers grants Guild Ranking points in the optimized Rite of War.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "event_rite_of_war",
+      "subject_ru": "Rite of War",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "В обновлённом Rite of War занятие Сторожевых башен приносит очки рейтинга Гильдии.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_courtyard_treasures",
+      "subject": "feature:Courtyard Treasures",
+      "predicate": "ui_change",
+      "value": "Courtyard Treasures received a shortcut to the Boons page.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.96,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "feature_courtyard_treasures",
+      "subject_ru": "Courtyard Treasures",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "В Courtyard Treasures добавлена кнопка быстрого перехода к странице Благословений.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_banquet_store_sorting",
+      "subject": "feature:Banquet Store",
+      "predicate": "ui_change",
+      "value": "Sorting of sold-out items in the Banquet Store was improved.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.96,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "mode_banquet_store",
+      "subject_ru": "Banquet Store",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Улучшена сортировка уже распроданных товаров в Магазине банкета.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
     }
   ]
 }

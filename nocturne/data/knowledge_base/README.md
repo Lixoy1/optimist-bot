@@ -3,9 +3,9 @@
 Snapshot: 2026-12-17.
 
 Machine-readable registries:
-- sources.json (114)
-- entities.json (401)
-- facts.json (661)
+- sources.json (122)
+- entities.json (405)
+- facts.json (699)
 - relations.json (106)
 
 This folder is the versioned source package, not the live runtime database. It imports into the existing Core v2 schema only.

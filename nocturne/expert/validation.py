@@ -8,8 +8,14 @@ from typing import Any, Mapping, Sequence
 
 MODES = {"lookup", "compare", "recommend", "explain", "speculate", "polina_echo"}
 CLAIM_KINDS = {"fact", "numeric", "causal", "inference", "recommendation", "opinion", "uncertainty"}
+WEAK_EVIDENCE_STATUSES = {
+    "hypothesis", "disputed", "outdated", "archive_record", "archived",
+    "historical", "historical_estimate", "historical_workbook_estimate",
+    "community", "unknown", "user_provided", "unverified", "unreviewed",
+    "restricted",
+}
 NUMBER_RE = re.compile(r"(?<![\w])(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*)(?:\s*%)?(?![\w])")
-HEDGE_RE = re.compile(r"\b(возможно|может быть|по данным сообщества|по наблюдениям игроков|игроки отмечают|по wiki|по вики|предположительно|похоже|вероятно|по моему мнению|на мой взгляд|я бы рассматривал|это гипотеза|данные расходятся|в архивной записи|в архивной карточке|по архивному снимку|по сохранённой карточке|историческая оценка|по архиву|по твоим словам|ты указал|ты указала|по твоему профилю|по сохранённому профилю|по сохранённой заметке|по введённым тобой данным)\b", re.I)
+HEDGE_RE = re.compile(r"\b(возможно|может быть|по данным сообщества|по наблюдениям игроков|игроки отмечают|по wiki|по вики|по данным wiki|по данным вики|согласно wiki|согласно вики|вики сообщает|wiki сообщает|в wiki|в вики|предположительно|похоже|вероятно|по моему мнению|на мой взгляд|я бы рассматривал|это гипотеза|данные расходятся|в архивной записи|в архивной карточке|по архивному снимку|по сохранённой карточке|историческая оценка|по архиву|по твоим словам|ты указал|ты указала|по твоему профилю|по сохранённому профилю|по сохранённой заметке|по введённым тобой данным|данные пока не проверены|непроверенные данные|предварительно|по скриншоту|по официальному анонсу|на момент наблюдения|на момент публикации)\b", re.I)
 BANNED = ("согласно базе знаний", "как языковая модель", "я не имею доступа к", "внутренний промпт")
 PERSONAL_MEMORY_MENTION_RE = re.compile(r"(?<!\w)(?:полин\w*|полечк\w*|полюшк\w*|банши|banshee|poison)(?!\w)", re.I)
 
@@ -55,6 +61,67 @@ def extract_numbers(value: Any) -> set[str]:
 
 def _error(errors: list[dict[str, Any]], layer: str, code: str, detail: str = "") -> None:
     errors.append({"layer": layer, "code": code, "detail": detail})
+
+
+def _apply_evidence_quality(
+    item: Mapping[str, Any],
+    *,
+    label: str,
+    reference: str,
+    errors: list[dict[str, Any]],
+    statuses: list[str],
+) -> None:
+    """Apply evidence stance/review rules without treating unreviewed as false.
+
+    Facts from older callers that do not carry an ``evidence`` field retain the
+    legacy status-only behaviour. Core v2 always supplies the field, including
+    an empty list when no evidence is linked.
+    """
+    if "evidence" not in item:
+        return
+    evidence = item.get("evidence")
+    if not isinstance(evidence, list):
+        _error(errors, "L1", f"{label}_evidence_wrong_type", reference)
+        return
+    if not evidence:
+        statuses.append("unverified")
+        return
+
+    blocked_reviews = {"rejected", "restricted"}
+    support_records = [
+        entry for entry in evidence
+        if isinstance(entry, Mapping) and str(entry.get("stance", "")).lower() == "supports"
+    ]
+    eligible_supports = [
+        entry for entry in support_records
+        if str(entry.get("review_status", "unreviewed")).lower() not in blocked_reviews
+    ]
+    if not eligible_supports:
+        if support_records and all(
+            str(entry.get("review_status", "unreviewed")).lower() in blocked_reviews
+            for entry in support_records
+        ):
+            _error(errors, "L3", "rejected_evidence_cannot_support_claim", reference)
+        else:
+            _error(errors, "L3", "evidence_does_not_support_claim", reference)
+        return
+
+    for entry in eligible_supports:
+        review = str(entry.get("review_status", "unreviewed")).lower()
+        url_status = str(entry.get("url_status", "unverified")).lower()
+        if review != "reviewed" or url_status in {
+            "unverified", "search_snippet_only", "unavailable"
+        }:
+            statuses.append("unverified")
+        else:
+            statuses.append("reviewed")
+    if any(
+        isinstance(entry, Mapping)
+        and str(entry.get("stance", "")).lower() in {"contradicts", "qualifies"}
+        and str(entry.get("review_status", "unreviewed")).lower() not in blocked_reviews
+        for entry in evidence
+    ):
+        statuses.append("disputed")
 
 
 def validate_reply(
@@ -175,14 +242,24 @@ def validate_reply(
                 continue
             evidence_numbers.update(extract_numbers(facts[fid].get("value")))
             statuses.append(str(facts[fid].get("status", "unknown")).lower())
+            _apply_evidence_quality(
+                facts[fid], label="fact", reference=fid,
+                errors=errors, statuses=statuses,
+            )
         for rid in c_rels:
             if rid not in relations:
                 _error(errors, "L2", "claim_unknown_relation", str(rid))
             else:
                 statuses.append(str(relations[rid].get("status", "unknown")).lower())
+                _apply_evidence_quality(
+                    relations[rid], label="relation", reference=rid,
+                    errors=errors, statuses=statuses,
+                )
         for cid in c_calcs:
             if cid not in calculations:
                 _error(errors, "L2", "claim_unknown_calculation", str(cid))
+            elif calculations[cid].get("executable") is False:
+                _error(errors, "L2", "non_executable_calculation", str(cid))
             else:
                 evidence_numbers.update(extract_numbers(calculations[cid].get("result")))
         if kind in {"fact", "numeric", "causal", "inference"} and not (c_facts or c_rels or c_calcs):
@@ -192,7 +269,7 @@ def validate_reply(
         for number in claim_numbers:
             if number not in evidence_numbers:
                 _error(errors, "L3", "ungrounded_number_for_claim", f"{claim.get('claim_id')}:{number}")
-        weak = any(status in {"hypothesis", "disputed", "outdated", "archive_record", "archived", "historical", "historical_estimate", "historical_workbook_estimate", "community", "unknown", "user_provided"} for status in statuses)
+        weak = any(status in WEAK_EVIDENCE_STATUSES for status in statuses)
         if weak and not HEDGE_RE.search(ctext):
             _error(errors, "L4", "weak_evidence_without_hedge", str(claim.get("claim_id")))
 

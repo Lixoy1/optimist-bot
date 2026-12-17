@@ -52,6 +52,10 @@ GUIDE_SUFFIXES = (
 )
 
 GUIDE_QUERY_EXPANSIONS = (
+    (r"\b(калькулятор\w*|репутаци\w*|симуляци\w*|расчет\w*|расчёт\w*)",
+     "калькулятор репутация reputation simulation симуляция прогноз ручной автоматический прогноз распределение ресурсов смотрители талант опыт exp calculator manual forecast selected wardens") ,
+    (r"\bгосподств\w*|\bdominance\b",
+     "господство господства господстве господством лорд защитник профиль атрибуты сила харизма интеллект воля замок ресурсы летучие мыши исследование развитие показатели dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
     (r"\b(сильнее|сильный|сильная|мощнее|мощный|мощная)\b",
      "сила мощь боевая мощь боевая сила power strength combat"),
     (r"\b(прокач|развив|качат|влож|инвестир)\w*",
@@ -64,7 +68,65 @@ GUIDE_QUERY_EXPANSIONS = (
      "партнер близость влечение доверие кровные узы lover intimacy attraction bond"),
     (r"(кровн\w*\s+уз|красн\w*\s+уз)",
      "кровные узы scarlet bonds attribute bonus"),
+    (r"\b(смотрител\w*|warden\w*)",
+     "смотритель смотрители смотрителя смотрителей талант таланты звезды специализация развитие прокачка warden wardens talent talents stars specialization development"),
+    (r"\b(партнер\w*|партн[её]р\w*|возлюблен\w*|lover\w*)",
+     "партнер партнеры возлюбленный возлюбленные близость влечение доверие свидание романтика наследник кровные узы lover lovers intimacy attraction affinity date romance heir scarlet bonds"),
+    (r"\b(арен\w*|arena\b)",
+     "арена атакующий ростер флаги вызов реванш охота тренажерный зал arena roster flags challenge revenge hunt gym"),
+    (r"\b(фамильяр\w*|питом\w*|familiar\w*)",
+     "фамильяр фамильяры питомец питомцы гнездо яйцо конъюнкция мутация наследование связь familiar familiars nest egg conjunction mutation inheritance bond"),
+    (r"\b(конклав\w*|conclave\w*)",
+     "конклав совет советы баллы совета флаги печати дерево ветви книги атрибуты conclave assembly points seals tree"),
+    (r"\b(нектар\w*|кров\w*|летуч\w*\s+мыш\w*|nectar\b|bats\b)",
+     "нектар кровь летучие мыши сбор замок ресурсы расход атрибуты харизма интеллект воля nectar blood bats castle collection resources allure intellect spirit"),
+    (r"\b(исследован\w*|exploration\b)",
+     "исследование главы этапы летучие мыши сила основной квест exploration chapters bats strength main quest"),
+    (r"\b(событи\w*|ивент\w*|event\w*|рейтинг\w*|ranking\w*)",
+     "событие ивент рейтинг очки награды расписание подготовка накопления event events ranking ranks rewards schedule preparation stockpile"),
 )
+
+WIKI_QUERY_EXPANSIONS = (
+    (r"\bгосподств\w*|\bdominance\b",
+     "господство господства господстве господством лорд защитник профиль атрибуты сила харизма интеллект воля замок ресурсы летучие мыши исследование развитие показатели dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
+    (r"\bбанкет\w*|\bbanquet\w*|\bпир\w*",
+     "банкет банкеты банкетный пиры магазин очки участия обновление награды banquet banquets banquet store banquet points banquet entries banquet participation banquet refresh"),
+    (r"\bрейтинг\w*|\bранг\w*|\bтоп\w*|\bleaderboard\w*|\branking\w*",
+     "рейтинг рейтинги ранги таблица лидеров личный гильдейский очки баллы соревнование событие ranking rankings leaderboard ranked event personal guild mvp score points"),
+    (r"\bивент\w*|\bсобыти\w*|\bevent\w*|\bminigame\w*",
+     "event events event_type event_mechanics minigame seasonal cross-server schedule reward rewards ивенты события миниигра"),
+    (r"\bнаград\w*|\bприз\w*|\breward\w*|\bprize\w*",
+     "reward rewards prize prizes reward_types ranking_reward progress_rewards награды призы магазин"),
+    (r"\bмагазин\w*|\bstore\w*|\bshop\w*",
+     "store stores shop shop_stock inventory refresh banquet_store event_store магазин магазины ассортимент обновление"),
+    (r"\bсмотрител\w*|\bwarden\w*",
+     "смотритель смотрители смотрителя смотрителей таланты звезды специализация развитие прокачка warden wardens talents stars specialization development"),
+    (r"\bпартнер\w*|\bпартн[её]р\w*|\bвозлюблен\w*|\blover\w*",
+     "партнер партнеры возлюбленный возлюбленные близость влечение доверие свидание романтика наследник кровные узы lover lovers intimacy attraction affinity date romance heir scarlet bonds"),
+    (r"\bсила\w*|\bхаризм\w*|\bинтеллект\w*|\bвол\w*|\bstrength\b|\ballure\b|\bintellect\b|\bspirit\b",
+     "сила харизма интеллект воля атрибут характеристика нектар кровь летучие мыши исследование арена power strength allure intellect spirit attribute"),
+    (r"\bвдохновен\w*|\binspiration\b",
+     "вдохновение дикая охота монстры нуара рудра вотан артемида финн эдди scarlet sam grendel inspiration wild hunt noir monsters"),
+    (r"\bконклав\w*|\bconclave\w*|\bпеча\w*",
+     "конклав совет советы баллы совета флаги печати дерево ветви книги атрибуты conclave assembly points seals tree"),
+    (r"\bарен\w*|\barena\b",
+     "арена атакующий ростер смотрители флаги вызов реванш охота тренажерный зал arena challenge revenge hunt roster"),
+    (r"\bфамильяр\w*|\bпитом\w*|\bfamiliar\w*",
+     "фамильяры питомцы яйцо скрещивание мутация наследование связь вольер бонды familiar egg conjunction mutation inheritance bond"),
+    (r"\bисследован\w*|\bexploration\b",
+     "исследование главы этапы летучие мыши сила основной квест exploration chapters bats strength main quest"),
+    (r"\bнектар\w*|\bbats\b|\bлетуч\w*\s+мыш\w*|\bкровь\b",
+     "нектар летучие мыши кровь харизма интеллект воля сбор замок ресурсы расход nectar bats blood allure intellect spirit castle collection"),
+)
+
+WIKI_EVENT_INTENT_RE = re.compile(
+    r"(событи|ивент|event|minigame|календар|расписан|предстоящ|банкет|banquet)",
+    re.IGNORECASE,
+)
+WIKI_RANKING_INTENT_RE = re.compile(
+    r"(рейтинг|ранг|топ|leaderboard|ranking|ranked)", re.IGNORECASE
+)
+
 
 GUIDE_INTENT_TERMS = {
     "ranking": (
@@ -116,7 +178,64 @@ class GameKnowledge:
             self._data[kind] = value if isinstance(value, list) else []
         self._data["limits"] = self._load_json("limits.json", default={})
         self._names_en = self._load_json("names_en.json", default={})
+        self._wiki_manifest: dict[str, Any] = {}
+        self._wiki_sources: dict[str, dict[str, Any]] = {}
+        self._wiki_entities: list[dict[str, Any]] = []
+        self._wiki_facts: list[dict[str, Any]] = []
+        self._wiki_relations: list[dict[str, Any]] = []
+        self._load_wiki_package()
         self._asset_cache.mkdir(parents=True, exist_ok=True)
+
+    def _load_wiki_package(self) -> None:
+        """Load the versioned Wiki snapshot directly, without touching SQLite/Core v2."""
+        package_dir = self.data_dir / "knowledge_base"
+        if not package_dir.is_dir():
+            return
+
+        def read_items(filename: str) -> list[dict[str, Any]]:
+            path = package_dir / filename
+            if not path.exists():
+                return []
+            try:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                log.warning("Could not load NOCTURNE Wiki package file: %s", path)
+                return []
+            items = payload.get("items", []) if isinstance(payload, dict) else []
+            return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+
+        try:
+            manifest_path = package_dir / "manifest.json"
+            value = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self._wiki_manifest = value if isinstance(value, dict) else {}
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            self._wiki_manifest = {}
+
+        # A canonical bilingual registry joins the legacy sync catalog and the Wiki
+        # provenance catalog. Old IDs remain aliases so pending candidates and fact
+        # source_ids keep resolving after deduplication by canonical URL.
+        sources = read_items("source_registry.json") or read_items("sources.json")
+        if sources and any(item.get("id") for item in sources):
+            self._sources = sources
+        self._wiki_sources = {}
+        for item in sources:
+            keys = [
+                item.get("source_id"),
+                item.get("id"),
+                *(item.get("aliases") or []),
+            ]
+            for key in keys:
+                if key:
+                    self._wiki_sources[str(key)] = item
+        self._wiki_entities = read_items("entities.json")
+        self._wiki_facts = read_items("facts.json")
+        self._wiki_relations = read_items("relations.json")
+        if self._wiki_facts:
+            log.info(
+                "Loaded read-only NOCTURNE Wiki snapshot: %d facts, %d entities, %d sources; snapshot=%s",
+                len(self._wiki_facts), len(self._wiki_entities),
+                len(sources), self._wiki_manifest.get("snapshot_date", "unknown"),
+            )
 
     def _load_json(self, filename: str, *, default: Any) -> Any:
         # A plain JSON file overrides the compact archived snapshot.
@@ -589,6 +708,26 @@ class GameKnowledge:
             return "general"
         return None
 
+    def retrieve_knowledge(
+        self,
+        query: str,
+        *,
+        guide_limit: int = 5,
+        fact_limit: int = 16,
+    ) -> dict[str, list[dict[str, Any]]]:
+        """Single retrieval entry point for Russian/English guides and structured Wiki facts.
+
+        The specialist rankers remain separate so their scoring rules stay testable,
+        but every dialogue turn obtains both evidence families from one query.
+        """
+        query = (query or "").strip()
+        if not query:
+            return {"guides": [], "wiki_facts": []}
+        return {
+            "guides": self.search_guides(query, limit=guide_limit),
+            "wiki_facts": self.search_wiki_facts(query, limit=fact_limit),
+        }
+
     def search_guides(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
         """Hybrid lexical/topic retrieval with relevant passages selected from full documents."""
         query = (query or "").strip()
@@ -596,6 +735,25 @@ class GameKnowledge:
             r"посмотри на скриншот игры|определи, что на нем показано", query, re.I
         ):
             return []
+        # Player profile/status messages are not requests for guide retrieval.
+        # Broad bilingual expansions (e.g. "господство") must not turn a
+        # profile readout into an unrelated strategy answer.
+        if re.search(
+            r"^\\s*(?:мой\\s+)?профил[ьяею]\\b|^\\s*профиль\\s+"
+            r"[\\w@.-]+\\s*[,;:]?\\s*(?:господств|dominance|сила|мощ|"
+            r"атрибут|уровен|vip|power)\\b",
+            query,
+            re.IGNORECASE,
+        ):
+            return []
+        # A player profile dump is not a request for a generic strategy guide.
+        # Avoid recommending a guide just because its broad synonyms overlap stats.
+        if (
+            re.match(r"^\s*(?:мой\s+)?(?:профиль|аккаунт)\b", query, re.IGNORECASE)
+            and re.search(r"\d", query)
+        ):
+            return []
+        query_is_russian = bool(re.search(r"[а-яё]", query, re.IGNORECASE))
 
         query_tokens = self._expanded_guide_tokens(query)
         intent = self._guide_intent(query)
@@ -614,7 +772,8 @@ class GameKnowledge:
             ))
             if intent else set()
         )
-        retrieval_tokens = query_tokens | intent_tokens
+        raw_query_tokens = set(self._word_tokens(query, remove_stop_words=True))
+        retrieval_tokens = raw_query_tokens | entity_tokens
 
         try:
             rows = self.store.connection.execute(
@@ -629,6 +788,13 @@ class GameKnowledge:
             doc = dict(row)
             title_text = str(doc.get("title") or "")
             body_text = str(doc.get("body") or "")
+            cyrillic_count = len(re.findall(r"[а-яё]", title_text + " " + body_text, re.IGNORECASE))
+            latin_count = len(re.findall(r"[a-z]", title_text + " " + body_text, re.IGNORECASE))
+            doc_language = (
+                "ru" if cyrillic_count >= 20 and cyrillic_count > latin_count * 1.15
+                else "en" if latin_count >= 20 and latin_count > cyrillic_count * 1.15
+                else "mixed"
+            )
             headings = " ".join(
                 re.findall(r"^#+\s+(.+)$", body_text, flags=re.MULTILINE)
             )
@@ -647,10 +813,13 @@ class GameKnowledge:
 
             if intent:
                 intent_hits = intent_title_hits | intent_body_hits
-                if not intent_hits:
+                # Intent alone must never force an unrelated guide into the result.
+                # A direct subject match is sufficient even when the guide's wording
+                # does not contain our broad category vocabulary.
+                if not intent_hits and not (
+                    query_title_hits or query_body_hits or entity_hits
+                ):
                     continue
-                # A broad topic match is useful only when the document also touches
-                # the user's actual subject, or a named entity in that question.
                 if query_tokens and not (
                     query_title_hits or query_body_hits or entity_hits
                 ):
@@ -667,16 +836,36 @@ class GameKnowledge:
                     continue
                 score = 4.2 * len(query_title_hits) + 2.1 * len(query_body_hits)
 
+            if query_is_russian and doc_language == "ru":
+                # Language is a modest tie-breaker, never a hard filter:
+                # a clearly more relevant English source remains eligible.
+                score += 0.35
             if score <= 0:
                 continue
 
+            doc["language"] = doc_language
             doc["relevance_score"] = round(score, 2)
             doc["matched_terms"] = sorted(
                 query_title_hits | query_body_hits | intent_title_hits
                 | intent_body_hits | entity_hits
             )[:16]
+            excerpt_tokens = retrieval_tokens
+            body_tokens_for_excerpt = set(self._word_tokens(
+                body_text, remove_stop_words=True
+            ))
+            if not (excerpt_tokens & body_tokens_for_excerpt):
+                # If only a translated/expanded term matched, use the cross-language
+                # expansion as a fallback. Prefer literal query words whenever possible.
+                excerpt_tokens = query_tokens | intent_tokens | entity_tokens
+            # Rank excerpts on the user's actual wording first. Expanded synonyms
+            # are a fallback for cross-language retrieval, not a reason to include
+            # unrelated opening paragraphs just because they share broad vocabulary.
+            raw_excerpt_tokens = raw_query_tokens | entity_tokens
+            body_tokens_for_excerpt = set(self._word_tokens(body_text, remove_stop_words=True))
+            if not (raw_excerpt_tokens & body_tokens_for_excerpt):
+                raw_excerpt_tokens = query_tokens | intent_tokens | entity_tokens
             doc["excerpt"] = self._extract_relevant_excerpt(
-                body_text, retrieval_tokens, max_chars=1800
+                body_text, raw_excerpt_tokens, max_chars=1800
             )
             ranked.append((score, doc))
 
@@ -689,6 +878,250 @@ class GameKnowledge:
         return [
             doc for _, doc in ranked[:max(1, min(int(limit), 6))]
         ]
+
+    def search_wiki_facts(self, query: str, limit: int = 14) -> list[dict[str, Any]]:
+        """Search the bundled Wiki facts without requiring Core v2 tables or migrations.
+
+        Facts stay source-qualified: this method does not promote community Wiki claims
+        to official truth and does not infer a live event schedule from static pages.
+        """
+        query = (query or "").strip()
+        if not query or not self._wiki_facts:
+            return []
+
+        raw = query.casefold().replace("ё", "е")
+        raw_tokens = set(self._word_tokens(query, remove_stop_words=True))
+        expanded_tokens = set(raw_tokens)
+        for pattern, expansion in WIKI_QUERY_EXPANSIONS:
+            if re.search(pattern, raw, flags=re.IGNORECASE):
+                expanded_tokens.update(
+                    self._word_tokens(expansion, remove_stop_words=True)
+                )
+        if not expanded_tokens:
+            return []
+
+        banquet_intent = bool(re.search(r"(банкет|banquet|пир)", raw, re.IGNORECASE))
+        general_event_intent = bool(re.search(
+            r"(событи|ивент|event|minigame|календар|расписан|предстоящ)",
+            raw, re.IGNORECASE,
+        ))
+        event_intent = general_event_intent or banquet_intent
+        ranking_intent = bool(WIKI_RANKING_INTENT_RE.search(raw))
+        strategy_intent = bool(re.search(
+            r"(как лучше|кого (?:качать|развивать)|что (?:качать|развивать)|стратег|приоритет|выгодн|эффектив|куда вкладывать|план развития|совет по прокач)",
+            raw, re.IGNORECASE,
+        ))
+        scored: list[tuple[float, dict[str, Any]]] = []
+        for fact in self._wiki_facts:
+            status = str(fact.get("status") or "unknown").casefold()
+            if status in {"rejected", "false", "invalid", "superseded_rejected"}:
+                continue
+            source_ids = fact.get("source_ids") or []
+            if not isinstance(source_ids, list):
+                source_ids = []
+            source_records = [
+                self._wiki_sources[str(source_id)]
+                for source_id in source_ids
+                if str(source_id) in self._wiki_sources
+            ]
+            source_names = " ".join(str(source.get("name") or "") for source in source_records)
+            subject_text = " ".join(filter(None, (
+                str(fact.get("subject_ru") or ""), str(fact.get("subject") or "")
+            )))
+            predicate_text = " ".join(filter(None, (
+                str(fact.get("predicate_ru") or ""), str(fact.get("predicate") or "")
+            )))
+            value_text = " ".join(filter(None, (
+                json.dumps(fact.get("value_ru"), ensure_ascii=False, default=str)
+                if fact.get("value_ru") is not None else "",
+                json.dumps(fact.get("value"), ensure_ascii=False, default=str),
+            )))
+            comment_text = " ".join(filter(None, (
+                str(fact.get("comment_ru") or ""), str(fact.get("comment") or "")
+            )))
+            category_text = str(fact.get("category") or "")
+            full_text = " ".join((
+                subject_text, predicate_text, value_text, comment_text,
+                category_text, source_names,
+            )).casefold()
+            # A banquet-specific question must not be swamped by unrelated event
+            # pages that happen to mention generic words such as store or reward.
+            if banquet_intent and not general_event_intent and "banquet" not in full_text and "банкет" not in full_text:
+                continue
+
+            subject_tokens = set(self._word_tokens(subject_text, remove_stop_words=True))
+            predicate_tokens = set(self._word_tokens(predicate_text, remove_stop_words=True))
+            value_tokens = set(self._word_tokens(value_text, remove_stop_words=True))
+            comment_tokens = set(self._word_tokens(comment_text, remove_stop_words=True))
+            category_tokens = set(self._word_tokens(category_text, remove_stop_words=True))
+            source_tokens = set(self._word_tokens(source_names, remove_stop_words=True))
+
+            raw_subject = raw_tokens & subject_tokens
+            raw_predicate = raw_tokens & predicate_tokens
+            raw_value = raw_tokens & value_tokens
+            expanded_subject = (expanded_tokens - raw_tokens) & subject_tokens
+            expanded_predicate = (expanded_tokens - raw_tokens) & predicate_tokens
+            expanded_value = (expanded_tokens - raw_tokens) & value_tokens
+            expanded_comment = (expanded_tokens - raw_tokens) & comment_tokens
+            expanded_source = (expanded_tokens - raw_tokens) & source_tokens
+
+            score = (
+                5.0 * len(raw_subject)
+                + 4.0 * len(raw_predicate)
+                + 2.0 * len(raw_value)
+                + 0.8 * len(raw_tokens & comment_tokens)
+                + 2.8 * len(expanded_subject)
+                + 2.2 * len(expanded_predicate)
+                + 1.0 * len(expanded_value)
+                + 0.3 * len(expanded_comment)
+                + 0.8 * len(expanded_source)
+            )
+            if general_event_intent and (
+                subject_text.casefold().startswith("event:")
+                or category_text.casefold() in {"events", "rankings", "schedule", "event_mechanics"}
+            ):
+                score += 3.0
+            if banquet_intent and ("banquet" in full_text or "банкет" in full_text):
+                score += 5.0
+            if ranking_intent and (
+                "ranking" in predicate_text.casefold()
+                or category_text.casefold() == "rankings"
+                or "ranked" in predicate_text.casefold()
+            ):
+                score += 3.5
+            if strategy_intent and category_text.casefold() == "strategy":
+                score += 3.0
+            if any("wiki" in str(source.get("name") or "").casefold() for source in source_records):
+                score += 0.5
+
+            if score <= 0:
+                continue
+            item = dict(fact)
+            item["relevance_score"] = round(score, 2)
+            item["source_records"] = source_records
+            scored.append((score, item))
+
+        scored.sort(
+            key=lambda pair: (
+                -pair[0],
+                str(pair[1].get("subject") or "").casefold(),
+                str(pair[1].get("predicate") or "").casefold(),
+            )
+        )
+
+        # Keep several useful mechanics per specific subject, but avoid filling a
+        # broad event/ranking answer with ten facts from one event page.
+        per_subject = 3 if event_intent or ranking_intent else 5
+        counts: Counter[str] = Counter()
+        results: list[dict[str, Any]] = []
+        for _, item in scored:
+            subject = str(item.get("subject") or item.get("subject_entity_id") or "unknown")
+            if counts[subject] >= per_subject:
+                continue
+            counts[subject] += 1
+            results.append(item)
+            if len(results) >= max(1, min(int(limit), 20)):
+                break
+        return results
+
+    def format_wiki_context(self, facts: list[dict[str, Any]], *, max_chars: int = 8_500) -> str:
+        """Render exact Wiki facts with provenance and a hard warning about live status."""
+        if not facts:
+            return ""
+        snapshot = str(self._wiki_manifest.get("snapshot_date") or "дата не указана")
+        lines = [
+            "ЛОКАЛЬНЫЙ WIKI-ИНДЕКС NOCTURNE (структурированные факты):",
+            f"Снимок пакета: {snapshot}. Это сохранённая энциклопедическая база, не live-календарь.",
+            "Факты со статусом community являются сведениями сообщества/Fandom Wiki, а не официальными заявлениями разработчика.",
+            "Описания механик, наград и типов рейтингов можно использовать как Wiki-справку; они не доказывают, что событие активно прямо сейчас.",
+            "Материалы category=strategy — практические подходы игроков и аналитические цепочки из гайдов. Их можно использовать для конкретных планов; не выдавай аналитический переход за официальное правило.",
+        ]
+        for fact in facts:
+            display_value = (
+                fact.get("value_ru")
+                if fact.get("value_ru") is not None
+                else fact.get("value")
+            )
+            value = json.dumps(display_value, ensure_ascii=False, separators=(",", ":"), default=str)
+            if len(value) > 650:
+                value = value[:647] + "..."
+            sources = fact.get("source_records") or []
+            source_names = ", ".join(
+                str(source.get("name") or source.get("source_id") or "Wiki")
+                for source in sources[:3]
+            ) or "источник не указан"
+            source_reliability = ", ".join(
+                sorted({str(source.get("reliability")) for source in sources if source.get("reliability")})
+            )
+            metadata = [
+                f"status={fact.get('status', 'unknown')}",
+                f"observed_at={fact.get('observed_at') or 'не указана'}",
+                f"source={source_names}",
+            ]
+            if source_reliability:
+                metadata.append(f"reliability={source_reliability}")
+            comment = str(fact.get("comment_ru") or fact.get("comment") or "").strip()
+            display_subject = (
+                fact.get("subject_ru") or fact.get("subject")
+                or fact.get("subject_entity_id") or "game"
+            )
+            display_predicate = fact.get("predicate_ru") or fact.get("predicate") or "fact"
+            original_subject = str(fact.get("subject") or "")
+            original_predicate = str(fact.get("predicate") or "")
+            original_terms = (
+                f" (original: {original_subject} / {original_predicate})"
+                if (fact.get("subject_ru") or fact.get("predicate_ru"))
+                and (original_subject != display_subject or original_predicate != display_predicate)
+                else ""
+            )
+            line = (
+                f"- {display_subject} / {display_predicate}: {value}{original_terms} "
+                f"[{'; '.join(metadata)}]"
+            )
+            if comment:
+                line += f" Примечание: {comment[:360]}"
+            lines.append(line)
+            if len("\n".join(lines)) >= max_chars:
+                break
+        rendered = "\n".join(lines)
+        return rendered if len(rendered) <= max_chars else rendered[:max_chars - 24].rstrip() + "\n[Wiki-контекст обрезан]"
+
+    def wiki_facts_for_expert(self, facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Expose each retrieved Wiki fact as its own evidence item to the validator."""
+        offered: list[dict[str, Any]] = []
+        for fact in facts[:20]:
+            fact_id = str(fact.get("fact_id") or "").strip()
+            if not fact_id:
+                continue
+            status = str(fact.get("status") or "unknown").casefold()
+            if status in {"rejected", "false", "invalid", "superseded_rejected"}:
+                continue
+            sources = fact.get("source_records") or []
+            source_text = ", ".join(
+                str(source.get("name") or source.get("source_id") or "Wiki")
+                for source in sources[:3]
+            ) or "source unknown"
+            notes = str(fact.get("comment_ru") or fact.get("comment") or "").strip()
+            predicate = (
+                f"{fact.get('subject_ru') or fact.get('subject') or fact.get('subject_entity_id') or 'game'} / "
+                f"{fact.get('predicate_ru') or fact.get('predicate') or 'fact'}; "
+                f"original={fact.get('subject') or 'game'} / {fact.get('predicate') or 'fact'}; "
+                f"category={fact.get('category') or 'unknown'}; "
+                f"source={source_text}; observed_at={fact.get('observed_at') or 'unknown'}"
+            )
+            if notes:
+                predicate += f"; note={notes[:360]}"
+            offered.append({
+                "fact_id": f"wiki:{fact_id}",
+                "status": status,
+                "predicate": predicate,
+                "value": (
+                    fact.get("value_ru")
+                    if fact.get("value_ru") is not None
+                    else fact.get("value")
+                ),
+            })
+        return offered
 
     def _catalogue_source_link(self) -> tuple[str, str, str] | None:
         source = self._catalogue_source
@@ -717,11 +1150,18 @@ class GameKnowledge:
 
     def format_guide_source_citations_html(self, docs: list[dict[str, Any]]) -> str:
         """Render deterministic Telegram citations for the retrieved guide documents."""
-        source_registry = {
-            str(item.get("id")): item
-            for item in self._sources
-            if isinstance(item, dict) and item.get("id")
-        }
+        source_registry: dict[str, dict[str, Any]] = {}
+        for item in self._sources:
+            if not isinstance(item, dict):
+                continue
+            keys = [
+                item.get("id"),
+                item.get("source_id"),
+                *(item.get("aliases") or []),
+            ]
+            for key in keys:
+                if key:
+                    source_registry[str(key)] = item
         seen: set[tuple[str, str]] = set()
         lines: list[str] = []
         for doc in docs[:4]:
@@ -730,8 +1170,9 @@ class GameKnowledge:
             source_type = str(doc.get("category") or "локальный материал")
             trust = ""
             url = ""
-            if raw_source.startswith("external:"):
-                source_id = raw_source.removeprefix("external:")
+            if raw_source.startswith(("external:", "translation:")):
+                is_translation = raw_source.startswith("translation:")
+                source_id = raw_source.removeprefix("translation:") if is_translation else raw_source.removeprefix("external:")
                 source = source_registry.get(source_id, {})
                 if not isinstance(source, dict):
                     source = {}
@@ -755,6 +1196,10 @@ class GameKnowledge:
                 if parsed.scheme in {"https", "http"} and parsed.netloc:
                     url = candidate_url
                 citation_label = str(source.get("title") or title)
+                if is_translation:
+                    citation_label += " · русская адаптация"
+                    original_type = str(source.get("source_type") or source.get("type") or "тип оригинала не указан")
+                    source_type = f"русская адаптация · оригинал: {original_type}"
             else:
                 citation_label = f"{title} · {raw_source or 'локальная библиотека'}"
             identity = (citation_label, url)
@@ -776,17 +1221,20 @@ class GameKnowledge:
 
     def format_guide_context(self, docs: list[dict[str, Any]]) -> str:
         blocks = []
-        source_registry = {
-            str(item.get("id")): item
-            for item in self._sources
-            if isinstance(item, dict) and item.get("id")
-        }
+        source_registry: dict[str, dict[str, Any]] = {}
+        for item in self._sources:
+            if not isinstance(item, dict):
+                continue
+            for key in (item.get("id"), item.get("source_id"), *(item.get("aliases") or [])):
+                if key:
+                    source_registry[str(key)] = item
         for doc in docs:
             excerpt = str(doc.get("excerpt") or doc.get("body") or "")[:1800]
             raw_source = str(doc.get("source") or "")
             metadata = ""
-            if raw_source.startswith("external:"):
-                source_id = raw_source.removeprefix("external:")
+            if raw_source.startswith(("external:", "translation:")):
+                is_translation = raw_source.startswith("translation:")
+                source_id = raw_source.removeprefix("translation:") if is_translation else raw_source.removeprefix("external:")
                 source = source_registry.get(source_id, {})
                 if not isinstance(source, dict):
                     source = {}
@@ -815,12 +1263,17 @@ class GameKnowledge:
                     officiality = "сторонний/пользовательский источник; не является официальной документацией разработчика"
                 source_notes = str(source.get("notes") or "").strip()
                 notes_text = f"\nОговорка источника: {source_notes}" if source_notes else ""
+                translation_note = (
+                    "\nФормат: машинная русская адаптация одобренного оригинала; "
+                    "это производная копия, не независимое подтверждение."
+                    if is_translation else ""
+                )
                 metadata = (
                     f"\nТип источника: {source_type}"
                     f"\nУровень доверия: {source.get('trust', 'не оценён')}"
-                    f"\nОфициальность: {officiality}"
-                    f"\nURL: {source.get('url', '')}"
-                    f"{notes_text}"
+                    f"\nОфициальность оригинала: {officiality}"
+                    f"\nURL оригинала: {source.get('url', '')}"
+                    f"{notes_text}{translation_note}"
                 )
             score = doc.get("relevance_score")
             matched = doc.get("matched_terms") or []
@@ -835,6 +1288,7 @@ class GameKnowledge:
         return "\n\n---\n\n".join(blocks)
 
     def ingest_guides(self, guides_dir: Path) -> int:
+        """Index all Markdown/text reference materials below a local guide directory."""
         if not guides_dir.exists():
             return 0
         count = 0

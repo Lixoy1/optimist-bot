@@ -27,3 +27,6 @@ nocturne/assets/cache/
 .idea/
 .vscode/
 .DS_Store
+
+# Owner-private Polina archive (never commit personal chat exports)
+/private_data/polina/chronicle.json

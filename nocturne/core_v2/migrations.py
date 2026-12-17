@@ -88,6 +88,32 @@ def _installed_migrations(connection: sqlite3.Connection) -> dict[int, str]:
     return {int(row[0]): str(row[1]) for row in rows}
 
 
+def installed_schema_version(connection: sqlite3.Connection) -> int:
+    """Return the installed Core v2 schema version after checksum validation.
+
+    This function is read-only. It is safe to call during bot startup because it
+    never creates tables, writes migration history, or modifies the database.
+    """
+    installed = _installed_migrations(connection)
+    installed_version = max(installed, default=0)
+    if installed_version > SCHEMA_VERSION:
+        raise MigrationError(
+            f"Database Core v2 schema version {installed_version} is newer than supported {SCHEMA_VERSION}"
+        )
+    for expected_version in range(1, installed_version + 1):
+        if expected_version not in installed:
+            raise MigrationError(
+                f"Core v2 migration history is incomplete: version {expected_version} is missing"
+            )
+    for version, installed_digest in installed.items():
+        path = dict(MIGRATION_FILES).get(version)
+        if path is None or installed_digest != _migration_digest(path):
+            raise MigrationError(
+                f"Core v2 migration {version} checksum differs from the installed version"
+            )
+    return installed_version
+
+
 def apply_core_schema(
     connection: sqlite3.Connection,
     *,

@@ -53,8 +53,11 @@ class Settings:
     web_search_cache_seconds: int = 900
     web_search_cooldown_seconds: int = 35
     core_v2_enabled: bool = False
+    core_v2_auto_migrate: bool = False
     expert_validation_enabled: bool = True
     expert_repair_attempts: int = 1
+    polina_chronicle_path: Path | None = None
+    auto_translate_approved_guides: bool = True
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -112,8 +115,16 @@ class Settings:
             web_search_cache_seconds=max(60, min(3600, int(os.getenv("NOCTURNE_WEB_SEARCH_CACHE_SECONDS", "900")))),
             web_search_cooldown_seconds=max(0, min(300, int(os.getenv("NOCTURNE_WEB_SEARCH_COOLDOWN_SECONDS", "35")))),
             core_v2_enabled=_bool("NOCTURNE_CORE_V2_ENABLED", False),
+            core_v2_auto_migrate=_bool("NOCTURNE_CORE_V2_AUTO_MIGRATE", False),
             expert_validation_enabled=_bool("NOCTURNE_EXPERT_VALIDATION_ENABLED", True),
             expert_repair_attempts=max(0, min(1, int(os.getenv("NOCTURNE_EXPERT_REPAIR_ATTEMPTS", "1")))),
+            polina_chronicle_path=Path(os.getenv(
+                "NOCTURNE_POLINA_CHRONICLE_PATH",
+                str(data_dir / "private_data" / "polina" / "chronicle.json"),
+            )).expanduser(),
+            auto_translate_approved_guides=_bool(
+                "NOCTURNE_AUTO_TRANSLATE_APPROVED_GUIDES", True
+            ),
         )
 
     def validate_for_startup(self) -> None:

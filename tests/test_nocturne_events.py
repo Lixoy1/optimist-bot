@@ -14,6 +14,7 @@ from nocturne.core_v2 import (
 )
 from nocturne.core_v2.db import connect
 from nocturne.core_v2.events import _normalise_temporal
+from nocturne.expert.validation import validate_reply
 
 
 class NocturneEventKnowledgeTests(unittest.TestCase):
@@ -151,6 +152,54 @@ class NocturneEventKnowledgeTests(unittest.TestCase):
         rendered = adapter.format_context("Когда Нижний мир?")
         self.assertIn("ПРОТОКОЛ ИГРОВОГО ЭКСПЕРТА", rendered)
         self.assertIn("12:00", rendered)
+
+    def test_adapter_returns_exact_event_and_observation_evidence(self):
+        import_event_catalog(self.conn, self._catalogue())
+        adapter = CoreKnowledgeAdapter(self.conn)
+        records = adapter.event_evidence_bundle("Когда Нижний мир?")
+
+        template = next(item for item in records if item["predicate"] == "event_template")
+        observation = next(item for item in records if item["predicate"] == "event_schedule_observation")
+        self.assertEqual(template["status"], "community")
+        self.assertEqual(observation["status"], "user_provided")
+        self.assertEqual(observation["value"]["details"]["local_start_time"], "12:00")
+        self.assertEqual(observation["evidence"][0]["evidence_id"], "ev_user_schedule")
+        self.assertEqual(observation["evidence"][0]["review_status"], "reviewed")
+
+        unqualified = "Нижний мир начинается в 12:00."
+        claim = {
+            "claim_id": "c1", "text": unqualified, "kind": "numeric",
+            "fact_ids": [observation["fact_id"]], "relation_ids": [],
+            "calculation_ids": [], "assumptions": [],
+        }
+        reply = {
+            "text": unqualified, "mode": "lookup",
+            "used_fact_ids": [observation["fact_id"]],
+            "used_relation_ids": [], "used_calculation_ids": [],
+            "claims": [claim], "images": [], "confidence_note": "test",
+            "chosen_memory_id": None,
+        }
+        invalid = validate_reply(reply, offered_facts=[observation])
+        self.assertFalse(invalid.ok)
+
+        qualified = "По твоим словам, Нижний мир начинается в 12:00."
+        claim["text"] = qualified
+        reply["text"] = qualified
+        accepted = validate_reply(reply, offered_facts=[observation])
+        self.assertTrue(accepted.ok, accepted.errors)
+
+    def test_historical_event_observation_stays_outdated_in_expert_bundle(self):
+        import_event_catalog(self.conn, self._catalogue())
+        records = CoreKnowledgeAdapter(self.conn).event_evidence_bundle(
+            "Какие игровые события известны?"
+        )
+        old = next(
+            item for item in records
+            if item.get("fact_id") == "event_observation:obs_old_talent_forecast"
+        )
+        self.assertEqual(old["status"], "outdated")
+        self.assertEqual(old["value"]["schedule_kind"], "community_forecast")
+        self.assertEqual(old["value"]["observation_status"], "expired")
 
     def test_template_changes_create_a_new_version(self):
         payload = self._catalogue()

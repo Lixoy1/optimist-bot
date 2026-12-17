@@ -49,16 +49,40 @@ class EasterEggTests(unittest.TestCase):
         self.assertEqual(result.category, "polina_name")
         self.assertTrue(result.next_state["participants"]["55"]["memory_unlocked"])
 
-    def test_green_eyes_need_recent_name_context(self):
-        no_context = self.engine.maybe_react("У неё зелёные глаза", now=1000)
+    def test_beautiful_eyes_need_recent_name_context_without_inventing_color(self):
+        no_context = self.engine.maybe_react("У неё красивые глаза", now=1000)
         self.assertIsNone(no_context)
 
         with_context = self.engine.maybe_react(
-            "У неё зелёные глаза", state={"participants":{"unknown":{"memory_unlocked":True}}}, now=1000,
+            "У неё красивые глаза", state={"participants":{"unknown":{"memory_unlocked":True}}}, now=1000,
             allow_personal_memory=True
         )
         self.assertIsNotNone(with_context)
-        self.assertEqual(with_context.category, "green_eyes")
+        self.assertEqual(with_context.category, "polina_eyes")
+
+    def test_direct_beauty_reference_triggers_polinas_eyes_lore(self):
+        result = self.engine.maybe_react(
+            "Полина красивая, у неё прекрасные глаза", now=1000, user_id=77,
+            allow_personal_memory=True,
+        )
+        self.assertIsNotNone(result)
+        self.assertEqual(result.category, "polina_beauty")
+        self.assertIn("глаза", result.phrase.casefold())
+        self.assertNotIn("зелён", result.phrase.casefold())
+        self.assertNotIn("изумруд", result.phrase.casefold())
+
+    def test_moon_reference_is_owner_memory_only(self):
+        no_memory = self.engine.maybe_react("Луна сегодня яркая", now=1000, user_id=77)
+        self.assertIsNone(no_memory)
+        memory = self.engine.maybe_react(
+            "Луна сегодня особенно красива",
+            state={"participants":{"77":{"memory_unlocked":True}}},
+            now=1000,
+            user_id=77,
+            allow_personal_memory=True,
+        )
+        self.assertIsNotNone(memory)
+        self.assertEqual(memory.category, "polina_moon")
 
     def test_polina_game_question_keeps_the_practical_intent(self):
         result = self.engine.maybe_react(
@@ -125,17 +149,22 @@ class EasterEggTests(unittest.TestCase):
         )
         self.assertIsNone(result)
 
-    def test_cooldown_is_per_participant(self):
+    def test_direct_polina_name_bypasses_cooldowns_and_stays_participant_scoped(self):
         first = self.engine.maybe_react("Поля, как дела?", now=1000, user_id=10, allow_personal_memory=True)
         self.assertIsNotNone(first)
         second = self.engine.maybe_react(
             "Полина", ["Поля"], first.next_state, now=1010, user_id=10, allow_personal_memory=True
         )
-        self.assertIsNone(second)
+        self.assertIsNotNone(second)
+        self.assertEqual(second.category, "polina_name")
         third = self.engine.maybe_react(
-            "Полина", ["Поля"], first.next_state, now=1010, user_id=11, allow_personal_memory=True
+            "Полина", ["Поля"], second.next_state, now=1011, user_id=10, allow_personal_memory=True
         )
         self.assertIsNotNone(third)
+        fourth = self.engine.maybe_react(
+            "Полина", ["Поля"], third.next_state, now=1010, user_id=11, allow_personal_memory=True
+        )
+        self.assertIsNotNone(fourth)
 
 
 if __name__ == "__main__":
