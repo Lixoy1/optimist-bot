@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-17",
-  "count": 690,
+  "count": 699,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -13418,6 +13418,213 @@
       "game_version": "1.050.n",
       "import_state": "review",
       "subject_entity_id": "game_system_familiars"
+    },
+    {
+      "fact_id": "release_1053006_winter_solstice",
+      "subject": "feature:Winter Solstice",
+      "predicate": "release_announcement",
+      "value": "Winter Solstice and Holiday Hunt were announced as live in the 1.053.006 release notes.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "release_solstice",
+      "subject_ru": "Winter Solstice / Holiday Hunt",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "В заметках версии 1.053.006 объявлены зимний сезон Winter Solstice и активность Holiday Hunt. Запись подтверждает анонс обновления, а не текущую доступность события на конкретном сервере.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_masters_of_air",
+      "subject": "feature:Masters of the Air",
+      "predicate": "release_announcement",
+      "value": "Masters of the Air is described as a co-op activity with guildmates.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "release_air",
+      "subject_ru": "Masters of the Air",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Masters of the Air описана как совместная активность с участием согильдийцев.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_winter_market",
+      "subject": "feature:Winter Market",
+      "predicate": "release_announcement",
+      "value": "Winter Market includes buy-low/sell-high trading, Solstice Tree decoration, reindeer chasing and gift collection.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "release_market",
+      "subject_ru": "Winter Market",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Winter Market включает торговлю по принципу «покупай дешевле, продавай дороже», украшение Дерева Солнцестояния, погоню за оленями и сбор подарков.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_festival_fun",
+      "subject": "feature:Festival Fun",
+      "predicate": "release_announcement",
+      "value": "Festival Fun is described as catching elves for rewards.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "release_fun",
+      "subject_ru": "Festival Fun",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Festival Fun описана как активность по ловле эльфов ради наград.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_new_familiars",
+      "subject": "system:Familiars",
+      "predicate": "content_addition",
+      "value": "The 1.053.006 release notes announce two new Familiars, avatars and skins.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Familiars and cosmetics",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "В заметках версии 1.053.006 объявлены два новых Фамильяра, аватары и облики.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_treasury",
+      "subject": "feature:Treasury System",
+      "predicate": "release_announcement",
+      "value": "Treasury System is described as a system for collecting artifacts to increase power.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.96,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "release_treasury",
+      "subject_ru": "Treasury System",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Treasury System описана как система сбора артефактов для усиления. Подробная формула влияния артефактов не приводится.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_rite_of_war_watchtowers",
+      "subject": "event:Rite of War",
+      "predicate": "ranking_rule_announcement",
+      "value": "Occupying Watchtowers grants Guild Ranking points in the optimized Rite of War.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.97,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "release_watchtowers",
+      "subject_ru": "Rite of War",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "В обновлённом Rite of War занятие Сторожевых башен приносит очки рейтинга Гильдии.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_courtyard_treasures",
+      "subject": "feature:Courtyard Treasures",
+      "predicate": "ui_change",
+      "value": "Courtyard Treasures received a shortcut to the Boons page.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.96,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "release_treasures",
+      "subject_ru": "Courtyard Treasures",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "В Courtyard Treasures добавлена кнопка быстрого перехода к странице Благословений.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "release_1053006_banquet_store_sorting",
+      "subject": "feature:Banquet Store",
+      "predicate": "ui_change",
+      "value": "Sorting of sold-out items in the Banquet Store was improved.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.96,
+      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
+      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
+      "observed_at": "2026-12-17",
+      "game_version": "1.053.006",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "release_sorting",
+      "subject_ru": "Banquet Store",
+      "predicate_ru": "Изменение интерфейса",
+      "value_ru": "Улучшена сортировка уже распроданных товаров в Магазине банкета.",
+      "translation_language": "ru",
+      "translation_status": "editorial_translation"
     }
   ]
 }
