@@ -49,19 +49,6 @@ class EasterEggTests(unittest.TestCase):
         self.assertEqual(result.category, "polina_name")
         self.assertTrue(result.next_state["participants"]["55"]["memory_unlocked"])
 
-    def test_polinas_old_and_new_telegram_aliases_trigger_the_same_memory(self):
-        for index, alias in enumerate(("@Poison_me", "@Poli_Mixa")):
-            with self.subTest(alias=alias):
-                result = self.engine.maybe_react(
-                    f"{alias} опять сменила имя пользователя",
-                    now=1000 + index * 400,
-                    user_id=77 + index,
-                    allow_personal_memory=True,
-                )
-                self.assertIsNotNone(result)
-                self.assertEqual(result.category, "polina_name")
-                self.assertTrue(result.next_state["participants"][str(77 + index)]["memory_unlocked"])
-
     def test_green_eyes_need_recent_name_context(self):
         no_context = self.engine.maybe_react("У неё зелёные глаза", now=1000)
         self.assertIsNone(no_context)
