@@ -20,7 +20,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import FSInputFile, Message, BotCommand, ReplyParameters
 
 from .config import Settings
-from .core_v2 import CoreKnowledgeAdapter, apply_core_schema
+from .core_v2 import CoreKnowledgeAdapter, apply_core_schema, import_event_catalog
 from .core_v2.knowledge_package import import_knowledge_package
 from .easter_eggs import EasterEggEngine
 from .knowledge import GameKnowledge
@@ -1712,11 +1712,18 @@ class NocturneApplication:
                 package_report = import_knowledge_package(
                     self.store.connection, package_path, dry_run=False
                 )
+            event_report = None
+            event_path = self.settings.data_dir / "events.json"
+            if event_path.is_file():
+                # Event records retain their original source, evidence and observation statuses.
+                event_payload = json.loads(event_path.read_text(encoding="utf-8"))
+                event_report = import_event_catalog(self.store.connection, event_payload)
             self.core_knowledge = CoreKnowledgeAdapter(self.store.connection)
             log.info(
                 "NOCTURNE Core v2 enabled; schema=%s; migrated=%s; backup=%s; "
                 "knowledge_sources=%s; knowledge_entities=%s; knowledge_facts=%s; "
-                "knowledge_relations=%s; pending_candidates=%s",
+                "knowledge_relations=%s; pending_candidates=%s; event_templates=%s; "
+                "event_observations=%s",
                 migration.version, migration.applied,
                 migration.backup_path or "not-needed",
                 (package_report or {}).get("sources", 0),
@@ -1725,6 +1732,11 @@ class NocturneApplication:
                 (package_report or {}).get("relations_imported", 0),
                 ((package_report or {}).get("fact_candidates", 0)
                  + (package_report or {}).get("relation_candidates", 0)),
+                (event_report or {}).get("event_templates_created", 0)
+                + (event_report or {}).get("event_templates_updated", 0)
+                + (event_report or {}).get("event_templates_unchanged", 0),
+                (event_report or {}).get("observations_created", 0)
+                + (event_report or {}).get("observations_unchanged", 0),
             )
         if not self.settings.listen_group_history:
             purged = self.store.clear_group_message_history()
