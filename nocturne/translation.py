@@ -17,11 +17,14 @@ TRAILING_URL_PUNCTUATION = ".,;:!?)]}'\""
 def detect_text_language(text: str) -> str:
     """Return ru/en/mixed using a conservative Cyrillic/Latin letter ratio."""
     value = str(text or "")
+    # Short approved snippets and compact test fixtures still need a language label.
+    # URLs are excluded because Latin hostnames do not make a Russian guide bilingual.
+    value = URL_RE.sub(" ", value)
     cyrillic = len(re.findall(r"[а-яё]", value, flags=re.IGNORECASE))
     latin = len(re.findall(r"[a-z]", value, flags=re.IGNORECASE))
-    if cyrillic >= 40 and cyrillic > latin * 1.15:
+    if cyrillic >= 12 and cyrillic > latin * 1.15:
         return "ru"
-    if latin >= 40 and latin > cyrillic * 1.15:
+    if latin >= 12 and latin > cyrillic * 1.15:
         return "en"
     return "mixed"
 
