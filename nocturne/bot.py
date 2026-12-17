@@ -1183,7 +1183,7 @@ class NocturneApplication:
             "Indexed Russian adaptation for %s (source version %s, %d chars)",
             source_id, version_number or "unknown", len(translated),
         )
-        return "created", "Русская адаптация добавлена в общий поиск; оригинал сохранён отдельно."
+        return "created", "Русская адаптация (производная копия) добавлена в общий поиск; оригинал сохранён отдельно."
 
     async def _notify_sync_admins(self, summary: dict) -> None:
         if not summary.get("staged"):
