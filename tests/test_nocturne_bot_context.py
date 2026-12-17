@@ -28,6 +28,13 @@ class ContextualGuideQueryTests(unittest.TestCase):
             "Как получить больше крови?",
         )
 
+    def test_short_personal_mention_does_not_inherit_game_history(self):
+        history = [
+            {"role": "user", "content": "Объясни систему господства: сила и ресурсы."},
+            {"role": "assistant", "content": "Господство влияет на развитие профиля."},
+        ]
+        self.assertEqual(build_guide_query("Полина", history), "Полина")
+
     def test_empty_history_leaves_query_untouched(self):
         self.assertEqual(build_guide_query("А что дальше?", []), "А что дальше?")
 
