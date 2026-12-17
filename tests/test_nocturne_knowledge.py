@@ -369,5 +369,25 @@ class KnowledgeTests(unittest.TestCase):
             store.close()
 
 
+class RussianFirstRetrievalTests(unittest.TestCase):
+    def test_russian_game_terms_expand_to_russian_and_english_vocabulary(self):
+        tokens = GameKnowledge._expanded_guide_tokens(
+            "Объясни систему господства и её основные показатели"
+        )
+        self.assertTrue({"господств", "атрибут", "сил"} & tokens)
+        self.assertTrue({"dominance", "protector", "attributes"} & tokens)
+
+    def test_russian_banquet_query_expands_with_russian_synonyms(self):
+        from nocturne.knowledge import WIKI_QUERY_EXPANSIONS
+
+        raw = "Что даёт банкет и как работает магазин?"
+        tokens = set(GameKnowledge._word_tokens(raw, remove_stop_words=True))
+        for pattern, expansion in WIKI_QUERY_EXPANSIONS:
+            if __import__("re").search(pattern, raw, flags=__import__("re").IGNORECASE):
+                tokens.update(GameKnowledge._word_tokens(expansion, remove_stop_words=True))
+        self.assertTrue({"пир", "магазин", "участ"} & tokens)
+        self.assertIn("banquet", tokens)
+
+
 if __name__ == "__main__":
     unittest.main()
