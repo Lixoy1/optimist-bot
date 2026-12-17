@@ -975,7 +975,99 @@ class SQLiteStore:
             candidate["status"] = status
             candidate["reviewed_by"] = reviewer_id
             candidate["reviewed_at"] = now
+            self._mirror_external_candidate_to_core_v2(candidate, status)
             return candidate
+
+
+    def _mirror_external_candidate_to_core_v2(
+        self, candidate: dict[str, Any], status: str
+    ) -> None:
+        """Mirror reviewed web material into Core v2 provenance without promoting claims to facts."""
+        exists = self.connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='knowledge_candidates_v2'"
+        ).fetchone()
+        if not exists:
+            return
+
+        import hashlib
+        from datetime import datetime, timezone
+        from urllib.parse import urlsplit
+
+        from .core_v2.fact_store import add_evidence_snapshot, register_source
+
+        source_id = str(candidate["source_id"])
+        source_url = str(candidate["source_url"])
+        source_type = str(candidate.get("source_type") or "unverified_web")
+        fetched_at = float(candidate.get("fetched_at") or time.time())
+        captured_at = datetime.fromtimestamp(
+            fetched_at, tz=timezone.utc
+        ).isoformat(timespec="seconds")
+        digest = str(candidate["content_hash"])
+        stable_key = hashlib.sha256(
+            f"{source_id}:{digest}".encode("utf-8")
+        ).hexdigest()
+        evidence_id = "ev_web_" + stable_key[:24]
+        core_candidate_id = "cand_web_" + stable_key[:24]
+        host = (urlsplit(source_url).hostname or "").casefold()
+
+        register_source(self.connection, {
+            "source_id": source_id,
+            "source_type": source_type,
+            "title": str(candidate.get("title") or source_id),
+            "url": source_url,
+            "publisher": host or None,
+            "url_status": "search_snippet_only",
+            "access_status": "unknown",
+            "retrieved_at": captured_at,
+            "notes": "Источник найден автоматическим поиском NOCTURNE; поисковая выдержка не равна полной проверке страницы.",
+            "metadata": {
+                "trust": str(candidate.get("trust") or "unknown"),
+                "published_at": candidate.get("published_at"),
+                "legacy_candidate_id": int(candidate["id"]),
+            },
+        })
+        add_evidence_snapshot(self.connection, {
+            "evidence_id": evidence_id,
+            "source_id": source_id,
+            "source_url": source_url,
+            "page_title": str(candidate.get("title") or source_id),
+            "content_hash": digest,
+            "captured_at": captured_at,
+            "published_at": candidate.get("published_at"),
+            "evidence_kind": "search_snippet",
+            "excerpt": str(candidate.get("body") or "")[:3200],
+            "locator": {"legacy_candidate_id": int(candidate["id"])},
+            "review_status": "unreviewed",
+            "notes": (
+                "Human review controls inclusion in the searchable guide library. "
+                "The search extract itself remains unreviewed as primary evidence."
+            ),
+        })
+        payload = {
+            "kind": "external_search_source",
+            "legacy_candidate_id": int(candidate["id"]),
+            "title": str(candidate.get("title") or ""),
+            "url": source_url,
+            "source_type": source_type,
+            "trust": str(candidate.get("trust") or "unknown"),
+            "published_at": candidate.get("published_at"),
+            "content_hash": digest,
+            "excerpt": str(candidate.get("body") or "")[:3200],
+            "human_review": status,
+            "fact_extraction": "not_performed",
+        }
+        self.connection.execute(
+            """INSERT OR IGNORE INTO knowledge_candidates_v2(
+                candidate_id,candidate_type,source_id,evidence_id,payload_json,
+                status,submitted_at,reviewed_at,reviewer,review_note
+            ) VALUES(?,'source_update',?,?,?,?,?,?,?,?)""",
+            (
+                core_candidate_id, source_id, evidence_id,
+                json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                status, captured_at, captured_at, "legacy_admin_review",
+                "Mirrored from the approved/rejected web-source review queue; no game fact auto-promoted.",
+            ),
+        )
 
 
     def count_knowledge_candidates(self, status: str | None = None) -> int:
