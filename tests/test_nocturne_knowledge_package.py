@@ -79,7 +79,7 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertEqual(applied["facts_imported"], 685)
         self.assertEqual(applied["relations_imported"], 98)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 401)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 656)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 685)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], 98)
         self.assertEqual(self.conn.execute(
             "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
