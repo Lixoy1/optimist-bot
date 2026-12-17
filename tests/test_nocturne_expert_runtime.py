@@ -2,10 +2,12 @@ import json
 import unittest
 
 from nocturne.expert.runtime import (
+    _safe_fallback,
     build_expert_contract,
     complete_expert_reply,
     should_use_expert_contract,
 )
+from nocturne.expert.validation import ValidationResult
 
 
 def envelope(text, *, fact_ids=None, status_mode="lookup", claim_kind="numeric"):
@@ -56,8 +58,20 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
     def test_casual_dialogue_stays_on_plain_text_path(self):
         self.assertFalse(should_use_expert_contract("Привет, как дела?"))
         self.assertTrue(should_use_expert_contract("Как лучше прокачивать Смотрителя?"))
+        self.assertTrue(should_use_expert_contract("Объясни систему господства: сила, влияние, ресурсы и их применение."))
+        self.assertFalse(should_use_expert_contract("Полина"))
         self.assertTrue(should_use_expert_contract("А теперь сравни эти варианты.", has_game_context=True))
         self.assertFalse(should_use_expert_contract("Посмотри этот скриншот", has_game_context=True, is_vision=True))
+
+    def test_non_numeric_evidence_failure_does_not_use_numeric_refusal(self):
+        result = ValidationResult(
+            ok=False,
+            errors=[{"layer": "L3", "code": "evidence_does_not_support_claim", "detail": "c1"}],
+            parsed={"mode": "explain"},
+        )
+        fallback = _safe_fallback(result)
+        self.assertIn("цепочки механики", fallback)
+        self.assertNotIn("точную игровую цифру", fallback)
 
     def test_contract_lists_only_offered_evidence_ids(self):
         prompt = build_expert_contract(
