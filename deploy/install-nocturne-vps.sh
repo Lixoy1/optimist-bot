@@ -42,7 +42,7 @@ PY
 
 log "Creating dedicated service account and persistent data directories"
 if ! id "${SERVICE_USER}" >/dev/null 2>&1; then
-  useradd --system --home-dir "${STATE_DIR}" --create-home --shell /usr/sbin/nologin "${SERVICE_USER}"
+  useradd --system --user-group --home-dir "${STATE_DIR}" --create-home --shell /usr/sbin/nologin "${SERVICE_USER}"
 fi
 install -d -o root -g root -m 0755 "${APP_DIR}"
 install -d -o "${SERVICE_USER}" -g "${SERVICE_USER}" -m 0750 "${STATE_DIR}"
