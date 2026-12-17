@@ -25,7 +25,8 @@
       "talent EXP",
       "arena",
       "lord progression",
-      "Dampirology historical update"
+      "Dampirology historical update",
+      "Russian Reputation calculator and simulation workflow"
     ],
     "source_types": [
       "community wiki",
@@ -47,7 +48,7 @@
   "deduplicated_url_groups": 18,
   "russian_fact_localizations": 77,
   "release_note_facts": 9,
-  "bundled_russian_guides": 13,
+  "bundled_russian_guides": 14,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 111,
@@ -56,7 +57,7 @@
   },
   "russian_guide_corpus": {
     "as_of": "2026-12-17",
-    "bundled_guides": 13,
+    "bundled_guides": 14,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -70,8 +71,9 @@
       "Familiars: nests, breeding, mutation and Bonds",
       "Underworld, Arena and Bloodtide",
       "Sinistria and Russian video research",
-      "disputed values and open research questions"
+      "disputed values and open research questions",
+      "Russian Reputation calculator: manual simulation and automatic forecast"
     ],
-    "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed."
+    "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   }
 }
