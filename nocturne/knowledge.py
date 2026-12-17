@@ -784,6 +784,10 @@ class GameKnowledge:
         ))
         event_intent = general_event_intent or banquet_intent
         ranking_intent = bool(WIKI_RANKING_INTENT_RE.search(raw))
+        strategy_intent = bool(re.search(
+            r"(как лучше|кого (?:качать|развивать)|что (?:качать|развивать)|стратег|приоритет|выгодн|эффектив|куда вкладывать|план развития|совет по прокач)",
+            raw, re.IGNORECASE,
+        ))
         scored: list[tuple[float, dict[str, Any]]] = []
         for fact in self._wiki_facts:
             status = str(fact.get("status") or "unknown").casefold()
@@ -852,6 +856,8 @@ class GameKnowledge:
                 or "ranked" in predicate_text.casefold()
             ):
                 score += 3.5
+            if strategy_intent and category_text.casefold() == "strategy":
+                score += 3.0
             if any("wiki" in str(source.get("name") or "").casefold() for source in source_records):
                 score += 0.5
 
@@ -895,6 +901,7 @@ class GameKnowledge:
             f"Снимок пакета: {snapshot}. Это сохранённая энциклопедическая база, не live-календарь.",
             "Факты со статусом community являются сведениями сообщества/Fandom Wiki, а не официальными заявлениями разработчика.",
             "Описания механик, наград и типов рейтингов можно использовать как Wiki-справку; они не доказывают, что событие активно прямо сейчас.",
+            "Материалы category=strategy — практические подходы игроков и аналитические цепочки из гайдов. Их можно использовать для конкретных планов; не выдавай аналитический переход за официальное правило.",
         ]
         for fact in facts:
             value = json.dumps(fact.get("value"), ensure_ascii=False, separators=(",", ":"), default=str)
