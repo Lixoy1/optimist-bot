@@ -704,7 +704,16 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "module_underworld"
+      "subject_entity_id": "module_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Зоны",
+      "value_ru": [
+        "Сумеречные водопады",
+        "Гниющая лощина",
+        "Проклятые хранилища"
+      ],
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_daf55f0b4098",
@@ -725,7 +734,16 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "module_underworld"
+      "subject_entity_id": "module_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Типы узлов",
+      "value_ru": [
+        "Кристаллы душ",
+        "Колодцы слёз",
+        "Трупогрибы"
+      ],
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_b8dff060a9c5",
@@ -810,7 +828,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_sinistria"
+      "subject_entity_id": "event_sinistria",
+      "subject_ru": "Событие «Синистрия»",
+      "predicate_ru": "Формат и условия входа",
+      "value_ru": "Трёхнедельное межсерверное событие. По Wiki, вступление доступно начиная с уровня 5 «Молодого Лорда», а личный рейтинг измеряется Признанием (Renown).",
+      "comment_ru": "Срок и порог входа относятся к описанию конкретной версии Синистрии; проверяй текущий сезон.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_65fedf7bcd15",
@@ -851,7 +875,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_activity_behemoth"
+      "subject_entity_id": "game_activity_behemoth",
+      "subject_ru": "Событие «Бегемот»",
+      "predicate_ru": "Предполагаемое время окна",
+      "value_ru": "В пересказе видео указано окно 20:00–21:00 по Москве.",
+      "comment_ru": "СТАТУС HYPOTHESIS: отдельной страницы Бегемота в рассмотренной Wiki нет, а источник — пересказ видео, не первоисточник. Не выдавать расписание за правило без свежего скриншота/наблюдения сервера.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_52881a318b33",
@@ -1362,7 +1392,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_nightwings_race"
+      "subject_entity_id": "event_nightwings_race",
+      "subject_ru": "Событие «Гонка Крылатых»",
+      "predicate_ru": "Продолжительность основного этапа",
+      "value_ru": "Основное событие длится три дня. Wiki описывает один подготовительный день, поэтому общий видимый баннер может длиться четыре дня.",
+      "comment_ru": "Есть отдельный конфликт с гайдом, где указаны два подготовительных дня. Сохраняй конфликт до свежего наблюдения клиента.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_bd0a2b29ee21",
@@ -1379,7 +1415,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_nightwings_race"
+      "subject_entity_id": "event_nightwings_race",
+      "subject_ru": "Событие «Гонка Крылатых»",
+      "predicate_ru": "Подготовительный этап",
+      "value_ru": "По Wiki, один день подготовки позволяет участникам Гильдии жертвовать Нектар до начала трёхдневной гонки.",
+      "comment_ru": "Конфликтует с отдельным руководством, где описаны два подготовительных дня. Не считать точную длительность закрытой.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9681f06cc5a6",
@@ -1498,7 +1540,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_bad_blood"
+      "subject_entity_id": "event_bad_blood",
+      "subject_ru": "Событие «Дурная кровь»",
+      "predicate_ru": "Тип события",
+      "value_ru": "Гильдейское событие, объединяющее расследования и столкновение с боссом Алексеем.",
+      "comment_ru": "Описывает структуру события, не его текущую активность.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_2e96f314efac",
@@ -1515,7 +1563,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_bad_blood"
+      "subject_entity_id": "event_bad_blood",
+      "subject_ru": "Событие «Дурная кровь»",
+      "predicate_ru": "Шкала Расследования",
+      "value_ru": "Insight восстанавливается до лимита 40. Подсказки (Clues) могут восстановить одну единицу Insight за Алмазы.",
+      "comment_ru": "Английские названия оставлены для однозначного сопоставления с интерфейсом. Цена и лимит требуют проверки.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8d7228fa71ac",
@@ -1532,7 +1586,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_bad_blood"
+      "subject_entity_id": "event_bad_blood",
+      "subject_ru": "Событие «Дурная кровь»",
+      "predicate_ru": "Расход Фокуса",
+      "value_ru": "Фокус используется для действий при расследовании и атак на босса. Пончики и коробки с пончиками восстанавливают Фокус.",
+      "comment_ru": "Проверяй стоимость каждого удара и предметы восстановления в текущем событии.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_b88ddc51d17b",
@@ -1549,7 +1609,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "event_bad_blood"
+      "subject_entity_id": "event_bad_blood",
+      "subject_ru": "Событие «Дурная кровь»",
+      "predicate_ru": "Влияние Господства на сложность",
+      "value_ru": "По Wiki, сложность действий в столкновениях масштабируется относительно Господства игрока: более высокое Господство может позволить проходить открытия более высокого уровня с меньшим числом ударов.",
+      "comment_ru": "Это качественное описание community Wiki, не универсальная формула урона или числа ударов.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8263564c5915",
@@ -1781,7 +1847,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Параметры Смотрителя в бою",
+      "value_ru": "Максимальные HP и ATK Смотрителя зависят от суммарных атрибутов, навыков Арены и усилений Арены. Связь Фамильяров Арены выше 2-го уровня может влиять на исход боя.",
+      "comment_ru": "Источник даёт качественную зависимость, но не полную формулу здоровья или атаки.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_5ec0f989aee6",
@@ -1804,7 +1876,19 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Типы флагов",
+      "value_ru": [
+        "Флаг союзника",
+        "Флаг вызова",
+        "Флаг реванша",
+        "Флаг охоты",
+        "Флаг защитника"
+      ],
+      "comment_ru": "Названия — перевод английских названий. Сопоставляй с иконками/описаниями предметов в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_0d27857c29d0",
@@ -1821,7 +1905,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Навыки Арены",
+      "predicate_ru": "Где улучшать",
+      "value_ru": "Навыки Арены улучшаются в Тренажёрном зале с помощью специальных предметов навыков.",
+      "comment_ru": "Проверяй доступность улучшения и требуемые предметы в интерфейсе Тренажёрного зала.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3d69a6cad244",
@@ -1838,7 +1928,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Окно доступа относительно сброса",
+      "value_ru": "Открывается через 12 часов после ежедневного сброса и закрывается при следующем сбросе.",
+      "comment_ru": "Это относительное расписание по данным community Wiki, а не live-подтверждение текущего окна на сервере.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_5198937cf9e1",
@@ -1897,7 +1993,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Награды за типы узлов",
+      "value_ru": "Кристаллы душ дают Богатство гильдии и очки пожертвований; Колодцы слёз дают Престиж; Трупогрибы дают Talent EXP команде Смотрителей.",
+      "comment_ru": "Названия переведены для удобства. Проверяй точные локализованные названия наград в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e1fbd01e3ba6",
@@ -1914,7 +2016,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Состав команды",
+      "value_ru": "Для вылазки требуется один Партнёр и от одного до трёх Смотрителей; дополнительно можно пригласить помощника из друзей или гильдии. Полная команда приносит пять случайных наград.",
+      "comment_ru": "Community Wiki. Это ограничения состава, а не формула вероятности успеха.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_1a888b7b234b",
@@ -1931,7 +2039,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Правила рейда",
+      "value_ru": "Успешный рейд в Гниющей лощине или Проклятых хранилищах забирает 50% ресурсов, собранных защищающейся командой к этому моменту, и заменяет команду на узле.",
+      "comment_ru": "По Wiki, это правило не распространяется на все зоны одинаково.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_74c4b1d9beff",
@@ -1948,7 +2062,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Доступность рейдов по зонам",
+      "value_ru": "В Сумеречных водопадах рейды недоступны; в Гниющей лощине допускаются рейды только внутри одного сервера; Проклятые хранилища используют межсерверные рейды.",
+      "comment_ru": "Сверяй текущую карту и ограничения сервера перед отправкой команды.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_101fefb1bb77",
@@ -1965,7 +2085,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Перезарядка команды",
+      "value_ru": "После сбора ресурсов, поражения в рейде или неудачной попытки рейда Партнёр и Смотрители этой команды остаются на перезарядке до следующего дня.",
+      "comment_ru": "Community Wiki; учитывай серверный суточный сброс.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_c0654bf1f7d0",
@@ -2342,7 +2468,20 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Фамильяры",
+      "predicate_ru": "Гнёзда",
+      "value_ru": [
+        "Полая топь",
+        "Тенелесье",
+        "Терновая роща",
+        "Туманный дол",
+        "Курганная охота",
+        "Мифорождённые"
+      ],
+      "comment_ru": "Названия — редакционная русская адаптация английских названий гнёзд. Приоритет имеет название в текущем клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e39bfddc9792",
@@ -2363,7 +2502,17 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Фамильяры",
+      "predicate_ru": "Классы доступности",
+      "value_ru": [
+        "Обычные (Common)",
+        "Ограниченные (Restricted)",
+        "Эксклюзивные (Exclusive)"
+      ],
+      "comment_ru": "Сохраняй английский термин для сопоставления с международной Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9a41357c7fa1",
@@ -2380,7 +2529,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Гнёзда Фамильяров",
+      "predicate_ru": "Эффект уровня гнезда",
+      "value_ru": "Повышение уровня гнезда за счёт сбора видов открывает эффекты гнезда. Обычно они добавляют атрибуты новым вылупившимся Фамильярам.",
+      "comment_ru": "Это не означает, что бонус задним числом меняет всех уже полученных Фамильяров.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3c3d131e2915",
@@ -2397,7 +2552,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Разведение Фамильяров",
+      "predicate_ru": "Конъюнкция",
+      "value_ru": "Яйцо Фамильяра получается через Конъюнкцию собственного Фамильяра и вспомогательного Фамильяра другого игрока.",
+      "comment_ru": "Точные условия участия и доступность функции проверяй в актуальном интерфейсе.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a7bc67625e6f",
@@ -2414,7 +2575,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Яйца Фамильяров",
+      "predicate_ru": "Наследование типа Связи",
+      "value_ru": "Яйцо наследует тип Связи от одного из родителей. Если оба родителя имеют одинаковый тип Связи, он передаётся потомству.",
+      "comment_ru": "Это описание Wiki сообщества; не выводи из него наследование всех характеристик.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_01b94e27192d",
@@ -2431,7 +2598,17 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Зелья мутации Фамильяров",
+      "predicate_ru": "Добавочные шансы мутации",
+      "value_ru": {
+        "Обычное зелье мутации": "+3% (до 4)",
+        "Магическое зелье мутации": "+12% (до 2)",
+        "Эксклюзивное зелье мутации": "+12% для эксклюзивных яиц"
+      },
+      "comment_ru": "Данные из community Wiki. Проверяй ограничения количества и актуальные проценты в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e43fc6d1230b",
@@ -2448,7 +2625,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Фамильяры",
+      "predicate_ru": "Эффект Чучела стойкости",
+      "value_ru": "Чучело стойкости может предотвратить снижение базовых атрибутов потомка ниже базовых атрибутов родительского Фамильяра игрока.",
+      "comment_ru": "Не трактовать как гарантию повышения атрибутов выше родительского значения.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_6444f1e3301e",
@@ -2922,7 +3105,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Условие доступа к реваншу",
+      "value_ru": "По Wiki, запись о реванше появляется, если в одном матче было побеждено более пяти Смотрителей защищающегося игрока. Для вызова требуется Флаг вызова.",
+      "comment_ru": "Строгое условие источника — больше пяти, а не пять. Страница Wiki требует проверки.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_88d5cf29687a",
@@ -2939,7 +3128,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_arena"
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Эффект Охоты",
+      "value_ru": "При успешной Охоте соперник теряет вдвое больше очков Арены по сравнению с обычным матчем.",
+      "comment_ru": "Формула самих очков Арены в источнике не приведена.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9345cb720fd4",
@@ -3013,7 +3208,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_familiars"
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Яйца Фамильяров",
+      "predicate_ru": "Ранг яйца и способности",
+      "value_ru": "По Wiki, яйцо ранга S даёт Фамильяра с двумя Особенностями (Knacks), а яйца более низких рангов — с одной.",
+      "comment_ru": "Проверяй термин Knack и точное число особенностей по текущему клиенту.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_31a220a08165",
@@ -12401,7 +12602,13 @@
       "game_version": null,
       "category": "gameplay",
       "import_state": "review",
-      "subject_entity_id": "event_ghost_hunting"
+      "subject_entity_id": "event_ghost_hunting",
+      "subject_ru": "Событие «Охота на призраков»",
+      "predicate_ru": "Соль и срок действия предметов",
+      "value_ru": "Соль — восстанавливаемая энергия события, используемая для изгнания призраков. Её можно пополнять предметами Соли, но такие предметы могут истекать по завершении события. Простые и Призрачные колокольчики, а также Карты рейтинга — отдельные типы расходников; часть билетов и карт тоже истекает вместе с событием.",
+      "comment_ru": "Не смешивай разные подтипы расходников в один пул. Проверяй сроки действия в инвентаре.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_d8aa038b2830",
@@ -12847,7 +13054,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "event_mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Событие «Синистрия»",
+      "predicate_ru": "Открытие Святилищ",
+      "value_ru": "Каждый легендарный Смотритель связан с определённым Осквернённым святилищем в центральной зоне. По Wiki, исследование такого места открывается на третьем этапе.",
+      "comment_ru": "Сверяй карту текущего сезона и номер этапа.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a7ec659d98b5",
@@ -12864,7 +13077,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "event_mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Событие «Синистрия»",
+      "predicate_ru": "Доступ Ковена к Святилищу",
+      "value_ru": "Ковен, удерживающий Осквернённое святилище, временно связывает с ним соответствующего создателя и открывает UR-Фетча всем участникам Ковена на время удержания святилища.",
+      "comment_ru": "Это механика события Синистрия; не переносить её на обычную Гильдию и основную систему Смотрителей.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_11ef02677b10",
@@ -12898,7 +13117,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "event_mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Событие «Синистрия»",
+      "predicate_ru": "Наследование сборки UR-Фетчем",
+      "value_ru": "UR-Фетч автоматически копирует самого сильного SSR-Фетча игрока, включая уровень Вознесения и уровень улучшения способности. Игрок может выбрать другого SSR-Фетча для копирования. Собственные способности UR-Фетча не меняются.",
+      "comment_ru": "Специальное правило Синистрии; не распространять на обычных Смотрителей.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_gd_warden_focus",
