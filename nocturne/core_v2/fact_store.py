@@ -254,7 +254,48 @@ def add_relation(
     return version, change
 
 
-def get_latest_facts(conn: sqlite3.Connection, subject_id: str | None = None) -> list[dict[str, Any]]:
+def get_fact_evidence(
+    conn: sqlite3.Connection, fact_id: str, fact_version: int
+) -> list[dict[str, Any]]:
+    """Return provenance and review metadata for one immutable fact version."""
+    rows = conn.execute(
+        """SELECT fe.evidence_id,fe.stance,fe.note,
+                  es.review_status,es.evidence_kind,es.source_url,es.page_title,
+                  es.published_at,es.captured_at,es.game_version,es.server_scope,
+                  s.title AS source_title,s.source_type,s.url_status
+           FROM fact_evidence fe
+           JOIN evidence_snapshots es ON es.evidence_id=fe.evidence_id
+           LEFT JOIN sources s ON s.source_id=es.source_id
+           WHERE fe.fact_id=? AND fe.fact_version=?
+           ORDER BY es.captured_at DESC,fe.evidence_id""",
+        (fact_id, int(fact_version)),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_relation_evidence(
+    conn: sqlite3.Connection, relation_id: str, relation_version: int
+) -> list[dict[str, Any]]:
+    """Return provenance and review metadata for one immutable relation version."""
+    rows = conn.execute(
+        """SELECT re.evidence_id,re.stance,
+                  es.review_status,es.evidence_kind,es.source_url,es.page_title,
+                  es.published_at,es.captured_at,es.game_version,es.server_scope,
+                  s.title AS source_title,s.source_type,s.url_status
+           FROM relation_evidence re
+           JOIN evidence_snapshots es ON es.evidence_id=re.evidence_id
+           LEFT JOIN sources s ON s.source_id=es.source_id
+           WHERE re.relation_id=? AND re.relation_version=?
+           ORDER BY es.captured_at DESC,re.evidence_id""",
+        (relation_id, int(relation_version)),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_latest_facts(
+    conn: sqlite3.Connection, subject_id: str | None = None, *,
+    include_evidence: bool = False,
+) -> list[dict[str, Any]]:
     sql = """SELECT f.* FROM facts f WHERE f.version=(
         SELECT MAX(x.version) FROM facts x WHERE x.fact_id=f.fact_id)"""
     args: tuple[Any, ...] = ()
@@ -262,10 +303,19 @@ def get_latest_facts(conn: sqlite3.Connection, subject_id: str | None = None) ->
         sql += " AND f.subject_id=?"
         args = (subject_id,)
     sql += " ORDER BY f.subject_id,f.predicate,f.fact_id"
-    return [dict(row) for row in conn.execute(sql,args).fetchall()]
+    result = [dict(row) for row in conn.execute(sql,args).fetchall()]
+    if include_evidence:
+        for fact in result:
+            fact["evidence"] = get_fact_evidence(
+                conn, str(fact["fact_id"]), int(fact["version"])
+            )
+    return result
 
 
-def get_latest_relations(conn: sqlite3.Connection, entity_id: str | None = None) -> list[dict[str, Any]]:
+def get_latest_relations(
+    conn: sqlite3.Connection, entity_id: str | None = None, *,
+    include_evidence: bool = False,
+) -> list[dict[str, Any]]:
     sql = """SELECT r.* FROM relations r WHERE r.version=(
         SELECT MAX(x.version) FROM relations x WHERE x.relation_id=r.relation_id)"""
     args: tuple[Any, ...] = ()
