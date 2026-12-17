@@ -1,0 +1,105 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from nocturne.core_v2 import apply_core_schema
+from nocturne.core_v2.db import connect
+from nocturne.core_v2.knowledge_package import import_knowledge_package, validate_knowledge_package
+
+
+def write_json(root: Path, name: str, value):
+    (root / name).write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
+
+
+class KnowledgePackageTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.package = self.root / "package"
+        self.package.mkdir()
+        self.conn = connect(":memory:")
+        apply_core_schema(self.conn)
+        self._write_package()
+
+    def tearDown(self):
+        self.conn.close()
+        self.temp.cleanup()
+
+    def _write_package(self):
+        write_json(self.package, "manifest.json", {
+            "snapshot_date": "2026-12-17", "sources": 1, "entities": 1,
+            "facts": 2, "relations": 1
+        })
+        write_json(self.package, "sources.json", {"items": [{
+            "source_id": "src_test", "type": "community_wiki", "name": "Test Wiki",
+            "url": "https://example.invalid/wiki", "language": "en",
+            "observed_at": "2026-12-17", "notes": "Synthetic test source."
+        }]})
+        write_json(self.package, "entities.json", {"items": [{
+            "entity_id": "warden_test", "entity_type": "warden", "name": "Test Warden",
+            "name_ru": "Тестовый смотритель", "source_ids": ["src_test"]
+        }]})
+        write_json(self.package, "facts.json", {"items": [
+            {
+                "fact_id": "fact_test_resolved", "subject_entity_id": "warden_test",
+                "predicate": "test_value", "value": {"amount": 12, "unit": "items"},
+                "status": "community", "confidence": 0.5,
+                "source_ids": ["src_test"], "observed_at": "2026-12-17",
+                "comment": "Synthetic fact."
+            },
+            {
+                "fact_id": "fact_test_unresolved", "subject_entity_id": None,
+                "predicate": "unknown_subject", "value": "quarantine me",
+                "status": "community", "source_ids": ["src_test"]
+            }
+        ]})
+        write_json(self.package, "relations.json", {"items": [{
+            "relation_id": "rel_test_unresolved", "from_entity_id": "warden_test",
+            "to_entity_id": "missing_entity", "type": "associated_with",
+            "status": "community", "source_ids": ["src_test"],
+            "from_resolution": {"status": "resolved"},
+            "to_resolution": {"status": "unresolved"}
+        }]})
+
+    def test_validation_reports_unresolved_records_for_quarantine(self):
+        report = validate_knowledge_package(self.package)
+        self.assertTrue(report["ok"], report["errors"])
+        self.assertEqual(report["fact_candidates"], 1)
+        self.assertEqual(report["relation_candidates"], 1)
+
+    def test_dry_run_does_not_write_to_core(self):
+        report = import_knowledge_package(self.conn, self.package, dry_run=True)
+        self.assertTrue(report["ok"])
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM sources").fetchone()[0], 0)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 0)
+
+    def test_apply_imports_resolved_records_and_quarantines_ambiguous(self):
+        report = import_knowledge_package(self.conn, self.package, dry_run=False)
+        self.assertTrue(report["applied"])
+        self.assertEqual(report["facts_imported"], 1)
+        self.assertEqual(report["relations_imported"], 0)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 1)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], 0)
+        self.assertEqual(self.conn.execute(
+            "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
+        ).fetchone()[0], 2)
+        source = self.conn.execute(
+            "SELECT url_status FROM sources WHERE source_id='src_test'"
+        ).fetchone()
+        self.assertEqual(source["url_status"], "unverified")
+
+    def test_reimport_is_idempotent(self):
+        import_knowledge_package(self.conn, self.package, dry_run=False)
+        first_versions = self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0]
+        import_knowledge_package(self.conn, self.package, dry_run=False)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], first_versions)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 1)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], 0)
+        self.assertEqual(self.conn.execute(
+            "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
+        ).fetchone()[0], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

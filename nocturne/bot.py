@@ -29,6 +29,7 @@ from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
+from .expert.private_memory_gate import may_access_private_memory
 from .discovery import TavilyDiscovery, should_live_search
 from .reminders import (
     format_schedule,
@@ -1296,11 +1297,18 @@ class NocturneApplication:
             and (is_private or self.settings.easter_eggs_in_groups)
         )
         if allow_eggs:
+            personal_memory_allowed = may_access_private_memory(
+                enabled=self.settings.polina_memory_enabled,
+                chat_type=message.chat.type,
+                user_id=message.from_user.id,
+                owner_user_ids=self.settings.private_memory_owner_ids,
+            )
             reaction = self.easter_eggs.maybe_react(
                 user_text,
                 [item["content"] for item in history],
                 egg_state,
                 user_id=message.from_user.id,
+                allow_personal_memory=personal_memory_allowed,
             )
 
         # Store every ordinary group message when listening is enabled, even if

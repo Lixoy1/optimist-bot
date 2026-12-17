@@ -1,0 +1,2741 @@
+{
+  "schema_version": "nocturne-relations/2",
+  "snapshot_date": "2026-12-17",
+  "count": 106,
+  "items": [
+    {
+      "relation_id": "rel_1953d174716f",
+      "from_entity": "lover_raven",
+      "to_entity": "warden_carmilla",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_carmilla"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "lover_raven",
+      "to_entity_id": "warden_carmilla",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_raven"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_carmilla"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_8e30d87614df",
+      "from_entity": "lover_agneyi",
+      "to_entity": "warden_rudra",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_rudra"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "lover_agneyi",
+      "to_entity_id": "warden_rudra",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_agneyi"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_rudra"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_1c9d4bdb322e",
+      "from_entity": "lover_dionysus",
+      "to_entity": "warden_artemis",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_wild_hunt"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "lover_dionysus",
+      "to_entity_id": "warden_artemis",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_dionysus"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_artemis"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_172298a2daf6",
+      "from_entity": "lover_culann",
+      "to_entity": "warden_finn",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_wild_hunt"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "lover_culann",
+      "to_entity_id": "warden_finn",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_culann"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_finn"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_ec9ee5d28774",
+      "from_entity": "lover_hela",
+      "to_entity": "warden_woden",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_wild_hunt"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "lover_hela",
+      "to_entity_id": "warden_woden",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_hela"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_woden"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_d894c2675818",
+      "from_entity": "attribute_allure",
+      "to_entity": "resource_blood",
+      "type": "determines_castle_yield",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_castle"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "attribute_allure",
+      "to_entity_id": "resource_blood",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "attribute_allure"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_blood"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_8d04826ed7b2",
+      "from_entity": "attribute_intellect",
+      "to_entity": "resource_nectar",
+      "type": "determines_castle_yield",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_castle"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "attribute_intellect",
+      "to_entity_id": "resource_nectar",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "attribute_intellect"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_nectar"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_8dfd219751e9",
+      "from_entity": "attribute_spirit",
+      "to_entity": "resource_bats",
+      "type": "determines_castle_yield",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_castle"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "attribute_spirit",
+      "to_entity_id": "resource_bats",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "attribute_spirit"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_bats"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_4670f07986e4",
+      "from_entity": "resource_nectar",
+      "to_entity": "resource_bats",
+      "type": "spent_in_equal_amount_when_collecting",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_castle"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "resource_nectar",
+      "to_entity_id": "resource_bats",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_nectar"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_bats"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_357e78d87ed4",
+      "from_entity": "stat_dominance",
+      "to_entity": "module_castle",
+      "type": "increases_collectable_amount_formula_unknown",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_castle"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "stat_dominance",
+      "to_entity_id": "module_castle",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "stat_dominance"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "module_castle"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_14d3c5a563e9",
+      "from_entity": "stat_dominance",
+      "to_entity": "module_exploration",
+      "type": "decreases_bat_cost_formula_unknown",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_castle"
+      ],
+      "comment": "Existing source-archive relation; inspect before import.",
+      "import_state": "review_existing",
+      "from_entity_id": "stat_dominance",
+      "to_entity_id": "module_exploration",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "stat_dominance"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "module_exploration"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_9748c44a36c4",
+      "from_entity": "Wild Hunt",
+      "to_entity": "Rudra",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_wild_hunt",
+      "to_entity_id": "warden_rudra",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_wild_hunt"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_rudra"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_f7b6af36263a",
+      "from_entity": "Wild Hunt",
+      "to_entity": "Artemis",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_wild_hunt",
+      "to_entity_id": "warden_artemis",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_wild_hunt"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_artemis"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_bddaf4cc275a",
+      "from_entity": "Wild Hunt",
+      "to_entity": "Finn",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_wild_hunt",
+      "to_entity_id": "warden_finn",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_wild_hunt"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_finn"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_93e3a7d3c3f0",
+      "from_entity": "Wild Hunt",
+      "to_entity": "Woden",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_wild_hunt",
+      "to_entity_id": "warden_woden",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_wild_hunt"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_woden"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_ca16e7e1454a",
+      "from_entity": "Rudra",
+      "to_entity": "Agneyi",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "warden_rudra",
+      "to_entity_id": "lover_agneyi",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_rudra"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_agneyi"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_07b634d6fdee",
+      "from_entity": "Artemis",
+      "to_entity": "Dionysus",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "warden_artemis",
+      "to_entity_id": "lover_dionysus",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_artemis"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_dionysus"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_fe01f4f743f9",
+      "from_entity": "Finn",
+      "to_entity": "Culann",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "warden_finn",
+      "to_entity_id": "lover_culann",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_finn"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_culann"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_8351a57fa474",
+      "from_entity": "Woden",
+      "to_entity": "Hela",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "warden_woden",
+      "to_entity_id": "lover_hela",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_woden"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_hela"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_5e0d35b8723a",
+      "from_entity": "Monster Noir",
+      "to_entity": "Grendel",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_monster_noir",
+      "to_entity_id": "warden_grendel",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_monster_noir"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_grendel"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_7ff6f42916cd",
+      "from_entity": "Monster Noir",
+      "to_entity": "Scarlet",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_monster_noir",
+      "to_entity_id": "warden_scarlet",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_monster_noir"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_scarlet"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_40033bf4b59c",
+      "from_entity": "Monster Noir",
+      "to_entity": "Sam",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_monster_noir",
+      "to_entity_id": "warden_sam",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_monster_noir"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_sam"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_5229cf62dfc0",
+      "from_entity": "Monster Noir",
+      "to_entity": "Eddie",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_monster_noir",
+      "to_entity_id": "warden_eddie",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_monster_noir"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_eddie"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_15f9c4bd03a6",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Maria",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_maria",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_maria"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_4cb547bdd65d",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Max",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_max",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_max"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_640256147237",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Cesare",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_cesare",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_cesare"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_a7494ec826d9",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Ivan",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_ivan",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_ivan"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_6c3b2b81bb4c",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Erzsebet",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_erzsebet",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_erzsebet"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_6a3bc3a38c3f",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Jester",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_jester",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_jester"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_acf67cda0cb2",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Thorgrim",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_thorgrim",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_thorgrim"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_18031ac293cb",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Dominique",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_dominique",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_dominique"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_c37416e8b133",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Diavolo",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_diavolo",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_diavolo"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_d90ee27829a4",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Naja",
+      "type": "member_of",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_naja",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_naja"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_701bb8e384ed",
+      "from_entity": "Hunter's Rest",
+      "to_entity": "Soulfire Cemetery",
+      "type": "includes_minigame",
+      "status": "community",
+      "source_ids": [
+        "fandom_hunter_rest"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_hunter_s_rest",
+      "to_entity_id": "event_soulfire_cemetery",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_hunter_s_rest"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_soulfire_cemetery"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_0011428d4970",
+      "from_entity": "Hunter's Rest",
+      "to_entity": "Nightwings Race",
+      "type": "includes_minigame",
+      "status": "community",
+      "source_ids": [
+        "fandom_hunter_rest"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_hunter_s_rest",
+      "to_entity_id": "event_nightwings_race",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_hunter_s_rest"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_nightwings_race"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_bcab5f34f0ef",
+      "from_entity": "Hunter's Rest",
+      "to_entity": "Cupcake Chaos",
+      "type": "includes_minigame",
+      "status": "community",
+      "source_ids": [
+        "fandom_hunter_rest"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_hunter_s_rest",
+      "to_entity_id": "event_cupcake_chaos",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_hunter_s_rest"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_cupcake_chaos"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_6cbb76e77bf2",
+      "from_entity": "Hunter's Rest",
+      "to_entity": "Finders Keepers",
+      "type": "includes_minigame",
+      "status": "community",
+      "source_ids": [
+        "fandom_hunter_rest"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_hunter_s_rest",
+      "to_entity_id": "event_finders_keepers",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_hunter_s_rest"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_finders_keepers"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_a555efcdf873",
+      "from_entity": "Conclave Seal Trees",
+      "to_entity": "Dominance",
+      "type": "increases",
+      "status": "community",
+      "source_ids": [
+        "fandom_conclave"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": null,
+      "to_entity_id": "metric_dominance",
+      "from_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "metric_dominance"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_f1766d06b0f0",
+      "from_entity": "Conclave Seal Trees",
+      "to_entity": "Power",
+      "type": "does_not_increase",
+      "status": "community",
+      "source_ids": [
+        "fandom_conclave"
+      ],      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": null,
+      "to_entity_id": "metric_power",
+      "from_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "metric_power"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_255c6a7d037c",
+      "from_entity": "Bloodtide",
+      "to_entity": "Guild",
+      "type": "requires_membership_in",
+      "status": "community",
+      "source_ids": [
+        "fandom_bloodtide"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "game_system_bloodtide",
+      "to_entity_id": null,
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_bloodtide"
+        ]
+      },
+      "to_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      }
+    },
+    {
+      "relation_id": "rel_fbd8eabc24f8",
+      "from_entity": "Underworld",
+      "to_entity": "Soul Crystals",
+      "type": "contains_node_type",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_underworld"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "game_system_underworld",
+      "to_entity_id": "game_item_or_currency_soul_crystals",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_underworld"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_item_or_currency_soul_crystals"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_082285a64bff",
+      "from_entity": "Underworld",
+      "to_entity": "Wells of Tears",
+      "type": "contains_node_type",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_underworld"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "game_system_underworld",
+      "to_entity_id": "game_item_or_currency_wells_of_tears",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_underworld"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_item_or_currency_wells_of_tears"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_89417ac36648",
+      "from_entity": "Underworld",
+      "to_entity": "Corpseshrooms",
+      "type": "contains_node_type",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_underworld"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "game_system_underworld",
+      "to_entity_id": "game_item_or_currency_corpseshrooms",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_underworld"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_item_or_currency_corpseshrooms"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_82c6f8cc40ca",
+      "from_entity": "Scarlet Bonds",
+      "to_entity": "Warden Attributes",
+      "type": "increases",
+      "status": "community",
+      "source_ids": [
+        "fandom_lovers"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": null,
+      "to_entity_id": null,
+      "from_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      },
+      "to_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      }
+    },
+    {
+      "relation_id": "rel_474c80749f06",
+      "from_entity": "Lover's Lodge",
+      "to_entity": "Affinity",
+      "type": "rewards",
+      "status": "community",
+      "source_ids": [
+        "fandom_lodge"
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      "import_state": "review_candidate",
+      "from_entity_id": "game_system_lover_s_lodge",
+      "to_entity_id": "resource_affinity",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_lover_s_lodge"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_affinity"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_38bc973c1833",
+      "from_entity": "Allure",
+      "to_entity": "Blood",
+      "type": "determines_collection_amount",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_attributes"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "attribute_allure",
+      "to_entity_id": "resource_blood",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "attribute_allure"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_blood"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_98a3ec08615a",
+      "from_entity": "Intellect",
+      "to_entity": "Nectar",
+      "type": "determines_collection_amount",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_attributes"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "attribute_intellect",
+      "to_entity_id": "resource_nectar",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "attribute_intellect"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_nectar"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_5951100baf26",
+      "from_entity": "Spirit",
+      "to_entity": "Bats",
+      "type": "determines_collection_amount",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_attributes"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "attribute_spirit",
+      "to_entity_id": "resource_bats",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "attribute_spirit"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_bats"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_384c95b7b80c",
+      "from_entity": "Nectar",
+      "to_entity": "Bats",
+      "type": "required_for_collection",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_resources"
+      ],
+      "comment": "Bats collection consumes equal Nectar.",
+      "import_state": "review_candidate",
+      "from_entity_id": "resource_nectar",
+      "to_entity_id": "resource_bats",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_nectar"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_bats"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_664317e24597",
+      "from_entity": "Wild Hunt",
+      "to_entity": "Artemis",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon_wildhunt"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_wild_hunt",
+      "to_entity_id": "warden_artemis",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_wild_hunt"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_artemis"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_405bbc645c10",
+      "from_entity": "Wild Hunt",
+      "to_entity": "Finn",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon_wildhunt"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_wild_hunt",
+      "to_entity_id": "warden_finn",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_wild_hunt"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_finn"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_42bcf72a4582",
+      "from_entity": "Wild Hunt",
+      "to_entity": "Rudra",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon_wildhunt"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_wild_hunt",
+      "to_entity_id": "warden_rudra",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_wild_hunt"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_rudra"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_df39cff1e8fc",
+      "from_entity": "Wild Hunt",
+      "to_entity": "Woden",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "fandom_summon_wildhunt"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_wild_hunt",
+      "to_entity_id": "warden_woden",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_wild_hunt"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_woden"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_3ed55ed22b57",
+      "from_entity": "Monster Noir",
+      "to_entity": "Eddie",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_monster_noir",
+      "to_entity_id": "warden_eddie",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_monster_noir"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_eddie"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_7a9466a267ff",
+      "from_entity": "Monster Noir",
+      "to_entity": "Grendel",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_monster_noir",
+      "to_entity_id": "warden_grendel",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_monster_noir"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_grendel"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_3b8b057268ab",
+      "from_entity": "Monster Noir",
+      "to_entity": "Sam",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_monster_noir",
+      "to_entity_id": "warden_sam",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_monster_noir"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_sam"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_c4515b7a3e9d",
+      "from_entity": "Monster Noir",
+      "to_entity": "Scarlet",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_monster_noir",
+      "to_entity_id": "warden_scarlet",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_monster_noir"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_scarlet"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_a4ac23e35e75",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Cesare",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_cesare",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_cesare"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_4f94dbb15cef",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Erzsebet",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_erzsebet",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_erzsebet"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_07da7ff81c7e",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Ivan",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_ivan",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_ivan"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_56c2010c331a",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Maria",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_maria",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_maria"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_0921d0977fef",
+      "from_entity": "Bloody Tyrants",
+      "to_entity": "Max",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_bloody_tyrants",
+      "to_entity_id": "warden_max",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_bloody_tyrants"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_max"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_8115acb309f1",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Diavolo",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_diavolo",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_diavolo"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_edab5279fa82",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Dominique",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_dominique",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_dominique"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_23d7c1d9ee8d",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Jester",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_jester",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_jester"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_cecb5656af84",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Naja",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_naja",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_naja"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_0e442b985029",
+      "from_entity": "Cirque du Macabre",
+      "to_entity": "Thorgrim",
+      "type": "has_member",
+      "status": "community",
+      "source_ids": [
+        "wiki_summoning_items"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "character_set_cirque_du_macabre",
+      "to_entity_id": "warden_thorgrim",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "character_set_cirque_du_macabre"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_thorgrim"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_88d11944b417",
+      "from_entity": "Carmilla",
+      "to_entity": "Raven",
+      "type": "associated_lover",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_carmilla"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "warden_carmilla",
+      "to_entity_id": "lover_raven",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_carmilla"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_raven"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_ad29d991333c",
+      "from_entity": "Raven",
+      "to_entity": "Carmilla",
+      "type": "associated_warden",
+      "status": "community",
+      "source_ids": [
+        "wiki_raven"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "lover_raven",
+      "to_entity_id": "warden_carmilla",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_raven"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_carmilla"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_c081c6f0770b",
+      "from_entity": "Strength",
+      "to_entity": "Exploration",
+      "type": "affects_effectiveness",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_attributes"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "attribute_strength",
+      "to_entity_id": "game_mode_exploration",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "attribute_strength"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_mode_exploration"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_690bb65bb9ea",
+      "from_entity": "Strength",
+      "to_entity": "Bloodtide",
+      "type": "affects_effectiveness",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_attributes"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "attribute_strength",
+      "to_entity_id": "game_system_bloodtide",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "attribute_strength"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_bloodtide"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_b5ce1b4952b5",
+      "from_entity": "Power",
+      "to_entity": "Fishing",
+      "type": "affects_effectiveness",
+      "status": "community",
+      "source_ids": [
+        "wiki_power"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "metric_power",
+      "to_entity_id": "game_mode_fishing",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "metric_power"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_mode_fishing"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_2ffd98f69e95",
+      "from_entity": "Power",
+      "to_entity": "Dark Chasm",
+      "type": "affects_effectiveness",
+      "status": "community",
+      "source_ids": [
+        "wiki_power"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "metric_power",
+      "to_entity_id": "game_mode_dark_chasm",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "metric_power"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_mode_dark_chasm"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_2e7ddccc5b9c",
+      "from_entity": "Power",
+      "to_entity": "Bloodtide",
+      "type": "affects_effectiveness",
+      "status": "community",
+      "source_ids": [
+        "wiki_power"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "metric_power",
+      "to_entity_id": "game_system_bloodtide",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "metric_power"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_bloodtide"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_6fe979b0b8e9",
+      "from_entity": "Conclave Seals",
+      "to_entity": "Dominance",
+      "type": "contributes_to",
+      "status": "community",
+      "source_ids": [
+        "fandom_conclave"
+      ],
+      "comment": "Does not imply contribution to Power.",
+      "import_state": "review_candidate",
+      "from_entity_id": null,
+      "to_entity_id": "metric_dominance",
+      "from_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "metric_dominance"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_eba216633fc2",
+      "from_entity": "Familiar Boons",
+      "to_entity": "Attributes",
+      "type": "boosts",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_attributes"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": null,
+      "to_entity_id": null,
+      "from_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      },
+      "to_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      }
+    },
+    {
+      "relation_id": "rel_d6349692b82e",
+      "from_entity": "Title Shield",
+      "to_entity": "Underworld",
+      "type": "enables_perks_in",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_title"
+      ],
+      "comment": "Only equipped title active.",
+      "import_state": "review_candidate",
+      "from_entity_id": null,
+      "to_entity_id": "game_system_underworld",
+      "from_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_underworld"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_b6c5334bae29",
+      "from_entity": "Soulfire Cemetery",
+      "to_entity": "Hunter's Rest",
+      "type": "integrated_event",
+      "status": "community",
+      "source_ids": [
+        "fandom_hunter_rest"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",      "from_entity_id": "event_soulfire_cemetery",
+      "to_entity_id": "event_hunter_s_rest",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_soulfire_cemetery"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_hunter_s_rest"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_01266fe3babf",
+      "from_entity": "Nightwings Race",
+      "to_entity": "Hunter's Rest",
+      "type": "integrated_event",
+      "status": "community",
+      "source_ids": [
+        "fandom_hunter_rest"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_nightwings_race",
+      "to_entity_id": "event_hunter_s_rest",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_nightwings_race"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_hunter_s_rest"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_601c42a442b6",
+      "from_entity": "Cupcake Chaos",
+      "to_entity": "Hunter's Rest",
+      "type": "integrated_event",
+      "status": "community",
+      "source_ids": [
+        "fandom_hunter_rest"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_cupcake_chaos",
+      "to_entity_id": "event_hunter_s_rest",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_cupcake_chaos"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_hunter_s_rest"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_4102397d1840",
+      "from_entity": "Finders Keepers",
+      "to_entity": "Hunter's Rest",
+      "type": "integrated_event",
+      "status": "community",
+      "source_ids": [
+        "fandom_hunter_rest"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_finders_keepers",
+      "to_entity_id": "event_hunter_s_rest",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_finders_keepers"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_hunter_s_rest"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_20629f48690d",
+      "from_entity": "Soul Crystals",
+      "to_entity": "Guild Wealth",
+      "type": "produces",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_underworld"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "game_item_or_currency_soul_crystals",
+      "to_entity_id": "resource_guild_wealth",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_item_or_currency_soul_crystals"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_guild_wealth"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_e5c88afc47fc",
+      "from_entity": "Wells of Tears",
+      "to_entity": "Prestige",
+      "type": "produces",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_underworld"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "game_item_or_currency_wells_of_tears",
+      "to_entity_id": "resource_prestige",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_item_or_currency_wells_of_tears"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_prestige"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_86823d8ab93a",
+      "from_entity": "Corpseshrooms",
+      "to_entity": "Talent EXP",
+      "type": "produces",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_underworld"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "game_item_or_currency_corpseshrooms",
+      "to_entity_id": "resource_talent_exp",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_item_or_currency_corpseshrooms"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_talent_exp"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_84cb310b8a02",
+      "from_entity": "Bad Blood",
+      "to_entity": "Alexei",
+      "type": "culminates_in_battle_against",
+      "status": "community",
+      "source_ids": [
+        "fandom_bad_blood"
+      ],
+      "comment": "",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_bad_blood",
+      "to_entity_id": null,
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_bad_blood"
+        ]
+      },
+      "to_resolution": {
+        "status": "unresolved",
+        "candidate_entity_ids": []
+      }
+    },
+    {
+      "relation_id": "rel_16f19bfa1e8a",
+      "from_entity": "Dominance Growth",
+      "to_entity": "Dominance Rush",
+      "type": "qualifies_for",
+      "status": "community",
+      "source_ids": [
+        "fandom_dominance_growth"
+      ],
+      "comment": "Top-200 qualifier when Rush follows.",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_dominance_growth",
+      "to_entity_id": "event_dominance_rush",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_dominance_growth"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_dominance_rush"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_ef0f3737cfda",
+      "from_entity": "familiar_species_gremlin",
+      "to_entity": "familiar_nest_hollowmoor",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_gremlin",
+      "to_entity_id": "familiar_nest_hollowmoor",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_gremlin"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_hollowmoor"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_38bc55b567fb",
+      "from_entity": "familiar_species_gargoyle",
+      "to_entity": "familiar_nest_hollowmoor",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_gargoyle",
+      "to_entity_id": "familiar_nest_hollowmoor",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_gargoyle"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_hollowmoor"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_eaaaed511eba",
+      "from_entity": "familiar_species_purraoh",
+      "to_entity": "familiar_nest_hollowmoor",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_purraoh",
+      "to_entity_id": "familiar_nest_hollowmoor",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_purraoh"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_hollowmoor"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_e6d0c11625d1",
+      "from_entity": "familiar_species_gravehart",
+      "to_entity": "familiar_nest_hollowmoor",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_gravehart",
+      "to_entity_id": "familiar_nest_hollowmoor",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_gravehart"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_hollowmoor"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_64b9443a0ad5",
+      "from_entity": "familiar_species_griphalkin",
+      "to_entity": "familiar_nest_shadewoods",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_griphalkin",
+      "to_entity_id": "familiar_nest_shadewoods",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_griphalkin"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_shadewoods"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_581e0d6e438c",
+      "from_entity": "familiar_species_psychopomp",
+      "to_entity": "familiar_nest_shadewoods",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_psychopomp",
+      "to_entity_id": "familiar_nest_shadewoods",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_psychopomp"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_shadewoods"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_cc4e8e4e5789",
+      "from_entity": "familiar_species_wraithwolf",
+      "to_entity": "familiar_nest_shadewoods",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_wraithwolf",
+      "to_entity_id": "familiar_nest_shadewoods",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_wraithwolf"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_shadewoods"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_20a3ddbe3028",
+      "from_entity": "familiar_species_imp",
+      "to_entity": "familiar_nest_shadewoods",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_imp",
+      "to_entity_id": "familiar_nest_shadewoods",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_imp"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_shadewoods"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_f2af8bbc7d98",
+      "from_entity": "familiar_species_gloomcap",
+      "to_entity": "familiar_nest_briargrove",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_gloomcap",
+      "to_entity_id": "familiar_nest_briargrove",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_gloomcap"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_briargrove"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_07c35f2dfe90",
+      "from_entity": "familiar_species_pricklesaur",
+      "to_entity": "familiar_nest_briargrove",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_pricklesaur",
+      "to_entity_id": "familiar_nest_briargrove",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_pricklesaur"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_briargrove"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_49bf16e91449",
+      "from_entity": "familiar_species_pixie",
+      "to_entity": "familiar_nest_briargrove",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_pixie",
+      "to_entity_id": "familiar_nest_briargrove",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_pixie"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_briargrove"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_96268e76ea1e",
+      "from_entity": "familiar_species_sungazer",
+      "to_entity": "familiar_nest_briargrove",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_sungazer",
+      "to_entity_id": "familiar_nest_briargrove",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_sungazer"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_briargrove"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_ac6906668ce1",
+      "from_entity": "familiar_species_zombunny",
+      "to_entity": "familiar_nest_mistglen",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_zombunny",
+      "to_entity_id": "familiar_nest_mistglen",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_zombunny"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_mistglen"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_7d73e9d68d96",
+      "from_entity": "familiar_species_inkfeather",
+      "to_entity": "familiar_nest_mistglen",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_inkfeather",
+      "to_entity_id": "familiar_nest_mistglen",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_inkfeather"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_mistglen"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_73a5981f9853",
+      "from_entity": "familiar_species_faefox",
+      "to_entity": "familiar_nest_mistglen",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_faefox",
+      "to_entity_id": "familiar_nest_mistglen",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_faefox"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_mistglen"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_6029b3959ee2",
+      "from_entity": "familiar_species_frankenpug",
+      "to_entity": "familiar_nest_barrowhunt",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_frankenpug",
+      "to_entity_id": "familiar_nest_barrowhunt",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_frankenpug"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_barrowhunt"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_c65510fa306f",
+      "from_entity": "familiar_species_gravescourge",
+      "to_entity": "familiar_nest_barrowhunt",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_gravescourge",
+      "to_entity_id": "familiar_nest_barrowhunt",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_gravescourge"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_barrowhunt"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_0f23980618e9",
+      "from_entity": "familiar_species_peryton",
+      "to_entity": "familiar_nest_mythborn",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_peryton",
+      "to_entity_id": "familiar_nest_mythborn",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_peryton"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_mythborn"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_8f8e0e4c4e1f",
+      "from_entity": "familiar_species_ripplegleam",
+      "to_entity": "familiar_nest_mythborn",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_ripplegleam",
+      "to_entity_id": "familiar_nest_mythborn",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_ripplegleam"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_mythborn"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_d60cf34e04e5",
+      "from_entity": "familiar_species_wyvern",
+      "to_entity": "familiar_nest_mythborn",
+      "type": "member_of_nest",
+      "status": "community",
+      "source_ids": [
+        "fandom_familiars"
+      ],
+      "comment": "Nest grouping from the Fandom community category page.",
+      "import_state": "review_candidate",
+      "from_entity_id": "familiar_species_wyvern",
+      "to_entity_id": "familiar_nest_mythborn",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_species_wyvern"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "familiar_nest_mythborn"
+        ]
+      }
+    }
+  ]
+}

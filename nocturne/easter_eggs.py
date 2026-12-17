@@ -168,9 +168,11 @@ class EasterEggEngine:
         self.global_cooldown_seconds = max(10, global_cooldown_seconds)
 
     @staticmethod
-    def _active_memory(history: list[str], participant: dict[str, Any], state: dict[str, Any]) -> bool:
-        if state.get("polina_memory_unlocked"):
-            return True
+    def _active_memory(
+        history: list[str], participant: dict[str, Any], *, allow_personal_memory: bool
+    ) -> bool:
+        if not allow_personal_memory:
+            return False
         if participant.get("memory_unlocked"):
             return True
         return any(
@@ -193,6 +195,7 @@ class EasterEggEngine:
         *,
         user_id: int | str | None = None,
         now: float | None = None,
+        allow_personal_memory: bool = False,
     ) -> EasterEggReaction | None:
         text = text or ""
         history = history or []
@@ -213,9 +216,11 @@ class EasterEggEngine:
         if now - last_any < self.global_cooldown_seconds:
             return None
 
-        active_memory = self._active_memory(history, participant, state)
-        direct_polina = bool(POLINA_RE.search(text))
-        direct_polya = bool(POLYA_ADDRESS_RE.search(text))
+        active_memory = self._active_memory(
+            history, participant, allow_personal_memory=allow_personal_memory
+        )
+        direct_polina = bool(POLINA_RE.search(text)) and allow_personal_memory
+        direct_polya = bool(POLYA_ADDRESS_RE.search(text)) and allow_personal_memory
         creator = bool(CREATOR_RE.search(text))
         category: str | None = None
 
@@ -257,10 +262,9 @@ class EasterEggEngine:
         last_by_category[category] = now
         participant["last_by_category"] = last_by_category
         if direct_polina or direct_polya:
+            # Unlock is participant-scoped. Never persist a chat-wide Polina flag:
+            # group state is shared by unrelated participants.
             participant["memory_unlocked"] = True
-            state["polina_memory_unlocked"] = True
-            state["polina_memory_first_seen_at"] = state.get("polina_memory_first_seen_at", now)
-            state["polina_legend_version"] = 1
 
         participants[uid] = participant
         state["participants"] = participants

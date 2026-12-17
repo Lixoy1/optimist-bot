@@ -1,0 +1,1735 @@
+{
+  "schema_version": "nocturne-sources/2",
+  "snapshot_date": "2026-12-17",
+  "count": 114,
+  "items": [
+    {
+      "source_id": "src_play_en",
+      "type": "store_listing",
+      "name": "Google Play EN — Game of Vampires: Twilight Sun",
+      "url": "https://play.google.com/store/apps/details?id=com.mechanist.vampire.aos&hl=en_US",
+      "language": "en",
+      "reliability": "high",
+      "observed_at": "2026-12-15",
+      "publisher": "DreamPlus Games",
+      "notes": "Карточка магазина. Разработчик Dream Plus Games Limited, поддержка support_vampire@mechanist.co. Это не игровой гайд и не раскрывает формулы.",
+      "aliases": [
+        "src_play_en"
+      ]
+    },
+    {
+      "source_id": "src_play_ru",
+      "type": "store_listing",
+      "name": "Google Play RU — Наследие Вампиров: Новолуние",
+      "url": "https://play.google.com/store/apps/details?id=com.mechanist.vampire.aos&hl=ru",
+      "language": "ru",
+      "reliability": "high",
+      "observed_at": "2026-12-15",
+      "notes": "Русское название игры и слова «смотрители», «возлюбленные» в описании магазина.",
+      "aliases": [
+        "src_play_ru"
+      ]
+    },
+    {
+      "source_id": "src_dreamplus_prereg",
+      "type": "publisher_page",
+      "name": "DreamPlus pre-registration page",
+      "url": "https://gov-reservation.dreamplusgames.com/",
+      "language": "en",
+      "reliability": "high",
+      "observed_at": "2026-12-15",
+      "notes": "Страница предрегистрации. Контакт support_vampire@mechanist.co. Награды предрегистрации не равны текущей экономике игры.",
+      "aliases": [
+        "src_dreamplus_prereg"
+      ]
+    },
+    {
+      "source_id": "src_fandom",
+      "type": "community_wiki",
+      "name": "Fandom wiki",
+      "url": "https://gameofvampirestwilightsun.fandom.com/",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "notes": "272 страницы на момент проверки. Много stub. Не официальный источник, даже когда статья ссылается на Discord.",
+      "aliases": [
+        "src_fandom"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_categories",
+      "type": "community_wiki",
+      "name": "Fandom category members API",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Category:Warden",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "notes": "Списки Category:Warden (65), Category:Lover (40), Category:Ranking_Events (17), Category:Events, Category:Minigames. Имена без карточек талантов.",
+      "aliases": [
+        "src_fandom_categories"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_attributes",
+      "type": "community_wiki",
+      "name": "Fandom Attributes",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "notes": "Stub.",
+      "aliases": [
+        "src_fandom_attributes",
+        "fandom_attributes",
+        "wiki_attributes"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_castle",
+      "type": "community_wiki",
+      "name": "Fandom The Castle",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Castle",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "notes": "Stub. Совпадает с Attributes по объёму сбора.",
+      "aliases": [
+        "src_fandom_castle",
+        "fandom_castle",
+        "wiki_castle"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_resources",
+      "type": "community_wiki",
+      "name": "Fandom Resources",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Resources",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "notes": "Stub.",
+      "aliases": [
+        "src_fandom_resources",
+        "fandom_resources",
+        "wiki_resources"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_dominance",
+      "type": "community_wiki",
+      "name": "Fandom Dominance",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Dominance",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "notes": "Stub. Формулы нет. Разница Dominance и Power отнесена к official Discord, текст Discord в этой сессии не читался.",
+      "aliases": [
+        "src_fandom_dominance",
+        "fandom_dominance",
+        "wiki_dominance"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_exploration",
+      "type": "community_wiki",
+      "name": "Fandom Exploration",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Exploration",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "notes": "Stub. Число 200 глав может устареть.",
+      "aliases": [
+        "src_fandom_exploration",
+        "fandom_exploration",
+        "wiki_exploration"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_talent_items",
+      "type": "community_wiki",
+      "name": "Fandom Talent Items",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Talent_Items",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "notes": "Шансы свитков со ссылкой на Discord confirmed-info, март 2025. Само сообщение Discord не открывалось.",
+      "aliases": [
+        "src_fandom_talent_items",
+        "fandom_talent_items",
+        "wiki_talent_items"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_carmilla",
+      "type": "community_wiki",
+      "name": "Fandom Carmilla",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Carmilla",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "aliases": [
+        "src_fandom_carmilla",
+        "wiki_carmilla"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_rudra",
+      "type": "community_wiki",
+      "name": "Fandom Rudra",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Rudra",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "aliases": [
+        "src_fandom_rudra"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_wild_hunt",
+      "type": "community_wiki",
+      "name": "Fandom Wild Hunt",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Category:Wild_Hunt",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "aliases": [
+        "src_fandom_wild_hunt"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_underworld",
+      "type": "community_wiki",
+      "name": "Fandom Underworld",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Underworld",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "aliases": [
+        "src_fandom_underworld",
+        "fandom_underworld",
+        "wiki_underworld"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_row",
+      "type": "community_wiki",
+      "name": "Fandom Rite of War",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Rite_of_War",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "aliases": [
+        "src_fandom_row",
+        "fandom_rite_of_war",
+        "wiki_rite_war"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_sinistria",
+      "type": "community_wiki",
+      "name": "Fandom Sinistria",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Sinistria",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "aliases": [
+        "src_fandom_sinistria",
+        "wiki_sinistria"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_title",
+      "type": "community_wiki",
+      "name": "Fandom Title",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Title",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "aliases": [
+        "src_fandom_title",
+        "fandom_title",
+        "wiki_titles"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_gov_guides",
+      "type": "community_site",
+      "name": "gameofvampires.com",
+      "url": "https://gameofvampires.com/en/",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-15",
+      "notes": "Сторонний сайт. Не официальный.",
+      "aliases": [
+        "src_gov_guides"
+      ]
+    },
+    {
+      "source_id": "src_ranzo_2024",
+      "type": "community_guide",
+      "name": "ranzo.ru гайд по Смотрителям",
+      "url": "https://ranzo.ru/nasledie-vampirov-luchshie-smotriteli-gajd-kogo-vybrat-i-kak-razvivat/",
+      "language": "ru",
+      "reliability": "low",
+      "published": "2024-02-29",
+      "observed_at": "2026-12-15",
+      "notes": "Старый любительский гайд. Русские имена атрибутов. Состав «лучших» не проверялся по текущей вики.",
+      "aliases": [
+        "src_ranzo_2024"
+      ]
+    },
+    {
+      "source_id": "src_bluestacks",
+      "type": "third_party_blog",
+      "name": "BlueStacks beginner guide",
+      "url": "https://www.bluestacks.com/blog/game-guides/game-of-vampires-twilight-sun/gov-beginners-guide-en.html",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-15",
+      "aliases": [
+        "src_bluestacks"
+      ]
+    },
+    {
+      "source_id": "src_video_summary_behemoth",
+      "type": "secondary_summary",
+      "name": "Пересказ видео «Ошибки новичков»",
+      "url": "https://300.ya.ru/v_8veWIMYn",
+      "language": "ru",
+      "reliability": "low",
+      "observed_at": "2026-12-15",
+      "notes": "Это пересказ ролика, не сам ролик и не скриншот. Бегемот 20:00–21:00 МСК только отсюда.",
+      "aliases": [
+        "src_video_summary_behemoth"
+      ]
+    },
+    {
+      "source_id": "fandom_summon",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Category:Summon",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Category%3ASummon",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Sets summonable Wardens/Lovers, currencies, pairings. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_summon",
+        "wiki_summon"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_soulfire",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Soulfire Cemetery",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Soulfire_Cemetery",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Recurring cross-server minigame: board, dice, tiles, Resolve, event items. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_soulfire",
+        "wiki_soulfire"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_hunter_rest",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Hunter's Rest",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Hunter%27s_Rest",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "12-day inclusive event, associated minigames, Wolf Fangs, Crimson Permits/Tickets. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_hunter_rest",
+        "wiki_hunter_rest"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_arena",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Arena",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Arena",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "PVP challenges, level requirements, flags, skills, buffs. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_arena",
+        "wiki_arena"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_conclave",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — The Conclave",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Assemblies, seat occupancy, Standards, Seal skill trees. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_conclave",
+        "wiki_conclave"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_bloodtide",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Bloodtide",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Daily Guild activity, map unlocks, Warden attacks and rewards. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_bloodtide",
+        "wiki_bloodtide"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_dominance_growth",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Dominance Growth",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Dominance_Growth",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "3-day local ranking, qualifier for Rush, growth sources. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_dominance_growth",
+        "wiki_dominance_growth"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_nightwings",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Nightwings Race",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Nightwings_Race",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "3-day cross-server minigame + prep day, Guild race. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_nightwings",
+        "wiki_nightwings"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_shrouded_seas",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Shrouded Seas",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Shrouded_Seas",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Cross-server team minigame, map exploration, Conviction and items. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_shrouded_seas",
+        "wiki_shrouded_seas"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_bad_blood",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Bad Blood",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Bad_Blood",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Investigation + boss fight, Insight, Focus, Dominance. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_bad_blood",
+        "wiki_bad_blood"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_lovers",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Lovers",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Intimacy, Attraction, Dating, Romance, Scarlet Bonds. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_lovers",
+        "wiki_lovers"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_lodge",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Lover's Lodge",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Lover%27s_Lodge",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Party selection based on Attraction, Affinity rewards. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_lodge",
+        "wiki_lodge"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_familiars",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Category:Familiars",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Category%3AFamiliars",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Familiar Nests, availability classes and species list. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_familiars"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_familiar_egg",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Familiar Egg",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Familiar_Egg",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Conjunction and inheritance rules; egg potential. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_familiar_egg",
+        "wiki_familiar_egg"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_familiar_items",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Familiar Items",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Familiar_Items",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Mutation Potions, Doll Vessels, Effigy of Robustness. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_familiar_items",
+        "wiki_familiar_items"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_books",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Books",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Books",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Attribute books and value by tier. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_books",
+        "wiki_books"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_rankings",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Rankings",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Rankings",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Daily rankings and endorsement rewards. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_rankings",
+        "wiki_rankings"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_tasks",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Tasks",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Tasks",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Daily and cumulative task/achievement categories. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_tasks",
+        "wiki_tasks"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_stamina",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Stamina",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Stamina",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Event-specific stamina items and expiration. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_stamina",
+        "wiki_stamina"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_summon_wildhunt",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Category:Wild Hunt",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Category%3AWild_Hunt",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Wild Hunt composition and aura caps. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_summon_wildhunt",
+        "wiki_wild_hunt",
+        "src_fandom_wild_hunt"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "fandom_nectar_consumption",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Nectar Consumption",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Nectar_Consumption",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "3-day local event based on Nectar spend. Page may be marked Stub/Verify/under construction; source status remains community.",
+      "aliases": [
+        "fandom_nectar_consumption"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_power",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Power",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Power",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Power distinction and candidate equation; stub; verify before computation",
+      "aliases": [
+        "wiki_power",
+        "wiki_power_related"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_reset",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Reset",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Reset",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "daily reset uses UTC; schedule windows",
+      "aliases": [
+        "wiki_reset"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_masquerade",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Masquerade",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Masquerade",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "stamina, Luck, encounters, locations; rules may change",
+      "aliases": [
+        "wiki_masquerade",
+        "wiki_masquerade_reset"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_ruler_night",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Ruler of the Night",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Ruler_of_the_Night",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "daily encounter feature; stub",
+      "aliases": [
+        "wiki_ruler_night"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_workshop",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Workshop",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Workshop",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "retorts, alchemy points, rewards; stub",
+      "aliases": [
+        "wiki_workshop"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_family",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Family",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Family",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Family building areas; stub",
+      "aliases": [
+        "wiki_family"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_attribute_items",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Attribute Items",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Attribute_Items",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "permanent attribute bonuses and pendants",
+      "aliases": [
+        "wiki_attribute_items"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_wild_heart",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Category:Wild Heart",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Category%3AWild_Heart",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Wild Heart lovers, Warden associations and presence boosts",
+      "aliases": [
+        "wiki_wild_heart"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_bloody_tyrants",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Category:Bloody Tyrants",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Category%3ABloody_Tyrants",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "set members, specializations and auras",
+      "aliases": [
+        "wiki_bloody_tyrants"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_summoning_items",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Summoning Items",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Summoning_Items",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "token prices for summonables and upgrades",
+      "aliases": [
+        "wiki_summoning_items"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_raven",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Raven",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Raven",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "one detailed Lover card and association to Carmilla",
+      "aliases": [
+        "wiki_raven"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_venerate",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Venerate",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Venerate",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "crypts, daily action, title-holder display",
+      "aliases": [
+        "wiki_venerate"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_guild_items",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Guild Items",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Guild_Items",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Guild currency items and values; stub",
+      "aliases": [
+        "wiki_guild_items"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_guild_exp_growth",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Guild EXP Growth",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Guild_EXP_Growth",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "local 3-day event and Guild EXP sources; stub",
+      "aliases": [
+        "wiki_guild_exp_growth"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_dominance_rush",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Dominance Rush",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Dominance_Rush",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "cross-server 3-day qualifier event; stub",
+      "aliases": [
+        "wiki_dominance_rush"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_arena_pts_growth",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Arena Pts Growth",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Arena_Pts_Growth",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "monthly local arena ranking; stub",
+      "aliases": [
+        "wiki_arena_pts_growth"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."    },
+    {
+      "source_id": "wiki_attraction_rush",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Attraction Rush",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Attraction_Rush",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "cross-server 3-day event; top-200 qualifier; stub",
+      "aliases": [
+        "wiki_attraction_rush"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_guardian_gargoyle",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Guardian Gargoyle",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Guardian_Gargoyle",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "bubble-shooter minigame; stub; title text typo calls game Midnight Sun",
+      "aliases": [
+        "wiki_guardian_gargoyle"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_herald_fate",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Herald of Fate",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Herald_of_Fate",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "sub-event, cards and exchange; time-specific store costs",
+      "aliases": [
+        "wiki_herald_fate"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_infernal_wishes",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Infernal Wishes",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Infernal_Wishes",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "3-day sub-event, Candlesticks and Talent rewards",
+      "aliases": [
+        "wiki_infernal_wishes"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_stores",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Stores",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Stores",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "store currencies and refresh behavior",
+      "aliases": [
+        "wiki_stores"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_main_quest",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Main Quest",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Main_Quest",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "quest dependencies and cumulative tasks",
+      "aliases": [
+        "wiki_main_quest"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_timed_tasks",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Timed Tasks",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Timed_Tasks",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "3-day rotating task lists; Verify banner",
+      "aliases": [
+        "wiki_timed_tasks"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_dracula_vault",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Dracula's Vault",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Dracula%27s_Vault",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "25-day task list; stub",
+      "aliases": [
+        "wiki_dracula_vault"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_guild_arena",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Guild Arena Pts Growth",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Guild_Arena_Pts_Growth",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "ranking event; no page result beyond user events index in this research",
+      "aliases": [
+        "wiki_guild_arena"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom community page/index result; not direct game-client proof."
+    },
+    {
+      "source_id": "src_events_user",
+      "type": "user_supplied_research_document",
+      "name": "EVENTS.md supplied by user",
+      "url": null,
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "User-provided Claude research output",
+      "notes": "All event mechanics in this file are COMMUNITY unless otherwise stated. Historical dates are not current schedule."
+    },
+    {
+      "source_id": "src_fandom_warden_category",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Category:Warden",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Category%3AWarden",
+      "language": "en",
+      "reliability": "high",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Category lists 65 unlockable Wardens; excludes lost Sinistria Wardens.",
+      "aliases": [
+        "src_fandom_warden_category"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_warden_equipment",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Warden Equipment",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Warden_Equipment",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Promotion equipment, crafting ratios and Warden maximum-level checkpoints.",
+      "aliases": [
+        "src_fandom_warden_equipment"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_bag",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Bag",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Bag",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Inventory sections and item categories.",
+      "aliases": [
+        "src_fandom_bag"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_lord_level",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Lord Level",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Lord_Level",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Warden unlock checkpoints; page also mentions an exploit that must not be recommended.",
+      "aliases": [
+        "src_fandom_lord_level"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_league",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — The League",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/The_League",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Daily Attribute-based contests; article marked Stub.",
+      "aliases": [
+        "src_fandom_league"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_rings",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Rings",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Rings",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Proposal Ring tiers and Heir marriage requirements.",
+      "aliases": [
+        "src_fandom_rings"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_edward",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Edward",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Edward",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Individual starter Warden card, specialization and unlock checkpoints.",
+      "aliases": [
+        "src_fandom_edward"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_thanatos",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Thanatos",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Thanatos",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "High-VIP Warden card; 6-star notation uncertain.",
+      "aliases": [
+        "src_fandom_thanatos"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_catacombs",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Catacombs",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Catacombs",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Keepers, Champions, Attribute/Power roles, stage conditions; page marked Stub.",
+      "aliases": [
+        "src_fandom_catacombs"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_banquet",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Banquet",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Banquet",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Banquet types, unlock, fees and store refresh.",
+      "aliases": [
+        "src_fandom_banquet"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_drinks",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Drinks",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Drinks",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Resource item descriptions including Plazma.",
+      "aliases": [
+        "src_fandom_drinks"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "src_fandom_bat_items",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Bat Items",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Bat_Items",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Bat resource item values; page marked Stub.",
+      "aliases": [
+        "src_fandom_bat_items"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Targeted search result/page excerpt; not direct game-client proof."
+    },
+    {
+      "source_id": "wiki_gym",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Gym",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Gym",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Тренировка Смотрителей: Skill Points, Talent EXP, слоты, Train All и Familiar Bonds. Страница помечена Stub. Содержание не подтверждено прямой проверкой текущего игрового клиента."
+    },
+    {
+      "source_id": "wiki_vamp_o_matic",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Vamp-o-Matic",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Vamp-o-Matic",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Задания события и монеты Vamp-o-Matic; community wiki. Содержание не подтверждено прямой проверкой текущего игрового клиента."
+    },
+    {
+      "source_id": "wiki_enigma_lockers",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Enigma Lockers",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Enigma_Lockers",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Ключи, девять стадий прогрессии, задания и серверные награды; community wiki. Содержание не подтверждено прямой проверкой текущего игрового клиента."
+    },
+    {
+      "source_id": "wiki_allure_token",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Allure Token",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Allure_Token",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Множители получения крови от Allure Tokens; community wiki. Содержание не подтверждено прямой проверкой текущего игрового клиента."
+    },
+    {
+      "source_id": "wiki_chat",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Chat",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Chat",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Настройки уведомлений и социальных взаимодействий; не является центральной игровой механикой. Содержание не подтверждено прямой проверкой текущего игрового клиента."
+    },
+    {
+      "source_id": "wiki_woden",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Woden",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Woden",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Individual Wild Hunt Warden profile, Allure specialization and Aura/skin bonuses. Community-maintained page; verify against current game client."
+    },
+    {
+      "source_id": "wiki_finn",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Finn",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Finn",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Individual Wild Hunt Warden profile, Spirit specialization and Aura/skin bonuses. Community-maintained page; verify against current game client."
+    },
+    {
+      "source_id": "wiki_maria",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Maria",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Maria",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Individual Bloody Tyrants Warden profile; all-Attribute specialization and Aura bonuses. Community-maintained page; verify against current game client."
+    },
+    {
+      "source_id": "wiki_ivan",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Ivan",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Ivan",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Individual Bloody Tyrants Warden profile; Allure/Spirit specialization and Aura bonuses. Community-maintained page; verify against current game client."
+    },
+    {
+      "source_id": "wiki_prestige",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Prestige",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Prestige",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Prestige uses, sources, Lord Level progression. Community-maintained page; verify against current game client."
+    },
+    {
+      "source_id": "wiki_clockwork_fortune",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Clockwork Fortune",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Clockwork_Fortune",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Event key economy, recurring daily task examples and slot-machine progression. Community-maintained page; verify against current game client."
+    },
+    {
+      "source_id": "wiki_bat_consumption",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Bat Consumption",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Bat_Consumption",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Three-day local ranking event based on Bat consumption in Exploration and Cursed Ruins; article marked Stub. Current schedule not inferred."
+    },
+    {
+      "source_id": "wiki_asra",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Asra",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Asra",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "2-star starter Warden; Allure/Intellect; talent list and unlock range. Search-indexed Wiki snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_harker",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Harker",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Harker",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "3-star Strength Warden; Alexis association; unlock at Exploration 5-3; talents. Search-indexed Wiki snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_candace",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Candace",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Candace",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "4-star Strength/Intellect Warden; Aisha/Ajani association; unlock at Exploration 120-6; talents. Search-indexed Wiki snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_aurelia",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Aurelia",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Aurelia",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "4-star Strength/Allure Warden; VIP5; Black Widow Aura; talent list. Search-indexed Wiki snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_cornelius",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Cornelius",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Cornelius",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "3-star Strength Warden; Cordelia/Ward association; checkpoint acquisition; talents. Search-indexed Wiki snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_lucian",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Lucian",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Lucian",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "2-star starter Spirit Warden; talent list and bat collection association. Search-indexed Wiki snapshot; verify current client."
+    },
+    {
+      "source_id": "src_appstore_release_1053006",
+      "type": "official_app_store_release_notes",
+      "name": "Apple App Store — Game of Vampires version history 1.053.006",
+      "url": "https://apps.apple.com/us/app/game-of-vampires-twilight-sun/id6469515429",
+      "language": "en",
+      "reliability": "high",
+      "observed_at": "2026-12-17",
+      "publisher": "Dream Plus / Apple App Store listing",
+      "notes": "First-party publisher release notes surfaced by App Store listing. Entry 1.053.006 is dated Dec 4 in the listing; year is not explicitly shown beside the date in the retrieved snippet. Captures named feature launches/changes, not detailed gameplay rules."
+    },
+    {
+      "source_id": "wiki_julie",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Julie",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Julie",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "3-star Warden; Allure/Intellect; Gabrielle/Gabriel; random progression offer; 16 talents and skin bonus. Search-indexed page snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_morien",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Morien",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Morien",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "3-star Strength Warden; Elaine/Gawain; random progression offer; 16 talents and skin bonus. Search-indexed page snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_mortimer",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Mortimer",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Mortimer",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "2-star flexible Warden; early random offer; 9 talents. Search-indexed page snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_piper",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Piper",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Piper",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "3-star Spirit Warden; Hanna/Hugo; random progression offer; talent list and skin bonus. Search-indexed page snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_cleo",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Cleo",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Cleo",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "4-star flexible Warden; VIP3; Nefertiti/Ramses; Aura and skin. Search-indexed page snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_erzsebet",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Erzsebet",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Erzsebet",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "5-star Bloody Tyrants Warden; Allure/Intellect; 34 talents; set Auras. Search-indexed page snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_peryton",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Peryton",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Peryton",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Exclusive Mythborn Familiar, permanently Restricted; Candyfloss mutation; Winter Cheer reward history. Search-indexed page snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_faefox",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Faefox",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Faefox",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Undead Familiar in Mistglen; Common but Restricted; Arctic mutation; event origin. Search-indexed page snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_nefertiti",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Nefertiti/Ramses",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Nefertiti/Ramses",
+      "language": "en",
+      "reliability": "community",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Lover profile; Cleo association, VIP unlock and Scarlet Bond attribute lines. Search-indexed page snapshot; verify current client."
+    },
+    {
+      "source_id": "wiki_vip",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — VIP",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/VIP",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "notes": "VIP levels and rewards; page marked Stub. Search-indexed page content; verify privileges and thresholds in current client."
+    },
+    {
+      "source_id": "wiki_affinity_items",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Affinity Items",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Affinity_Items",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "notes": "Affinity Bands/Cuffs and Lover Lodge Armlets. Search-indexed page; values may be item-version dependent."
+    },
+    {
+      "source_id": "wiki_intimacy_items",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Intimacy Items",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Intimacy_Items",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "notes": "Gift Boxes, Intimacy holders and Demon Coins. Search-indexed page; event-specific coin availability is historical."
+    },
+    {
+      "source_id": "wiki_nightclub",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Nightclub",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Nightclub",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-17",
+      "notes": "Daily Lover encounter page. Article body inconsistently calls the game “Midnight Sun” rather than “Twilight Sun”; treat as low-confidence and verify in current client."
+    },
+    {
+      "source_id": "src_fandom_wardens_sinistria",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Wardens of Sinistria",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Wardens_of_Sinistria",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community",
+      "notes": "Article describes the Sinistria event and its Sanctum-bound UR Fetch/Warden mechanics. Page quality and event scope require current-client verification. The page refers to official Discord lore sources, not independently inspected here.",
+      "aliases": [
+        "src_fandom_wardens_sinistria"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Fandom search-indexed page content; not independently confirmed in the client."
+    }
+  ]
+}

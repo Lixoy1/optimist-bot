@@ -1,0 +1,11 @@
+{
+  "schema_version": "nocturne-kb-core-v2/1",
+  "snapshot_date": "2026-12-17",
+  "sources": 114,
+  "entities": 401,
+  "facts": 661,
+  "relations": 106,
+  "provenance_policy": "Preserve source status and confidence. Community/Fandom records remain community. Unresolved subject/edge records are quarantined on import.",
+  "formulas_executable": false,
+  "schedule_is_live": false
+}
