@@ -1,11 +1,38 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-17",
-  "sources": 114,
+  "sources": 118,
   "entities": 401,
-  "facts": 661,
+  "facts": 690,
   "relations": 106,
-  "provenance_policy": "Preserve source status and confidence. Community/Fandom records remain community. Unresolved subject/edge records are quarantined on import.",
+  "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
-  "schedule_is_live": false
+  "schedule_is_live": false,
+  "guide_expansion": {
+    "date": "2026-12-17",
+    "added_facts": 29,
+    "added_sources": 4,
+    "themes": [
+      "warden progression",
+      "inspiration sets",
+      "partners and scarlet bonds",
+      "resource economy",
+      "exploration",
+      "daily tasks",
+      "event saving",
+      "conclave",
+      "books",
+      "talent EXP",
+      "arena",
+      "lord progression",
+      "Dampirology historical update"
+    ],
+    "source_types": [
+      "community wiki",
+      "third-party guides",
+      "user-supplied guide compendium",
+      "Telegram community post"
+    ],
+    "caveat": "Guide synthesis is usable for practical recommendations. Community and old guide figures are not promoted to official or live facts."
+  }
 }
