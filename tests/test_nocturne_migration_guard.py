@@ -33,6 +33,20 @@ class MigrationGuardTests(unittest.TestCase):
             settings = Settings.from_env()
         self.assertTrue(settings.core_v2_auto_migrate)
 
+    def test_approved_english_guide_translation_is_enabled_by_default(self):
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings.from_env()
+        self.assertTrue(settings.auto_translate_approved_guides)
+
+    def test_approved_english_guide_translation_can_be_disabled(self):
+        with patch.dict(
+            "os.environ",
+            {"NOCTURNE_AUTO_TRANSLATE_APPROVED_GUIDES": "false"},
+            clear=True,
+        ):
+            settings = Settings.from_env()
+        self.assertFalse(settings.auto_translate_approved_guides)
+
     def test_checksum_probe_rejects_modified_migration_history(self):
         conn = sqlite3.connect(":memory:")
         apply_core_schema(conn)
