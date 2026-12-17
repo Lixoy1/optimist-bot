@@ -147,6 +147,22 @@ class ExpertValidationTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertTrue(any(error["code"] == "used_fact_ids_claim_mismatch" for error in result.errors))
 
+    def test_refusal_phrases_are_rejected(self):
+        for phrase in (
+            "Я не знаю.",
+            "Это не подтверждено.",
+            "Данных недостаточно.",
+        ):
+            result = validate_reply(
+                self.reply(phrase, [self.claim(phrase, kind="opinion")]),
+                offered_facts=self.facts,
+            )
+            self.assertFalse(result.ok, phrase)
+            self.assertTrue(any(
+                error["code"] == "banned_phrase"
+                for error in result.errors
+            ), phrase)
+
     def test_banned_meta_phrase_fails(self):
         text = "Согласно базе знаний, ответ такой."
         result = validate_reply(self.reply(text, [self.claim(text, kind="opinion")]), offered_facts=self.facts)
