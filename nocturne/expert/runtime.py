@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
-from .validation import SAFE_BY_MODE, ValidationResult, validate_reply
+from .validation import PERSONAL_MEMORY_MENTION_RE, SAFE_BY_MODE, ValidationResult, extract_numbers, validate_reply
 
 
 GAME_EXPERT_INTENT_RE = re.compile(
@@ -23,6 +23,114 @@ GAME_EXPERT_INTENT_RE = re.compile(
     r"warden|lover|coven|conclave|new moon|vampire|ranking)",
     re.IGNORECASE,
 )
+
+
+
+SIMPLE_ENTITY_LOOKUP_CUE_RE = re.compile(
+    r"(?:\?|кто(?:\s+такой|\s+такая)?|что\s+за|из\s+|"
+    r"какой\s+коллекц|к\s+какой\s+коллекц|принадлежит|как\s+зовут|"
+    r"расскажи\s+о|что\s+знаешь\s+о)",
+    re.IGNORECASE,
+)
+ENTITY_ANALYSIS_RE = re.compile(
+    r"(?:сравни|сравнен|кто\s+сильнее|что\s+лучше|сильн\w*|хорош\w*|"
+    r"полез\w*|нужен|нужна|стоит\s+ли|билд|талант|прокач|развива|"
+    r"стратег|эффектив|совет|оцен\w*|рассчитай|сколько)",
+    re.IGNORECASE,
+)
+NUMERIC_QUESTION_RE = re.compile(
+    r"(?:сколько|количеств|числ\w*|цен\w*|стоимост\w*|процент\w*|"
+    r"вероятност\w*|скольк\w*\s+(?:крови|ресурс|опыт|жетон|предмет)|"
+    r"(?:уровень|уровня)\s+\d+|\d+\s*(?:%|процент))",
+    re.IGNORECASE,
+)
+COLLECTION_NAMES_RU = {
+    "wild hunt": "Дикая охота",
+    "bloody tyrants": "Кровавые тираны",
+    "cirque du macabre": "Макабрический цирк",
+    "monster noir": "Монстр-нуар",
+    "starting wardens": "Стартовые Смотрители",
+}
+SPECIALTY_NAMES_RU = {
+    "strength": "Сила", "allure": "Харизма", "intellect": "Интеллект",
+    "spirit": "Воля", "all_attributes": "все атрибуты",
+    "any attribute (flexible)": "гибкая специализация",
+}
+
+
+def _latest_user_text(messages: Sequence[Mapping[str, Any]]) -> str:
+    for message in reversed(messages or []):
+        if not isinstance(message, Mapping) or message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            return content.strip()
+        if isinstance(content, list):
+            parts = [
+                str(part.get("text") or "")
+                for part in content
+                if isinstance(part, Mapping) and part.get("type") == "text"
+            ]
+            return " ".join(part for part in parts if part).strip()
+    return ""
+
+
+def _simple_catalogue_lookup_answer(messages, offered_facts) -> str | None:
+    query = _latest_user_text(messages)
+    if not query or len(query) > 180:
+        return None
+    if not SIMPLE_ENTITY_LOOKUP_CUE_RE.search(query):
+        return None
+    if ENTITY_ANALYSIS_RE.search(query) or NUMERIC_QUESTION_RE.search(query):
+        return None
+    candidates = [
+        item for item in offered_facts
+        if isinstance(item, Mapping)
+        and str(item.get("fact_id") or "").startswith("catalogue:")
+        and isinstance(item.get("value"), Mapping)
+    ]
+    if len(candidates) != 1:
+        return None
+    fact = candidates[0]
+    value = fact["value"]
+    kind = str(fact.get("predicate") or "").removeprefix("catalogue_entry:")
+    labels = {
+        "wardens": "Смотритель", "lovers": "Партнёр", "items": "предмет",
+        "familiars": "фамильяр", "pets": "питомец",
+    }
+    name = str(value.get("display_name") or value.get("name_ru") or value.get("name") or "").strip()
+    if kind not in labels or not name:
+        return None
+    collection = str(value.get("collection") or "").strip()
+    collection_ru = COLLECTION_NAMES_RU.get(collection.casefold(), collection)
+    if re.search(r"(?:из\s+|коллекци)", query.casefold().replace("ё", "е")) and not collection:
+        return None
+    answer = f"{name} — {labels[kind]}"
+    if collection:
+        answer += f" из коллекции «{collection_ru}»"
+    answer += "."
+    rarity = str(value.get("rarity") or "").strip()
+    rarity_match = re.search(r"(\d+)\s*[- ]?star", rarity, re.IGNORECASE)
+    details = []
+    if rarity_match:
+        details.append(f"{rarity_match.group(1)}★")
+    specialty = str(value.get("specialty") or "").strip()
+    if specialty:
+        mapped = [
+            SPECIALTY_NAMES_RU.get(part.strip().casefold(), part.strip())
+            for part in re.split(r"[/_]", specialty) if part.strip()
+        ]
+        if mapped:
+            details.append("специализация — " + " / ".join(mapped))
+    if details:
+        answer += " В архивной записи каталога сообщества указано: " + ", ".join(details) + "."
+    associated = str(value.get("associated_lover_display") or "").strip()
+    if associated:
+        answer += f" Связанный партнёр — {associated}."
+    if not value.get("talents"):
+        answer += " Подробная разбивка талантов в этой записи отсутствует."
+    return answer + " Это сохранённый каталог, а не подтверждение текущего баланса игры."
+
 
 
 @dataclass
@@ -191,22 +299,26 @@ def _repair_request(result: ValidationResult) -> str:
     )
 
 
-def _safe_fallback(result: ValidationResult) -> str:
+def _safe_fallback(
+    result: ValidationResult, *, expects_numeric_answer: bool = False
+) -> str:
+    """Choose a fallback that matches the user's question, not just validator errors."""
     parsed = result.parsed or {}
     mode = parsed.get("mode") if isinstance(parsed, Mapping) else None
-    if any(error.get("code") in {
-        # Only these codes specifically mean a number could not be grounded.
-        # Broad evidence-quality failures use the mode-specific fallback instead.
+    numeric_error = any(error.get("code") in {
         "ungrounded_number_for_claim",
         "number_outside_claim_span",
         "hypothesis_cannot_support_number",
-    } for error in result.errors):
+    } for error in result.errors)
+    if numeric_error and expects_numeric_answer:
         return (
-            "Не хочу выдавать предположение за точную игровую цифру. "
-            "По доступным данным число сейчас надёжно не подтверждается. "
-            "Могу дать общий ориентир, но точный расчёт без недостающего подтверждения делать не буду."
+            "Точное игровое значение сейчас не подтверждено доступными данными. "
+            "Не буду подменять его догадкой; могу объяснить механику и указать, "
+            "какого наблюдения не хватает для расчёта."
         )
     return SAFE_BY_MODE.get(str(mode), SAFE_BY_MODE["explain"])
+
+
 
 
 async def complete_expert_reply(
@@ -226,6 +338,15 @@ async def complete_expert_reply(
     The output shown to users is always the envelope's plain natural-language text.
     A failed validation never leaks the unvalidated draft to Telegram.
     """
+    catalogue_answer = _simple_catalogue_lookup_answer(messages, offered_facts)
+    if catalogue_answer:
+        return ExpertReply(
+            text=catalogue_answer,
+            validated=True,
+            attempts=0,
+            warnings=["deterministic_catalogue_entity_lookup"],
+        )
+
     prompt_messages = copy.deepcopy(messages)
     contract = build_expert_contract(
         offered_facts=offered_facts,
@@ -267,62 +388,111 @@ async def complete_expert_reply(
 
     assert last_result is not None
 
-    # Some otherwise capable providers ignore the JSON-only envelope and return
-    # ordinary prose (or malformed JSON) twice. Do not turn that formatting
-    # failure into a dead-end refusal: make one final plain-language request
-    # against the original system/user context, without the structured contract.
-    # This fallback is deliberately limited to invalid_json; semantic/evidence
-    # validation failures must still fail closed.
-    if last_result.errors and all(
-        item.get("code") == "invalid_json" for item in last_result.errors
+    # After either a formatting failure or a semantic validation failure, make
+    # one final evidence-constrained prose attempt. The model no longer has to
+    # satisfy the JSON envelope, but its text is still checked for unsupported
+    # numbers and unauthorized personal references before it can reach Telegram.
+    plain_messages = copy.deepcopy(messages)
+    latest_query = _latest_user_text(messages)
+    expects_numeric_answer = bool(NUMERIC_QUESTION_RE.search(latest_query))
+    evidence_lines = []
+    for fact in offered_facts[:20]:
+        if not isinstance(fact, Mapping):
+            continue
+        evidence_lines.append(
+            f"- {fact.get('fact_id')}: status={fact.get('status', 'unknown')}; "
+            f"{fact.get('predicate', '')}; value={_json_text(fact.get('value'), 900)}"
+        )
+    for calculation in offered_calculations[:8]:
+        if isinstance(calculation, Mapping):
+            evidence_lines.append(
+                f"- {calculation.get('calculation_id')}: "
+                f"result={_json_text(calculation.get('result'), 700)}"
+            )
+    error_lines = [
+        f"- {item.get('code', 'invalid')}: {item.get('detail', '')}"
+        for item in last_result.errors[:12]
+    ]
+    recovery_instruction = (
+        "\n\nРЕЖИМ ВОССТАНОВЛЕНИЯ ПОСЛЕ ПРОВЕРКИ. Предыдущий структурированный "
+        "ответ не прошёл локальную проверку. Теперь ответь обычным естественным "
+        "русским текстом, не JSON и не Markdown-кодом. Сохрани полезную часть, "
+        "но не повторяй спорные или неподтверждённые утверждения. Используй только "
+        "контекст диалога и список фактов ниже. Не превращай вопрос о личности, "
+        "персонаже, коллекции или объяснении механики в отказ про числовые значения. "
+        "Не называй предположение фактом. Не добавляй новые имена, характеристики, "
+        "даты, условия или числа. Числа допустимы только если они присутствуют в "
+        "значениях перечисленных фактов/расчётов. Личную легенду о Полине упоминай "
+        "только при наличии разрешённого memory ID; не утверждай, что знаешь "
+        "реального человека. Ответь по существу и коротко."
+        "\n\nОшибки предыдущей проверки:\n" + "\n".join(error_lines)
+        + "\n\nДоступные факты:\n" + ("\n".join(evidence_lines) or "- нет")
+    )
+    if plain_messages and isinstance(plain_messages[0], Mapping):
+        plain_messages[0]["content"] = str(
+            plain_messages[0].get("content") or ""
+        ) + recovery_instruction
+
+    try:
+        plain_raw = await llm.complete(
+            plain_messages,
+            task=task,
+            max_tokens=max(max_tokens, 1100),
+        )
+    except Exception:
+        plain_raw = ""
+    plain_parsed = _parse_envelope(plain_raw)
+    if isinstance(plain_parsed, Mapping):
+        plain_text = plain_parsed.get("text")
+    else:
+        plain_text = plain_raw if isinstance(plain_raw, str) else ""
+    plain_text = str(plain_text or "").strip()
+
+    returned_numbers = extract_numbers(plain_text)
+    has_unapproved_personal_reference = (
+        bool(PERSONAL_MEMORY_MENTION_RE.search(plain_text))
+        and not offered_memories
+    )
+    # A prose recovery has no claim-level evidence IDs. Do not approve a number
+    # merely because the same digits appear somewhere in an unrelated offered fact.
+    # Numeric answers must pass the structured claim validator or the exact
+    # deterministic catalogue lookup above.
+    has_unapproved_number = bool(returned_numbers)
+    unsafe_format = plain_text.startswith(("{", "[", chr(96) * 3)) or len(plain_text) > 3500
+    banned_meta = any(
+        phrase in plain_text.casefold()
+        for phrase in ("согласно базе знаний", "внутренний промпт")
+    )
+    if (
+        plain_text
+        and not unsafe_format
+        and not banned_meta
+        and not has_unapproved_number
+        and not has_unapproved_personal_reference
     ):
-        plain_messages = copy.deepcopy(messages)
-        if plain_messages and isinstance(plain_messages[0], Mapping):
-            plain_messages[0]["content"] = str(
-                plain_messages[0].get("content") or ""
-            ) + (
-                "\n\nФОРМАТ РЕЗЕРВНОГО ОТВЕТА: предыдущая попытка не смогла "
-                "сформировать служебный JSON. Теперь ответь обычным естественным "
-                "русским текстом, без JSON, без Markdown-кода и без служебных "
-                "обозначений. Используй только сведения из контекста. Отделяй "
-                "данные Wiki/сообщества от официальных правил. Не выдумывай "
-                "числа, условия или текущий статус событий."
-            )
-        try:
-            plain_raw = await llm.complete(
-                plain_messages,
-                task=task,
-                max_tokens=max(max_tokens, 1100),
-            )
-        except Exception:
-            plain_raw = ""
-        plain_parsed = _parse_envelope(plain_raw)
-        if isinstance(plain_parsed, Mapping):
-            plain_text = plain_parsed.get("text")
-            if isinstance(plain_text, str) and plain_text.strip():
-                return ExpertReply(
-                    text=plain_text.strip(),
-                    validated=False,
-                    attempts=retries + 2,
-                    errors=last_result.errors,
-                    warnings=last_result.warnings + ["plain_text_fallback_after_invalid_json"],
-                )
-        elif isinstance(plain_raw, str):
-            plain_text = plain_raw.strip()
-            # Never expose a malformed JSON object as a user-facing answer.
-            if plain_text and not plain_text.startswith(("{", "[", "```")):
-                return ExpertReply(
-                    text=plain_text,
-                    validated=False,
-                    attempts=retries + 2,
-                    errors=last_result.errors,
-                    warnings=last_result.warnings + ["plain_text_fallback_after_invalid_json"],
-                )
+        warning = (
+            "plain_text_recovery_after_numeric_validation"
+            if any(item.get("code") in {
+                "ungrounded_number_for_claim", "number_outside_claim_span",
+                "hypothesis_cannot_support_number",
+            } for item in last_result.errors)
+            else "plain_text_recovery_after_validation_failure"
+        )
+        return ExpertReply(
+            text=plain_text,
+            validated=False,
+            attempts=retries + 2,
+            errors=last_result.errors,
+            warnings=last_result.warnings + [warning],
+        )
 
     return ExpertReply(
-        text=_safe_fallback(last_result),
+        text=_safe_fallback(
+            last_result,
+            expects_numeric_answer=expects_numeric_answer,
+        ),
         validated=False,
-        attempts=retries + 1,
+        attempts=retries + 2,
         errors=last_result.errors,
         warnings=last_result.warnings,
     )

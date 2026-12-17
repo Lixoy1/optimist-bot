@@ -69,9 +69,34 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
             errors=[{"layer": "L3", "code": "evidence_does_not_support_claim", "detail": "c1"}],
             parsed={"mode": "explain"},
         )
-        fallback = _safe_fallback(result)
+        fallback = _safe_fallback(result, expects_numeric_answer=False)
         self.assertIn("цепочки механики", fallback)
         self.assertNotIn("точную игровую цифру", fallback)
+
+    def test_numeric_validation_error_on_non_numeric_question_uses_non_numeric_fallback(self):
+        result = ValidationResult(
+            ok=False,
+            errors=[{"layer": "L3", "code": "ungrounded_number_for_claim", "detail": "c1"}],
+            parsed={"mode": "lookup"},
+        )
+        fallback = _safe_fallback(result, expects_numeric_answer=False)
+        self.assertNotIn("игровое значение", fallback)
+        self.assertNotIn("расчёта", fallback)
+
+    def test_numeric_validation_error_uses_numeric_fallback_only_for_numeric_questions(self):
+        result = ValidationResult(
+            ok=False,
+            errors=[{"layer": "L3", "code": "ungrounded_number_for_claim", "detail": "c1"}],
+            parsed={"mode": "lookup"},
+        )
+        self.assertIn(
+            "Точное игровое значение",
+            _safe_fallback(result, expects_numeric_answer=True),
+        )
+        self.assertNotIn(
+            "игровое значение",
+            _safe_fallback(result, expects_numeric_answer=False),
+        )
 
     def test_contract_lists_only_offered_evidence_ids(self):
         prompt = build_expert_contract(
@@ -146,9 +171,62 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
             repair_attempts=1,
         )
         self.assertFalse(result.validated)
-        self.assertEqual(result.attempts, 2)
+        self.assertEqual(result.attempts, 3)
+        self.assertEqual(len(llm.calls), 3)
         self.assertNotIn("999999", result.text)
-        self.assertIn("Не хочу выдавать предположение", result.text)
+        self.assertIn("Точное игровое значение", result.text)
+
+    async def test_catalogue_identity_question_uses_exact_entity_record_without_llm(self):
+        facts = [{
+            "fact_id": "catalogue:wardens:warden_rudra",
+            "status": "community",
+            "predicate": "catalogue_entry:wardens",
+            "value": {
+                "display_name": "Рудра",
+                "rarity": "5-star",
+                "specialty": "strength",
+                "collection": "Wild Hunt",
+                "associated_lover_display": "Агнейи",
+                "talents": None,
+            },
+        }]
+        llm = FakeLLM([])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Рудра из дикой охоты?"}],
+            offered_facts=facts,
+        )
+        self.assertTrue(result.validated)
+        self.assertEqual(result.attempts, 0)
+        self.assertEqual(llm.calls, [])
+        self.assertIn("Рудра — Смотритель", result.text)
+        self.assertIn("Дикая охота", result.text)
+        self.assertIn("5★", result.text)
+        self.assertIn("Сила", result.text)
+        self.assertIn("Агнейи", result.text)
+        self.assertIn("каталог", result.text)
+
+    async def test_semantic_validation_failure_gets_evidence_constrained_prose_recovery(self):
+        bad = envelope("Господство требует 999999 единиц крови.", fact_ids=["f_blood"])
+        recovery = (
+            "Господство объединяет несколько направлений развития лорда. "
+            "Силу и остальные показатели следует рассматривать отдельно."
+        )
+        llm = FakeLLM([bad, bad, recovery])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Объясни господство."}],
+            offered_facts=self.facts,
+            repair_attempts=1,
+        )
+        self.assertFalse(result.validated)
+        self.assertIn("Господство объединяет", result.text)
+        self.assertNotIn("999999", result.text)
+        self.assertEqual(len(llm.calls), 3)
+        self.assertIn("Доступные факты:", llm.calls[2]["messages"][0]["content"])
+        self.assertIn("plain_text_recovery_after", " ".join(result.warnings))
 
     async def test_invalid_json_uses_plain_language_recovery(self):
         llm = FakeLLM([
@@ -167,7 +245,7 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result.validated)
         self.assertIn("Господство объединяет", result.text)
         self.assertEqual(len(llm.calls), 3)
-        self.assertIn("ФОРМАТ РЕЗЕРВНОГО ОТВЕТА", llm.calls[2]["messages"][0]["content"])
+        self.assertIn("РЕЖИМ ВОССТАНОВЛЕНИЯ ПОСЛЕ ПРОВЕРКИ", llm.calls[2]["messages"][0]["content"])
 
     async def test_markdown_fenced_json_is_recovered(self):
         text = "Для перехода понадобится 120000 единиц крови."

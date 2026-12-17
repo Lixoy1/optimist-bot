@@ -56,6 +56,7 @@ class Settings:
     core_v2_auto_migrate: bool = False
     expert_validation_enabled: bool = True
     expert_repair_attempts: int = 1
+    polina_chronicle_path: Path | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -116,6 +117,10 @@ class Settings:
             core_v2_auto_migrate=_bool("NOCTURNE_CORE_V2_AUTO_MIGRATE", False),
             expert_validation_enabled=_bool("NOCTURNE_EXPERT_VALIDATION_ENABLED", True),
             expert_repair_attempts=max(0, min(1, int(os.getenv("NOCTURNE_EXPERT_REPAIR_ATTEMPTS", "1")))),
+            polina_chronicle_path=Path(os.getenv(
+                "NOCTURNE_POLINA_CHRONICLE_PATH",
+                str(data_dir / "private_data" / "polina" / "chronicle.json"),
+            )).expanduser(),
         )
 
     def validate_for_startup(self) -> None:

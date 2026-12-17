@@ -31,6 +31,7 @@ from .store import SQLiteStore
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
 from .expert.private_memory_gate import may_access_private_memory
+from .expert.polina_chronicle import PolinaChronicle
 from .expert.runtime import complete_expert_reply, should_use_expert_contract
 from .discovery import TavilyDiscovery, should_live_search
 from .reminders import (
@@ -41,6 +42,11 @@ from .reminders import (
 )
 
 log = logging.getLogger(__name__)
+
+POLINA_MEMORY_REACTION_CATEGORIES = frozenset({
+    "polina_game", "polya_greeting", "polina_name", "polina_beauty",
+    "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream", "memory",
+})
 
 def clean_assistant_answer(text: str) -> str:
     """Remove model-added speaker labels; Telegram already identifies the bot."""
@@ -172,6 +178,10 @@ class NocturneApplication:
         self._web_search_last_at: dict[int, float] = {}
         self.llm = LLMRouter(settings)
         self.easter_eggs = EasterEggEngine()
+        chronicle_path = getattr(settings, "polina_chronicle_path", None)
+        if chronicle_path is None:
+            chronicle_path = settings.data_dir / "private_data" / "polina" / "chronicle.json"
+        self.polina_chronicle = PolinaChronicle(chronicle_path)
         self.bot = Bot(
             token=settings.telegram_token,
             default=DefaultBotProperties(parse_mode=ParseMode.HTML),
@@ -1452,6 +1462,31 @@ class NocturneApplication:
             personal_context = self._format_player_context(
                 player_profile, player_memories
             )
+
+        # Personal chronology is lazy-loaded only after the private-DM owner ACL
+        # and a deliberate Polina/lore trigger have both succeeded. Group updates
+        # never call retrieve() and never open the private JSON file.
+        polina_memory_triggered = bool(
+            personal_memory_allowed
+            and reaction is not None
+            and reaction.category in POLINA_MEMORY_REACTION_CATEGORIES
+        )
+        polina_entries = []
+        polina_context = ""
+        if polina_memory_triggered:
+            polina_entries = self.polina_chronicle.retrieve(user_text, limit=5)
+            lore_lines = [
+                "OWNER-APPROVED CHARACTER CANON (memory_id=legend:polina_core): "
+                "Луна и «Омут» — заданные владельцем литературные мотивы этой истории. "
+                "Образ прекрасных глаз допустим без указания цвета. Это стилистический "
+                "канон персонажа, а не утверждение о реальном человеке или доказательство "
+                "конкретного события."
+            ]
+            polina_context = "\n".join(lore_lines)
+            retrieved_context = self.polina_chronicle.format_context(polina_entries)
+            if retrieved_context:
+                polina_context += "\n\n" + retrieved_context
+
         egg_hint = reaction.phrase if reaction else ""
         system_prompt = build_system_prompt(
             knowledge_context,
@@ -1459,6 +1494,8 @@ class NocturneApplication:
             personal_context=personal_context,
             web_context=web_context,
         )
+        if polina_context:
+            system_prompt += "\n\n" + polina_context
         if message.photo:
             system_prompt += (
                 "\n\nРЕЖИМ АНАЛИЗА СКРИНШОТА: сначала определи экран и его назначение. "
@@ -1504,7 +1541,7 @@ class NocturneApplication:
         try:
             game_context_available = bool(
                 docs or entity_context or calculator_context or core_context
-                or GAME_TERMS.search(guide_query)
+                or GAME_TERMS.search(guide_query) or polina_context
             )
             use_expert_contract = bool(getattr(
                 self.settings, "expert_validation_enabled", True
@@ -1532,11 +1569,28 @@ class NocturneApplication:
                 for index, (kind, entity) in enumerate(
                     self.knowledge.find_entities_in_text(guide_query, limit=4), start=1
                 ):
+                    catalogue_value = dict(entity)
+                    catalogue_value["display_name"] = self.knowledge._display_name(
+                        kind, entity
+                    )
+                    associated_lover = str(entity.get("associated_lover") or "").strip()
+                    if associated_lover:
+                        partner_matches = [
+                            (partner_kind, partner)
+                            for partner_kind, partner in self.knowledge.find_entities_in_text(
+                                associated_lover, limit=2
+                            )
+                            if partner_kind == "lovers"
+                        ]
+                        if len(partner_matches) == 1:
+                            catalogue_value["associated_lover_display"] = (
+                                self.knowledge._display_name(*partner_matches[0])
+                            )
                     offered_facts.append({
-                        "fact_id": f"catalogue:{kind}:{entity.get('id', index)}",
-                        "status": "archive_record",
+                        "fact_id": f"catalogue:{kind}:{entity.get('entity_id', entity.get('id', index))}",
+                        "status": str(entity.get("source_status") or "archive_record"),
                         "predicate": f"catalogue_entry:{kind}",
-                        "value": entity,
+                        "value": catalogue_value,
                     })
                 source_registry = {
                     str(item.get("id")): item
@@ -1586,8 +1640,10 @@ class NocturneApplication:
                     if calculator_context else []
                 )
                 offered_memories = (
-                    ["owner:polina_lore"]
-                    if personal_memory_allowed and reaction is not None and reaction.category not in {"creator", "flirt"} else []
+                    ["legend:polina_core", *[
+                        f"owner:{entry.memory_id}" for entry in polina_entries
+                    ]]
+                    if polina_memory_triggered else []
                 )
                 expert_reply = await complete_expert_reply(
                     self.llm,
