@@ -45,6 +45,9 @@ No API key or Telegram token is stored in this repository.
 - /calc blood level=350 — exact HAR observation or historical estimate, clearly labelled.
 - /calc talent warden=10010 cap=40 exp=20000 — bounded talent EXP points.
 - /guide inspiration — full-text local guide search.
+- Automatic live web discovery for game comparisons, current rankings/events and topics missing locally (optional Tavily key).
+- /webstatus — live-search configuration, provider state and cache.
+- /websearch query — admin-only manual search; new extracts enter the review queue.
 - /sources — curated source links and locally indexed material.
 - /profile — inspect optional facts you have told NOCTURNE in private chat.
 - /setprofile — manually record a few facts such as server, level, focus or current blood; entirely optional.
@@ -75,6 +78,17 @@ changed pages for administrator review. Approved versions enter the FTS5 knowled
 older versions remain in a version history. No AI tokens are spent during ordinary polling.
 See docs/GUIDE_SYNC.md. Configure NOCTURNE_ADMIN_USER_IDS after running /myid.
 
+## Live web discovery
+
+Configure NOCTURNE_TAVILY_API_KEY and NOCTURNE_WEB_SEARCH_ENABLED=true to enable
+search during eligible game questions. Search sends only the current game question and,
+when needed, a locally resolved character name; it does not send the player's stored
+profile or full chat history. Results are immediately available as untrusted evidence
+for the current answer, while new short extracts wait in the administrator review queue.
+Use /webstatus, /websearch, /review and /approve. Full setup, source grading,
+privacy boundaries and limitations are documented in
+docs/WEB_DISCOVERY.md.
+
 ## Private player memory
 
 Players may optionally record a few manually supplied game facts or strategy notes in private chat. Clear facts can be suggested for memory, but are never saved without `/save ID`. This layer is not an account importer and is not required for normal use. Use `/discard ID`, `/memory` and `/forget ID` to control these records. Personal context is isolated by chat/user ID and is never injected into group replies. See docs/PLAYER_MEMORY.md.
@@ -102,10 +116,10 @@ The bot is read-only. No official game read API has been confirmed.
 For Telegram group/forum setup, see docs/TELEGRAM_GROUPS_AND_TOPICS.md. With group-history listening enabled, new delivered messages are saved separately per topic (up to 500 per topic); tell group members before enabling this mode. It never asks for game
 passwords, cookies or social-login tokens and does not automate gameplay. Optional personal facts are entered in plain language or with `/setprofile`; there is no file-import workflow.
 
-## Next implementation milestones
+## Release and launch status
 
-1. Finish porting the remaining useful calculator functions into deterministic Python modules.
-2. Improve source-aware answers: exact guide title, source type, confidence and revision where available.
-3. Strengthen screenshot analysis and ask for missing values instead of guessing.
-4. Expand event and guide refresh while preserving evidence and source confidence labels.
-5. Deploy a separate NOCTURNE runtime and test it in a dedicated Telegram group before broad rollout.
+The integrated release now includes the live conversational expert route, Core v2 evidence layer, hybrid guide retrieval, and optional live web discovery. The L1–L6 validator is connected to substantive game answers; casual dialogue stays plain-text. It is a deterministic reference/numeric/status validator, not an independent semantic judge.
+
+NOCTURNE is a standalone long-polling Telegram bot. Use a separate BotFather token and run `python nocturne_bot.py`; do not reuse the Optimist token or change the Optimist service's entrypoint. A persistent volume is required for SQLite memory and cached assets. A serverless-only host needs a webhook adapter, which is not implemented yet.
+
+For exact environment variables, persistent paths, Core v2 import order, host requirements and first-run checks, see [the launch runbook](../docs/NOCTURNE_LAUNCH_RUNBOOK.md).

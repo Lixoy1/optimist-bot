@@ -51,6 +51,21 @@ GUIDE_SUFFIXES = (
     "а", "я", "ы", "и", "е", "у", "ю", "о",
 )
 
+GUIDE_QUERY_EXPANSIONS = (
+    (r"\b(сильнее|сильный|сильная|мощнее|мощный|мощная)\b",
+     "сила мощь боевая мощь боевая сила power strength combat"),
+    (r"\b(прокач|развив|качат|влож|инвестир)\w*",
+     "развитие развитие смотрителя таланты ресурсы приоритеты progression upgrade investment"),
+    (r"\b(лучше|выгоднее|эффективнее|оптимальн)\w*",
+     "сравнение эффективность приоритет стратегия выгода эффективность comparison strategy"),
+    (r"\b(рейтинг|рейтинги|ранг|топ)\w*",
+     "рейтинги рейтинг таблица лидеров соревнование событие ranking leaderboard competition"),
+    (r"\b(партнер|партнеры|партнёр|партнёры|любовник|любовница)\w*",
+     "партнер близость влечение доверие кровные узы lover intimacy attraction bond"),
+    (r"(кровн\w*\s+уз|красн\w*\s+уз)",
+     "кровные узы scarlet bonds attribute bonus"),
+)
+
 GUIDE_INTENT_TERMS = {
     "ranking": (
         "рейтинг рейтинги рейтинговый событие события событиями прогноз прогнозы "
@@ -460,49 +475,153 @@ class GameKnowledge:
             blocks.append(f"[{kind}]\n{plain}")
         return "\n\n".join(blocks)
 
+    @classmethod
+    def _expanded_guide_tokens(cls, query: str) -> set[str]:
+        """Expand common player phrasing into related game-mechanic vocabulary."""
+        tokens = set(cls._word_tokens(query, remove_stop_words=True))
+        raw = (query or "").casefold().replace("ё", "е")
+        for pattern, expansion in GUIDE_QUERY_EXPANSIONS:
+            if re.search(pattern, raw, flags=re.IGNORECASE):
+                tokens.update(cls._word_tokens(expansion, remove_stop_words=True))
+        return tokens
+
+    @classmethod
+    def _extract_relevant_excerpt(
+        cls,
+        body: str,
+        query_tokens: set[str],
+        *,
+        max_chars: int = 1800,
+        max_paragraphs: int = 4,
+    ) -> str:
+        """Pick relevant passages from anywhere in a guide instead of truncating its beginning."""
+        raw_paragraphs = [
+            part.strip()
+            for part in re.split(r"\n\s*\n", str(body or ""))
+            if part.strip()
+        ]
+        paragraphs: list[str] = []
+        for paragraph in raw_paragraphs:
+            if len(paragraph) > 1400:
+                # Imported pages sometimes arrive as one huge paragraph. Split those
+                # into sentences so a relevant middle section can still be retrieved.
+                sentences = re.split(r"(?<=[.!?])\s+(?=[A-ZА-ЯЁ0-9])", paragraph)
+                paragraphs.extend(piece.strip() for piece in sentences if piece.strip())
+            else:
+                paragraphs.append(paragraph)
+
+        if not paragraphs:
+            return ""
+
+        ranked: list[tuple[float, int]] = []
+        for index, paragraph in enumerate(paragraphs):
+            paragraph_tokens = set(cls._word_tokens(paragraph, remove_stop_words=True))
+            hits = query_tokens & paragraph_tokens
+            if not hits:
+                continue
+            heading_bonus = 1.5 if paragraph.lstrip().startswith("#") else 0.0
+            ranked.append((len(hits) * 2.0 + heading_bonus, index))
+
+        if not ranked:
+            selected = list(range(min(2, len(paragraphs))))
+        else:
+            selected_indices: set[int] = set()
+            for _, index in sorted(ranked, key=lambda item: (-item[0], item[1]))[:max_paragraphs]:
+                selected_indices.add(index)
+                # Keep the immediately preceding Markdown heading with its paragraph.
+                if index > 0 and paragraphs[index - 1].lstrip().startswith("#"):
+                    selected_indices.add(index - 1)
+            selected = sorted(selected_indices)
+
+        excerpt_parts: list[str] = []
+        used = 0
+        for index in selected:
+            part = paragraphs[index]
+            separator = "\n\n" if excerpt_parts else ""
+            remaining = max_chars - used - len(separator)
+            if remaining <= 0:
+                break
+            if len(part) > remaining:
+                part = part[:remaining].rstrip()
+            excerpt_parts.append(separator + part)
+            used += len(separator) + len(part)
+            if used >= max_chars:
+                break
+        return "".join(excerpt_parts).strip()
+
     def _guide_intent(self, query: str) -> str | None:
         text = (query or "").casefold().replace("ё", "е")
-        entity_kinds = {kind for kind, _ in self.find_entities_in_text(query, limit=6)}
+        entity_kinds = {kind for kind, _ in self.find_entities_in_text(query, limit=8)}
         asks_about_build = bool(re.search(
-            r"(как|стоит ли|кого|кого лучше|чем лучше|что лучше|прокач|развити|талант|приоритет|билд|стратег)",
+            r"(как|стоит ли|кого|кого лучше|чем лучше|что лучше|кто сильнее|сильнее|"
+            r"сравни|сравнение|прокач|развити|талант|приоритет|билд|стратег|"
+            r"выгоднее|кого выбрать|кого развивать)",
             text,
         ))
-        if re.search(r"(рейтинг|прогноз|завтра|послезавтра|предстоящ|расписани|календар|ranking|forecast)", text):
+        if re.search(
+            r"(рейтинг|рейтинги|ранг|топ игроков|событи|прогноз|завтра|послезавтра|"
+            r"предстоящ|расписани|календар|ranking|forecast|leaderboard)",
+            text,
+        ):
             return "ranking"
-        if re.search(r"(близост|влечени|кровн\\w*\\s+уз|партнер|партнер|lover|intimac|attract)", text):
+        if re.search(
+            r"(близост|влечени|кровн\w*\s+уз|партнер|партнёр|любовник|"
+            r"lover|intimac|attract|bond)",
+            text,
+        ):
             return "lover"
         if re.search(r"(ежеднев|задан|дейлик|престиж|daily task)", text):
             return "daily"
-        if re.search(r"(смотрител|warden|талант|приоритет)", text):
+        if re.search(
+            r"(смотрител|warden|талант|приоритет|сильнее|мощн|боевая сила|атрибут)",
+            text,
+        ):
             return "warden"
         if asks_about_build and "wardens" in entity_kinds:
             return "warden"
         if asks_about_build and "lovers" in entity_kinds:
             return "lover"
-        if re.search(r"(конклав|механик|игровые систем|фамильяр|питом|courtyard|conclave)", text):
+        if re.search(
+            r"(конклав|механик|игровые систем|фамильяр|питом|гильди|арен|"
+            r"кров|ресурс|courtyard|conclave|guild|arena)",
+            text,
+        ):
             return "general"
         return None
 
-    def search_guides(self, query: str, limit: int = 2) -> list[dict[str, Any]]:
-        """Return only guides with a measurable lexical/topic match to this question."""
+    def search_guides(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
+        """Hybrid lexical/topic retrieval with relevant passages selected from full documents."""
         query = (query or "").strip()
-        if not query or re.search(r"посмотри на скриншот игры|определи, что на нем показано", query, re.I):
+        if not query or re.search(
+            r"посмотри на скриншот игры|определи, что на нем показано", query, re.I
+        ):
             return []
 
-        query_tokens = set(self._word_tokens(query, remove_stop_words=True))
+        query_tokens = self._expanded_guide_tokens(query)
         intent = self._guide_intent(query)
+        entity_matches = self.find_entities_in_text(query, limit=8)
+        entity_tokens: set[str] = set()
+        for kind, entity in entity_matches:
+            for name in self._entity_names(kind, entity):
+                entity_tokens.update(self._word_tokens(name, remove_stop_words=True))
+
         if not intent and len(query_tokens) < 2:
             return []
 
-        intent_tokens = set(
-            self._word_tokens(GUIDE_INTENT_TERMS[intent], remove_stop_words=True)
-        ) if intent else set()
+        intent_tokens = (
+            set(self._word_tokens(
+                GUIDE_INTENT_TERMS[intent], remove_stop_words=True
+            ))
+            if intent else set()
+        )
+        retrieval_tokens = query_tokens | intent_tokens
 
         try:
             rows = self.store.connection.execute(
                 "SELECT title,body,source,category,updated_at FROM knowledge_documents"
             ).fetchall()
         except Exception:
+            log.exception("Could not read the local game knowledge index")
             return []
 
         ranked: list[tuple[float, dict[str, Any]]] = []
@@ -510,45 +629,66 @@ class GameKnowledge:
             doc = dict(row)
             title_text = str(doc.get("title") or "")
             body_text = str(doc.get("body") or "")
-            headings = " ".join(re.findall(r"^#+\s+(.+)$", body_text, flags=re.MULTILINE))
-            title_tokens = set(self._word_tokens(title_text + " " + headings, remove_stop_words=True))
-            body_tokens = set(self._word_tokens(body_text, remove_stop_words=True))
+            headings = " ".join(
+                re.findall(r"^#+\s+(.+)$", body_text, flags=re.MULTILINE)
+            )
+            title_tokens = set(self._word_tokens(
+                title_text + " " + headings, remove_stop_words=True
+            ))
+            body_token_list = self._word_tokens(body_text, remove_stop_words=True)
+            body_tokens = set(body_token_list)
             searchable_tokens = title_tokens | body_tokens
 
             query_title_hits = query_tokens & title_tokens
             query_body_hits = query_tokens & body_tokens
             intent_title_hits = intent_tokens & title_tokens
             intent_body_hits = intent_tokens & body_tokens
+            entity_hits = entity_tokens & searchable_tokens
 
             if intent:
                 intent_hits = intent_title_hits | intent_body_hits
                 if not intent_hits:
                     continue
-                # A topic match alone is insufficient when the question has other
-                # meaningful terms: at least one of them must also appear in the guide.
-                recognised_entity = bool(
-                    {"wardens", "lovers"} & {
-                        kind for kind, _ in self.find_entities_in_text(query, limit=6)
-                    }
-                )
-                if query_tokens and not (query_tokens & searchable_tokens) and not recognised_entity:
+                # A broad topic match is useful only when the document also touches
+                # the user's actual subject, or a named entity in that question.
+                if query_tokens and not (
+                    query_title_hits or query_body_hits or entity_hits
+                ):
                     continue
                 score = (
-                    4.0 * len(intent_title_hits)
-                    + 1.6 * len(intent_body_hits)
-                    + 4.5 * len(query_title_hits)
-                    + 2.0 * len(query_body_hits)
+                    4.2 * len(query_title_hits)
+                    + 2.1 * len(query_body_hits)
+                    + 2.0 * len(intent_title_hits)
+                    + 0.85 * len(intent_body_hits)
+                    + 3.2 * len(entity_hits)
                 )
             else:
                 if not query_title_hits and len(query_body_hits) < 2:
                     continue
-                score = 4.0 * len(query_title_hits) + 2.0 * len(query_body_hits)
+                score = 4.2 * len(query_title_hits) + 2.1 * len(query_body_hits)
 
-            if score > 0:
-                ranked.append((score, doc))
+            if score <= 0:
+                continue
 
-        ranked.sort(key=lambda item: (-item[0], str(item[1].get("title") or "")))
-        return [doc for _, doc in ranked[:max(1, min(int(limit), 2))]]
+            doc["relevance_score"] = round(score, 2)
+            doc["matched_terms"] = sorted(
+                query_title_hits | query_body_hits | intent_title_hits
+                | intent_body_hits | entity_hits
+            )[:16]
+            doc["excerpt"] = self._extract_relevant_excerpt(
+                body_text, retrieval_tokens, max_chars=1800
+            )
+            ranked.append((score, doc))
+
+        ranked.sort(
+            key=lambda item: (
+                -item[0],
+                str(item[1].get("title") or "").casefold(),
+            )
+        )
+        return [
+            doc for _, doc in ranked[:max(1, min(int(limit), 6))]
+        ]
 
     def _catalogue_source_link(self) -> tuple[str, str, str] | None:
         source = self._catalogue_source
@@ -591,9 +731,23 @@ class GameKnowledge:
             trust = ""
             url = ""
             if raw_source.startswith("external:"):
-                source = source_registry.get(raw_source.removeprefix("external:"), {})
+                source_id = raw_source.removeprefix("external:")
+                source = source_registry.get(source_id, {})
                 if not isinstance(source, dict):
                     source = {}
+                if not source:
+                    version = self.store.get_latest_knowledge_version(source_id)
+                    if version:
+                        source = {
+                            "title": version.get("title"),
+                            "url": version.get("source_url"),
+                            "source_type": version.get("source_type"),
+                            "trust": version.get("trust"),
+                            "notes": (
+                                "Сохранённая выдержка из живого поиска. Проверяй оригинал, "
+                                "дату и соответствие текущей версии игры."
+                            ),
+                        }
                 source_type = str(source.get("source_type") or source_type)
                 trust = str(source.get("trust") or "")
                 candidate_url = str(source.get("url") or "").strip()
@@ -628,12 +782,27 @@ class GameKnowledge:
             if isinstance(item, dict) and item.get("id")
         }
         for doc in docs:
-            excerpt = str(doc["body"])[:1100]
+            excerpt = str(doc.get("excerpt") or doc.get("body") or "")[:1800]
             raw_source = str(doc.get("source") or "")
             metadata = ""
             if raw_source.startswith("external:"):
                 source_id = raw_source.removeprefix("external:")
                 source = source_registry.get(source_id, {})
+                if not isinstance(source, dict):
+                    source = {}
+                if not source:
+                    version = self.store.get_latest_knowledge_version(source_id)
+                    if version:
+                        source = {
+                            "title": version.get("title"),
+                            "url": version.get("source_url"),
+                            "source_type": version.get("source_type"),
+                            "trust": version.get("trust"),
+                            "notes": (
+                                "Сохранённая выдержка из живого поиска; оригинал и актуальность "
+                                "необходимо проверять по дате и версии игры."
+                            ),
+                        }
                 source_type = str(source.get("source_type") or doc.get("category", "unknown"))
                 if source_type in {"developer", "official_store"}:
                     officiality = "официальный источник разработчика или магазин приложений"
@@ -653,9 +822,15 @@ class GameKnowledge:
                     f"\nURL: {source.get('url', '')}"
                     f"{notes_text}"
                 )
+            score = doc.get("relevance_score")
+            matched = doc.get("matched_terms") or []
+            relevance = (
+                f"\nРелевантность поиска: {score}; совпадения: {', '.join(map(str, matched[:12]))}"
+                if score is not None else ""
+            )
             blocks.append(
                 f"Источник: {raw_source}{metadata}\nМатериал: {doc['title']}\n"
-                f"Категория: {doc['category']}\nФрагмент:\n{excerpt}"
+                f"Категория: {doc['category']}{relevance}\nРелевантный фрагмент:\n{excerpt}"
             )
         return "\n\n---\n\n".join(blocks)
 

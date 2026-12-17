@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from nocturne.core_v2 import apply_core_schema
 from nocturne.store import SQLiteStore
 
 
@@ -46,6 +47,7 @@ class StoreTests(unittest.TestCase):
     def test_knowledge_candidate_requires_review_and_keeps_versions(self):
         with tempfile.TemporaryDirectory() as temp:
             store = SQLiteStore(Path(temp) / "test.sqlite3")
+            apply_core_schema(store.connection)
             store.update_sync_source_state(
                 "test_source", "https://example.com/guide", status="candidate_staged"
             )
@@ -72,6 +74,19 @@ class StoreTests(unittest.TestCase):
                 store.connection.execute("SELECT COUNT(*) FROM knowledge_documents").fetchone()[0],
                 1,
             )
+            core_candidate = store.connection.execute(
+                "SELECT candidate_type,status,evidence_id FROM knowledge_candidates_v2"
+            ).fetchone()
+            self.assertIsNotNone(core_candidate)
+            self.assertEqual(core_candidate["candidate_type"], "source_update")
+            self.assertEqual(core_candidate["status"], "approved")
+            evidence = store.connection.execute(
+                "SELECT review_status,evidence_kind FROM evidence_snapshots WHERE evidence_id=?",
+                (core_candidate["evidence_id"],),
+            ).fetchone()
+            # Admin approval indexes the source, but a search snippet is not a reviewed primary source.
+            self.assertEqual(evidence["review_status"], "unreviewed")
+            self.assertEqual(evidence["evidence_kind"], "search_snippet")
             versions = store.list_knowledge_versions()
             self.assertEqual(len(versions), 1)
             self.assertEqual(versions[0]["version_number"], 1)
