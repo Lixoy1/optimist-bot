@@ -21,6 +21,7 @@ from aiogram.types import FSInputFile, Message, BotCommand, ReplyParameters
 
 from .config import Settings
 from .core_v2 import CoreKnowledgeAdapter, apply_core_schema
+from .core_v2.knowledge_package import import_knowledge_package
 from .easter_eggs import EasterEggEngine
 from .knowledge import GameKnowledge
 from .game.calculator import GameCalculator
@@ -1666,11 +1667,26 @@ class NocturneApplication:
             migration = apply_core_schema(
                 self.store.connection, backup_path=backup_path
             )
+            package_path = self.settings.data_dir / "knowledge_base"
+            package_report = None
+            if (package_path / "manifest.json").is_file():
+                # Safe to run on every startup: package imports are versioned and idempotent.
+                package_report = import_knowledge_package(
+                    self.store.connection, package_path, dry_run=False
+                )
             self.core_knowledge = CoreKnowledgeAdapter(self.store.connection)
             log.info(
-                "NOCTURNE Core v2 enabled; schema=%s; migrated=%s; backup=%s",
+                "NOCTURNE Core v2 enabled; schema=%s; migrated=%s; backup=%s; "
+                "knowledge_sources=%s; knowledge_entities=%s; knowledge_facts=%s; "
+                "knowledge_relations=%s; pending_candidates=%s",
                 migration.version, migration.applied,
                 migration.backup_path or "not-needed",
+                (package_report or {}).get("sources", 0),
+                (package_report or {}).get("entities", 0),
+                (package_report or {}).get("facts_imported", 0),
+                (package_report or {}).get("relations_imported", 0),
+                ((package_report or {}).get("fact_candidates", 0)
+                 + (package_report or {}).get("relation_candidates", 0)),
             )
         if not self.settings.listen_group_history:
             purged = self.store.clear_group_message_history()
