@@ -244,6 +244,34 @@ class WikiKnowledgeTests(unittest.TestCase):
         self.assertEqual(docs[0]["language"], "en")
         self.assertEqual(docs[0]["source"], "community/en-warden-progression.md")
 
+    def test_russian_translation_citation_points_to_original_source(self):
+        knowledge = self.knowledge
+        knowledge._sources = [{
+            "id": "guide_source",
+            "source_id": "guide_source",
+            "aliases": ["legacy_guide"],
+            "title": "Original English Warden guide",
+            "url": "https://example.com/warden-guide",
+            "source_type": "community_guide",
+            "trust": "medium",
+        }]
+        docs = [{
+            "title": "RU translation · guide_source",
+            "source": "translation:guide_source",
+            "category": "guide_translation_ru",
+            "excerpt": "Русская адаптация руководства по Смотрителям.",
+        }]
+
+        context = knowledge.format_guide_context(docs)
+        citation = knowledge.format_guide_source_citations_html(docs)
+
+        self.assertIn("машинная русская адаптация", context)
+        self.assertIn("производная копия", context)
+        self.assertIn("https://example.com/warden-guide", context)
+        self.assertIn('href="https://example.com/warden-guide"', citation)
+        self.assertIn("русская адаптация", citation)
+        self.assertIn("community_guide", citation)
+
     def test_canonical_source_registry_preserves_old_ids_as_aliases(self):
         package = self.data / "knowledge_base"
         (package / "source_registry.json").write_text(json.dumps({
