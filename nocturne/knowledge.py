@@ -66,6 +66,22 @@ GUIDE_QUERY_EXPANSIONS = (
      "партнер близость влечение доверие кровные узы lover intimacy attraction bond"),
     (r"(кровн\w*\s+уз|красн\w*\s+уз)",
      "кровные узы scarlet bonds attribute bonus"),
+    (r"\b(смотрител\w*|warden\w*)",
+     "смотритель смотрители смотрителя смотрителей талант таланты звезды специализация развитие прокачка warden wardens talent talents stars specialization development"),
+    (r"\b(партнер\w*|партн[её]р\w*|возлюблен\w*|lover\w*)",
+     "партнер партнеры возлюбленный возлюбленные близость влечение доверие свидание романтика наследник кровные узы lover lovers intimacy attraction affinity date romance heir scarlet bonds"),
+    (r"\b(арен\w*|arena\b)",
+     "арена атакующий ростер флаги вызов реванш охота тренажерный зал arena roster flags challenge revenge hunt gym"),
+    (r"\b(фамильяр\w*|питом\w*|familiar\w*)",
+     "фамильяр фамильяры питомец питомцы гнездо яйцо конъюнкция мутация наследование связь familiar familiars nest egg conjunction mutation inheritance bond"),
+    (r"\b(конклав\w*|conclave\w*)",
+     "конклав совет советы баллы совета флаги печати дерево ветви книги атрибуты conclave assembly points seals tree"),
+    (r"\b(нектар\w*|кров\w*|летуч\w*\s+мыш\w*|nectar\b|bats\b)",
+     "нектар кровь летучие мыши сбор замок ресурсы расход атрибуты харизма интеллект воля nectar blood bats castle collection resources allure intellect spirit"),
+    (r"\b(исследован\w*|exploration\b)",
+     "исследование главы этапы летучие мыши сила основной квест exploration chapters bats strength main quest"),
+    (r"\b(событи\w*|ивент\w*|event\w*|рейтинг\w*|ranking\w*)",
+     "событие ивент рейтинг очки награды расписание подготовка накопления event events ranking ranks rewards schedule preparation stockpile"),
 )
 
 WIKI_QUERY_EXPANSIONS = (
