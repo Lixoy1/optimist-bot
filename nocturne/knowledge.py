@@ -844,8 +844,15 @@ class GameKnowledge:
                 # If only a translated/expanded term matched, use the cross-language
                 # expansion as a fallback. Prefer literal query words whenever possible.
                 excerpt_tokens = query_tokens | intent_tokens | entity_tokens
+            # Rank excerpts on the user's actual wording first. Expanded synonyms
+            # are a fallback for cross-language retrieval, not a reason to include
+            # unrelated opening paragraphs just because they share broad vocabulary.
+            raw_excerpt_tokens = raw_query_tokens | entity_tokens
+            body_tokens_for_excerpt = set(self._word_tokens(body_text, remove_stop_words=True))
+            if not (raw_excerpt_tokens & body_tokens_for_excerpt):
+                raw_excerpt_tokens = query_tokens | intent_tokens | entity_tokens
             doc["excerpt"] = self._extract_relevant_excerpt(
-                body_text, excerpt_tokens, max_chars=1800
+                body_text, raw_excerpt_tokens, max_chars=1800
             )
             ranked.append((score, doc))
 
