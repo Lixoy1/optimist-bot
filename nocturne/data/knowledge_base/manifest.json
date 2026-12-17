@@ -45,9 +45,9 @@
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 44,
+  "russian_fact_localizations": 77,
   "release_note_facts": 9,
-  "bundled_russian_guides": 9,
+  "bundled_russian_guides": 13,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 111,
@@ -56,7 +56,7 @@
   },
   "russian_guide_corpus": {
     "as_of": "2026-12-17",
-    "bundled_guides": 9,
+    "bundled_guides": 13,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -66,7 +66,11 @@
       "Conclave, Arena, talents and books",
       "Vampire Dominion v2.1 calculator",
       "events, rankings and resource saving",
-      "official release 1.053.006"
+      "official release 1.053.006",
+      "Familiars: nests, breeding, mutation and Bonds",
+      "Underworld, Arena and Bloodtide",
+      "Sinistria and Russian video research",
+      "disputed values and open research questions"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed."
   }
