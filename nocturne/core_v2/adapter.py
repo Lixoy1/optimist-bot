@@ -81,7 +81,7 @@ class CoreKnowledgeAdapter:
             if entity.get("ambiguous"):
                 continue
             entity_id = str(entity["entity_id"])
-            for row in get_latest_facts(self.connection, entity_id)[:max_facts_per_entity]:
+            for row in get_latest_facts(self.connection, entity_id, include_evidence=True)[:max_facts_per_entity]:
                 fact_id = str(row.get("fact_id") or "")
                 if not fact_id or fact_id in seen_facts:
                     continue
