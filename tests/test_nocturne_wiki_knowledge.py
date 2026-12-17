@@ -101,6 +101,19 @@ class WikiKnowledgeTests(unittest.TestCase):
         self.assertIn("event:Nectar Consumption", ranking_subjects)
         self.assertIn("feature:Rankings", ranking_subjects)
 
+    def test_repository_snapshot_retrieves_dominance_from_russian_query(self):
+        repository_data = Path(__file__).resolve().parents[1] / "nocturne" / "data"
+        knowledge = GameKnowledge(repository_data, self.assets, self.store)
+
+        facts = knowledge.search_wiki_facts(
+            "Объясни систему господства: сила, влияние, ресурсы и их применение.",
+            limit=20,
+        )
+        subjects = {fact.get("subject") for fact in facts}
+        predicates = {fact.get("predicate") for fact in facts}
+        self.assertTrue({"dominance", "metric:Dominance"} & subjects)
+        self.assertTrue({"effects_qualitative", "effects"} & predicates)
+
     def test_repository_snapshot_retrieves_practical_warden_strategy(self):
         repository_data = Path(__file__).resolve().parents[1] / "nocturne" / "data"
         knowledge = GameKnowledge(repository_data, self.assets, self.store)
