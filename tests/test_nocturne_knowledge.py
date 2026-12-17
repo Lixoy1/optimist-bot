@@ -430,6 +430,11 @@ class UnifiedRussianKnowledgeCorpusTests(unittest.TestCase):
             excerpt = " ".join(str(doc.get("excerpt") or "") for doc in matched).casefold()
             self.assertIn("vampire dominion v2.1", excerpt)
             self.assertIn("не подбирает", excerpt)
+            short_query_docs = knowledge.search_guides("калькулятор репутации")
+            self.assertTrue(any(
+                "ru_13_reputation_calculator_and_simulation" in str(doc.get("source") or "")
+                for doc in short_query_docs
+            ))
             store.close()
 
     def test_russian_guide_synthesis_is_indexed_and_searchable(self):
