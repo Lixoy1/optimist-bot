@@ -53,7 +53,7 @@ GUIDE_SUFFIXES = (
 
 GUIDE_QUERY_EXPANSIONS = (
     (r"\bгосподств\w*|\bdominance\b",
-     "dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
+     "господство господства господстве господством лорд защитник профиль атрибуты сила харизма интеллект воля замок ресурсы летучие мыши исследование развитие показатели dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
     (r"\b(сильнее|сильный|сильная|мощнее|мощный|мощная)\b",
      "сила мощь боевая мощь боевая сила power strength combat"),
     (r"\b(прокач|развив|качат|влож|инвестир)\w*",
@@ -70,11 +70,11 @@ GUIDE_QUERY_EXPANSIONS = (
 
 WIKI_QUERY_EXPANSIONS = (
     (r"\bгосподств\w*|\bdominance\b",
-     "dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
+     "господство господства господстве господством лорд защитник профиль атрибуты сила харизма интеллект воля замок ресурсы летучие мыши исследование развитие показатели dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
     (r"\bбанкет\w*|\bbanquet\w*|\bпир\w*",
-     "banquet banquets banquet store banquet points banquet entries banquet participation banquet refresh банкеты магазин обновление очки"),
+     "банкет банкеты банкетный пиры магазин очки участия обновление награды banquet banquets banquet store banquet points banquet entries banquet participation banquet refresh"),
     (r"\bрейтинг\w*|\bранг\w*|\bтоп\w*|\bleaderboard\w*|\branking\w*",
-     "ranking rankings leaderboard ranked event personal guild mvp score points рейтинг рейтинги таблица лидеров личный гильдейский"),
+     "рейтинг рейтинги ранги таблица лидеров личный гильдейский очки баллы соревнование событие ranking rankings leaderboard ranked event personal guild mvp score points"),
     (r"\bивент\w*|\bсобыти\w*|\bevent\w*|\bminigame\w*",
      "event events event_type event_mechanics minigame seasonal cross-server schedule reward rewards ивенты события миниигра"),
     (r"\bнаград\w*|\bприз\w*|\breward\w*|\bprize\w*",
