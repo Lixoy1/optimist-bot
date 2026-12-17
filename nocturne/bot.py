@@ -1383,11 +1383,15 @@ class NocturneApplication:
         guide_query = (message.caption or "").strip() if message.photo else user_text
         if not message.photo:
             guide_query = build_guide_query(guide_query, history)
-        docs = self.knowledge.search_guides(guide_query, limit=5) if guide_query else []
+        # One retrieval call gathers both Russian/English guide passages and
+        # structured Wiki facts. The individual rankers remain separate and testable.
+        knowledge_result = (
+            self.knowledge.retrieve_knowledge(guide_query, guide_limit=5, fact_limit=16)
+            if guide_query else {"guides": [], "wiki_facts": []}
+        )
+        docs = knowledge_result["guides"]
+        wiki_facts = knowledge_result["wiki_facts"]
         guide_context = self.knowledge.format_guide_context(docs)
-        # Read the structured Wiki snapshot directly. This path is independent of
-        # Core v2 schema installation and never writes to the production database.
-        wiki_facts = self.knowledge.search_wiki_facts(guide_query, limit=16) if guide_query else []
         wiki_context = self.knowledge.format_wiki_context(wiki_facts)
         recent_context = "\n".join(
             [user_text, *(item["content"] for item in history[-6:])]
@@ -1765,10 +1769,14 @@ class NocturneApplication:
                 )
         user_guides_loaded = self.knowledge.ingest_guides(self.settings.data_dir / "guides")
         bundled_guides_loaded = self.knowledge.ingest_guides(Path(__file__).parent / "guides")
+        wiki_synthesis_loaded = self.knowledge.ingest_guides(
+            self.settings.data_dir / "knowledge_base"
+        )
         log.info(
-            "Loaded %d user guide files and %d bundled reference guides.",
+            "Loaded %d user guide files, %d bundled reference guides and %d Wiki synthesis files.",
             user_guides_loaded,
             bundled_guides_loaded,
+            wiki_synthesis_loaded,
         )
         await self.setup()
         sync_task = None
