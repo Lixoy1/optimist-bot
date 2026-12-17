@@ -1157,8 +1157,9 @@ class GameKnowledge:
             source_type = str(doc.get("category") or "локальный материал")
             trust = ""
             url = ""
-            if raw_source.startswith("external:"):
-                source_id = raw_source.removeprefix("external:")
+            if raw_source.startswith(("external:", "translation:")):
+                is_translation = raw_source.startswith("translation:")
+                source_id = raw_source.removeprefix("translation:") if is_translation else raw_source.removeprefix("external:")
                 source = source_registry.get(source_id, {})
                 if not isinstance(source, dict):
                     source = {}
@@ -1182,6 +1183,9 @@ class GameKnowledge:
                 if parsed.scheme in {"https", "http"} and parsed.netloc:
                     url = candidate_url
                 citation_label = str(source.get("title") or title)
+                if is_translation:
+                    citation_label += " · русская адаптация"
+                    source_type = "производный машинный перевод"
             else:
                 citation_label = f"{title} · {raw_source or 'локальная библиотека'}"
             identity = (citation_label, url)
@@ -1214,8 +1218,9 @@ class GameKnowledge:
             excerpt = str(doc.get("excerpt") or doc.get("body") or "")[:1800]
             raw_source = str(doc.get("source") or "")
             metadata = ""
-            if raw_source.startswith("external:"):
-                source_id = raw_source.removeprefix("external:")
+            if raw_source.startswith(("external:", "translation:")):
+                is_translation = raw_source.startswith("translation:")
+                source_id = raw_source.removeprefix("translation:") if is_translation else raw_source.removeprefix("external:")
                 source = source_registry.get(source_id, {})
                 if not isinstance(source, dict):
                     source = {}
@@ -1244,12 +1249,17 @@ class GameKnowledge:
                     officiality = "сторонний/пользовательский источник; не является официальной документацией разработчика"
                 source_notes = str(source.get("notes") or "").strip()
                 notes_text = f"\nОговорка источника: {source_notes}" if source_notes else ""
+                translation_note = (
+                    "\nФормат: машинная русская адаптация одобренного оригинала; "
+                    "это производная копия, не независимое подтверждение."
+                    if is_translation else ""
+                )
                 metadata = (
                     f"\nТип источника: {source_type}"
                     f"\nУровень доверия: {source.get('trust', 'не оценён')}"
-                    f"\nОфициальность: {officiality}"
-                    f"\nURL: {source.get('url', '')}"
-                    f"{notes_text}"
+                    f"\nОфициальность оригинала: {officiality}"
+                    f"\nURL оригинала: {source.get('url', '')}"
+                    f"{notes_text}{translation_note}"
                 )
             score = doc.get("relevance_score")
             matched = doc.get("matched_terms") or []
