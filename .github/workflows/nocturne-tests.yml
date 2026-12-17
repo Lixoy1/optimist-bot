@@ -5,11 +5,13 @@ on:
     branches:
       - feature/nocturne-game-bot
       - feature/nocturne-master-v2-integration
+      - feature/nocturne-wiki-trust-reminders
       - 'deploy/nocturne-*'
   pull_request:
     branches:
       - main
       - feature/nocturne-core-v2-foundation
+      - feature/nocturne-master-v2-integration
       - 'deploy/nocturne-*'
 
 jobs:
