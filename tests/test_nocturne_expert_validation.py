@@ -80,7 +80,7 @@ class ExpertValidationTests(unittest.TestCase):
         reply["used_fact_ids"] = []
         result = validate_reply(reply, offered_facts=self.facts)
         self.assertFalse(result.ok)
-        self.assertTrue(any(error["code"] == "used_facts_claim_mismatch" for error in result.errors))
+        self.assertTrue(any(error["code"] == "used_fact_ids_claim_mismatch" for error in result.errors))
 
     def test_banned_meta_phrase_fails(self):
         text = "Согласно базе знаний, ответ такой."
