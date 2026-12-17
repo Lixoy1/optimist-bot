@@ -1035,7 +1035,7 @@ class NocturneApplication:
             await self._reply_message(message, 
                 "<b>NOCTURNE STATUS</b>\n"
                 + core_line
-                f"StarIMG / DeepSeek key: {'🟢' if self.settings.deepseek_api_key else '⚪'}\n"
+                + f"StarIMG / DeepSeek key: {'🟢' if self.settings.deepseek_api_key else '⚪'}\n"
                 f"OpenRouter fallback: {'🟢' if self.settings.openrouter_api_key else '⚪'}\n"
                 f"Groq legacy fallback: {'🟢' if self.settings.groq_api_key else '⚪'}\n"
                 f"Game records: Wardens {len(self.knowledge._data['wardens'])}, "
