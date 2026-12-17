@@ -195,6 +195,19 @@ class NocturneCoreV2Tests(unittest.TestCase):
         self.assertEqual(before,knowledge_stats(self.conn))
 
 
+    def test_adapter_returns_exact_fact_and_relation_references(self):
+        apply_core_schema(self.conn)
+        import_local_catalog(self.conn, self._catalogue())
+        adapter = CoreKnowledgeAdapter(self.conn)
+        facts, relations = adapter.evidence_bundle("Расскажи про Лоренцо и его таланты")
+        self.assertTrue(facts)
+        self.assertTrue(relations)
+        self.assertTrue(all(item.get("fact_id") and "value" in item for item in facts))
+        self.assertTrue(all(item.get("relation_id") and item.get("status") for item in relations))
+        context = adapter.format_context("Расскажи про Лоренцо и его таланты")
+        self.assertIn(f"ref={facts[0]['fact_id']}", context)
+        self.assertIn(f"ref={relations[0]['relation_id']}", context)
+
     def test_existing_version_one_database_upgrades_to_v2_additively(self):
         from nocturne.core_v2.migrations import MIGRATION_TABLE, SCHEMA_PATH
 

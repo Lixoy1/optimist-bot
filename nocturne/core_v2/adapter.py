@@ -67,6 +67,52 @@ class CoreKnowledgeAdapter:
                 break
         return found
 
+    def evidence_bundle(
+        self, query: str, *, max_entities: int = 4,
+        max_facts_per_entity: int = 12, max_relations_per_entity: int = 6,
+    ) -> tuple[list[dict], list[dict]]:
+        """Return the exact read-only fact/relation records offered for this turn."""
+        entities = self._matches(query, max_entities)
+        facts_out: list[dict] = []
+        relations_out: list[dict] = []
+        seen_facts: set[str] = set()
+        seen_relations: set[str] = set()
+        for entity in entities:
+            if entity.get("ambiguous"):
+                continue
+            entity_id = str(entity["entity_id"])
+            for row in get_latest_facts(self.connection, entity_id)[:max_facts_per_entity]:
+                fact_id = str(row.get("fact_id") or "")
+                if not fact_id or fact_id in seen_facts:
+                    continue
+                try:
+                    value = json.loads(row.get("value_json") or "null")
+                except (TypeError, ValueError):
+                    value = row.get("value_json")
+                facts_out.append({
+                    "fact_id": fact_id,
+                    "status": str(row.get("status") or "unknown").lower(),
+                    "predicate": str(row.get("predicate") or ""),
+                    "value": value,
+                    "subject_id": entity_id,
+                    "version": row.get("version"),
+                })
+                seen_facts.add(fact_id)
+            for row in get_latest_relations(self.connection, entity_id)[:max_relations_per_entity]:
+                relation_id = str(row.get("relation_id") or "")
+                if not relation_id or relation_id in seen_relations:
+                    continue
+                relations_out.append({
+                    "relation_id": relation_id,
+                    "status": str(row.get("status") or "unknown").lower(),
+                    "relation_type": str(row.get("relation_type") or ""),
+                    "from_entity_id": str(row.get("from_entity_id") or ""),
+                    "to_entity_id": str(row.get("to_entity_id") or ""),
+                    "version": row.get("version"),
+                })
+                seen_relations.add(relation_id)
+        return facts_out, relations_out
+
     def format_context(
         self, query: str, *, max_entities: int = 4,
         max_facts_per_entity: int = 8, max_chars: int = 4500,
@@ -116,7 +162,7 @@ class CoreKnowledgeAdapter:
                 if len(rendered) > 360:
                     rendered = rendered[:357] + "..."
                 status = str(fact.get("status") or "unknown")
-                line = f"- {fact['predicate']}: {rendered} [{status}; v{fact['version']}]"
+                line = f"- {fact['predicate']}: {rendered} [{status}; v{fact['version']}; ref={fact['fact_id']}]"
                 source_id = fact.get("primary_source_id")
                 if source_id:
                     source = self.connection.execute(
@@ -136,7 +182,7 @@ class CoreKnowledgeAdapter:
                     (other_id,),
                 ).fetchone()
                 other_name = (other["display_name"] or other["canonical_name"]) if other else other_id
-                lines.append(f"- Связь: {relation['relation_type']} → {other_name} [{relation['status']}]")
+                lines.append(f"- Связь: {relation['relation_type']} → {other_name} [{relation['status']}; ref={relation['relation_id']}]")
             conflicts = self.connection.execute(
                 """SELECT summary FROM conflicts WHERE subject_id=? AND state='open'
                    ORDER BY updated_at DESC LIMIT 3""",

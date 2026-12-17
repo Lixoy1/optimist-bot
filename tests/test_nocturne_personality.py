@@ -21,13 +21,16 @@ class ConciseOutputTests(unittest.TestCase):
         self.assertIn("цену упущенной возможности", CORE_PERSONALITY.casefold())
         self.assertIn("Не изображай личный игровой аккаунт", CORE_PERSONALITY)
 
-    def test_polinas_persona_lore_is_preserved(self):
+    def test_private_polinas_lore_is_not_in_the_shared_base_prompt(self):
         prompt = build_system_prompt()
-        self.assertIn("Её звали Полина", prompt)
-        self.assertIn("не рассказывай эту легенду целиком без повода", prompt)
+        self.assertNotIn("@Poli_Mixa", prompt)
+        self.assertNotIn("Её звали Полина", prompt)
+        self.assertIn("только тогда, когда приложение явно передало разрешённую", prompt)
+        owner_prompt = build_system_prompt(egg_hint="Некоторые воспоминания остаются со мной.")
+        self.assertIn("СЕЙЧАС СРАБОТАЛ ОДИН КОНТЕКСТНЫЙ ОТГОЛОС", owner_prompt)
 
     def test_polina_reference_never_delays_practical_calculation(self):
-        self.assertIn("сначала полностью реши задачу", CORE_PERSONALITY)
+        self.assertIn("сначала полностью реши", CORE_PERSONALITY)
         self.assertIn("Не задерживай расчёт вступлением", CORE_PERSONALITY)
 
     def test_historical_rows_can_be_summed_without_interpolation(self):

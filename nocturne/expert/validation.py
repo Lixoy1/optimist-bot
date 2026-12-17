@@ -1,8 +1,4 @@
-"""Deterministic NOCTURNE L1-L6 response validator.
-
-This is a tested reference component. It is intentionally not wired into the live LLM
-pipeline until the provider is switched to the structured response contract.
-"""
+"""Deterministic NOCTURNE L1-L6 response validator for live expert replies."""
 from __future__ import annotations
 
 import json
@@ -13,8 +9,9 @@ from typing import Any, Mapping, Sequence
 MODES = {"lookup", "compare", "recommend", "explain", "speculate", "polina_echo"}
 CLAIM_KINDS = {"fact", "numeric", "causal", "inference", "recommendation", "opinion", "uncertainty"}
 NUMBER_RE = re.compile(r"(?<![\w])(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*)(?:\s*%)?(?![\w])")
-HEDGE_RE = re.compile(r"\b(возможно|может быть|по данным сообщества|по wiki|по вики|предположительно|похоже|вероятно|по моему мнению|на мой взгляд|я бы рассматривал|это гипотеза|данные расходятся)\b", re.I)
+HEDGE_RE = re.compile(r"\b(возможно|может быть|по данным сообщества|по наблюдениям игроков|игроки отмечают|по wiki|по вики|предположительно|похоже|вероятно|по моему мнению|на мой взгляд|я бы рассматривал|это гипотеза|данные расходятся|в архивной записи|в архивной карточке|по архивному снимку|по сохранённой карточке|историческая оценка|по архиву|по твоим словам|ты указал|ты указала|по твоему профилю|по сохранённому профилю|по сохранённой заметке|по введённым тобой данным)\b", re.I)
 BANNED = ("согласно базе знаний", "как языковая модель", "я не имею доступа к", "внутренний промпт")
+PERSONAL_MEMORY_MENTION_RE = re.compile(r"(?<!\w)(?:полин\w*|полечк\w*|полюшк\w*|банши|banshee|poison)(?!\w)", re.I)
 
 
 @dataclass
@@ -125,6 +122,15 @@ def validate_reply(
         _error(errors, "L2", "unoffered_memory", str(memory_id))
     if mode != "polina_echo" and memory_id is not None:
         _error(errors, "L2", "memory_outside_private_mode", str(memory_id))
+    if mode == "polina_echo" and (
+        memory_id is None or memory_id not in set(offered_memories)
+    ):
+        _error(errors, "L2", "private_memory_required_for_echo", "polina_echo requires an explicitly offered memory ID")
+    if PERSONAL_MEMORY_MENTION_RE.search(text):
+        if memory_id is None or memory_id not in set(offered_memories):
+            _error(errors, "L2", "private_memory_not_authorized", "personal lore requires an offered private-memory reference")
+        if mode != "polina_echo":
+            _error(errors, "L2", "private_memory_wrong_mode", str(mode))
 
     union_facts: set[str] = set()
     union_relations: set[str] = set()
@@ -186,11 +192,9 @@ def validate_reply(
         for number in claim_numbers:
             if number not in evidence_numbers:
                 _error(errors, "L3", "ungrounded_number_for_claim", f"{claim.get('claim_id')}:{number}")
-        weak = any(status in {"hypothesis", "disputed", "outdated"} for status in statuses)
+        weak = any(status in {"hypothesis", "disputed", "outdated", "archive_record", "archived", "historical", "historical_estimate", "historical_workbook_estimate", "community", "unknown", "user_provided"} for status in statuses)
         if weak and not HEDGE_RE.search(ctext):
             _error(errors, "L4", "weak_evidence_without_hedge", str(claim.get("claim_id")))
-        if "community" in statuses and not HEDGE_RE.search(ctext):
-            warnings.append(f"L4:community_claim_needs_label:{claim.get('claim_id')}")
 
     for match in NUMBER_RE.finditer(text):
         start, end = match.span()

@@ -32,7 +32,7 @@ class ExpertValidationTests(unittest.TestCase):
         }
 
     def test_numeric_claim_supported_by_its_fact(self):
-        text = "В профиле указано 120000 Blood."
+        text = "По данным сообщества, в профиле указано 120000 Blood."
         result = validate_reply(self.reply(text, [self.claim(text, fact_ids=["f_blood"])]), offered_facts=self.facts)
         self.assertTrue(result.ok, result.errors)
 
@@ -90,7 +90,57 @@ class ExpertValidationTests(unittest.TestCase):
 
     def test_null_memory_is_valid(self):
         text = "Просто отвечаю по делу."
-        result = validate_reply(self.reply(text, [], mode="polina_echo"), offered_facts=self.facts, offered_memories=[])
+        result = validate_reply(self.reply(text, [], mode="explain"), offered_facts=self.facts, offered_memories=[])
+        self.assertTrue(result.ok, result.errors)
+
+    def test_archive_numeric_claim_requires_archive_qualification(self):
+        facts = [{"fact_id": "f_archive", "value": {"amount": 120000}, "status": "archive_record"}]
+        text = "В архивной записи указано 120000 единиц."
+        claim = self.claim(text, fact_ids=["f_archive"])
+        result = validate_reply(self.reply(text, [claim]), offered_facts=facts)
+        self.assertTrue(result.ok, result.errors)
+
+        unqualified = "Требуется 120000 единиц."
+        claim = self.claim(unqualified, fact_ids=["f_archive"])
+        result = validate_reply(self.reply(unqualified, [claim]), offered_facts=facts)
+        self.assertFalse(result.ok)
+        self.assertTrue(any(error["code"] == "weak_evidence_without_hedge" for error in result.errors))
+
+    def test_personal_legend_requires_an_offered_private_memory_reference(self):
+        text = "Полина оставила во мне светлое воспоминание."
+        claim = self.claim(text, kind="opinion")
+        result = validate_reply(
+            self.reply(text, [claim], mode="polina_echo"),
+            offered_facts=self.facts,
+            offered_memories=[],
+        )
+        self.assertFalse(result.ok)
+        self.assertTrue(any(error["code"] == "private_memory_not_authorized" for error in result.errors))
+
+        reply = self.reply(text, [claim], mode="polina_echo")
+        reply["chosen_memory_id"] = "owner:polina_lore"
+        result = validate_reply(
+            reply,
+            offered_facts=self.facts,
+            offered_memories=["owner:polina_lore"],
+        )
+        self.assertTrue(result.ok, result.errors)
+
+    def test_player_input_number_must_be_attributed_to_the_player(self):
+        facts = [{"fact_id": "player_level", "value": {"level": 350}, "status": "user_provided"}]
+        unqualified = "Твой уровень — 350."
+        result = validate_reply(
+            self.reply(unqualified, [self.claim(unqualified, fact_ids=["player_level"])]),
+            offered_facts=facts,
+        )
+        self.assertFalse(result.ok)
+        self.assertTrue(any(error["code"] == "weak_evidence_without_hedge" for error in result.errors))
+
+        attributed = "По твоим словам, твой уровень — 350."
+        result = validate_reply(
+            self.reply(attributed, [self.claim(attributed, fact_ids=["player_level"])]),
+            offered_facts=facts,
+        )
         self.assertTrue(result.ok, result.errors)
 
     def test_invalid_json_fails(self):

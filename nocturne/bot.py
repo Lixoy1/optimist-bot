@@ -30,6 +30,7 @@ from .store import SQLiteStore
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
 from .expert.private_memory_gate import may_access_private_memory
+from .expert.runtime import complete_expert_reply, should_use_expert_contract
 from .discovery import TavilyDiscovery, should_live_search
 from .reminders import (
     format_schedule,
@@ -1011,6 +1012,7 @@ class NocturneApplication:
                 f"Live search: {html.escape(self.web_discovery.status)}; "
                 f"cache: {len(self.web_discovery._cache)} queries\n"
                 f"Group history: {'opted in' if self.settings.listen_group_history else 'off'}\n"
+                f"Expert validation: {'on' if getattr(self.settings, 'expert_validation_enabled', True) else 'off'}; repair attempts: {getattr(self.settings, 'expert_repair_attempts', 1)}\n"
                 f"Last AI: {html.escape(self.llm.last_provider)}/{html.escape(self.llm.last_model)}"
             )
 
@@ -1296,6 +1298,7 @@ class NocturneApplication:
             self.settings.easter_eggs_enabled
             and (is_private or self.settings.easter_eggs_in_groups)
         )
+        personal_memory_allowed = False
         if allow_eggs:
             personal_memory_allowed = may_access_private_memory(
                 enabled=self.settings.polina_memory_enabled,
@@ -1413,6 +1416,12 @@ class NocturneApplication:
             self.core_knowledge.format_context(recent_context)
             if self.core_knowledge is not None else ""
         )
+        core_facts: list[dict] = []
+        core_relations: list[dict] = []
+        if self.core_knowledge is not None:
+            core_facts, core_relations = self.core_knowledge.evidence_bundle(
+                recent_context, max_entities=4, max_facts_per_entity=8, max_relations_per_entity=4
+            )
         context_parts = [
             part for part in (
                 guide_context, entity_context, calculator_context, core_context
@@ -1480,11 +1489,116 @@ class NocturneApplication:
         )
         response_tokens = {"vision": 520, "reasoning": 680, "chat": 420}[task]
         try:
-            answer = await self.llm.complete(
-                conversation,
-                task=task,
-                max_tokens=response_tokens,
+            game_context_available = bool(
+                docs or entity_context or calculator_context or core_context
+                or GAME_TERMS.search(recent_context)
             )
+            use_expert_contract = bool(getattr(
+                self.settings, "expert_validation_enabled", True
+            )) and should_use_expert_contract(
+                user_text,
+                has_game_context=game_context_available or bool(REASONING_TERMS.search(user_text)),
+                is_vision=bool(image_data_url),
+            )
+            if use_expert_contract:
+                offered_facts: list[dict] = [
+                    {
+                        "fact_id": "user_input:current",
+                        "status": "user_provided",
+                        "predicate": "current_player_message",
+                        "value": user_text,
+                    }
+                ]
+                if personal_context:
+                    offered_facts.append({
+                        "fact_id": "player_context:private",
+                        "status": "user_provided",
+                        "predicate": "private_player_profile_and_notes",
+                        "value": personal_context,
+                    })
+                for index, (kind, entity) in enumerate(
+                    self.knowledge.find_entities_in_text(recent_context, limit=4), start=1
+                ):
+                    offered_facts.append({
+                        "fact_id": f"catalogue:{kind}:{entity.get('id', index)}",
+                        "status": "archive_record",
+                        "predicate": f"catalogue_entry:{kind}",
+                        "value": entity,
+                    })
+                source_registry = {
+                    str(item.get("id")): item
+                    for item in self.knowledge._sources
+                    if isinstance(item, dict) and item.get("id")
+                }
+                for index, doc in enumerate(docs, start=1):
+                    raw_source = str(doc.get("source") or "")
+                    status = "archive_record"
+                    if raw_source.startswith("external:"):
+                        source_id = raw_source.removeprefix("external:")
+                        source = source_registry.get(source_id, {})
+                        source_type = str(source.get("source_type") or "").casefold()
+                        if source_type == "spoiler_channel":
+                            status = "hypothesis"
+                        elif source_type in {"developer", "official_store"}:
+                            status = "official"
+                        elif source_type in {"official_community", "community"}:
+                            status = "community"
+                        elif source:
+                            status = "community"
+                    offered_facts.append({
+                        "fact_id": f"guide:{index}",
+                        "status": status,
+                        "predicate": f"relevant_guide_excerpt:{doc.get('title', index)}",
+                        "value": str(doc.get("excerpt") or doc.get("body") or "")[:1800],
+                    })
+                if core_context:
+                    offered_facts.append({
+                        "fact_id": "core:formatted_context",
+                        "status": "archive_record",
+                        "predicate": "core_v2_event_and_context_excerpt",
+                        "value": core_context,
+                    })
+                if web_context:
+                    offered_facts.append({
+                        "fact_id": "web:current_search",
+                        "status": "community",
+                        "predicate": "live_search_excerpts",
+                        "value": web_context,
+                    })
+                offered_facts.extend(core_facts)
+                offered_relations = core_relations
+                offered_calculations = (
+                    [{"calculation_id": "calculator:current", "result": calculator_context}]
+                    if calculator_context else []
+                )
+                offered_memories = (
+                    ["owner:polina_lore"]
+                    if personal_memory_allowed and reaction is not None and reaction.category not in {"creator", "flirt"} else []
+                )
+                expert_reply = await complete_expert_reply(
+                    self.llm,
+                    conversation,
+                    offered_facts=offered_facts,
+                    offered_relations=offered_relations,
+                    offered_calculations=offered_calculations,
+                    offered_memories=offered_memories,
+                    task=task,
+                    max_tokens=max(response_tokens, 1300 if task == "reasoning" else 1100),
+                    repair_attempts=getattr(self.settings, "expert_repair_attempts", 1),
+                )
+                answer = expert_reply.text
+                if not expert_reply.validated:
+                    log.warning(
+                        "NOCTURNE expert response used safe fallback after %d attempts; errors=%s",
+                        expert_reply.attempts,
+                        [item.get("code") for item in expert_reply.errors[:8]],
+                    )
+            else:
+                answer = await self.llm.complete(
+                    conversation,
+                    task=task,
+                    max_tokens=response_tokens,
+                )
         except ProviderError as exc:
             await self._reply_message(message, html.escape(str(exc)))
             return
