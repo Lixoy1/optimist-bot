@@ -62,6 +62,29 @@ class KnowledgePackageTests(unittest.TestCase):
             "to_resolution": {"status": "unresolved"}
         }]})
 
+    def test_full_curated_snapshot_imports_with_expected_quarantine(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        dry_run = import_knowledge_package(self.conn, package, dry_run=True)
+        self.assertTrue(dry_run["ok"], dry_run["errors"])
+        self.assertEqual(dry_run["sources"], 114)
+        self.assertEqual(dry_run["entities"], 401)
+        self.assertEqual(dry_run["facts"], 661)
+        self.assertEqual(dry_run["relations"], 106)
+        self.assertEqual(dry_run["fact_candidates"], 5)
+        self.assertEqual(dry_run["relation_candidates"], 8)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 0)
+
+        applied = import_knowledge_package(self.conn, package, dry_run=False)
+        self.assertTrue(applied["applied"])
+        self.assertEqual(applied["facts_imported"], 656)
+        self.assertEqual(applied["relations_imported"], 98)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 401)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 656)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], 98)
+        self.assertEqual(self.conn.execute(
+            "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
+        ).fetchone()[0], 13)
+
     def test_validation_reports_unresolved_records_for_quarantine(self):
         report = validate_knowledge_package(self.package)
         self.assertTrue(report["ok"], report["errors"])

@@ -163,7 +163,7 @@ def import_knowledge_package(conn: sqlite3.Connection, path: str | Path, *, dry_
         for entity in entities:
             eid = str(entity["entity_id"])
             name = str(entity.get("name") or eid)
-            source_ids = [sid for sid in entity.get("source_ids", []) if sid in source_map]
+            source_ids = [sid for sid in (entity.get("source_ids") or []) if sid in source_map]
             source_id = source_ids[0] if source_ids else package_source
             register_entity(
                 conn, eid, str(entity.get("entity_type") or "unknown"), name,
@@ -217,7 +217,7 @@ def import_knowledge_package(conn: sqlite3.Connection, path: str | Path, *, dry_
             return evidence_id
 
         def primary_and_sources(row: dict[str, Any]) -> tuple[str, list[str]]:
-            ids = [str(sid) for sid in row.get("source_ids", []) if sid in source_map]
+            ids = [str(sid) for sid in (row.get("source_ids") or []) if sid in source_map]
             return (ids[0] if ids else package_source), ids
 
         for fact in facts:
@@ -271,7 +271,9 @@ def import_knowledge_package(conn: sqlite3.Connection, path: str | Path, *, dry_
             add_relation(
                 conn, relation_id=rid, from_entity_id=str(left), to_entity_id=str(right),
                 relation_type=str(relation.get("type") or "related_to"),
-                status=status, confidence=relation.get("confidence"), source_id=primary,
+                status=status,
+                confidence=relation.get("confidence") if isinstance(relation.get("confidence"), (int, float)) and not isinstance(relation.get("confidence"), bool) else None,
+                source_id=primary,
                 evidence_note=str(relation.get("comment") or ""),
                 evidence_ids=[evidence_for(rid, sid) for sid in source_ids],
             )
