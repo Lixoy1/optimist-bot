@@ -8,14 +8,29 @@ class EasterEggTests(unittest.TestCase):
     def setUp(self):
         self.engine = EasterEggEngine(rng=random.Random(4), cooldown_seconds=60)
 
-    def test_polina_current_telegram_handle_triggers_memory(self):
-        for handle in ("@Poli_Mixa", "Poli-Mixa", "polimixa"):
+    def test_public_name_aliases_trigger_memory_when_owner_access_is_granted(self):
+        for alias in ("Полина", "Банши", "Poison"):
             engine = EasterEggEngine(rng=random.Random(4), cooldown_seconds=60)
             result = engine.maybe_react(
-                f"{handle} опять появилась в чате", now=1000, user_id=55, allow_personal_memory=True
+                f"{alias} опять появилась в чате", now=1000, user_id=55, allow_personal_memory=True
             )
-            self.assertIsNotNone(result, handle)
-            self.assertEqual(result.category, "polina_name", handle)
+            self.assertIsNotNone(result, alias)
+            self.assertEqual(result.category, "polina_name", alias)
+
+    def test_account_handles_do_not_trigger_or_need_to_be_published(self):
+        for handle in ("@Poli_Mixa", "Poli-Mixa", "polimixa", "@Poison_me", "Poison_me"):
+            with self.subTest(handle=handle):
+                result = self.engine.maybe_react(
+                    f"{handle} опять появилась в чате", now=1000, user_id=55,
+                    allow_personal_memory=True,
+                )
+                self.assertIsNone(result)
+
+    def test_creator_banter_does_not_disclose_private_lore(self):
+        result = self.engine.maybe_react("Ну Вася опять что-то придумал", now=1000, user_id=77)
+        self.assertIsNotNone(result)
+        self.assertNotIn("Полин", result.phrase)
+        self.assertNotIn("девуш", result.phrase)
 
     def test_personal_trigger_is_disabled_by_default(self):
         self.assertIsNone(self.engine.maybe_react("Полина опять появилась", now=1000, user_id=55))
