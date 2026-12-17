@@ -192,6 +192,8 @@ class GameKnowledge:
 
         def read_items(filename: str) -> list[dict[str, Any]]:
             path = package_dir / filename
+            if not path.exists():
+                return []
             try:
                 payload = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, UnicodeDecodeError, json.JSONDecodeError):
@@ -731,6 +733,13 @@ class GameKnowledge:
             r"посмотри на скриншот игры|определи, что на нем показано", query, re.I
         ):
             return []
+        # A player profile dump is not a request for a generic strategy guide.
+        # Avoid recommending a guide just because its broad synonyms overlap stats.
+        if (
+            re.match(r"^\s*(?:мой\s+)?(?:профиль|аккаунт)\b", query, re.IGNORECASE)
+            and re.search(r"\d", query)
+        ):
+            return []
         query_is_russian = bool(re.search(r"[а-яё]", query, re.IGNORECASE))
 
         query_tokens = self._expanded_guide_tokens(query)
@@ -750,7 +759,8 @@ class GameKnowledge:
             ))
             if intent else set()
         )
-        retrieval_tokens = query_tokens | intent_tokens
+        raw_query_tokens = set(self._word_tokens(query, remove_stop_words=True))
+        retrieval_tokens = raw_query_tokens | entity_tokens
 
         try:
             rows = self.store.connection.execute(
@@ -790,10 +800,13 @@ class GameKnowledge:
 
             if intent:
                 intent_hits = intent_title_hits | intent_body_hits
-                if not intent_hits:
+                # Intent alone must never force an unrelated guide into the result.
+                # A direct subject match is sufficient even when the guide's wording
+                # does not contain our broad category vocabulary.
+                if not intent_hits and not (
+                    query_title_hits or query_body_hits or entity_hits
+                ):
                     continue
-                # A broad topic match is useful only when the document also touches
-                # the user's actual subject, or a named entity in that question.
                 if query_tokens and not (
                     query_title_hits or query_body_hits or entity_hits
                 ):
@@ -823,8 +836,16 @@ class GameKnowledge:
                 query_title_hits | query_body_hits | intent_title_hits
                 | intent_body_hits | entity_hits
             )[:16]
+            excerpt_tokens = retrieval_tokens
+            body_tokens_for_excerpt = set(self._word_tokens(
+                body_text, remove_stop_words=True
+            ))
+            if not (excerpt_tokens & body_tokens_for_excerpt):
+                # If only a translated/expanded term matched, use the cross-language
+                # expansion as a fallback. Prefer literal query words whenever possible.
+                excerpt_tokens = query_tokens | intent_tokens | entity_tokens
             doc["excerpt"] = self._extract_relevant_excerpt(
-                body_text, retrieval_tokens, max_chars=1800
+                body_text, excerpt_tokens, max_chars=1800
             )
             ranked.append((score, doc))
 
