@@ -1185,7 +1185,8 @@ class GameKnowledge:
                 citation_label = str(source.get("title") or title)
                 if is_translation:
                     citation_label += " · русская адаптация"
-                    source_type = "производный машинный перевод"
+                    original_type = str(source.get("source_type") or source.get("type") or "тип оригинала не указан")
+                    source_type = f"русская адаптация · оригинал: {original_type}"
             else:
                 citation_label = f"{title} · {raw_source or 'локальная библиотека'}"
             identity = (citation_label, url)
