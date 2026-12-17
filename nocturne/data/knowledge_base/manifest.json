@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-17",
-  "sources": 118,
+  "sources": 122,
   "entities": 401,
   "facts": 690,
   "relations": 106,
@@ -11,7 +11,7 @@
   "guide_expansion": {
     "date": "2026-12-17",
     "added_facts": 29,
-    "added_sources": 4,
+    "added_sources": 8,
     "themes": [
       "warden progression",
       "inspiration sets",
@@ -33,6 +33,12 @@
       "user-supplied guide compendium",
       "Telegram community post"
     ],
-    "caveat": "Guide synthesis is usable for practical recommendations. Community and old guide figures are not promoted to official or live facts."
+    "caveat": "Guide synthesis is usable for practical recommendations. Community and old guide figures are not promoted to official or live facts.",
+    "exact_guide_sources": [
+      "src_gov_warden_guide",
+      "src_gov_beginner_guide",
+      "src_gov_partner_overview",
+      "src_gov_conclave_overview"
+    ]
   }
 }
