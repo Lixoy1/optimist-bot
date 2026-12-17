@@ -733,6 +733,17 @@ class GameKnowledge:
             r"посмотри на скриншот игры|определи, что на нем показано", query, re.I
         ):
             return []
+        # Player profile/status messages are not requests for guide retrieval.
+        # Broad bilingual expansions (e.g. "господство") must not turn a
+        # profile readout into an unrelated strategy answer.
+        if re.search(
+            r"^\\s*(?:мой\\s+)?профил[ьяею]\\b|^\\s*профиль\\s+"
+            r"[\\w@.-]+\\s*[,;:]?\\s*(?:господств|dominance|сила|мощ|"
+            r"атрибут|уровен|vip|power)\\b",
+            query,
+            re.IGNORECASE,
+        ):
+            return []
         # A player profile dump is not a request for a generic strategy guide.
         # Avoid recommending a guide just because its broad synonyms overlap stats.
         if (
