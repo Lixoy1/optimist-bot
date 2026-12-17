@@ -12621,7 +12621,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster"
     },
     {
       "fact_id": "kb_gd_warden_selection",
@@ -12637,7 +12638,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster"
     },
     {
       "fact_id": "kb_gd_warden_reselect",
@@ -12655,7 +12657,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster"
     },
     {
       "fact_id": "kb_gd_inspiration_parallel",
@@ -12671,7 +12674,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster"
     },
     {
       "fact_id": "kb_gd_wild_hunt_inspiration",
@@ -12688,7 +12692,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "character_set_wild_hunt"
     },
     {
       "fact_id": "kb_gd_noir_monsters_inspiration",
@@ -12704,7 +12709,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "character_set_monster_noir"
     },
     {
       "fact_id": "kb_gd_partner_focus",
@@ -12721,7 +12727,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers"
     },
     {
       "fact_id": "kb_gd_partner_system_chain",
@@ -12738,7 +12745,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers"
     },
     {
       "fact_id": "kb_gd_partner_terminology",
@@ -12755,7 +12763,8 @@
       "category": "mechanics",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers"
     },
     {
       "fact_id": "kb_gd_resource_chain",
@@ -12773,7 +12782,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_resources"
     },
     {
       "fact_id": "kb_gd_strength_expedition",
@@ -12790,7 +12800,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_mode_exploration"
     },
     {
       "fact_id": "kb_gd_exploration_pacing",
@@ -12807,7 +12818,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_mode_exploration"
     },
     {
       "fact_id": "kb_gd_daily_allowances",
@@ -12824,7 +12836,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_daily_tasks"
     },
     {
       "fact_id": "kb_gd_daily_tasks_efficiency",
@@ -12840,7 +12853,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_daily_tasks"
     },
     {
       "fact_id": "kb_gd_questline_fallback",
@@ -12857,7 +12871,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "feature_main_quest"
     },
     {
       "fact_id": "kb_gd_event_saving",
@@ -12874,7 +12889,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_rankings"
     },
     {
       "fact_id": "kb_gd_dominance_basket",
@@ -12892,7 +12908,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "metric_dominance"
     },
     {
       "fact_id": "kb_gd_conclave_loop",
@@ -12909,7 +12926,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "system_conclave"
     },
     {
       "fact_id": "kb_gd_book_priority",
@@ -12926,7 +12944,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "system_books"
     },
     {
       "fact_id": "kb_gd_book_denominations",
@@ -12943,7 +12962,8 @@
       "category": "mechanics",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "system_books"
     },
     {
       "fact_id": "kb_gd_talent_exp_thresholds",
@@ -12959,7 +12979,8 @@
       "category": "mechanics",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_talent_items"
     },
     {
       "fact_id": "kb_gd_talent_exp_efficiency",
@@ -12975,7 +12996,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_talent_items"
     },
     {
       "fact_id": "kb_gd_scripts_probabilistic",
@@ -12992,7 +13014,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_talent_items"
     },
     {
       "fact_id": "kb_gd_random_gift_floor",
@@ -13008,7 +13031,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers"
     },
     {
       "fact_id": "kb_gd_arena_threshold",
@@ -13026,7 +13050,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_arena"
     },
     {
       "fact_id": "kb_gd_arena_flag_reserve",
@@ -13043,7 +13068,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_arena"
     },
     {
       "fact_id": "kb_gd_arena_training",
@@ -13060,7 +13086,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_arena"
     },
     {
       "fact_id": "kb_gd_lord_exp_route",
@@ -13077,7 +13104,8 @@
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "metric_lord_level"
     },
     {
       "fact_id": "kb_gd_dampirology_pet_update",
@@ -13093,7 +13121,8 @@
       "category": "release_notes",
       "observed_at": "2026-12-17",
       "game_version": "1.050.n",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "game_system_familiars"
     }
   ]
 }
