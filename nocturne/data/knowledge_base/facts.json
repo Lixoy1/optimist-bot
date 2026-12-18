@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-17",
-  "count": 709,
+  "count": 710,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -4665,7 +4665,8 @@
       "source_ids": [
         "fandom_dominance_growth",
         "src_worldofgeek_dominance_guide",
-        "src_fatwallet_game_guide"
+        "src_fatwallet_game_guide",
+        "src_worldofgeek_resources_guide"
       ],
       "confidence": null,
       "comment": "This is a source-provided list, not a fully ranked efficiency guide.",
@@ -14110,6 +14111,30 @@
       "predicate_ru": "Интерактивное действие Raise",
       "value_ru": "Старое стороннее руководство описывает действие Raise в Яслях как вопрос с тремя вариантами ответа, текст которого подсказывает правильный выбор. Правильный ответ даёт больше опыта Наследнику; неправильный — ограниченное количество опыта.",
       "comment_ru": "Единственный старый источник. Логика вопросов могла измениться; не придумывай ответ без чтения текущей подсказки в игре.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01111",
+      "subject": "system:Family",
+      "predicate": "heir_dominance_contribution",
+      "value": "An older community resource guide separates Warden Dominance from a family/Intimacy-related Dominance contribution. It reports that training Children and marrying adult Heirs increase account progression, and says the spouse's Attributes can contribute after marriage. The guide provides no reliable current formula or coefficients.",
+      "status": "community",
+      "source_ids": [
+        "src_worldofgeek_resources_guide",
+        "src_worldofgeek_dominance_guide"
+      ],
+      "confidence": 0.58,
+      "comment": "Historical third-party evidence; the source's term 'Intimacy Dominance' may not match current UI wording. Do not equate it with the Lover Intimacy stat or calculate a numeric increase from this note.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "family",
+      "import_state": "review",
+      "subject_entity_id": "game_system_family",
+      "subject_ru": "Семья и Наследники",
+      "predicate_ru": "Вклад обучения и брака Наследников в Господство",
+      "value_ru": "Старый гайд сообщества разделяет Господство Смотрителей и семейный вклад в Господство, который называет Intimacy Dominance. По нему, обучение детей и брак взрослых Наследников повышают прогресс аккаунта; характеристики супруга также могут учитываться после брака.",
+      "comment_ru": "Историческое наблюдение стороннего руководства. Термин Intimacy Dominance может не совпадать с текущей локализацией. Не путай его с характеристикой Близость Партнёра и не вычисляй точный прирост: формула и коэффициенты не приведены.",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified"
     }
