@@ -672,6 +672,19 @@ class GameKnowledge:
                     candidate_tokens = self._word_tokens(candidate)
                     if not candidate_tokens or len(candidate_tokens) > len(haystack):
                         continue
+                    # Very short localized names can also be ordinary Russian
+                    # prepositions (e.g. Warden POE is rendered as "По").
+                    # Require an explicit entity label or an exact one-word query.
+                    if len(candidate_tokens) == 1 and len(candidate_tokens[0]) <= 2:
+                        short_name = self._normalise(candidate)
+                        exact_query = self._normalise(text) == short_name
+                        explicit_label = bool(re.search(
+                            r"(?:смотрител\w*|warden|геро\w*|персонаж\w*)\s+"
+                            + re.escape(short_name) + r"(?![a-zа-яё0-9])",
+                            raw_text,
+                        ))
+                        if not exact_query and not explicit_label:
+                            continue
                     width = len(candidate_tokens)
                     for offset in range(len(haystack) - width + 1):
                         if haystack[offset:offset + width] == candidate_tokens:
@@ -690,22 +703,23 @@ class GameKnowledge:
         matches = self.find_entities_in_text(text)
         if not matches:
             return ""
-        provenance = self._catalogue_source_link()
-        provenance_text = ""
-        if provenance:
-            repository, revision, imported_on = provenance
-            provenance_text = (
-                f" Источник: {repository}, ревизия {revision[:12]}, снимок {imported_on or 'дата не указана'}."
-            )
+        # This is model context, not a user-facing catalogue card. Keep the
+        # useful entity fields but omit archive/provenance boilerplate: the
+        # model was repeating that footer in unrelated gameplay answers.
         blocks = [
-            "СОВПАДЕНИЯ В ЛОКАЛЬНОМ КАТАЛОГЕ ИГРЫ. Это статические записи архива, "
-            "а не текущее состояние аккаунта игрока:" + provenance_text
+            "КАТАЛОЖНЫЕ СОВПАДЕНИЯ ПО ИМЕНАМ. Используй их только если персонаж "
+            "или предмет явно относится к вопросу. Не выводи из карточки награды, "
+            "текущий баланс события или состояние аккаунта."
         ]
         for kind, entity in matches:
             card = self.character_card(kind, entity)
-            plain = re.sub(r"<[^>]+>", "", card)
-            plain = html.unescape(plain)
-            blocks.append(f"[{kind}]\n{plain}")
+            plain = html.unescape(re.sub(r"<[^>]+>", "", card))
+            plain_lines = [
+                line for line in plain.splitlines()
+                if not line.startswith("Справочник из архивного снимка калькулятора.")
+                and not line.startswith("Источник каталога")
+            ]
+            blocks.append(f"[{kind}]\n" + "\n".join(plain_lines))
         return "\n\n".join(blocks)
 
     @classmethod
