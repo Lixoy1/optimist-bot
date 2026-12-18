@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-17",
-  "count": 131,
+  "count": 136,
   "items": [
     {
       "source_id": "src_play_en",
@@ -1982,6 +1982,76 @@
       "notes": "Long player-written guide describing a highly specialized, approximately one-month push toward 12.5–15m Dominance. The author explicitly says the run benefited from a large Anniversary event Talent EXP reward and includes corrections/pitfalls. Use as a historical challenge strategy, not current meta or universal F2P advice. Do not copy its event schedule, real-money budget, VIP price assumptions or dated item prices. Distinguish its one-main-Warden strategy from the normal four-priority-Warden progression guide.",
       "aliases": [
         "src_reddit_15m_dominance_guide"
+      ]
+    },
+    {
+      "source_id": "gvo_warden_guide",
+      "type": "third_party_editorial",
+      "name": "Game of Vampires — Wardens: Who Should Beginners Develop? (EN)",
+      "url": "https://gameofvampires.com/en/wardens-in-game-of-vampires-who-should-beginners-develop/",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "publisher": "Game of Vampires editorial site",
+      "notes": "English-language version of the site's Warden-selection guide. Gives attribute-specific Talent-star tables, VIP access examples, four-main-Warden strategy and Aura groups. It is the same editorial publisher as the Russian guide, so treat it as an English companion, not independent corroboration. Verify VIP gates and Talent stars in current client.",
+      "aliases": [
+        "gvo_warden_guide"
+      ]
+    },
+    {
+      "source_id": "gvo_beginner_guide",
+      "type": "third_party_editorial",
+      "name": "Game of Vampires — Beginner Guide (EN)",
+      "url": "https://gameofvampires.com/en/game-of-vampires-beginner-guide/",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "publisher": "Game of Vampires editorial site",
+      "notes": "English-language beginner guide. Discusses four-attribute Warden roster, resource bottlenecks, early Strength usefulness, Lover selection, daily activities and event preparation. Same editorial publisher as Russian guides; use for terminology and strategy, not an independent confirmation or official game rule.",
+      "aliases": [
+        "gvo_beginner_guide"
+      ]
+    },
+    {
+      "source_id": "gvo_conclave_tree",
+      "type": "third_party_editorial",
+      "name": "Game of Vampires — Conclave Tree Overview (EN)",
+      "url": "https://gameofvampires.com/en/conclave-tree-overview/",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "publisher": "Game of Vampires editorial site",
+      "notes": "English-language guide to the four Conclave Seal branches, Assembly Points, hosting/joining Assemblies and attribute/book bonuses. Same editorial publisher as the Russian Conclave guide; do not treat as independent corroboration. Exact node values and current UI should be checked in client.",
+      "aliases": [
+        "gvo_conclave_tree"
+      ]
+    },
+    {
+      "source_id": "gvo_warden_overview_en",
+      "type": "third_party_editorial",
+      "name": "Game of Vampires — Wardens Overview (EN)",
+      "url": "https://gameofvampires.com/en/wardens-overview/",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "publisher": "Game of Vampires editorial site",
+      "notes": "English overview of Warden progression, four Attributes, Levels, Talents, additional bonuses and the distinction between Attributes, Talents and Power. Companion to the Russian Warden overview from the same editorial publisher.",
+      "aliases": [
+        "gvo_warden_overview_en"
+      ]
+    },
+    {
+      "source_id": "src_worldofgeek_best_warden_guide",
+      "type": "third_party_guide",
+      "name": "World of Geek Stuff — Best Wardens to Level in Game of Vampires",
+      "url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-18",
+      "publisher": "World of Geek Stuff",
+      "notes": "Older community guide dated 2024. Discusses Warden Level/Talent/Arena Skill/Scarlet Bond/Aura caps, Talent-star multipliers, Strength stars as Power potential, specialty classes, Auras, and role-based rosters for Catacombs/Rite of War/Titan last hit. Treat all caps and numerical details as historical snapshots; some recommendations (e.g. avoiding all 2-star Wardens) are author opinion, not game rules.",
+      "aliases": [
+        "src_worldofgeek_best_warden_guide"
       ]
     }
   ]
