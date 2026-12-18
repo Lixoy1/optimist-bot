@@ -1773,8 +1773,11 @@ class NocturneApplication:
                         "fact_id": f"guide:{index}",
                         "status": status,
                         "predicate": f"relevant_guide_excerpt:{doc.get('title', index)}",
-                        "value": str(doc.get("excerpt") or doc.get("body") or "")[:1800],
+                        "value": str(doc.get("excerpt") or doc.get("body") or "")[:2600],
                     })
+                # Keep practical guide excerpts ahead of Wiki facts so the expert
+                # answer path receives the material most useful for strategy first.
+                offered_facts.extend(self.knowledge.wiki_facts_for_expert(wiki_facts))
                 # The formatted Core context remains prompt-only. It aggregates
                 # multiple records and must not become one catch-all citation:
                 # claims must cite the exact fact/relation IDs below.
