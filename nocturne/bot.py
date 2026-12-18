@@ -101,6 +101,11 @@ def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
 
 GAME_TERMS = re.compile(
     r"(смотрител|warden|партнер|партн[её]р|lover|талант|talent|вдохновен|inspiration|"
+    r"рудр\w*|rudra|кармил\w*|carmilla|харкер|harker|мориен|morien|вотан|woden|"
+    r"артемид\w*|artemis|финн|finn|аурели\w*|aurelia|кэндис|candace|"
+    r"клео|cleo|эржебет|erzsebet|танатос|thanatos|корнелиус|cornelius|"
+    r"пайпер|piper|мортимер|mortimer|люциан|lucian|джули|julie|"
+    r"мария|maria|иван|ivan|асра|asra|эдвард|edward|"
     r"кровн\w*\s+уз|ковен|coven|конклав|conclave|фамильяр|familiar|питом|"
     r"господств|dominance|power|сила|харизм|интеллект|воля|strength|allure|spirit|"
     r"арен|arena|лига|league|рейтин|ranking|ивент|событи|event|minigame|банкет|banquet|"
