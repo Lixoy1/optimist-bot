@@ -8,7 +8,7 @@ Machine-readable registries:
 - facts.json (724)
 - relations.json (106)
 
-Bundled Russian guides: 17 (including Family/Heirs, Warden roster, daily activities and guild-mode tactical routes).
+Bundled Russian guides: 18 (including Family/Heirs, Warden candidate selection, individual Warden profiles/talents, daily activities and guild-mode tactical routes).
 
 This folder is the versioned source package, not the live runtime database. It imports into the existing Core v2 schema only.
 
