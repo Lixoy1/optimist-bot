@@ -1,17 +1,17 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-18",
-  "sources": 128,
+  "sources": 129,
   "entities": 408,
-  "facts": 709,
+  "facts": 710,
   "relations": 106,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
   "guide_expansion": {
     "date": "2026-12-18",
-    "added_facts": 39,
-    "added_sources": 14,
+    "added_facts": 40,
+    "added_sources": 15,
     "themes": [
       "warden progression",
       "inspiration sets",
@@ -34,7 +34,8 @@
       "Lover's Lodge and affinity rewards",
       "Lover gender and skin bonus behavior",
       "Lover Raise prompts and Heir Nursery interactions",
-      "English/Russian Lover terminology cross-reference"
+      "English/Russian Lover terminology cross-reference",
+      "Family contribution to Dominance and Heir marriage strategy"
     ],
     "source_types": [
       "community wiki",
@@ -50,16 +51,16 @@
       "src_gov_conclave_overview"
     ]
   },
-  "canonical_sources": 162,
+  "canonical_sources": 163,
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 97,
+  "russian_fact_localizations": 99,
   "release_note_facts": 12,
   "bundled_russian_guides": 15,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
-    "en": 117,
+    "en": 118,
     "ru": 26,
     "unknown": 19
   },
