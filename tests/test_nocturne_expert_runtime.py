@@ -262,5 +262,91 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.text, text)
 
 
+    async def test_natural_language_mode_accepts_guide_based_strategy_without_json(self):
+        guide = {
+            "fact_id": "guide:1",
+            "status": "community",
+            "predicate": "warden development strategy",
+            "value": "Do not split rare resources across many wardens. Focus on one main team and match partners to the target attribute.",
+        }
+        answer = (
+            "По собранным гайдам сообщества лучше сначала определить основной состав "
+            "и не распылять редкие ресурсы между всеми Смотрителями. Партнёров подбирай "
+            "под профильные атрибуты команды."
+        )
+        llm = FakeLLM([answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Кого развивать новичку?"}],
+            offered_facts=[guide],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("не распылять редкие ресурсы", result.text)
+        self.assertEqual(len(llm.calls), 1)
+        self.assertIn("локальные", llm.calls[0]["messages"][0]["content"])
+
+    async def test_natural_language_mode_keeps_numbers_present_in_community_guide(self):
+        guide = {
+            "fact_id": "guide:ranking",
+            "status": "community",
+            "predicate": "event guide",
+            "value": "Players observed that the ranked event usually opens after 7 days.",
+        }
+        answer = "По наблюдениям игроков, рейтинговое событие обычно открывается после 7 дней."
+        llm = FakeLLM([answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Когда ожидается рейтинговое событие?"}],
+            offered_facts=[guide],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("7 дней", result.text)
+        self.assertNotIn("точное игровое значение", result.text)
+
+    async def test_natural_language_mode_removes_only_unsupported_numeric_sentence(self):
+        guide = {
+            "fact_id": "guide:1",
+            "status": "community",
+            "predicate": "development advice",
+            "value": "Prioritize one main warden and avoid spreading rare resources.",
+        }
+        answer = (
+            "Сначала выбери основного Смотрителя и не распыляй редкие ресурсы. "
+            "За это ты получишь 999999 очков."
+        )
+        llm = FakeLLM([answer, answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Как лучше развиваться?"}],
+            offered_facts=[guide],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("не распыляй редкие ресурсы", result.text)
+        self.assertNotIn("999999", result.text)
+        self.assertIn("unsupported_numeric_sentences_removed", result.warnings)
+
+    async def test_natural_language_mode_does_not_expose_private_chronicle_without_memory(self):
+        answer = (
+            "Сначала развивай одного основного Смотрителя. "
+            "Полина всегда выбирала бы другой путь."
+        )
+        llm = FakeLLM([answer, answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Кого качать?"}],
+            offered_facts=[],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("основного Смотрителя", result.text)
+        self.assertNotIn("Полина", result.text)
+
 if __name__ == "__main__":
     unittest.main()
