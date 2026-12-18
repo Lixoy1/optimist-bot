@@ -251,13 +251,7 @@ class EasterEggEngine:
 
         # Public character Easter eggs are independent from the private chronicle ACL.
         direct_polina = bool(POLINA_RE.search(text))
-        direct_polya = bool(POLYA_ADDRESS_RE.search(text))
-        last_any = float(participant.get("last_any_at", 0) or 0)
-        # A direct, authorized Polina mention is an intentional lore trigger,
-        # not ambient banter. Let it pass both cooldown layers.
-        if now - last_any < self.global_cooldown_seconds and not (direct_polina or direct_polya):
-            return None
-
+        direct_polya = bool(POLYA_ADDRESS_RE.search(text) or POLYA_CAPITAL_RE.search(text))
         active_memory = self._active_memory(
             history, participant, allow_personal_memory=allow_personal_memory
         )
@@ -276,28 +270,33 @@ class EasterEggEngine:
             re.IGNORECASE,
         ))
         direct_lore_trigger = direct_polina or direct_polya or direct_moon or direct_omut
+        last_any = float(participant.get("last_any_at", 0) or 0)
+        # Explicit character and motif cues can pass the ambient cooldown, but
+        # the category cooldown below still prevents repetitive replies.
+        if now - last_any < self.global_cooldown_seconds and not direct_lore_trigger:
+            return None
         creator = bool(CREATOR_RE.search(text))
         category: str | None = None
 
         if creator:
             category = "creator"
-        elif direct_polina and POLINA_AFFECT_RE.search(text):
+        elif (direct_polina or direct_polya) and POLINA_AFFECT_RE.search(text):
             category = "polina_affect"
-        elif direct_polina and POLINA_PLAYING_RE.search(text):
+        elif (direct_polina or direct_polya) and POLINA_PLAYING_RE.search(text):
             category = "polina_playing"
-        elif direct_polina and GAME_BLOOD_RE.search(text):
+        elif (direct_polina or direct_polya) and GAME_BLOOD_RE.search(text):
             category = "polina_game"
-        elif direct_polina and POLINA_BEAUTY_RE.search(text):
+        elif (direct_polina or direct_polya) and POLINA_BEAUTY_RE.search(text):
             category = "polina_beauty"
         elif direct_polina and MOON_RE.search(text):
             category = "polina_moon"
         elif direct_polina and OMUT_RE.search(text):
             category = "omut"
-        elif direct_polya and re.search(r"\b(?:как|чего|что|ну)\b", text, re.IGNORECASE):
+        elif direct_polya and re.search(r"\b(?:как|чего|что|ну|привет|здравствуй)\b", text, re.IGNORECASE):
             category = "polya_greeting"
         elif direct_polina or direct_polya:
             category = "polina_name"
-        elif active_memory and POLINA_EYES_RE.search(text):
+        elif (active_memory or public_lore_context) and POLINA_EYES_RE.search(text):
             category = "polina_eyes"
         elif FLIRT_RE.search(text):
             category = "flirt"
@@ -305,12 +304,12 @@ class EasterEggEngine:
             category = "omut"
         elif (active_memory or public_lore_context) and MOON_RE.search(text):
             category = "polina_moon"
-        elif active_memory and SWEET_RISK_RE.search(text):
+        elif (active_memory or public_lore_context) and SWEET_RISK_RE.search(text):
             category = "sweet_risk"
-        elif active_memory and DREAM_RE.search(text):
+        elif (active_memory or public_lore_context) and DREAM_RE.search(text):
             category = "dream"
-        # Proactive recall is intentionally disabled. A direct, explicit cue
-        # (name, moon, Omут, dream, etc.) is required before private context loads.
+        # Public character cues may trigger a brief, contextual allusion in any
+        # chat. Private chronology remains protected by the separate owner ACL.
 
         if not category:
             return None
@@ -328,9 +327,9 @@ class EasterEggEngine:
         participant["last_phrase"] = phrase
         last_by_category[category] = now
         participant["last_by_category"] = last_by_category
-        if direct_polina or direct_polya:
-            # Unlock is participant-scoped. Never persist a chat-wide Polina flag:
-            # group state is shared by unrelated participants.
+        if allow_personal_memory and (direct_polina or direct_polya):
+            # This flag only extends already-authorized owner-DM continuity.
+            # Public mentions never unlock or grant access to private memories.
             participant["memory_unlocked"] = True
 
         participants[uid] = participant
