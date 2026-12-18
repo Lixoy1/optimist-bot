@@ -54,6 +54,10 @@ GUIDE_SUFFIXES = (
 GUIDE_QUERY_EXPANSIONS = (
     (r"\b(калькулятор\w*|репутаци\w*|симуляци\w*|расчет\w*|расчёт\w*)",
      "калькулятор репутация reputation simulation симуляция прогноз ручной автоматический прогноз распределение ресурсов смотрители талант опыт exp calculator manual forecast selected wardens") ,
+    (r"\b(нович\w*|начинающ\w*|развити\w* аккаунт\w*|прогресс\w* аккаунт\w*)",
+     "новичок новичкам начало старт развитие аккаунта прогресс приоритеты основной состав вложения ресурсы beginner beginner guide account progression new player start priorities main team investment resources"),
+    (r"\b(куда вкладыва\w*|распредел\w* ресурс\w*|копить ресурс\w*|эконом\w* ресурс\w*)",
+     "куда вкладывать распределение ресурсов накопление запас траты приоритеты развитие resource allocation investment stockpile saving spending priorities progression"),
     (r"\bгосподств\w*|\bdominance\b",
      "господство господства господстве господством лорд защитник профиль атрибуты сила харизма интеллект воля замок ресурсы летучие мыши исследование развитие показатели dominance lord protector profile attributes total strength allure intellect spirit castle resources bats exploration attribute"),
     (r"\b(сильнее|сильный|сильная|мощнее|мощный|мощная)\b",
