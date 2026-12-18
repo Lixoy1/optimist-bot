@@ -66,9 +66,9 @@ class KnowledgePackageTests(unittest.TestCase):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
         dry_run = import_knowledge_package(self.conn, package, dry_run=True)
         self.assertTrue(dry_run["ok"], dry_run["errors"])
-        self.assertEqual(dry_run["sources"], 131)
-        self.assertEqual(dry_run["entities"], 440)
-        self.assertEqual(dry_run["facts"], 772)
+        self.assertEqual(dry_run["sources"], 136)
+        self.assertEqual(dry_run["entities"], 441)
+        self.assertEqual(dry_run["facts"], 777)
         self.assertEqual(dry_run["relations"], 106)
         self.assertEqual(dry_run["fact_candidates"], 5)
         self.assertEqual(dry_run["relation_candidates"], 8)
@@ -76,10 +76,10 @@ class KnowledgePackageTests(unittest.TestCase):
 
         applied = import_knowledge_package(self.conn, package, dry_run=False)
         self.assertTrue(applied["applied"])
-        self.assertEqual(applied["facts_imported"], 767)
+        self.assertEqual(applied["facts_imported"], 772)
         self.assertEqual(applied["relations_imported"], 98)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 440)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 767)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 441)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 772)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], 98)
         self.assertEqual(self.conn.execute(
             "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
@@ -113,6 +113,24 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertEqual(candidate["category"], "candidate_formula")
         self.assertEqual(candidate["status"], "community")
         self.assertIn("src_worldofgeek_resources_guide", candidate["source_ids"])
+
+    def test_warden_potential_facts_preserve_historical_scope_and_conflicts(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
+        by_id = {x["fact_id"]: x for x in facts}
+
+        talent_stars = by_id["kb_71a9c2f01160"]
+        self.assertEqual(talent_stars["status"], "community")
+        self.assertIn("src_worldofgeek_best_warden_guide", talent_stars["source_ids"])
+        self.assertIn("2024", talent_stars["comment"])
+
+        caps = by_id["kb_71a9c2f01161"]
+        self.assertEqual(caps["category"], "warden_profile")
+        self.assertIn("historical", caps["comment"].casefold())
+
+        two_star = by_id["kb_71a9c2f01164"]
+        self.assertEqual(two_star["status"], "disputed")
+        self.assertIn("src_gov_warden_guide", two_star["source_ids"])
 
     def test_validation_reports_unresolved_records_for_quarantine(self):
         report = validate_knowledge_package(self.package)
