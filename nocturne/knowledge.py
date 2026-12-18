@@ -18,7 +18,8 @@ from PIL import Image, UnidentifiedImageError
 
 from .store import SQLiteStore
 from .game_domains import (
-    detect_game_domains, resolve_game_domains, document_matches_domain, domain_retrieval_terms,
+    detect_game_domains, resolve_game_domains, document_matches_domain,
+    domain_retrieval_terms, extract_domain_sections,
 )
 
 log = logging.getLogger(__name__)
@@ -984,6 +985,11 @@ class GameKnowledge:
                 for domain in query_domains
             ):
                 continue
+            if query_domains:
+                scoped_body = extract_domain_sections(query_domains, body_text)
+                if scoped_body and scoped_body != body_text:
+                    body_text = scoped_body
+                    doc["body"] = scoped_body
             cyrillic_count = len(re.findall(r"[а-яё]", title_text + " " + body_text, re.IGNORECASE))
             latin_count = len(re.findall(r"[a-z]", title_text + " " + body_text, re.IGNORECASE))
             doc_language = (
