@@ -146,6 +146,36 @@ def build_guide_query(user_text: str, history: list[dict], *, max_messages: int 
     return "\n".join([*previous, current])[-4000:]
 
 
+POLINA_MEMORY_TRIGGER_RE = re.compile(
+    r"(?:полин\w*|пол\w*|poison|banshee|банш\w*|бэнш\w*|"
+    r"омут|луна|скучаю\s+по\s+ней|любил\s+полин|"
+    r"что\s+помнишь\s+о\s+ней|какая\s+она\s+была|"
+    r"каким\s+я\s+е[её]\s+помню)",
+    re.IGNORECASE,
+)
+POLINA_FOLLOWUP_RE = re.compile(
+    r"(?:кто\s+она|какая\s+она|какой\s+она|что\s+о\s+ней|"
+    r"что\s+помнишь|ты\s+помнишь|ты\s+любил|она\s+была|"
+    r"расскажи\s+о\s+ней|почему\s+она)",
+    re.IGNORECASE,
+)
+
+
+def should_retrieve_polina_memory(user_text: str, history: list[dict]) -> bool:
+    """Recognize direct Polina references and short follow-ups in their active context."""
+    current = (user_text or "").strip()
+    if POLINA_MEMORY_TRIGGER_RE.search(current):
+        return True
+    if not POLINA_FOLLOWUP_RE.search(current):
+        return False
+    recent = [
+        str(item.get("content") or "")
+        for item in history[-8:]
+        if item.get("role") in {"user", "assistant"}
+    ]
+    return any(POLINA_MEMORY_TRIGGER_RE.search(item) for item in recent)
+
+
 def build_reply_context(
     history: list[dict],
     message,
