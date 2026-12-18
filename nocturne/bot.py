@@ -407,6 +407,23 @@ class NocturneApplication:
                             "администратор может включить моё участие командой <code>/nocturne on</code>."
                         ),
                     )
+                elif old_status in {"administrator", "creator"} and new_status in {"member", "restricted"}:
+                    current = self.store.get_group_settings(chat.id)
+                    self.store.set_group_settings(
+                        chat.id,
+                        enabled=False,
+                        mode=str(current.get("mode") or "companion"),
+                    )
+                    self._group_last_auto_reply_at.pop(int(chat.id), None)
+                    await self.bot.send_message(
+                        chat_id=chat.id,
+                        text=(
+                            "Похоже, я потерял права администратора. Теперь Telegram может скрывать "
+                            "от меня обычные сообщения, поэтому я отключил сохранение контекста этой группы. "
+                            "Когда права вернут, администратор сможет снова включить меня через "
+                            "<code>/nocturne on</code>."
+                        ),
+                    )
                 elif not new_active and old_active:
                     current = self.store.get_group_settings(chat.id)
                     self.store.set_group_settings(
@@ -1954,6 +1971,14 @@ class NocturneApplication:
         source = resolve_community_channel(message.chat.username)
         if source is None:
             return
+        # Receiving a channel_post is direct proof that this channel is connected.
+        self.store.save_community_feed_channel(
+            message.chat.id,
+            source.source_id,
+            message.chat.username or source.username,
+            message.chat.title or source.title,
+            enabled=True,
+        )
         text_body = (message.text or message.caption or "").strip()
         candidate = build_channel_post_candidate(
             username=message.chat.username,
