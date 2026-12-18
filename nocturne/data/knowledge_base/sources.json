@@ -1574,7 +1574,7 @@
       "reliability": "high",
       "observed_at": "2026-12-18",
       "publisher": "Dream Plus / Apple App Store listing",
-      "notes": "First-party publisher release notes surfaced by the App Store listing. This source is used for versioned changes 1.046.010 (Sinistria Calendar, coalition/infirmary tools, Dark Lake Temple bulk redeem, SS eggs and mutation elixir), 1.047.012/1.047.015 (Cross-server Arena, Clockwork Conclave, Cross-server Marriage, Yacht Parties, Watchtowers, Catacombs auto formation and Ghost Hunting), 1.049.014/1.050.009/1.050.019 (Sinistria logistics, permanent cosmetics, Guild/Bloodtide/Abyssus caps and rebalance), 1.051.007/1.052.004 (Familiar Landscaping, Portal Chamber, Familiar Arcade Squad Power, Familiar Evolution/Derby), 1.052.015 (Relationship Buff, timed conjunction, Sinistria sub-events) and 1.053.006 (Winter Solstice, Masters of the Air, Winter Market, Treasury and Rite of War Watchtower points). These are named release-note facts, not full mechanic specifications or proof of current server availability."
+      "notes": "First-party publisher release notes surfaced by the App Store listing. This source is used for versioned changes 1.046.010 (Sinistria Calendar, coalition/infirmary tools, Dark Lake Temple bulk redeem, SS eggs and mutation elixir), 1.047.012/1.047.015 (Cross-server Arena, Clockwork Conclave, Cross-server Marriage, Yacht Parties, Watchtowers, Catacombs auto formation and Ghost Hunting), 1.049.014/1.050.009/1.050.019 (Sinistria logistics, permanent cosmetics, Guild/Bloodtide/Abyssus caps and rebalance), 1.051.007/1.052.004 (Familiar Landscaping, Portal Chamber, Familiar Arcade Squad Power, Familiar Evolution/Derby), 1.052.015 (Relationship Buff, timed conjunction, Sinistria sub-events) and 1.053.006 (Winter Solstice, Masters of the Air, Winter Market, Treasury and Rite of War Watchtower points). These are named release-note facts, not full mechanic specifications or proof of current server availability. Дополнительно используется для официальной семейной истории версий: 1.035 (15.08.2024) — оптимизации Наследников/Школы/путешествий; 1.038.005 (13.12.2024) — Синтез колец; 1.046.008 — межсерверный брак; 1.047.012 — быстрое воспитание до максимального уровня; 1.047.015 — условия по характеристикам Наследников в межсерверном браке; 1.052.015 — Бонусы отношений."
     },
     {
       "source_id": "wiki_julie",
@@ -2072,5 +2072,6 @@
       "live_game_verified": false,
       "retrieval_note": "Community source only. Preserve the date of each Telegram post and its pre-release or event-specific scope; verify current availability in the game client."
     }
-  ]
+  ],
+  "generated_on": "2026-12-18"
 }
