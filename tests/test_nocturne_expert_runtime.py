@@ -285,7 +285,7 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.validated)
         self.assertIn("не распылять редкие ресурсы", result.text)
         self.assertEqual(len(llm.calls), 1)
-        self.assertIn("локальные", llm.calls[0]["messages"][0]["content"])
+        self.assertIn("сначала используй найденные", llm.calls[0]["messages"][0]["content"])
 
     async def test_natural_language_mode_keeps_numbers_present_in_community_guide(self):
         guide = {
