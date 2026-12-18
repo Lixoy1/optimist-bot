@@ -226,6 +226,30 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertEqual(two_star["status"], "disputed")
         self.assertIn("src_gov_warden_guide", two_star["source_ids"])
 
+    def test_historical_nightwings_source_is_registered_without_promoting_live_rules(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+        sources = json.loads((package / "sources.json").read_text(encoding="utf-8"))["items"]
+        registry = json.loads((package / "source_registry.json").read_text(encoding="utf-8"))["items"]
+        facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
+
+        source_id = "src_worldofgeek_nightwings_race_guide"
+        source = next(item for item in sources if item["source_id"] == source_id)
+        canonical = next(item for item in registry if item["source_id"] == source_id)
+        fact = next(
+            item for item in facts
+            if item["fact_id"] == "kb_nocturne_nightwings_s17_historical_details"
+        )
+        self.assertEqual(source["source_status"], "community")
+        self.assertFalse(source["live_game_verified"])
+        self.assertFalse(canonical["sync_enabled"])
+        self.assertEqual(fact["status"], "community")
+        self.assertEqual(fact["source_ids"], [source_id])
+        self.assertEqual(fact["subject_entity_id"], "event_nightwings_race")
+        self.assertIn("historical", fact["comment"].casefold())
+        self.assertEqual(manifest["sources"], len(sources))
+        self.assertEqual(manifest["facts"], len(facts))
+
     def test_validation_reports_unresolved_records_for_quarantine(self):
         report = validate_knowledge_package(self.package)
         self.assertTrue(report["ok"], report["errors"])
