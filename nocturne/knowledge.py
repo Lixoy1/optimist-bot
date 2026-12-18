@@ -824,7 +824,12 @@ class GameKnowledge:
         entity_kinds = {kind for kind, _ in self.find_entities_in_text(query, limit=8)}
         # Explicit mode names in the current turn take precedence over generic words
         # and over modes mentioned earlier in the active conversation.
-        for domain in resolve_game_domains(domain_query or "", query):
+        resolved_domains = resolve_game_domains(domain_query or "", query)
+        if len(resolved_domains) > 1:
+            # A deliberate cross-mode comparison must not be ranked as if one
+            # of the compared modes were the only subject.
+            return "general"
+        for domain in resolved_domains:
             if domain in GUIDE_INTENT_TERMS:
                 return domain
         asks_about_build = bool(re.search(
