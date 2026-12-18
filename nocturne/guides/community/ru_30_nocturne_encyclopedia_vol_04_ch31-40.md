@@ -688,6 +688,7 @@ notes:
 | S12 | YouTube — Dark Lake Temple Fishing Event, Pratik Nandha, 6 May 2025 | https://www.youtube.com/watch?v=7cyH57WQc04 | COMMUNITY / player demonstration | этапы Fishing, сила Смотрителей, сундук в local chat |
 | S13 | LDPlayer — Beginner Guide and Tips | https://www.ldplayer.net/blog/game-of-vampires-twilight-sun-with-best-tips-and-tricks.html | COMMUNITY / emulator guide | общее введение, базовые советы |
 | S14 | AAYYY — Dark Lake Temple Fishing guide, 13 Oct 2026 | https://www.aayyy.com/game-of-vampires-twilight-sun/vampires-dark-lake-temple-fishing-event-guide/ | COMMUNITY / low confidence | дополнительная свежая гипотеза по этапам Fishing; не использовать как единственный источник |
+| S17 | World of Geek Stuff — Nightwings Race Guide, 12 Aug 2024, updated 9 Apr 2025 | https://www.worldofgeekstuff.com/game-of-vampires-nightwings-race-guide/ | COMMUNITY / historical | этапы гонки, пожертвование Nectar, Energy, Stamina, личные и Guild points; цифры и время устаревающие |
 
 ## 40.1. Внешние источники, которые не удалось полноценно использовать
 
