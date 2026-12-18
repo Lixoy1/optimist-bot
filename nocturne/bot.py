@@ -2454,6 +2454,10 @@ class NocturneApplication:
             personal_context=personal_context,
             web_context=web_context,
         )
+        # Per-user style preferences are an overlay on answer presentation only.
+        # They never mutate the shared character canon or Polina memory instructions.
+        user_preferences = self.store.get_user_preferences(message.from_user.id)
+        system_prompt += "\\n\\n" + format_user_preference_context(user_preferences)
         if polina_public_triggered:
             system_prompt += (
                 "\n\nПУБЛИЧНАЯ ЛЕТОПИСЬ ПЕРСОНАЖА НОКТЮРНА: "
@@ -2804,7 +2808,16 @@ class NocturneApplication:
             self.settings.database_path,
         )
         try:
-            await self.dispatcher.start_polling(self.bot)
+            await self.dispatcher.start_polling(
+                self.bot,
+                allowed_updates=[
+                    "message",
+                    "callback_query",
+                    "my_chat_member",
+                    "channel_post",
+                    "edited_channel_post",
+                ],
+            )
         finally:
             self.sync_engine.stop()
             reminder_task.cancel()
