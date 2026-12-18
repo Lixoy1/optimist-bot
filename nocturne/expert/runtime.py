@@ -492,6 +492,9 @@ def _clean_natural_answer(
         if not personal_allowed and PERSONAL_MEMORY_MENTION_RE.search(part):
             removed_private = True
             continue
+        if GENERIC_REFUSAL_RE.search(part):
+            removed_refusal = True
+            continue
         lowered = part.casefold()
         if any(phrase in lowered for phrase in (
             "согласно базе знаний", "как языковая модель",
