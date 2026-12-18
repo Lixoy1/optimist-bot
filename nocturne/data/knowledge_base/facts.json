@@ -14599,15 +14599,17 @@
       "value": "Пользовательское руководство калькулятора приводит пороги Talent EXP для полного повышения таланта по множителю: ×1 = 200 EXP, ×2 = 400, ×3 = 600, ×4 = 800, ×5 = 1 000, ×6 = 1 200.",
       "status": "community",
       "source_ids": [
-        "src_vampire_dominion_guides"
+        "src_vampire_dominion_guides",
+        "src_reddit_15m_dominance_guide"
       ],
       "confidence": 0.78,
-      "comment": "Это таблица из пользовательского руководства. Перед крупным расходом сравни с текущей подсказкой таланта в клиенте; не превращай в executable formula без отдельной проверки.",
+      "comment": "Это таблица из пользовательского руководства. Перед крупным расходом сравни с текущей подсказкой таланта в клиенте; не превращай в executable formula без отдельной проверки. Reddit one-month sprint independently describes guaranteed Talent EXP thresholds as 200 EXP per star. It is still a historical community reference; validate item UI before a large spend.",
       "category": "mechanics",
       "observed_at": "2026-12-17",
       "game_version": null,
       "import_state": "review",
-      "subject_entity_id": "game_system_talent_items"
+      "subject_entity_id": "game_system_talent_items",
+      "comment_ru": " В Reddit-руководстве о месячном забеге также описаны гарантированные пороги 200 Talent EXP на одну звезду. Это дополнительное историческое свидетельство сообщества, не основание игнорировать текущую подсказку предмета."
     },
     {
       "fact_id": "kb_gd_talent_exp_efficiency",
