@@ -344,9 +344,25 @@ def build_expert_natural_language_context(
         "",
         "РЕЛЕВАНТНЫЕ ДАННЫЕ (первые позиции специально отданы найденным гайдам):",
     ]
-    for fact in list(offered_facts)[:24]:
-        if not isinstance(fact, Mapping):
-            continue
+    valid_facts = [fact for fact in offered_facts if isinstance(fact, Mapping)]
+    # The guide excerpts are the main practical corpus. Always put them first,
+    # regardless of the order in which the dialogue handler assembled other facts.
+    def fact_priority(fact: Mapping[str, Any]) -> int:
+        fact_id = str(fact.get("fact_id") or "")
+        if fact_id.startswith("guide:"):
+            return 0
+        if fact_id.startswith("wiki:"):
+            return 1
+        if fact_id.startswith(("core:", "fact:", "relation:")):
+            return 2
+        if fact_id.startswith("catalogue:"):
+            return 3
+        if fact_id.startswith("web:"):
+            return 4
+        return 5
+
+    ordered_facts = sorted(valid_facts, key=fact_priority)
+    for fact in ordered_facts[:28]:
         lines.append(
             f"- [{fact.get('fact_id', 'fact')}] status={fact.get('status', 'unknown')} | "
             f"{fact.get('predicate', '')} | value={_json_text(fact.get('value'), 900)}"
