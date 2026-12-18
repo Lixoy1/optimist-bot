@@ -13229,7 +13229,7 @@
         "fandom_summon"
       ],
       "confidence": 0.78,
-      "comment": "Значения и список персонажей нужно сверять с актуальным экраном Вдохновения: состав и числа взяты из community-руководства, а не из проверенного текущего клиента.",
+      "comment": "Conflicts with separate Fandom fact kb_885d896ea151: GVO guide says up to +30% via Macabrian Seals, Fandom says Thrill of the Hunt via Macabrian Coins up to +20%. Do not merge or add these values without client confirmation.",
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
@@ -13246,7 +13246,7 @@
         "src_gov_warden_guide"
       ],
       "confidence": 0.76,
-      "comment": "Рассматривай как отдельную долгосрочную цель коллекции, а не как рекомендацию немедленно вкладывать все ресурсы в этих четырёх Смотрителей. Значения требуют проверки в клиенте.",
+      "comment": "GVO community guide reports +12% Books for complete Monster Noir and up to +30% from City Seals. This is not an official value; check current Inspiration/Seal screen.",
       "category": "strategy",
       "observed_at": "2026-12-17",
       "game_version": null,
@@ -14369,7 +14369,8 @@
       "value_ru": "Основной ростер Смотрителей собирай под развиваемые атрибуты и боевые задачи, а участников групп Вдохновения собирай параллельно ради общего бонуса аккаунта. Персонаж может быть ценен для Вдохновения, даже если в него не направляются основные Книги, Talent EXP и свитки.",
       "status": "community",
       "source_ids": [
-        "src_gov_warden_guide"
+        "src_gov_warden_guide",
+        "fandom_summon"
       ],
       "confidence": 0.84,
       "comment": "Practical strategic distinction from the Russian Warden-selection guide. This is a resource-allocation recommendation, not an in-game restriction.",
@@ -14525,7 +14526,7 @@
       "game_version": null,
       "category": "game_modes",
       "import_state": "review",
-      "subject_entity_id": "game_system_dark_chasm",
+      "subject_entity_id": "system_dark_chasm",
       "subject_ru": "Тёмная пропасть",
       "predicate_ru": "Общий Титан, вклад уроном и историческая награда",
       "translation_language": "ru",
