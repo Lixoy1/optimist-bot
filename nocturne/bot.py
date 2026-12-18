@@ -352,6 +352,83 @@ class NocturneApplication:
             scope=BotCommandScopeAllGroupChats(),
         )
 
+        @self.dispatcher.my_chat_member()
+        async def bot_membership_changed(update: ChatMemberUpdated) -> None:
+            chat = update.chat
+            new_member = update.new_chat_member
+            old_member = update.old_chat_member
+            member_user = getattr(new_member, "user", None)
+            if not member_user or int(member_user.id) != int(self.bot_id):
+                return
+
+            new_status = str(getattr(new_member.status, "value", new_member.status))
+            old_status = str(getattr(old_member.status, "value", old_member.status))
+            active_statuses = {"member", "administrator", "creator"}
+            if new_status == "restricted" and bool(getattr(new_member, "is_member", False)):
+                new_active = True
+            else:
+                new_active = new_status in active_statuses
+            old_active = old_status in active_statuses or (
+                old_status == "restricted" and bool(getattr(old_member, "is_member", False))
+            )
+
+            if chat.type in {"group", "supergroup"}:
+                if new_active and not old_active:
+                    welcome = (
+                        "Привет, ковен! Я <b>Ноктюрн</b> 🦇\\n\\n"
+                        "Я игровой собеседник и стратег по «Наследию Вампиров: Новолуние»: "
+                        "разбираю механику, билды, рейтинги, ресурсы и скриншоты, а ещё могу "
+                        "подхватывать обычный разговор. Я не модератор и не собираюсь перебивать каждую реплику.\\n\\n"
+                        "Чтобы я видел обычные сообщения, администратору нужно назначить меня "
+                        "администратором группы с минимальными разрешениями. Не выдавайте мне "
+                        "права удаления сообщений, блокировки участников или управления темами.\\n"
+                        "Затем администратор группы может выполнить <code>/nocturne on</code>. "
+                        "До включения этой команды контекст группы не сохраняется. Перед включением "
+                        "предупредите участников: недавние сообщения темы могут использоваться для "
+                        "ответа и передаваться настроенному AI-провайдеру.\\n\\n"
+                        "Напишите <code>/help</code>, чтобы узнать, что я умею."
+                    )
+                    await self.bot.send_message(chat_id=chat.id, text=welcome)
+                elif new_active and old_status == "member" and new_status in {"administrator", "creator"}:
+                    await self.bot.send_message(
+                        chat_id=chat.id,
+                        text=(
+                            "Спасибо, теперь я администратор и могу получать обычные сообщения группы. 🦇\\n"
+                            "Историю пока не сохраняю. Когда участники будут предупреждены и готовы, "
+                            "администратор может включить моё участие командой <code>/nocturne on</code>."
+                        ),
+                    )
+                elif not new_active and old_active:
+                    current = self.store.get_group_settings(chat.id)
+                    self.store.set_group_settings(
+                        chat.id,
+                        enabled=False,
+                        mode=str(current.get("mode") or "companion"),
+                    )
+                    self._group_last_auto_reply_at.pop(int(chat.id), None)
+                return
+
+            if chat.type == "channel":
+                source = resolve_community_channel(chat.username)
+                if source is None:
+                    return
+                is_feed_admin = new_status in {"administrator", "creator"}
+                self.store.save_community_feed_channel(
+                    chat.id,
+                    source.source_id,
+                    chat.username or source.username,
+                    chat.title or source.title,
+                    enabled=is_feed_admin,
+                )
+
+        @self.dispatcher.channel_post()
+        async def incoming_channel_post(message: Message) -> None:
+            await self._ingest_community_channel_post(message, edited=False)
+
+        @self.dispatcher.edited_channel_post()
+        async def edited_channel_post(message: Message) -> None:
+            await self._ingest_community_channel_post(message, edited=True)
+
         @self.dispatcher.message(CommandStart())
         async def start(message: Message) -> None:
             if message.chat.type == "private":
