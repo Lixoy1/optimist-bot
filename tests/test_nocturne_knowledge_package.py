@@ -87,17 +87,60 @@ class KnowledgePackageTests(unittest.TestCase):
 
         applied = import_knowledge_package(self.conn, package, dry_run=False)
         self.assertTrue(applied["applied"])
-        self.assertEqual(applied["facts_imported"], 772)
-        self.assertEqual(applied["relations_imported"], 98)
+        expected_facts_imported = manifest["facts"] - dry_run["fact_candidates"]
+        expected_relations_imported = manifest["relations"] - dry_run["relation_candidates"]
+        self.assertEqual(applied["facts_imported"], expected_facts_imported)
+        self.assertEqual(applied["relations_imported"], expected_relations_imported)
         self.assertEqual(
             self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0],
             manifest["entities"]
         )
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 772)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], 98)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], expected_facts_imported)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], expected_relations_imported)
         self.assertEqual(self.conn.execute(
             "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
-        ).fetchone()[0], 13)
+        ).fetchone()[0], dry_run["fact_candidates"] + dry_run["relation_candidates"])
+
+
+    def test_treasury_preview_and_sinistria_event_facts_keep_community_provenance(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
+        entities = json.loads((package / "entities.json").read_text(encoding="utf-8"))["items"]
+        sources = json.loads((package / "source_registry.json").read_text(encoding="utf-8"))["items"]
+        by_id = {item["fact_id"]: item for item in facts}
+        entity_ids = {item["entity_id"] for item in entities}
+        treasury_ids = [key for key in by_id if key.startswith("kb_academy_20261215_")]
+        sinistria_ids = [key for key in by_id if key.startswith("kb_academy_20261106_")]
+        self.assertEqual(len(treasury_ids), 11)
+        self.assertEqual(len(sinistria_ids), 11)
+        for fact_id in treasury_ids + sinistria_ids:
+            fact = by_id[fact_id]
+            self.assertEqual(fact["status"], "community")
+            self.assertIn("src_academy_vampires_tg", fact["source_ids"])
+            self.assertIn(fact["subject_entity_id"], entity_ids)
+            self.assertEqual(fact["translation_language"], "ru")
+            self.assertEqual(fact["translation_status"], "editorial_adaptation_unverified")
+        self.assertIn("15.12.2026", by_id[treasury_ids[0]]["comment"])
+        self.assertIn("06.11.2026", by_id[sinistria_ids[0]]["comment"])
+        official = by_id["rel_1052015_sinistria_timed_events"]
+        self.assertEqual(official["status"], "official")
+        self.assertEqual(official["game_version"], "1.052.015")
+        academy = next(item for item in sources if (item.get("source_id") or item.get("id")) == "src_academy_vampires_tg")
+        self.assertEqual(academy["source_status"], "community")
+        self.assertFalse(academy["sync_enabled"])
+
+    def test_new_sinistria_event_relations_resolve_to_parent(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        entities = json.loads((package / "entities.json").read_text(encoding="utf-8"))["items"]
+        relations = json.loads((package / "relations.json").read_text(encoding="utf-8"))["items"]
+        entity_ids = {item["entity_id"] for item in entities}
+        by_id = {item["relation_id"]: item for item in relations}
+        for relation_id in ("rel_academy_20261218_citadel_sinistria", "rel_academy_20261218_old_storage_sinistria"):
+            relation = by_id[relation_id]
+            self.assertEqual(relation["from_resolution"]["status"], "resolved")
+            self.assertEqual(relation["to_resolution"]["status"], "resolved")
+            self.assertIn(relation["from_entity_id"], entity_ids)
+            self.assertEqual(relation["to_entity_id"], "event_sinistria")
 
     def test_official_release_history_facts_keep_version_and_source_provenance(self):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"

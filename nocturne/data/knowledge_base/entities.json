@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-18",
-  "count": 440,
+  "count": 448,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -5222,7 +5222,8 @@
         "Treasury",
         "Treasury System",
         "Система сокровищницы",
-        "Система Сокровищницы"
+        "Система Сокровищницы",
+        "Сокровищница"
       ],
       "source_status": "official",
       "detail_status": "release_note_only",
@@ -5230,7 +5231,7 @@
         "src_appstore_release_1053006",
         "src_play_ru"
       ],
-      "notes": "Официальная русская карточка Google Play называет функцию «Музей»; заметки версии 1.053.006 описывают сбор артефактов для повышения силы. Подробные правила, состав артефактов и формула силы в источнике не раскрыты."
+      "notes": "Официальная русская карточка Google Play называет функцию «Музей»; заметки версии 1.053.006 описывают сбор артефактов для повышения силы. Подробные правила, состав артефактов и формула силы в источнике не раскрыты. В сообществе 15.12.2026 использовано название «Сокровищница»; Google Play RU называет Treasury System «Музеем». Детальные правила из сообщества хранятся отдельно со статусом community."
     },
     {
       "entity_id": "feature_courtyard_treasures",
@@ -5833,6 +5834,127 @@
         "src_worldofgeek_best_warden_guide"
       ],
       "notes": "Core character progression system. Community guides document attribute-specific Talents, Level/Power/Dominance, specialization, Aura roles and mode-based roster needs. Exact caps and old talent-star tables are version-dependent."
+    },
+    {
+      "entity_id": "item_blood_seal",
+      "entity_type": "item",
+      "name": "Blood Seal",
+      "name_ru": "Кровавая печать",
+      "aliases": [
+        "Кольцо Дракулы"
+      ],
+      "source_status": "community",
+      "detail_status": "partial",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
+    },
+    {
+      "entity_id": "resource_treasury_points",
+      "entity_type": "resource",
+      "name": "Treasury Points",
+      "name_ru": "Очки сокровищницы",
+      "aliases": [
+        "Очки Музея"
+      ],
+      "source_status": "community",
+      "detail_status": "partial",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
+    },
+    {
+      "entity_id": "game_system_treasury_exhibits",
+      "entity_type": "game_system",
+      "name": "Treasury Exhibits",
+      "name_ru": "Экспонаты сокровищницы",
+      "aliases": [
+        "Экспонаты Музея"
+      ],
+      "source_status": "community",
+      "detail_status": "partial",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
+    },
+    {
+      "entity_id": "game_system_treasury_showcases",
+      "entity_type": "game_system",
+      "name": "Treasury Showcases",
+      "name_ru": "Витрины сокровищницы",
+      "aliases": [
+        "Витрины Музея"
+      ],
+      "source_status": "community",
+      "detail_status": "partial",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
+    },
+    {
+      "entity_id": "game_system_treasury_sets",
+      "entity_type": "game_system",
+      "name": "Treasury Exhibit Sets",
+      "name_ru": "Наборы экспонатов",
+      "aliases": [
+        "Наборы сокровищ"
+      ],
+      "source_status": "community",
+      "detail_status": "partial",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
+    },
+    {
+      "entity_id": "game_system_treasury_challenges",
+      "entity_type": "game_system",
+      "name": "Treasury Challenges",
+      "name_ru": "Испытания сокровищницы",
+      "aliases": [
+        "Испытания Музея"
+      ],
+      "source_status": "community",
+      "detail_status": "partial",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
+    },
+    {
+      "entity_id": "event_citadel_treasures",
+      "entity_type": "event",
+      "name": "Citadel Treasures",
+      "name_ru": "Сокровища Цитадели",
+      "aliases": [
+        "Treasure Troves",
+        "Сокровищницы Цитадели"
+      ],
+      "source_status": "community",
+      "detail_status": "partial",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
+    },
+    {
+      "entity_id": "event_old_storage",
+      "entity_type": "event",
+      "name": "Old Storage",
+      "name_ru": "Старое хранилище",
+      "aliases": [
+        "Lost Vault"
+      ],
+      "source_status": "community",
+      "detail_status": "partial",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
     }
   ]
 }

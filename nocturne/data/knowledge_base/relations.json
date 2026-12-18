@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-relations/2",
-  "snapshot_date": "2026-12-17",
-  "count": 106,
+  "snapshot_date": "2026-12-18",
+  "count": 114,
   "items": [
     {
       "relation_id": "rel_1953d174716f",
@@ -997,7 +997,8 @@
       "status": "community",
       "source_ids": [
         "fandom_conclave"
-      ],      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
+      ],
+      "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
       "import_state": "review_candidate",
       "from_entity_id": null,
       "to_entity_id": "metric_power",
@@ -1996,7 +1997,8 @@
         "fandom_hunter_rest"
       ],
       "comment": "",
-      "import_state": "review_candidate",      "from_entity_id": "event_soulfire_cemetery",
+      "import_state": "review_candidate",
+      "from_entity_id": "event_soulfire_cemetery",
       "to_entity_id": "event_hunter_s_rest",
       "from_resolution": {
         "status": "resolved",
@@ -2734,6 +2736,214 @@
         "status": "resolved",
         "candidate_entity_ids": [
           "familiar_nest_mythborn"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_academy_20261218_blood_seal_treasury",
+      "from_entity": "Blood Seal",
+      "to_entity": "Treasury System",
+      "type": "core_artifact_of",
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment": "Связь выведена из датированного community-preview/описания события, не является официальной формулой игры.",
+      "import_state": "review",
+      "from_entity_id": "item_blood_seal",
+      "to_entity_id": "feature_treasury_system",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "item_blood_seal"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "feature_treasury_system"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_academy_20261218_exhibits_showcases",
+      "from_entity": "Treasury Exhibits",
+      "to_entity": "Treasury Showcases",
+      "type": "displayed_in",
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment": "Связь выведена из датированного community-preview/описания события, не является официальной формулой игры.",
+      "import_state": "review",
+      "from_entity_id": "game_system_treasury_exhibits",
+      "to_entity_id": "game_system_treasury_showcases",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_treasury_exhibits"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_treasury_showcases"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_academy_20261218_sets_exhibits",
+      "from_entity": "Treasury Exhibit Sets",
+      "to_entity": "Treasury Exhibits",
+      "type": "contains",
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment": "Связь выведена из датированного community-preview/описания события, не является официальной формулой игры.",
+      "import_state": "review",
+      "from_entity_id": "game_system_treasury_sets",
+      "to_entity_id": "game_system_treasury_exhibits",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_treasury_sets"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_treasury_exhibits"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_academy_20261218_exhibits_points",
+      "from_entity": "Treasury Exhibits",
+      "to_entity": "Treasury Points",
+      "type": "produces",
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment": "Связь выведена из датированного community-preview/описания события, не является официальной формулой игры.",
+      "import_state": "review",
+      "from_entity_id": "game_system_treasury_exhibits",
+      "to_entity_id": "resource_treasury_points",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_treasury_exhibits"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_treasury_points"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_academy_20261218_points_seal",
+      "from_entity": "Treasury Points",
+      "to_entity": "Blood Seal",
+      "type": "spent_to_upgrade",
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment": "Связь выведена из датированного community-preview/описания события, не является официальной формулой игры.",
+      "import_state": "review",
+      "from_entity_id": "resource_treasury_points",
+      "to_entity_id": "item_blood_seal",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "resource_treasury_points"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "item_blood_seal"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_academy_20261218_challenges_exhibits",
+      "from_entity": "Treasury Challenges",
+      "to_entity": "Treasury Exhibits",
+      "type": "rewards",
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment": "Связь выведена из датированного community-preview/описания события, не является официальной формулой игры.",
+      "import_state": "review",
+      "from_entity_id": "game_system_treasury_challenges",
+      "to_entity_id": "game_system_treasury_exhibits",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_treasury_challenges"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_treasury_exhibits"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_academy_20261218_citadel_sinistria",
+      "from_entity": "Citadel Treasures",
+      "to_entity": "Sinistria",
+      "type": "integrated_event",
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment": "Связь выведена из датированного community-preview/описания события, не является официальной формулой игры.",
+      "import_state": "review",
+      "from_entity_id": "event_citadel_treasures",
+      "to_entity_id": "event_sinistria",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_citadel_treasures"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_sinistria"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_academy_20261218_old_storage_sinistria",
+      "from_entity": "Old Storage",
+      "to_entity": "Sinistria",
+      "type": "integrated_event",
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment": "Связь выведена из датированного community-preview/описания события, не является официальной формулой игры.",
+      "import_state": "review",
+      "from_entity_id": "event_old_storage",
+      "to_entity_id": "event_sinistria",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_old_storage"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "event_sinistria"
         ]
       }
     }

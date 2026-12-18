@@ -2,9 +2,9 @@
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-18",
   "sources": 136,
-  "entities": 440,
-  "facts": 777,
-  "relations": 106,
+  "entities": 448,
+  "facts": 799,
+  "relations": 114,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
@@ -59,7 +59,10 @@
       "Dominance versus Power and resource-economy bottlenecks",
       "historical Warden progression caps and Talent-star multipliers",
       "Auras versus main Warden roster and mode-specific lineup",
-      "2-star Warden early-game versus long-term investment conflict"
+      "2-star Warden early-game versus long-term investment conflict",
+      "Treasury / Museum: Blood Seal, Treasury Points, exhibits, rarity showcases, sets and challenges",
+      "Sinistria timed event mechanics: Citadel Treasures and Old Storage",
+      "community preview versus official patch-note provenance"
     ],
     "source_types": [
       "community wiki",
@@ -83,7 +86,7 @@
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 269,
+  "russian_fact_localizations": 291,
   "release_note_facts": 50,
   "bundled_russian_guides": 22,
   "source_registry_path": "source_registry.json",
@@ -124,7 +127,7 @@
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved.",
+  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only.",
   "integrity_revision": {
     "date": "2026-12-18",
     "changes": [
@@ -136,5 +139,26 @@
     ],
     "unresolved_relation_candidates": 8,
     "unresolved_policy": "Retained in review_candidate quarantine; no speculative endpoint resolution."
+  },
+  "community_expansion": {
+    "date": "2026-12-18",
+    "source_id": "src_academy_vampires_tg",
+    "posts": [
+      {
+        "date": "2026-12-15",
+        "topic": "Treasury pre-release preview",
+        "facts": 11,
+        "status": "community",
+        "live_status": "not_verified"
+      },
+      {
+        "date": "2026-11-06",
+        "topic": "Citadel Treasures and Old Storage",
+        "facts": 11,
+        "status": "community",
+        "live_status": "event availability not verified"
+      }
+    ],
+    "caveat": "Official patch notes for 1.052.015 confirm two timed Sinistria sub-events, but details below are community-reported. The Treasury post was explicitly framed as soon to open; it does not prove live availability."
   }
 }
