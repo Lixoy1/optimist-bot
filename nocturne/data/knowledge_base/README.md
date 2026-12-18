@@ -3,12 +3,12 @@
 Snapshot: 2026-12-18 (base Wiki snapshot 2026-12-17 plus Family/Heir, Warden roster, daily activities and guild-mode expansions).
 
 Machine-readable registries:
-- sources.json (131)
-- entities.json (440)
-- facts.json (772)
+- sources.json (136)
+- entities.json (441)
+- facts.json (777)
 - relations.json (106)
 
-Bundled Russian guides: 21 (including Family/Heirs, Warden candidate selection and profiles, daily activities, guild modes, a special Dominance sprint case study, and official version-history changes 1.046–1.053, and resource economy/Prestige/Power).
+Bundled Russian guides: 22 (including Family/Heirs, Warden candidate selection and profiles, daily activities, guild modes, a special Dominance sprint case study, and official version-history changes 1.046–1.053, resource economy/Prestige/Power, and Warden potential and multi-mode roster).
 
 This folder is the versioned source package, not the live runtime database. It imports into the existing Core v2 schema only.
 
