@@ -1,11 +1,11 @@
 # NOCTURNE Knowledge Base snapshot
 
-Snapshot: 2026-12-18 (base Wiki snapshot 2026-12-17 plus Family/Heir additions).
+Snapshot: 2026-12-18 (base Wiki snapshot 2026-12-17 plus Family/Heir, Warden roster, daily activities and guild-mode expansions).
 
 Machine-readable registries:
-- sources.json (129)
+- sources.json (130)
 - entities.json (408)
-- facts.json (710)
+- facts.json (724)
 - relations.json (106)
 
 This folder is the versioned source package, not the live runtime database. It imports into the existing Core v2 schema only.
