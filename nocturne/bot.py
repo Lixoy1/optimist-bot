@@ -610,10 +610,7 @@ class NocturneApplication:
                     else:
                         enabled = action == "reminders-on"
                         self.store.set_reminder_subscription(message.chat.id, enabled)
-                        await message.edit_text(
-                            self._reminders_text(message.chat.id, group=True),
-                            reply_markup=None,
-                        )
+                        await self._delete_panel_message(message)
                     return
                 await query.answer("Личные настройки доступны только в личном чате.", show_alert=True)
                 return
@@ -772,21 +769,24 @@ class NocturneApplication:
             action = parts[1].casefold() if len(parts) > 1 else "list"
             chat_id = message.chat.id
             is_group = message.chat.type in {"group", "supergroup"}
-
-            if is_group and action in {
-                "on", "вкл", "включить", "off", "выкл", "выключить", "set"
-            }:
+            is_group_admin = False
+            if is_group and message.from_user:
                 try:
                     member = await self.bot.get_chat_member(chat_id, message.from_user.id)
                     status = str(getattr(member.status, "value", member.status))
+                    is_group_admin = status in {"administrator", "creator"}
                 except Exception:
-                    status = "member"
-                if status not in {"administrator", "creator"}:
-                    await self._reply_message(
-                        message,
-                        "Изменять игровые оповещения группы могут только её администраторы.",
-                    )
-                    return
+                    is_group_admin = False
+
+            if is_group and action in {
+                "on", "вкл", "включить", "off", "выкл", "выключить", "set"
+            } and not is_group_admin:
+                await self._reply_message(
+                    message,
+                    "Изменять игровые оповещения группы могут только её администраторы.",
+                )
+                await self._delete_command_message(message)
+                return
 
             if action in {"on", "вкл", "включить"}:
                 self.store.set_reminder_subscription(chat_id, True)
@@ -862,11 +862,20 @@ class NocturneApplication:
                 f"{format_schedule(overrides)}\n\n"
                 "Время указано по Москве (UTC+3). Окно Рыбалки — 2 часа, Бегемота — 1 час; "
                 "Нижний мир доступен до следующего суточного сброса.\n"
-                "Включить: <code>/reminders on</code>\n"
-                "Выключить: <code>/reminders off</code>\n"
-                "Изменить время: <code>/reminders set fishing 12:00</code>.",
-                reply_markup=self._reminders_keyboard(enabled, group=is_group),
+                (
+                    "Включить: <code>/reminders on</code>\n"
+                    "Выключить: <code>/reminders off</code>\n"
+                    "Изменить время: <code>/reminders set fishing 12:00</code>."
+                    if not is_group or is_group_admin
+                    else "Изменять оповещения и расписание могут только администраторы группы."
+                ),
+                reply_markup=(
+                    self._reminders_keyboard(enabled, group=is_group)
+                    if not is_group or is_group_admin else None
+                ),
             )
+            if is_group:
+                await self._delete_command_message(message)
 
         @self.dispatcher.message(Command("warden"))
         async def warden_command(message: Message) -> None:
