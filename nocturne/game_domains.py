@@ -249,6 +249,7 @@ def format_game_domain_context(query: str, docs: list[dict] | None = None) -> st
     if docs is not None:
         matched = [
             str(item.get("title") or item.get("source") or "без названия")
+            for domain in domains
             for item in docs
             if document_matches_domain(
                 domain,
@@ -256,7 +257,6 @@ def format_game_domain_context(query: str, docs: list[dict] | None = None) -> st
                 body=str(item.get("body") or item.get("excerpt") or ""),
                 source=str(item.get("source") or ""),
             )
-            for domain in domains
         ]
         if matched:
             lines.append(
