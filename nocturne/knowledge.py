@@ -769,9 +769,9 @@ class GameKnowledge:
         # Broad bilingual expansions (e.g. "господство") must not turn a
         # profile readout into an unrelated strategy answer.
         if re.search(
-            r"^\\s*(?:мой\\s+)?профил[ьяею]\\b|^\\s*профиль\\s+"
-            r"[\\w@.-]+\\s*[,;:]?\\s*(?:господств|dominance|сила|мощ|"
-            r"атрибут|уровен|vip|power)\\b",
+            r"^\s*(?:мой\s+)?профил[ьяею]\b|^\s*профиль\s+"
+            r"[\w@.-]+\s*[,;:]?\s*(?:господств|dominance|сила|мощ|"
+            r"атрибут|уровен|vip|power)\b",
             query,
             re.IGNORECASE,
         ):
