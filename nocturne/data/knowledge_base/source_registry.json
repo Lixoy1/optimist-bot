@@ -2934,12 +2934,12 @@
         "official_community_link",
         "new_content"
       ],
-      "notes": "Официальная карточка приложения. Использовать для издателя, ссылки на официальное VK-сообщество и истории релизов. Не является источником скрытых игровых формул. | Русское название игры и слова «смотрители», «возлюбленные» в описании магазина.",
+      "notes": "Официальная карточка Google Play RU. Использовать для русских названий игровых систем, издательских заметок и метаданных релизов. Последнее указанное обновление — 04.12.2026. Это официальный магазинный источник, но не документация скрытых игровых формул или текущего состояния конкретного сервера.",
       "publisher": null,
-      "observed_at": "2026-12-15",
-      "source_status": "community_or_unclassified",
+      "observed_at": "2026-12-18",
+      "source_status": "official",
       "live_game_verified": false,
-      "retrieval_note": null,
+      "retrieval_note": "Official Google Play RU listing reviewed on 2026-12-18; release-note labels cross-checked against the English App Store version-history entry.",
       "sync_enabled": false,
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"

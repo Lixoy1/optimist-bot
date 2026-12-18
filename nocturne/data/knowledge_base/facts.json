@@ -1,6 +1,6 @@
 {
   "schema_version": "nocturne-facts/2",
-  "snapshot_date": "2026-12-17",
+  "snapshot_date": "2026-12-18",
   "count": 777,
   "items": [
     {
@@ -10885,15 +10885,16 @@
       "fact_id": "kb_09ca6dcfb670",
       "subject": "release:1.053.006",
       "predicate": "release_date_label",
-      "value": "Dec 4 (year not displayed beside date in retrieved version-history snippet)",
+      "value": "2026-12-04 (Google Play RU reports last updated 4 December 2026; App Store version history labels 1.053.006 as Dec 4)",
       "status": "official",
       "source_ids": [
-        "src_appstore_release_1053006"
+        "src_appstore_release_1053006",
+        "src_play_ru"
       ],
-      "confidence": 0.95,
-      "comment": "App Store version history entry for 1.053.006; snapshot read on 2026-12-17.",
-      "observed_at": "2026-12-17",
-      "game_version": null,
+      "confidence": 0.99,
+      "comment": "Apple App Store version history labels version 1.053.006 as Dec 4; the official Russian Google Play listing reports its last update as 4 December 2026. This is platform listing/update metadata, not a guarantee that every region or server received the build at the same instant.",
+      "observed_at": "2026-12-18",
+      "game_version": "1.053.006",
       "category": "release_note",
       "import_state": "review",
       "subject_entity_id": "release_1_053_006"
@@ -10904,10 +10905,9 @@
       "predicate": "announced_features",
       "value": [
         "Winter Solstice / Holiday Hunt",
-        "Masters of the Air co-op with Guildmates",
-        "Winter Market buy low and sell high",
+        "Masters of the Air co-op with guildmates; buy low/sell high",
         "Solstice Tree decoration, reindeer chase and gifts",
-        "Festival Fun elf-catching activity",
+        "Winter Market: Solstice Tree decoration, reindeer chase and gifts",
         "Two new Familiars, avatars, skins",
         "Treasury System artifact collection for greater Power",
         "Rite of War Watchtower occupancy grants Guild Ranking points",
@@ -10915,11 +10915,12 @@
       ],
       "status": "official",
       "source_ids": [
-        "src_appstore_release_1053006"
+        "src_appstore_release_1053006",
+        "src_play_ru"
       ],
       "confidence": 0.95,
-      "comment": "Publisher release notes. This confirms named features/changes were announced for the listed app version; it does not supply their detailed rules or current availability.",
-      "observed_at": "2026-12-17",
+      "comment": "Publisher release notes 1.053.006 cross-checked against the official Russian Google Play localization. The Russian feature grouping assigns buy-low/sell-high trading to «Властители неба» and tree/reindeer/gift activities to «Зимний рынок». This verifies the release-note descriptions, not current live availability or full mechanics.",
+      "observed_at": "2026-12-18",
       "game_version": null,
       "category": "release_note",
       "import_state": "review",
@@ -14829,22 +14830,23 @@
       "fact_id": "release_1053006_masters_of_air",
       "subject": "feature:Masters of the Air",
       "predicate": "release_announcement",
-      "value": "Masters of the Air is described as a co-op activity with guildmates.",
+      "value": "Masters of the Air is described as a co-op activity with guildmates and a buy-low/sell-high trading mechanic.",
       "status": "official",
       "source_ids": [
-        "src_appstore_release_1053006"
+        "src_appstore_release_1053006",
+        "src_play_ru"
       ],
       "confidence": 0.97,
-      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
-      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
-      "observed_at": "2026-12-17",
+      "comment": "Publisher release notes and the official Russian Google Play localization. The Russian listing places 'buy low/sell high' under «Властители неба», in the same feature line as playing with allies; it does not place that mechanic under Winter Market. Detailed rules are not supplied.",
+      "comment_ru": "Официальная русская карточка связывает покупку дешевле и продажу дороже с «Властителями неба» в одной строке с совместной игрой с союзниками. Эту механику нельзя переносить на «Зимний рынок».",
+      "observed_at": "2026-12-18",
       "game_version": "1.053.006",
       "category": "release_notes",
       "import_state": "review",
       "subject_entity_id": "event_masters_of_the_air",
-      "subject_ru": "Masters of the Air",
+      "subject_ru": "Властители неба",
       "predicate_ru": "Изменение интерфейса",
-      "value_ru": "Masters of the Air описана как совместная активность с участием согильдийцев.",
+      "value_ru": "«Властители неба» описаны как совместная активность с союзниками с торговлей по принципу «покупай дешевле, продавай дороже».",
       "translation_language": "ru",
       "translation_status": "editorial_translation"
     },
@@ -14852,22 +14854,23 @@
       "fact_id": "release_1053006_winter_market",
       "subject": "feature:Winter Market",
       "predicate": "release_announcement",
-      "value": "Winter Market includes buy-low/sell-high trading, Solstice Tree decoration, reindeer chasing and gift collection.",
+      "value": "Winter Market includes Solstice Tree decoration, reindeer chasing and gift collection.",
       "status": "official",
       "source_ids": [
-        "src_appstore_release_1053006"
+        "src_appstore_release_1053006",
+        "src_play_ru"
       ],
       "confidence": 0.97,
-      "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
-      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
-      "observed_at": "2026-12-17",
+      "comment": "Publisher release notes and the official Russian Google Play localization. The Russian listing places tree decoration, reindeer chasing and gifts under «Зимний рынок»; buy-low/sell-high trading is listed under «Властители неба». The seasonal note does not provide complete activity rules or schedule.",
+      "comment_ru": "Официальная русская карточка отдельно перечисляет для «Зимнего рынка» украшение ёлки, погоню за оленями и сбор подарков. Торговля «покупай дешевле, продавай дороже» относится к «Властителям неба».",
+      "observed_at": "2026-12-18",
       "game_version": "1.053.006",
       "category": "release_notes",
       "import_state": "review",
       "subject_entity_id": "event_winter_market",
-      "subject_ru": "Winter Market",
+      "subject_ru": "Зимний рынок",
       "predicate_ru": "Изменение интерфейса",
-      "value_ru": "Winter Market включает торговлю по принципу «покупай дешевле, продавай дороже», украшение Дерева Солнцестояния, погоню за оленями и сбор подарков.",
+      "value_ru": "«Зимний рынок» включает украшение ёлки, погоню за оленями и сбор подарков.",
       "translation_language": "ru",
       "translation_status": "editorial_translation"
     },
@@ -14878,19 +14881,20 @@
       "value": "Festival Fun is described as catching elves for rewards.",
       "status": "official",
       "source_ids": [
-        "src_appstore_release_1053006"
+        "src_appstore_release_1053006",
+        "src_play_ru"
       ],
       "confidence": 0.97,
       "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
-      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
-      "observed_at": "2026-12-17",
+      "comment_ru": "Официальная русская карточка использует название «Фестиваль веселья» и указывает ловлю эльфов ради наград; подробные правила не раскрыты.",
+      "observed_at": "2026-12-18",
       "game_version": "1.053.006",
       "category": "release_notes",
       "import_state": "review",
       "subject_entity_id": "event_festival_fun",
-      "subject_ru": "Festival Fun",
+      "subject_ru": "Фестиваль веселья",
       "predicate_ru": "Изменение интерфейса",
-      "value_ru": "Festival Fun описана как активность по ловле эльфов ради наград.",
+      "value_ru": "«Фестиваль веселья» описан как активность по ловле эльфов ради наград.",
       "translation_language": "ru",
       "translation_status": "editorial_translation"
     },
@@ -14924,19 +14928,20 @@
       "value": "Treasury System is described as a system for collecting artifacts to increase power.",
       "status": "official",
       "source_ids": [
-        "src_appstore_release_1053006"
+        "src_appstore_release_1053006",
+        "src_play_ru"
       ],
       "confidence": 0.96,
       "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
-      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
-      "observed_at": "2026-12-17",
+      "comment_ru": "Официальная русская карточка называет Treasury System «Музеем». Сведения подтверждают назначение функции на уровне описания обновления, но не её внутренние правила.",
+      "observed_at": "2026-12-18",
       "game_version": "1.053.006",
       "category": "release_notes",
       "import_state": "review",
       "subject_entity_id": "feature_treasury_system",
-      "subject_ru": "Treasury System",
+      "subject_ru": "Музей (Treasury System)",
       "predicate_ru": "Изменение интерфейса",
-      "value_ru": "Treasury System описана как система сбора артефактов для усиления. Подробная формула влияния артефактов не приводится.",
+      "value_ru": "В «Музее» предлагается собирать артефакты для повышения силы. Заметка не раскрывает типы артефактов, уровни улучшения или формулу бонуса.",
       "translation_language": "ru",
       "translation_status": "editorial_translation"
     },
@@ -14947,19 +14952,20 @@
       "value": "Occupying Watchtowers grants Guild Ranking points in the optimized Rite of War.",
       "status": "official",
       "source_ids": [
-        "src_appstore_release_1053006"
+        "src_appstore_release_1053006",
+        "src_play_ru"
       ],
       "confidence": 0.97,
       "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
-      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
-      "observed_at": "2026-12-17",
+      "comment_ru": "Официальная русская карточка использует формулировку «захват аванпостов дает очки гильдий»; английская версия называет их Watchtowers и Guild Ranking points. Точные значения и боевые условия в заметке не указаны.",
+      "observed_at": "2026-12-18",
       "game_version": "1.053.006",
       "category": "release_notes",
       "import_state": "review",
       "subject_entity_id": "event_rite_of_war",
-      "subject_ru": "Rite of War",
+      "subject_ru": "Война гильдий (Rite of War)",
       "predicate_ru": "Изменение интерфейса",
-      "value_ru": "В обновлённом Rite of War занятие Сторожевых башен приносит очки рейтинга Гильдии.",
+      "value_ru": "В обновлённой «Войне гильдий» захват аванпостов приносит очки гильдии для рейтинга.",
       "translation_language": "ru",
       "translation_status": "editorial_translation"
     },
@@ -14970,19 +14976,20 @@
       "value": "Courtyard Treasures received a shortcut to the Boons page.",
       "status": "official",
       "source_ids": [
-        "src_appstore_release_1053006"
+        "src_appstore_release_1053006",
+        "src_play_ru"
       ],
       "confidence": 0.96,
       "comment": "Publisher/store release-note statement for app version 1.053.006. This verifies the announcement/change, not the current live status or detailed mechanics.",
-      "comment_ru": "Факт взят из заметок издателя/магазина приложений для версии 1.053.006. Это подтверждает объявление или изменение в обновлении, но не текущую активность события и не подробную игровую формулу.",
-      "observed_at": "2026-12-17",
+      "comment_ru": "Официальная русская карточка называет раздел «Сокровища двора» и сообщает о добавлении перехода к бонусам.",
+      "observed_at": "2026-12-18",
       "game_version": "1.053.006",
       "category": "release_notes",
       "import_state": "review",
       "subject_entity_id": "feature_courtyard_treasures",
-      "subject_ru": "Courtyard Treasures",
+      "subject_ru": "Сокровища двора",
       "predicate_ru": "Изменение интерфейса",
-      "value_ru": "В Courtyard Treasures добавлена кнопка быстрого перехода к странице Благословений.",
+      "value_ru": "В разделе «Сокровища двора» добавлен быстрый переход к странице бонусов.",
       "translation_language": "ru",
       "translation_status": "editorial_translation"
     },

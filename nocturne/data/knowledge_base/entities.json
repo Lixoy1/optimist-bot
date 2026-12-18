@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
-  "snapshot_date": "2026-12-17",
-  "count": 441,
+  "snapshot_date": "2026-12-18",
+  "count": 440,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -1517,7 +1517,13 @@
       "entity_type": "event",
       "name": "Rite of War",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Война гильдий",
+      "aliases": [
+        "Rite of War",
+        "Война гильдий"
+      ],
+      "notes": "Официальная русская карточка локализует режим как «Война гильдий» и сообщает, что захват аванпостов приносит очки гильдии. Подробные боевые правила и расписание остаются отдельными данными сообщества и требуют проверки."
     },
     {
       "entity_id": "event_sinistria",
@@ -3298,15 +3304,21 @@
       "entity_id": "event_winter_solstice",
       "entity_type": "event",
       "name": "Winter Solstice",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Зимнее солнцестояние",
+      "aliases": [
+        "Winter Solstice",
+        "Зимнее солнцестояние"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
-      "source_status": "unknown",
+      "source_status": "official",
       "detail_status": "described_or_named",
-      "source_ids": [],
-      "notes": ""
+      "source_ids": [
+        "src_appstore_release_1053006",
+        "src_play_ru"
+      ],
+      "notes": "Название и начало зимней активности упомянуты в официальных заметках версии 1.053.006; наличие события на конкретном сервере необходимо проверять в клиенте."
     },
     {
       "entity_id": "event_clockwork_fortune",
@@ -3466,15 +3478,21 @@
       "entity_id": "event_festival_fun",
       "entity_type": "event",
       "name": "Festival Fun",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Фестиваль веселья",
+      "aliases": [
+        "Festival Fun",
+        "Фестиваль веселья"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
-      "source_status": "unknown",
+      "source_status": "official",
       "detail_status": "described_or_named",
-      "source_ids": [],
-      "notes": ""
+      "source_ids": [
+        "src_appstore_release_1053006",
+        "src_play_ru"
+      ],
+      "notes": "Официальная русская карточка описывает активность как ловлю эльфов ради наград; детали, стоимость попыток и сроки в заметке не раскрыты."
     },
     {
       "entity_id": "event_wishing_well",
@@ -4833,13 +4851,17 @@
       "entity_id": "mode_banquet_store",
       "entity_type": "game_mode",
       "name": "Banquet Store",
-      "name_ru": null,
+      "name_ru": "Магазин банкета",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'mode:Banquet Store'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'mode:Banquet Store'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Banquet Store",
+        "Магазин банкета"
+      ]
     },
     {
       "entity_id": "system_attribute_items",
@@ -5157,16 +5179,18 @@
       "entity_id": "event_masters_of_the_air",
       "entity_type": "event",
       "name": "Masters of the Air",
-      "name_ru": "Masters of the Air",
+      "name_ru": "Властители неба",
       "aliases": [
-        "Мастера воздуха"
+        "Властители неба",
+        "Мастера воздуха",
+        "Masters of the Air"
       ],
       "source_status": "official",
       "detail_status": "release_note_only",
       "source_ids": [
         "src_appstore_release_1053006"
       ],
-      "notes": "The 1.053.006 release notes identify this as a co-op activity with guildmates; detailed mechanics not captured."
+      "notes": "Официальная русская карточка Google Play локализует Masters of the Air как «Властители неба» и связывает активность с союзниками и торговлей «покупай дешевле, продавай дороже». Подробная последовательность действий и расчёты не раскрыты."
     },
     {
       "entity_id": "event_winter_market",
@@ -5181,38 +5205,42 @@
       "source_ids": [
         "src_appstore_release_1053006"
       ],
-      "notes": "Release-note announcement only: buy low/sell high, Solstice Tree decoration, reindeer chase and gifts. No full rules captured."
+      "notes": "Официальная русская карточка Google Play описывает украшение ёлки, погоню за оленями и сбор подарков. Механику торговли «покупай дешевле, продавай дороже» источник относит к «Властителям неба», а не к Зимнему рынку."
     },
     {
       "entity_id": "feature_treasury_system",
       "entity_type": "game_feature",
       "name": "Treasury System",
-      "name_ru": "Treasury System",
+      "name_ru": "Музей",
       "aliases": [
+        "Музей",
+        "Treasury",
+        "Treasury System",
         "Система сокровищницы",
-        "Treasury"
+        "Система Сокровищницы"
       ],
       "source_status": "official",
       "detail_status": "release_note_only",
       "source_ids": [
         "src_appstore_release_1053006"
       ],
-      "notes": "Release notes announce artifact collection for greater power; no upgrade formula or exact artifact stats captured."
+      "notes": "Официальная русская карточка Google Play называет функцию «Музей»; заметки версии 1.053.006 описывают сбор артефактов для повышения силы. Подробные правила, состав артефактов и формула силы в источнике не раскрыты."
     },
     {
       "entity_id": "feature_courtyard_treasures",
       "entity_type": "game_feature",
       "name": "Courtyard Treasures",
-      "name_ru": "Сокровища Дворика",
+      "name_ru": "Сокровища двора",
       "aliases": [
-        "Courtyard Treasures"
+        "Courtyard Treasures",
+        "Сокровища двора"
       ],
       "source_status": "official",
       "detail_status": "release_note_only",
       "source_ids": [
         "src_appstore_release_1053006"
       ],
-      "notes": "Release-note UI change: a shortcut to the Boons page; no new gameplay rules captured."
+      "notes": "Официальная русская карточка сообщает о добавлении перехода к бонусам из раздела «Сокровища двора»; это изменение интерфейса, не новая игровая механика."
     },
     {
       "entity_id": "game_system_nursery",
@@ -5747,22 +5775,6 @@
       "aliases": [
         "Abyssus",
         "Абиссус"
-      ],
-      "source_status": "official",
-      "detail_status": "release_note_only",
-      "source_ids": [
-        "src_appstore_release_1053006"
-      ],
-      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
-    },
-    {
-      "entity_id": "game_feature_treasury_system",
-      "entity_type": "game_feature",
-      "name": "Treasury System",
-      "name_ru": "Система Сокровищницы",
-      "aliases": [
-        "Treasury System",
-        "Система Сокровищницы"
       ],
       "source_status": "official",
       "detail_status": "release_note_only",
