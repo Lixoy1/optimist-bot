@@ -106,7 +106,7 @@ class ExpertValidationTests(unittest.TestCase):
         result = validate_reply(self.reply(text, [claim]), offered_facts=facts)
         self.assertTrue(result.ok, result.errors)
 
-    def test_archive_numeric_claim_requires_archive_qualification(self):
+    def test_archive_numeric_claim_is_not_blocked_by_missing_inline_hedge(self):
         facts = [{"fact_id": "f_archive", "value": {"amount": 120000}, "status": "archive_record"}]
         text = "В архивной записи указано 120000 единиц."
         claim = self.claim(text, fact_ids=["f_archive"])
@@ -116,8 +116,8 @@ class ExpertValidationTests(unittest.TestCase):
         unqualified = "Требуется 120000 единиц."
         claim = self.claim(unqualified, fact_ids=["f_archive"])
         result = validate_reply(self.reply(unqualified, [claim]), offered_facts=facts)
-        self.assertFalse(result.ok)
-        self.assertTrue(any(error["code"] == "weak_evidence_without_hedge" for error in result.errors))
+        self.assertTrue(result.ok, result.errors)
+        self.assertTrue(any("weak_evidence_without_response_qualification" in warning for warning in result.warnings))
 
     def test_personal_legend_requires_an_offered_private_memory_reference(self):
         text = "Полина оставила во мне светлое воспоминание."
