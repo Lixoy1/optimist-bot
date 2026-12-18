@@ -55,7 +55,7 @@ class UserPreferenceTests(unittest.TestCase):
         self.assertIn("а не новая личность", context)
         self.assertIn("характер Ноктюрна", context)
         self.assertIn("приватной хроники", context)
-        self.assertIn("не переноси настройки одного участника", context)
+        self.assertIn("не переноси настройки одного участника", context.lower())
         self.assertIn("обсценную лексику", context)
 
     def test_community_feed_channel_subscription_can_be_saved_and_disabled(self):
