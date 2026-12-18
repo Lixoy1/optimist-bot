@@ -88,7 +88,7 @@
   "deduplicated_url_groups": 18,
   "russian_fact_localizations": 291,
   "release_note_facts": 50,
-  "bundled_russian_guides": 22,
+  "bundled_russian_guides": 23,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 124,
@@ -97,7 +97,7 @@
   },
   "russian_guide_corpus": {
     "as_of": "2026-12-18",
-    "bundled_guides": 22,
+    "bundled_guides": 23,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -123,11 +123,12 @@
       "Resource economy, Prestige and Power",
       "Power versus Dominance and Lord Protector progression",
       "Warden Talent-star potential and specialization",
-      "Aura categories and multi-mode roster planning"
+      "Aura categories and multi-mode roster planning",
+      "Player meta: ranked-event forecasts, resource banking and preparation"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only.",
+  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only. Player-strategy expansion 2026-12-18: added a practical ranked-event preparation guide from community/player sources and archived Dampirology forecast examples. Forecast history is not treated as a live calendar.",
   "integrity_revision": {
     "date": "2026-12-18",
     "changes": [
@@ -160,5 +161,25 @@
       }
     ],
     "caveat": "Official patch notes for 1.052.015 confirm two timed Sinistria sub-events, but details below are community-reported. The Treasury post was explicitly framed as soon to open; it does not prove live availability."
+  },
+  "player_strategy_guide_expansion": {
+    "date": "2026-12-18",
+    "guides_added": 1,
+    "guide_path": "nocturne/guides/community/ru_23_player_rankings_and_resource_prep.md",
+    "themes": [
+      "ranking growth versus resource-spend scoring",
+      "player resource-hoarding strategy by ranking type",
+      "ranking choice by server, reward threshold and resource opportunity cost",
+      "historical player forecast archive from 2026-08-23, 2026-09-04 and 2026-10-01",
+      "forecast versus in-game confirmation workflow"
+    ],
+    "sources": [
+      "World of Geek Stuff: What to Save for the Next Event (updated 2025-04-09)",
+      "World of Geek Stuff: Resources Guide",
+      "Reddit player discussion: Game of Vampires doables (2025-11)",
+      "User-provided Telegram exports containing Dampirology forecasts (2026-08 to 2026-10)",
+      "User-provided RANKINGS.md (2026-12-15)"
+    ],
+    "caveat": "Community strategies and archived forecasts only. No fixed event rotation or live schedule is inferred; current in-game scoring rules take precedence."
   }
 }
