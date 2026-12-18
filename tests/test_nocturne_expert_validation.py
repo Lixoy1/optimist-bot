@@ -54,8 +54,14 @@ class ExpertValidationTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertTrue(any(error["code"] == "number_outside_claim_span" for error in result.errors))
 
-    def test_hypothesis_cannot_support_numeric_claim(self):
-        text = "Вероятно, потребуется 45 предметов."
+    def test_qualified_hypothesis_numeric_claim_is_allowed_as_provisional(self):
+        text = "Предварительно, вероятно, потребуется 45 предметов."
+        result = validate_reply(self.reply(text, [self.claim(text, fact_ids=["f_hyp"])]), offered_facts=self.facts)
+        self.assertTrue(result.ok, result.errors)
+        self.assertTrue(any("hypothesis_numeric_claim" in warning for warning in result.warnings))
+
+    def test_unqualified_hypothesis_numeric_claim_still_fails(self):
+        text = "Потребуется 45 предметов."
         result = validate_reply(self.reply(text, [self.claim(text, fact_ids=["f_hyp"])]), offered_facts=self.facts)
         self.assertFalse(result.ok)
         self.assertTrue(any(error["code"] == "hypothesis_cannot_support_number" for error in result.errors))
