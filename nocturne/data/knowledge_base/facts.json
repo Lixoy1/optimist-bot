@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-17",
-  "count": 769,
+  "count": 772,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -240,17 +240,24 @@
       "subject": "attribute_strength",
       "predicate": "effect",
       "value": "Reduces Bats required for expeditions",
-      "status": "hypothesis",
+      "status": "community",
       "source_ids": [
-        "src_bluestacks"
+        "src_bluestacks",
+        "src_worldofgeek_resources_guide"
       ],
-      "confidence": 0.3,
-      "comment": "Сторонний гайд. Не склеивать с вики.",
+      "confidence": 0.62,
+      "comment": "Two older third-party guides (BlueStacks and World of Geek Stuff) describe Strength as reducing Bats spent in Exploration. Treat as a historical qualitative rule and verify with a current stage preview; no reduction formula or per-level coefficient is supplied.",
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "attribute_strength"
+      "subject_entity_id": "attribute_strength",
+      "comment_ru": "Два старых сторонних руководства (BlueStacks и World of Geek Stuff) описывают Силу как атрибут, снижающий расход Летучих мышей на этапы Исследования. Это качественное community-правило: проверяй предпросмотр текущего этапа; формула и коэффициент снижения отсутствуют.",
+      "subject_ru": "Сила",
+      "predicate_ru": "Влияние на расход Летучих мышей в Исследовании",
+      "value_ru": "Старые гайды сообщества связывают Силу со снижением расхода Летучих мышей на этапы Исследования.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_462edd24d38b",
@@ -3874,7 +3881,8 @@
       "value": "Wiki renders: (Warden Level) × 20 × (Total Strength Talents) + 100 × (Strength Book Bonus)^0.5.",
       "status": "community",
       "source_ids": [
-        "wiki_power"
+        "wiki_power",
+        "src_worldofgeek_resources_guide"
       ],
       "confidence": null,
       "comment": "Candidate only: source is a Fandom stub citing an official Discord attribution that was not directly verified. Formula parser must not execute until parentheses/semantics and client examples are checked.",
@@ -10147,7 +10155,8 @@
       "value": "level * 20 * total_strength_talents + 100 * sqrt(strength_book_bonus)",
       "status": "community",
       "source_ids": [
-        "wiki_power"
+        "wiki_power",
+        "src_worldofgeek_resources_guide"
       ],
       "confidence": 0.6,
       "comment": "Exact formula printed by Wiki and attributed to Discord contributor; the underlying Discord post has not been independently reviewed. Do not execute until validated against several live Warden cards.",
@@ -16762,6 +16771,78 @@
       "comment_ru": "Официальная заметка подтверждает наличие изменения в указанной версии, но не раскрывает дополнительные формулы и текущую доступность механики.",
       "translation_language": "ru",
       "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "kb_71a9c2f01150",
+      "subject": "system:Prestige",
+      "predicate": "prestige_counter_reset_on_levelup",
+      "value": "An older third-party resource guide says the accumulated Prestige counter returns to zero after the Lord Protector reaches the next level. This is a counter reset toward the next threshold, not a loss of the level already earned.",
+      "status": "community",
+      "source_ids": [
+        "wiki_prestige",
+        "src_worldofgeek_resources_guide"
+      ],
+      "confidence": 0.74,
+      "comment": "Historical community guide; confirm current UI presentation. The Lord Protector Level itself remains advanced.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "progression",
+      "import_state": "review",
+      "subject_entity_id": "system_prestige",
+      "subject_ru": "Престиж и уровень Лорда",
+      "predicate_ru": "prestige counter reset on levelup",
+      "value_ru": "Старый сторонний гайд сообщает, что накопленный счётчик Престижа обнуляется после повышения уровня Лорда-протектора. Это начало накопления к следующему порогу, а не потеря уже полученного уровня.",
+      "comment_ru": "Historical community guide; confirm current UI presentation. The Lord Protector Level itself remains advanced.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01151",
+      "subject": "system:Power",
+      "predicate": "profile_power_is_sum_of_wardens",
+      "value": "An older resource guide says Total Power on the player profile is the sum of individual Warden Power values and is used in Ghost Hunting. Individual mode screens may still use the Power of the selected Warden.",
+      "status": "community",
+      "source_ids": [
+        "wiki_power",
+        "src_worldofgeek_resources_guide"
+      ],
+      "confidence": 0.72,
+      "comment": "Community guide, not a full Ghost Hunting damage formula. Check whether the current mode uses the profile total or an individual Warden stat.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "combat",
+      "import_state": "review",
+      "subject_entity_id": "system_power",
+      "subject_ru": "Боевая мощь (Power)",
+      "predicate_ru": "profile power is sum of wardens",
+      "value_ru": "Старый ресурсный гайд описывает суммарную Power профиля как сумму индивидуальной Power всех Смотрителей и указывает, что этот общий показатель используется в Охоте за призраками. При этом отдельные режимы могут использовать Power конкретного выбранного Смотрителя.",
+      "comment_ru": "Community guide, not a full Ghost Hunting damage formula. Check whether the current mode uses the profile total or an individual Warden stat.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01152",
+      "subject": "system:Power",
+      "predicate": "legacy_power_inputs_and_scarlet_bond_exclusion",
+      "value": "An older third-party guide lists Warden Level, Strength Talents, Strength Warden Skins, some Encyclopedia Strength bonuses and Warfare Books as Power inputs. It explicitly claims Scarlet Bonds do not affect Power, even when they increase Attributes/Dominance.",
+      "status": "community",
+      "source_ids": [
+        "src_worldofgeek_resources_guide",
+        "wiki_power"
+      ],
+      "confidence": 0.62,
+      "comment": "Historical community claim from 2024–2025. Keep as an explanation of the old model, not an official or guaranteed current rule. Validate by comparing the displayed Power before/after a change in the current client.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "combat",
+      "import_state": "review",
+      "subject_entity_id": "system_power",
+      "subject_ru": "Боевая мощь (Power)",
+      "predicate_ru": "legacy power inputs and scarlet bond exclusion",
+      "value_ru": "Старый сторонний гайд перечисляет источники Power Смотрителя: его уровень, Таланты Силы, облики Силы, некоторые случайные бонусы Силы из Энциклопедий и Книги Военного дела. В том же гайде утверждается, что Кровные узы не повышают Power, даже если увеличивают атрибуты или Господство.",
+      "comment_ru": "Historical community claim from 2024–2025. Keep as an explanation of the old model, not an official or guaranteed current rule. Validate by comparing the displayed Power before/after a change in the current client.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     }
   ]
 }
