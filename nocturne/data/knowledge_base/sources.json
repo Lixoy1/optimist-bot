@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-17",
-  "count": 129,
+  "count": 130,
   "items": [
     {
       "source_id": "src_play_en",
@@ -1954,6 +1954,20 @@
       "notes": "Older third-party resource guide with a section on Warden Dominance and the family/Heir contribution sometimes called Intimacy Dominance. It says Child training and marriage contribute to account progress and claims spouse stats can influence the account total. Use as a historical strategy lead only; the precise current formula and terminology are not verified.",
       "aliases": [
         "src_worldofgeek_resources_guide"
+      ]
+    },
+    {
+      "source_id": "gvo_warden_overview_ru",
+      "type": "third_party_editorial",
+      "name": "Game of Vampires RU — Смотрители: обзор",
+      "url": "https://gameofvampires.com/ru/smotriteli-obzor/",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "publisher": "Game of Vampires editorial site",
+      "notes": "Русскоязычный сторонний обзор механик Смотрителей и четырёх атрибутов: Сила, Харизма, Интеллект и Воля. Объясняет связи атрибутов с боем и сбором ресурсов. Это не документация DreamPlus; рекламные вставки внешнего помощника не являются механикой игры, а формулы нужно сверять отдельно.",
+      "aliases": [
+        "gvo_warden_overview_ru"
       ]
     }
   ]
