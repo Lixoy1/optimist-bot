@@ -17,6 +17,7 @@ import aiohttp
 from PIL import Image, UnidentifiedImageError
 
 from .store import SQLiteStore
+from .game_domains import detect_game_domains, document_matches_domain, domain_retrieval_terms
 
 log = logging.getLogger(__name__)
 
@@ -192,6 +193,23 @@ GUIDE_INTENT_TERMS = {
     "guild": (
         "Гильдия ГИ согильдийцы чат взносы пожертвования Bloodtide Rite of War башни "
         "Guild guild chat Guildmaster Officer Veteran donations guild wealth"
+    ),
+    "rite_of_war": (
+        "Война гильдий Rite of War RoW две команды по пять Смотрителей Dominance "
+        "карта башни аванпосты Watchtowers Outposts Fortress Citadel Stamina "
+        "Dominator Sentinel Striker Reaper Warrior Guildmaster Officers"
+    ),
+    "bloodtide": (
+        "Кровавый прилив Bloodtide Power удар Смотрителя монстр карта награды гильдии"
+    ),
+    "league": (
+        "Лига Смотрителей Warden League атрибут конкурс заявка Talent EXP Престиж"
+    ),
+    "arena": (
+        "Арена Arena вызовы PvP навыки баффы Arena Skills Arena Buffs"
+    ),
+    "underworld": (
+        "Нижний мир Underworld области узлы вылазка Смотрители Партнёр помощник"
     ),
     "strategy": (
         "прогресс развитие аккаунта новичок приоритеты вложения распределение ресурсов "
@@ -801,6 +819,11 @@ class GameKnowledge:
     def _guide_intent(self, query: str) -> str | None:
         text = (query or "").casefold().replace("ё", "е")
         entity_kinds = {kind for kind, _ in self.find_entities_in_text(query, limit=8)}
+        # Explicit mode names take precedence over generic words such as "ranking",
+        # "guild", "team", or "warden".
+        for domain in detect_game_domains(query):
+            if domain in GUIDE_INTENT_TERMS:
+                return domain
         asks_about_build = bool(re.search(
             r"(как|стоит ли|кого|кого лучше|чем лучше|что лучше|кто сильнее|сильнее|"
             r"сравни|сравнение|прокач|развити|талант|приоритет|билд|стратег|"
@@ -909,6 +932,11 @@ class GameKnowledge:
         query_is_russian = bool(re.search(r"[а-яё]", query, re.IGNORECASE))
 
         query_tokens = self._expanded_guide_tokens(query)
+        query_domains = detect_game_domains(query)
+        if query_domains:
+            query_tokens.update(
+                self._word_tokens(domain_retrieval_terms(query_domains), remove_stop_words=True)
+            )
         intent = self._guide_intent(query)
         entity_matches = self.find_entities_in_text(query, limit=8)
         entity_tokens: set[str] = set()
@@ -941,6 +969,16 @@ class GameKnowledge:
             doc = dict(row)
             title_text = str(doc.get("title") or "")
             body_text = str(doc.get("body") or "")
+            if query_domains and not any(
+                document_matches_domain(
+                    domain,
+                    title=title_text,
+                    body=body_text,
+                    source=str(doc.get("source") or ""),
+                )
+                for domain in query_domains
+            ):
+                continue
             cyrillic_count = len(re.findall(r"[а-яё]", title_text + " " + body_text, re.IGNORECASE))
             latin_count = len(re.findall(r"[a-z]", title_text + " " + body_text, re.IGNORECASE))
             doc_language = (
