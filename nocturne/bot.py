@@ -522,13 +522,18 @@ class NocturneApplication:
                     "<code>/reminders set fishing 12:00</code>, "
                     "<code>/reminders set underworld 12:00</code> или "
                     "<code>/reminders set behemoth 20:00</code>.\n"
-                    "Часовой пояс: Москва (UTC+3)."
+                    "Часовой пояс: Москва (UTC+3).",
+                    reply_markup=self._reminders_keyboard(True),
                 )
                 return
 
             if action in {"off", "выкл", "выключить"}:
                 self.store.set_reminder_subscription(chat_id, False)
-                await self._reply_message(message, "Напоминания в этом чате выключены.")
+                await self._reply_message(
+                    message,
+                    "Напоминания в этом чате выключены.",
+                    reply_markup=self._reminders_keyboard(False),
+                )
                 return
 
             if action == "set":
@@ -582,6 +587,7 @@ class NocturneApplication:
                 "Включить: <code>/reminders on</code>\n"
                 "Выключить: <code>/reminders off</code>\n"
                 "Изменить время: <code>/reminders set fishing 12:00</code>.",
+                reply_markup=self._reminders_keyboard(enabled),
             )
 
         @self.dispatcher.message(Command("warden"))
