@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-17",
-  "count": 128,
+  "count": 129,
   "items": [
     {
       "source_id": "src_play_en",
@@ -1940,6 +1940,20 @@
       "notes": "Older third-party wiki-style guide, crawled in December 2026 but based on historical game observations. Contains Lovers Lodge, Family/Heirs, Child Talent, Nursery, Raise prompts, matchmaking and ring tiers. It has incomplete/dated sections and should be treated as a research lead; no current numeric limits or VIP data should be trusted without in-client confirmation.",
       "aliases": [
         "src_fatwallet_game_guide"
+      ]
+    },
+    {
+      "source_id": "src_worldofgeek_resources_guide",
+      "type": "third_party_guide",
+      "name": "World of Geek Stuff — Game of Vampires Resources Guide",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-18",
+      "publisher": "World of Geek Stuff",
+      "notes": "Older third-party resource guide with a section on Warden Dominance and the family/Heir contribution sometimes called Intimacy Dominance. It says Child training and marriage contribute to account progress and claims spouse stats can influence the account total. Use as a historical strategy lead only; the precise current formula and terminology are not verified.",
+      "aliases": [
+        "src_worldofgeek_resources_guide"
       ]
     }
   ]
