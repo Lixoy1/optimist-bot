@@ -52,6 +52,7 @@ POLINA_MEMORY_REACTION_CATEGORIES = frozenset({
     "polina_game", "polina_playing", "polina_affect", "polya_greeting", "polina_name", "polina_beauty",
     "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream", "memory",
 })
+POLINA_PUBLIC_REACTION_CATEGORIES = POLINA_MEMORY_REACTION_CATEGORIES
 
 def clean_assistant_answer(text: str) -> str:
     """Remove model-added speaker labels; Telegram already identifies the bot."""
@@ -1616,10 +1617,14 @@ class NocturneApplication:
         # Personal chronology is lazy-loaded only after the private-DM owner ACL
         # and a deliberate Polina/lore trigger have both succeeded. Group updates
         # never call retrieve() and never open the private JSON file.
+        polina_public_triggered = bool(
+            reaction is not None
+            and reaction.category in POLINA_PUBLIC_REACTION_CATEGORIES
+        )
+        # The public character canon is available in every chat. The owner's
+        # private chronology is a separate, strictly gated source.
         polina_memory_triggered = bool(
-            personal_memory_allowed
-            and reaction is not None
-            and reaction.category in POLINA_MEMORY_REACTION_CATEGORIES
+            personal_memory_allowed and polina_public_triggered
         )
         polina_entries = []
         polina_context = ""
@@ -1644,6 +1649,20 @@ class NocturneApplication:
             personal_context=personal_context,
             web_context=web_context,
         )
+        if polina_public_triggered:
+            system_prompt += (
+                "\n\nПУБЛИЧНАЯ ЛЕТОПИСЬ ПЕРСОНАЖА НОКТЮРНА: "
+                "В собственной истории Ноктюрн когда-то знал и любил одну Полину. "
+                "Это важная глава его вымышленной личности; имя Полина и уместные "
+                "варианты Поля, Банши, Бэнши, Banshee и Poison могут мягко возвращать "
+                "его к этой памяти. Основные мотивы: Луна, ночная тишина, взгляд и Омут. "
+                "Откликайся естественно и коротко, как на личную отсылку, но не "
+                "перехватывай тему: сначала отвечай на реальный вопрос игрока. "
+                "Не выдумывай факты о реальном человеке, его чувствах, внешности или "
+                "поступках. Не указывай цвет глаз, если его не назвали. В группах "
+                "используй только эту общую художественную легенду: никогда не "
+                "раскрывай и не подразумевай содержимое приватной хроники владельца."
+            )
         if polina_context:
             system_prompt += "\n\n" + polina_context
         if message.photo:
