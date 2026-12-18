@@ -21,6 +21,17 @@ class ContextualGuideQueryTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertRegex(phrase, GAME_TERMS)
 
+    def test_guild_modes_and_minigames_are_game_queries(self):
+        for phrase in (
+            "Как устроена Лига Смотрителей?",
+            "Что делать в Тёмной пропасти?",
+            "Как работает Venerate?",
+            "Как фармить в Нижнем мире?",
+            "Как проходить Кровавый прилив?",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertRegex(phrase, GAME_TERMS)
+
     def test_follow_up_keeps_the_active_subject_for_guide_retrieval(self):
         history = [
             {"role": "user", "content": "Как развивать Смотрителя Lorenzo?"},
