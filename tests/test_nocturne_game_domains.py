@@ -9,6 +9,7 @@ from nocturne.game_domains import (
     document_matches_domain,
     extract_domain_sections,
     fact_matches_domain,
+    latest_explicit_user_domain_context,
     format_game_domain_context,
 )
 from nocturne.knowledge import GameKnowledge
@@ -108,6 +109,19 @@ class GameDomainRoutingTests(unittest.TestCase):
         self.assertTrue(fact_matches_domain(rite_fact, "rite_of_war"))
         self.assertFalse(fact_matches_domain(fishing_fact, "rite_of_war"))
         self.assertTrue(fact_matches_domain(fishing_fact, "fishing"))
+
+    def test_old_domain_outside_recent_history_is_not_inherited(self):
+        history = [{"role": "user", "content": "Рыбалка в Dark Lake Temple"}]
+        history.extend(
+            {"role": "assistant", "content": f"Общий ответ {index}"}
+            for index in range(8)
+        )
+        self.assertEqual(
+            latest_explicit_user_domain_context(
+                history, "А какую команду тогда поставить?", is_followup=True
+            ),
+            "",
+        )
 
     def test_explicit_domain_id_overrides_keyword_coincidence(self):
         fact = {
