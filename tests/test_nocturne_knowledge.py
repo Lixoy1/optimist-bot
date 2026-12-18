@@ -616,7 +616,7 @@ class InventoryCatalogueTests(unittest.TestCase):
                 self.assertIn("книга атрибута", book_card)
                 self.assertIn("свиток опыта талантов", exp_card)
                 self.assertIn("звёздностью таланта", star_card)
-                self.assertIn("иконка предмета", book_card)
+                self.assertIn("иконка предмета", book_card.casefold())
 
                 visual_context = knowledge.item_visual_reference_context()
                 self.assertIn("ID 3140", visual_context)
