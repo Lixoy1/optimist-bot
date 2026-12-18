@@ -1,6 +1,6 @@
 {
   "schema_version": "nocturne-source-registry/1",
-  "generated_on": "2026-12-17",
+  "generated_on": "2026-12-18",
   "count": 166,
   "legacy_source_count": 42,
   "wiki_source_count": 122,
@@ -3152,9 +3152,9 @@
       "reliability": "medium",
       "publisher": "Академия Вампиров",
       "source_status": "community",
-      "observed_at": "2026-12-17",
-      "notes": "Русскоязычный канал с ответами на вопросы, обзорами, лайфхаками, обсуждением Синистрии и прогнозами рейтингов. Проверка Telemetr за 2026-12: это источник сообщества, не разработчика. Прогнозы и посты об активных рейтингах нужно датировать и не считать live без текущего подтверждения.",
-      "retrieval_note": "Use as Russian community observations and strategy leads; preserve post dates and authorship.",
+      "observed_at": "2026-12-18",
+      "notes": "Русскоязычный канал с ответами, обзорами, лайфхаками, Синистрией и прогнозами. Источник сообщества, не разработчика. В базе отмечены предварительный анонс Сокровищницы от 15.12.2026 и описания временных событий Синистрии от 06.11.2026. Прогнозы рейтингов не считать live без текущего подтверждения.",
+      "retrieval_note": "Use as dated Russian community observations. Treasury post of 2026-12-15 is a pre-release preview; Sinistria posts of 2026-11-06 describe event mechanics. Preserve community status and post dates; not developer documentation.",
       "sync_enabled": false,
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"
