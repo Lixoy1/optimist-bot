@@ -36,6 +36,26 @@ class PolinaChronicleTests(unittest.TestCase):
             self.assertEqual(len(results), 1)
             self.assertEqual(results[0].memory_id, "m_beauty")
 
+    def test_polina_case_forms_and_banshee_aliases_match_canonical_tags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "chronicle.json"
+            path.write_text(json.dumps({
+                "schema_version": 1,
+                "memories": [{
+                    "id": "m_banshee",
+                    "title": "Банши",
+                    "text": "Воспоминание о персонаже Poison.",
+                    "tags": ["Полина", "Банши", "Poison"],
+                }],
+            }, ensure_ascii=False), encoding="utf-8")
+            chronicle = PolinaChronicle(path)
+            for query in ("Любил Полину", "Скучаю по Полине", "Бэнши", "Помнишь Полю?"):
+                with self.subTest(query=query):
+                    self.assertEqual(
+                        [entry.memory_id for entry in chronicle.retrieve(query)],
+                        ["m_banshee"],
+                    )
+
     def test_rejects_bad_schema_and_invalid_memory_ids(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "chronicle.json"
