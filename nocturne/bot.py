@@ -1532,7 +1532,7 @@ class NocturneApplication:
         # One retrieval call gathers both Russian/English guide passages and
         # structured Wiki facts. The individual rankers remain separate and testable.
         knowledge_result = (
-            self.knowledge.retrieve_knowledge(guide_query, guide_limit=5, fact_limit=16)
+            self.knowledge.retrieve_knowledge(guide_query, guide_limit=7, fact_limit=20)
             if guide_query else {"guides": [], "wiki_facts": []}
         )
         docs = knowledge_result["guides"]
