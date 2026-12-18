@@ -1,17 +1,17 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-18",
-  "sources": 130,
+  "sources": 131,
   "entities": 408,
-  "facts": 724,
+  "facts": 734,
   "relations": 106,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
   "guide_expansion": {
     "date": "2026-12-18",
-    "added_facts": 54,
-    "added_sources": 16,
+    "added_facts": 64,
+    "added_sources": 17,
     "themes": [
       "warden progression",
       "inspiration sets",
@@ -43,7 +43,11 @@
       "Underworld, League, Arena and Bloodtide tactical routes",
       "resource bottlenecks and roster planning across game modes",
       "Wild Hunt Aura source conflict",
-      "Individual Warden profiles, attribute-specific talent catalogs and global Auras"
+      "Individual Warden profiles, attribute-specific talent catalogs and global Auras",
+      "specialized one-month 12.5–15m Dominance sprint",
+      "one-main-Warden strategy versus four-core-Warden progression",
+      "Reddit player case study with event-assisted Talent EXP",
+      "Exploration boss revival and Talent EXP distribution caveats"
     ],
     "source_types": [
       "community wiki",
@@ -59,22 +63,22 @@
       "src_gov_conclave_overview"
     ]
   },
-  "canonical_sources": 163,
+  "canonical_sources": 164,
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 209,
+  "russian_fact_localizations": 219,
   "release_note_facts": 12,
-  "bundled_russian_guides": 18,
+  "bundled_russian_guides": 19,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
-    "en": 118,
+    "en": 119,
     "ru": 26,
     "unknown": 19
   },
   "russian_guide_corpus": {
     "as_of": "2026-12-18",
-    "bundled_guides": 18,
+    "bundled_guides": 19,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -94,9 +98,10 @@
       "Daily activities, Masquerade, Exploration and mini-games",
       "Guild modes, League, Bloodtide, Underworld and Rite of War",
       "Warden candidate matrix and attribute-specific early/midgame roster",
-      "Individual Warden profiles, talent catalogs, skins and global Auras"
+      "Individual Warden profiles, talent catalogs, skins and global Auras",
+      "Specialized 12.5–15m Dominance sprint and single-Warden resource allocation"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18: Family/Heirs, Warden candidate matrix and individual profile catalog, daily activities, Masquerade, Fishing, Dark Chasm and guild-mode tactical routes. Community source conflicts are preserved; no formulas or live schedules are inferred."
+  "notes": "Encyclopedia expansion 2026-12-18: Family/Heirs, Warden candidate matrix and individual profile catalog, daily activities, Masquerade, Fishing, Dark Chasm, guild-mode routes, and a separate historical Reddit 12.5–15m Dominance sprint. Contradictions and scenario limits remain explicit."
 }
