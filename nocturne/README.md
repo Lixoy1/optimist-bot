@@ -36,54 +36,29 @@ No API key or Telegram token is stored in this repository.
 
 ## First commands
 
-- /warden Lorenzo — character card with the original portrait.
-- /lover Michael female — partner card; choose male/female portrait.
-- /item 4176 — game item card with icon.
-- /bag — browse the archived inventory catalogue; /bag books and /bag scrolls filter books and talent materials.
-- /nocturne on — opt a group into contextual companion mode (group administrator only).
-- /nocturne mode quiet|companion|active — choose how often NOCTURNE joins group conversations.
-- /nocturne status / /nocturne clear / /nocturne off — inspect, erase or disable group context.
-- /calc guild days=3 4005=1 4002=2 4821=5 — Guild EXP.
-- /calc intimacy 4211=5 4230=2 — intimacy range.
-- /calc attraction 4221=5 4235=1 — attraction range.
-- /calc blood level=350 — exact HAR observation or historical estimate, clearly labelled.
-- /calc talent warden=10010 cap=40 exp=20000 — bounded talent EXP points.
-- /guide inspiration — full-text local guide search.
-- Automatic live web discovery for game comparisons, current rankings/events and topics missing locally (optional Tavily key).
-- /webstatus — live-search configuration, provider state and cache.
-- /websearch query — admin-only manual search; new extracts enter the review queue.
-- /sources — curated source links and locally indexed material.
-- /profile — inspect optional facts you have told NOCTURNE in private chat.
-- /setprofile — manually record a few facts such as server, level, focus or current blood; entirely optional.
-- /remember / /memory / /save id / /discard id / /forget id — optional private notes you control.
-- /status — provider, catalogue, calculator and image-cache health.
-- /groupstatus — check Telegram Privacy Mode prerequisites and forum-topic access.
-- /myid — show your Telegram numeric ID for administrator setup.
-- /sync — manually check enabled sources (administrator).
-- /review [id] — inspect pending guide updates and their diff (administrator).
-- /approve id / /reject id — review a guide candidate (administrator).
-- /updates — latest approved knowledge versions.
+The command menu is intentionally small:
 
-No player export, account dump or JSON file is required. Ask questions normally, use the calculators
-with values from the game screen, or send a screenshot. Personal facts are optional and only improve
-answers when the question actually depends on them.
+- /start — welcome and main menu.
+- /help — short user-facing help.
+- /settings — personal delivery preferences: profanity, manner, answer length and humour.
+- /reminders — switch game reminders on/off and view their schedule.
+- /bag — browse the archived inventory; /bag books and /bag scrolls filter categories.
+- /guide topic — search indexed player guides.
+- /learn — show community feed connection and pending-review status.
 
-The same archive facts and known costs are injected into normal dialogue when an entity or
-specific level is detected. For groups, add NOCTURNE as an administrator with no moderation
-rights, then have a group administrator run `/nocturne on`. Telegram delivers all new group
-messages to bot administrators; NOCTURNE stores only the groups that explicitly opted in,
-and keeps each forum topic separate. Its default `companion` mode joins open questions,
-game discussions and clear human moments without replying to every line. Use
-`/nocturne mode quiet|companion|active` to change this, `/nocturne clear` to erase a group's
-history, or `/nocturne off` to stop listening and delete that group's stored transcript.
-Tell participants what is enabled before opting in. The private Polina chronicle and private
-player notes are never injected into group replies.
+You can also write normally or send a game screenshot. There is no need to use character IDs, calculator syntax or developer commands in ordinary conversations.
 
-The archived bag catalogue contains 237 item records, including 39 books and 13 talent materials.
-Use `/bag books` or `/bag scrolls` to browse names and IDs, then `/item ID` to retrieve
-the individual card and its cached icon. Item catalogue records do not represent a player's
-actual inventory or item quantities. Inventory screenshots can be cross-checked against the
-localized book/talent reference list; uncertain icons and quantities must remain unconfirmed.
+### Group use
+
+When added to a group, NOCTURNE introduces itself automatically. Promote it to group administrator with minimal rights, warn participants about contextual processing, then have a group admin run /nocturne on. It does not retain group context until that explicit opt-in. The companion mode is selective and keeps each forum topic separate.
+
+### Administrator tools
+
+Developer and knowledge-review commands remain available by name but are intentionally hidden from the normal command menu: /myid, /sync, /review, /approve ID, /reject ID, /updates, /groupstatus, /status, and /webstatus. Use them only when operating the bot or reviewing its knowledge queue.
+
+### Personal presentation preferences
+
+/settings stores separate preferences for each Telegram user: profanity (off/adaptive/open), tone (calm/classic/banter), answer length (short/normal/detailed) and humour (low/normal/high). These are presentation overlays only. They do not rewrite personality.py, Polina's public canon, the private chronicle or another group member's preferences.
 
 ## Automatic guide updates
 
@@ -92,6 +67,17 @@ robots.txt, uses ETag/Last-Modified and SHA-256, applies per-source intervals, a
 changed pages for administrator review. Approved versions enter the FTS5 knowledge index;
 older versions remain in a version history. No AI tokens are spent during ordinary polling.
 See docs/GUIDE_SYNC.md. Configure NOCTURNE_ADMIN_USER_IDS after running /myid.
+
+## Live Telegram community feeds
+
+NOCTURNE can receive future posts from these allowlisted channels when the bot is added as an administrator:
+- @academyvam — player guides, answers, event notes and forecasts.
+- @dampirology — player guides, game news and ranking/event forecasts.
+- @gov_announcements — official community announcements.
+
+Use /learn to see which sources are connected. New and edited posts are filtered for game relevance, summarized in Russian with publication date and source link, then placed in the existing /review queue. Only a human administrator's /approve ID adds a candidate to the searchable guide index. Forecasts remain community forecasts; no live event is inferred from a prediction.
+
+To connect a channel, its owner/admin must add NOCTURNE as a channel administrator with the minimum permissions Telegram requires, without granting post/edit/delete permissions. This is a forward-only feed: it receives new posts after the bot is added. Older posts require a Telegram Desktop export and a separate review/import workflow. Protected posts are summarized rather than mirrored in full. Image-only channel posts are not yet included in this text-first ingestion path.
 
 ## Live web discovery
 
