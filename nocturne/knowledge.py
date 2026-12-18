@@ -865,7 +865,7 @@ class GameKnowledge:
             if not (raw_excerpt_tokens & body_tokens_for_excerpt):
                 raw_excerpt_tokens = query_tokens | intent_tokens | entity_tokens
             doc["excerpt"] = self._extract_relevant_excerpt(
-                body_text, raw_excerpt_tokens, max_chars=1800
+                body_text, raw_excerpt_tokens, max_chars=2200, max_paragraphs=5
             )
             ranked.append((score, doc))
 
