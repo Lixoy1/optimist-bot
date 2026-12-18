@@ -5,6 +5,7 @@ from pathlib import Path
 
 from nocturne.game_domains import (
     detect_game_domains,
+    resolve_game_domains,
     document_matches_domain,
     format_game_domain_context,
 )
@@ -39,6 +40,24 @@ class GameDomainRoutingTests(unittest.TestCase):
         self.assertEqual(
             detect_game_domains("Какую команду собрать и какой Power лучше?"),
             (),
+        )
+
+    def test_explicit_current_mode_overrides_other_mode_in_history(self):
+        self.assertEqual(
+            resolve_game_domains(
+                "А какую команду на войну гильдий собрать?",
+                "Что даёт рыбалка в Dark Lake Temple?",
+            ),
+            ("rite_of_war",),
+        )
+
+    def test_short_followup_can_inherit_mode_when_current_turn_is_ambiguous(self):
+        self.assertEqual(
+            resolve_game_domains(
+                "А какую команду тогда поставить?",
+                "Война гильдий Rite of War",
+            ),
+            ("rite_of_war",),
         )
 
     def test_rite_guide_does_not_match_arena_just_because_of_arena_trophies(self):
