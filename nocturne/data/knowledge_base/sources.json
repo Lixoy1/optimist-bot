@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
-  "snapshot_date": "2026-12-17",
-  "count": 136,
+  "snapshot_date": "2026-12-18",
+  "count": 137,
   "items": [
     {
       "source_id": "src_play_en",
@@ -2053,6 +2053,24 @@
       "aliases": [
         "src_worldofgeek_best_warden_guide"
       ]
+    },
+    {
+      "source_id": "src_academy_vampires_tg",
+      "type": "community_channel",
+      "name": "Академия Вампиров — Telegram-канал",
+      "url": "https://t.me/academyvam",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "publisher": "Академия Вампиров",
+      "notes": "Русскоязычный игровой канал сообщества. Используется для датированных описаний и советов игроков, не является источником разработчика. В этой версии базы: предварительный анонс Сокровищницы от 15.12.2026 и описания временных событий Синистрии от 06.11.2026. Прогнозы рейтингов не считать подтверждённым расписанием.",
+      "aliases": [
+        "src_academy_vampires_tg",
+        "academy_vampires"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Community source only. Preserve the date of each Telegram post and its pre-release or event-specific scope; verify current availability in the game client."
     }
   ]
 }

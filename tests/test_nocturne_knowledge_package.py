@@ -107,6 +107,7 @@ class KnowledgePackageTests(unittest.TestCase):
         facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
         entities = json.loads((package / "entities.json").read_text(encoding="utf-8"))["items"]
         sources = json.loads((package / "source_registry.json").read_text(encoding="utf-8"))["items"]
+        package_sources = json.loads((package / "sources.json").read_text(encoding="utf-8"))["items"]
         by_id = {item["fact_id"]: item for item in facts}
         entity_ids = {item["entity_id"] for item in entities}
         treasury_ids = [key for key in by_id if key.startswith("kb_academy_20261215_")]
@@ -128,6 +129,7 @@ class KnowledgePackageTests(unittest.TestCase):
         academy = next(item for item in sources if (item.get("source_id") or item.get("id")) == "src_academy_vampires_tg")
         self.assertEqual(academy["source_status"], "community")
         self.assertFalse(academy["sync_enabled"])
+        self.assertTrue(any(item["source_id"] == "src_academy_vampires_tg" for item in package_sources))
 
     def test_new_sinistria_event_relations_resolve_to_parent(self):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
