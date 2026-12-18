@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-18",
-  "count": 846,
+  "count": 847,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -18500,6 +18500,29 @@
       "game_version": null,
       "category": "methodology",
       "import_state": "review"
+    },
+    {
+      "fact_id": "kb_nocturne_nightwings_s17_historical_details",
+      "subject": "event:Nightwings Race",
+      "subject_ru": "Событие «Гонка Крылатых»",
+      "subject_entity_id": "event_nightwings_race",
+      "predicate": "historical_guide_details",
+      "predicate_ru": "сведения исторического руководства",
+      "value": "A 2024/2025 community guide describes a preparation phase with Nectar donations to Guild Energy and a competition phase using Stamina; it discusses personal and Guild points.",
+      "value_ru": "Историческое руководство сообщества описывает подготовительный этап с пожертвованием Нектара в энергию Гильдии и соревновательный этап с расходом Stamina; рассматриваются личные и гильдейские очки.",
+      "status": "community",
+      "source_ids": [
+        "src_worldofgeek_nightwings_race_guide"
+      ],
+      "confidence": 0.66,
+      "comment": "Historical third-party guide: published 12 Aug 2024, updated 9 Apr 2025. This records what the guide describes, not proof of the current event schedule, exact timings, scoring values or live rules. Verify the current client.",
+      "comment_ru": "Исторический сторонний гайд: опубликован 12.08.2024, обновлён 09.04.2025. Запись фиксирует содержание гайда, а не подтверждает актуальное расписание, точное время, очки или действующие правила. Проверять в текущем клиенте.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "events",
+      "import_state": "review",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     }
   ]
 }
