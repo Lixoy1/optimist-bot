@@ -5537,7 +5537,19 @@
       "game_version": null,
       "category": "characters",
       "import_state": "review",
-      "subject_entity_id": "warden_carmilla"
+      "subject_entity_id": "warden_carmilla",
+      "subject_ru": "Кармилла",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "3★",
+        "стартовый_Смотритель": true,
+        "специализация": "любой из четырёх атрибутов",
+        "связанный_Партнёр": "Raven",
+        "всего_звёзд_талантов": 16
+      },
+      "comment_ru": "Гибкий стартовый Смотритель по данным Wiki; подробное распределение талантов по каждому атрибуту смотри в отдельной карточке талантов Кармиллы.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_2df9e3372ba3",
