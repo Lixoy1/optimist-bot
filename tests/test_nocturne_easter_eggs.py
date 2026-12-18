@@ -70,6 +70,23 @@ class EasterEggTests(unittest.TestCase):
         self.assertEqual(result.category, "polina_name")
         self.assertIn("люб", result.phrase.casefold())
 
+    def test_public_lore_continuity_persists_per_participant_without_private_memory(self):
+        first = self.engine.maybe_react("Полина", now=1000, user_id=55)
+        self.assertIsNotNone(first)
+        self.assertTrue(first.next_state["participants"]["55"]["public_lore_unlocked"])
+        self.assertNotIn("memory_unlocked", first.next_state["participants"]["55"])
+
+        followup = self.engine.maybe_react(
+            "У неё красивые глаза", state=first.next_state, now=1010, user_id=55
+        )
+        self.assertIsNotNone(followup)
+        self.assertEqual(followup.category, "polina_eyes")
+
+        other_user = self.engine.maybe_react(
+            "У неё красивые глаза", state=first.next_state, now=1010, user_id=56
+        )
+        self.assertIsNone(other_user)
+
     def test_beautiful_eyes_need_recent_public_name_context(self):
         no_context = self.engine.maybe_react("У неё красивые глаза", now=1000)
         self.assertIsNone(no_context)
@@ -194,7 +211,11 @@ class EasterEggTests(unittest.TestCase):
     def test_plain_lowercase_field_does_not_trigger_polya_legend(self):
         result = self.engine.maybe_react("На поляне у замка никого не было", now=1000)
         self.assertIsNone(result)
+        result = self.engine.maybe_react("На поляне у замка никого не было", now=1000)
+        self.assertIsNone(result)
         result = self.engine.maybe_react("На поле у замка никого не было", now=1000)
+        self.assertIsNone(result)
+        result = self.engine.maybe_react("Вокруг замка поля, покрытые снегом", now=1000)
         self.assertIsNone(result)
 
     def test_serious_context_disables_egg(self):
