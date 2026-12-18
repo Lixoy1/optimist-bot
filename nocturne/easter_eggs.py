@@ -10,7 +10,7 @@ from typing import Any
 
 POLINA_NAME_PATTERN = (
     r"(?:полин(?:а|ы|е|у|ой|к\w*|чик\w*)|полин(?!\w)|полиночк\w*|"
-    r"полечк\w*|полюшк\w*|polina|polinu|poliny|банши|бэнши|banshee|poison)"
+    r"полечк\w*|полюшк\w*|polina|polinu|poliny|банши|баньши|бэнши|banshee|poison)"
 )
 POLINA_RE = re.compile(
     rf"(?<!\w){POLINA_NAME_PATTERN}(?!\w)",
