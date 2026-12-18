@@ -220,6 +220,30 @@ class GroupReplyContextTests(unittest.TestCase):
         )
 
 
+class GroupSettingsMenuTests(unittest.TestCase):
+    def test_group_settings_menu_exposes_modes_and_reports_auto_activation(self):
+        app = object.__new__(NocturneApplication)
+        app.settings = SimpleNamespace(listen_group_history=False)
+        app._group_muted_until = {}
+        settings = {"enabled": True, "mode": "companion"}
+
+        text = app._group_settings_text(settings, -100)
+        keyboard = app._group_settings_keyboard(settings)
+
+        self.assertIn("подключён", text)
+        self.assertIn("автоматически", text)
+        callbacks = {
+            button.callback_data
+            for row in keyboard.inline_keyboard
+            for button in row
+        }
+        self.assertEqual(
+            callbacks,
+            {"group:mode:quiet", "group:mode:companion", "group:mode:active",
+             "group:clear", "group:off"},
+        )
+
+
 class GroupAddressingTests(unittest.TestCase):
     def test_bot_is_addressed_by_display_name_without_username(self):
         app = object.__new__(NocturneApplication)
