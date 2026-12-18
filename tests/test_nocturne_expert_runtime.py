@@ -389,6 +389,7 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertLess(context.index("[guide:1]"), context.index("[wiki:event]"))
         self.assertLess(context.index("[wiki:event]"), context.index("[catalogue:wardens:1]"))
         self.assertLess(context.index("[catalogue:wardens:1]"), context.index("[user_input:current]"))
+        self.assertIn("Если игрок прямо поправляет тебя", context)
 
 if __name__ == "__main__":
     unittest.main()
