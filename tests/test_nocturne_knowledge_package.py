@@ -66,9 +66,9 @@ class KnowledgePackageTests(unittest.TestCase):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
         dry_run = import_knowledge_package(self.conn, package, dry_run=True)
         self.assertTrue(dry_run["ok"], dry_run["errors"])
-        self.assertEqual(dry_run["sources"], 130)
-        self.assertEqual(dry_run["entities"], 408)
-        self.assertEqual(dry_run["facts"], 724)
+        self.assertEqual(dry_run["sources"], 131)
+        self.assertEqual(dry_run["entities"], 440)
+        self.assertEqual(dry_run["facts"], 769)
         self.assertEqual(dry_run["relations"], 106)
         self.assertEqual(dry_run["fact_candidates"], 5)
         self.assertEqual(dry_run["relation_candidates"], 8)
@@ -76,14 +76,32 @@ class KnowledgePackageTests(unittest.TestCase):
 
         applied = import_knowledge_package(self.conn, package, dry_run=False)
         self.assertTrue(applied["applied"])
-        self.assertEqual(applied["facts_imported"], 719)
+        self.assertEqual(applied["facts_imported"], 764)
         self.assertEqual(applied["relations_imported"], 98)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 408)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 719)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 440)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 764)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], 98)
         self.assertEqual(self.conn.execute(
             "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
         ).fetchone()[0], 13)
+
+    def test_official_release_history_facts_keep_version_and_source_provenance(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
+        release_facts = [x for x in facts if x["fact_id"].startswith("rel_")]
+
+        self.assertEqual(len(release_facts), 35)
+        self.assertTrue(all(x["status"] == "official" for x in release_facts))
+        self.assertTrue(all("src_appstore_release_1053006" in x["source_ids"] for x in release_facts))
+        self.assertTrue(all(x.get("game_version") for x in release_facts))
+
+        cross_server_arena = next(x for x in release_facts if x["fact_id"] == "rel_1047012_cross_server_arena")
+        self.assertEqual(cross_server_arena["game_version"], "1.047.012")
+        self.assertIn("Cross-server Arena", cross_server_arena["value"])
+
+        sinistria_infirmary = next(x for x in release_facts if x["fact_id"] == "rel_1046010_infirmary_beacon_rally_troop_buffs")
+        self.assertIn("Infirmary", sinistria_infirmary["value"])
+        self.assertIn("spawn/muster", sinistria_infirmary["value"])
 
     def test_validation_reports_unresolved_records_for_quarantine(self):
         report = validate_knowledge_package(self.package)
