@@ -1,9 +1,11 @@
-"""Daily game-event reminders for NOCTURNE.
+"""Daily and weekly game-event reminders for NOCTURNE.
 
 Default times use the saved player-provided schedule for Underworld and Behemoth.
 Fishing shares the Wiki-described +12h opening window with Underworld and is aligned
-with the saved 12:00 MSK Underworld observation. The Wiki schedule is community
-reference, not a live server calendar. All configured times use Europe/Moscow.
+with the saved 12:00 MSK Underworld observation. Rite of War is configured for
+Saturday 10:00–22:00 MSK based on the community stage guide (May 2025); verify the
+server clock in the current client. Community schedules are not live calendars.
+All configured times use Europe/Moscow.
 """
 from __future__ import annotations
 
@@ -26,6 +28,8 @@ class GameEvent:
     aliases: tuple[str, ...] = ()
     duration_minutes: int | None = None
     until_daily_reset: bool = False
+    weekday: int | None = None  # datetime.weekday(): Monday=0 ... Sunday=6
+    notice: str = ""
 
 
 DEFAULT_EVENTS = (
@@ -52,6 +56,20 @@ DEFAULT_EVENTS = (
         "20:00",
         ("бегемот", "behemoth", "begemot", "темная пропасть", "тёмная пропасть"),
         duration_minutes=60,
+    ),
+    GameEvent(
+        "guild_war",
+        "Война гильдий — Rite of War",
+        "10:00",
+        (
+            "война гильдий", "гв", "guild war", "rite of war", "rite of war map", "row",
+        ),
+        duration_minutes=12 * 60,
+        weekday=5,
+        notice=(
+            "⚔️ Начинается Война гильдий! Твоё участие может привести ГИ к победе.\n"
+            "Зарабатывай очки зданий и не забудь забрать все три корзины наград."
+        ),
     ),
 )
 EVENTS_BY_ID = {event.event_id: event for event in DEFAULT_EVENTS}
@@ -89,9 +107,16 @@ def get_event_time(event: GameEvent, overrides: dict[str, str]) -> str | None:
         return event.default_time
 
 
-def event_due_at(event_time: str, now: datetime) -> datetime | None:
-    """Return today's Moscow event time if it is due within the short grace window."""
+def event_due_at(
+    event_time: str,
+    now: datetime,
+    *,
+    weekday: int | None = None,
+) -> datetime | None:
+    """Return the scheduled Moscow time if due; optionally restrict to one weekday."""
     current = now.replace(tzinfo=MOSCOW_TZ) if now.tzinfo is None else now.astimezone(MOSCOW_TZ)
+    if weekday is not None and current.weekday() != weekday:
+        return None
     hour, minute = map(int, normalize_event_time(event_time).split(":"))
     scheduled = datetime.combine(current.date(), time(hour, minute), tzinfo=MOSCOW_TZ)
     seconds_late = (current - scheduled).total_seconds()
@@ -123,7 +148,8 @@ def format_schedule(overrides: dict[str, str] | None = None) -> str:
             time_label = f"{event_time} МСК (до следующего сброса)"
         else:
             time_label = f"{event_time} МСК"
-        lines.append(f"• {event.title} — <b>{time_label}</b>")
+        recurrence = "каждую субботу, " if event.weekday == 5 else ""
+        lines.append(f"• {event.title} — <b>{recurrence}{time_label}</b>")
     return "\n".join(lines)
 
 
@@ -134,6 +160,8 @@ def reminder_text(event: GameEvent, event_time: str) -> str:
         details.append(f"Окно события: <b>{event_time}–{end_time} МСК</b>.")
     elif event.until_daily_reset:
         details.append("Событие доступно до следующего суточного сброса.")
+    if event.notice:
+        details.append(event.notice)
     suffix = f"\n{' '.join(details)}" if details else ""
     return (
         f"⏰ <b>Игровое напоминание</b>\n"
@@ -152,7 +180,7 @@ async def run_reminder_loop(bot, store, logger: logging.Logger) -> None:
                 event_time = get_event_time(event, overrides)
                 if event_time is None:
                     continue
-                scheduled = event_due_at(event_time, now)
+                scheduled = event_due_at(event_time, now, weekday=event.weekday)
                 if scheduled is None:
                     continue
                 date_key = scheduled.date().isoformat()

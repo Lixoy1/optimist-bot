@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-18",
-  "count": 137,
+  "count": 138,
   "items": [
     {
       "source_id": "src_play_en",
@@ -2071,6 +2071,23 @@
       "source_status": "community",
       "live_game_verified": false,
       "retrieval_note": "Community source only. Recent public archive shows ranking forecasts dated 2026-12-06, 09, 12 and 15. Preserve date, forecast status and server scope if present. No forecast confirms live availability; verify start in the client. Treasury 2026-12-15 post is a pre-release preview, not proof the system is live."
+    },
+    {
+      "source_id": "src_nocturne_encyclopedia_2026_12_18",
+      "type": "curated_reference",
+      "name": "NOCTURNE Encyclopedia — Game of Vampires: Twilight Sun, edition 1.0 (47 chapters)",
+      "url": null,
+      "language": "ru",
+      "reliability": "editorial_synthesis",
+      "observed_at": "2026-12-18",
+      "publisher": "NOCTURNE",
+      "notes": "Редакционная энциклопедия из 47 глав. Содержит смешанные по статусу сведения: официальные release notes, community Wiki, руководства и аналитические выводы. Это не официальный документ разработчика. Сохранять статусы и ссылки первичных источников внутри глав; старые значения сверять с текущим клиентом.",
+      "aliases": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "User-provided curated encyclopedia, split into six indexed Markdown volumes; chapter citations are retained inline."
     }
   ]
 }
