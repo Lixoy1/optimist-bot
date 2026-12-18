@@ -586,6 +586,47 @@ class NocturneApplication:
                     disable_web_page_preview=True,
                 )
 
+        @self.dispatcher.callback_query(F.data.startswith("group:"))
+        async def group_settings_callback(query: CallbackQuery) -> None:
+            message = query.message
+            if not message or message.chat.type not in {"group", "supergroup"} or not query.from_user:
+                await query.answer()
+                return
+            try:
+                member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
+                status = str(getattr(member.status, "value", member.status))
+            except Exception:
+                status = "member"
+            if status not in {"administrator", "creator"}:
+                await query.answer("Настройки группы доступны только администраторам.", show_alert=True)
+                return
+            parts = str(query.data or "").split(":")
+            action = parts[1] if len(parts) > 1 else "settings"
+            current = self.store.get_group_settings(message.chat.id)
+            if action == "mode" and len(parts) == 3 and parts[2] in {"quiet", "companion", "active"}:
+                self.store.set_group_settings(
+                    message.chat.id, enabled=True, mode=parts[2], updated_by=query.from_user.id
+                )
+                current = self.store.get_group_settings(message.chat.id)
+                await query.answer("Режим обновлён")
+            elif action == "off":
+                self.store.set_group_settings(
+                    message.chat.id, enabled=False, mode=str(current.get("mode") or "companion"),
+                    updated_by=query.from_user.id,
+                )
+                self._group_last_auto_reply_at.pop(int(message.chat.id), None)
+                current = self.store.get_group_settings(message.chat.id)
+                await query.answer("Ноктюрн отключён")
+            elif action == "clear":
+                removed = self.store.clear_group_history(message.chat.id)
+                await query.answer(f"Удалено сообщений: {removed}")
+            else:
+                await query.answer()
+            await message.edit_text(
+                self._group_settings_text(current, message.chat.id),
+                reply_markup=self._group_settings_keyboard(current),
+            )
+
         @self.dispatcher.callback_query(F.data.startswith("pref:"))
         async def preference_callback(query: CallbackQuery) -> None:
             message = query.message
@@ -1163,7 +1204,7 @@ class NocturneApplication:
 
             argument = self._command_argument(message.text or "")
             parts = argument.split()
-            action = parts[0].casefold() if parts else "status"
+            action = parts[0].casefold() if parts else "settings"
             settings = self.store.get_group_settings(message.chat.id)
             enabled = bool(settings.get("enabled") or self.settings.listen_group_history)
             mode = str(settings.get("mode") or "companion")
@@ -1179,6 +1220,14 @@ class NocturneApplication:
                     return status in {"administrator", "creator"}
                 except Exception:
                     return False
+
+            if action in {"settings", "настройки", "menu", "меню"}:
+                await self._reply_message(
+                    message,
+                    self._group_settings_text(settings, message.chat.id),
+                    reply_markup=self._group_settings_keyboard(settings),
+                )
+                return
 
             if action in {"status", "статус"}:
                 bot_member = await self.bot.get_chat_member(message.chat.id, self.bot_id)
@@ -1196,21 +1245,17 @@ class NocturneApplication:
                     f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>",
                     f"История: <b>{'хранится отдельно по каждой теме' if enabled else 'не сохраняется'}</b>",
                     "",
-                    "Включение и отключение доступны администраторам группы:",
-                    "<code>/nocturne on</code> · <code>/nocturne off</code>",
+                    "Настройки: <code>/nocturne settings</code> или <code>/settings</code>.",
                     "Режим: <code>/nocturne mode quiet|companion|active</code>",
-                    "Очистка истории: <code>/nocturne clear</code>",
+                    "Отключение: <code>/nocturne off</code> · очистка: <code>/nocturne clear</code>",
                 ]
                 if not bot_is_admin and not self.settings.listen_group_history:
                     lines.extend([
                         "",
                         "Чтобы Ноктюрн видел обычные сообщения, добавь его администратором группы без прав на удаление, блокировку или управление темами. Для чтения темы администрирование тем не требуется.",
                     ])
-                elif bot_is_admin and not enabled:
-                    lines.extend([
-                        "",
-                        "Бот уже получает сообщения как администратор, но контекст пока выключен. Администратор группы может выполнить <code>/nocturne on</code>.",
-                    ])
+                elif bot_is_admin and enabled:
+                    lines.extend(["", "Ноктюрн подключён автоматически. Настройки: <code>/nocturne settings</code>."])
                 await self._reply_message(message, "\n".join(lines))
                 return
 
@@ -1884,6 +1929,39 @@ class NocturneApplication:
             [
                 InlineKeyboardButton(text="❔ Помощь", callback_data="menu:help"),
                 InlineKeyboardButton(text="📚 База знаний", callback_data="menu:learn"),
+            ],
+        ])
+
+    def _group_settings_text(self, settings: dict, chat_id: int) -> str:
+        enabled = bool(settings.get("enabled") or self.settings.listen_group_history)
+        mode = str(settings.get("mode") or "companion")
+        muted_until = self._group_muted_until.get(int(chat_id), 0.0)
+        mute_hint = "На паузе" if muted_until > time.monotonic() else "Активен"
+        mode_labels = {
+            "quiet": "Тихий · только прямые обращения",
+            "companion": "Собеседник · выборочно участвует в разговоре",
+            "active": "Активный · чаще подключается к обсуждениям",
+        }
+        return (
+            "<b>NOCTURNE · НАСТРОЙКИ ГРУППЫ</b>\\n"
+            f"Статус: <b>{'подключён' if enabled else 'отключён'}</b>\\n"
+            f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>\\n"
+            f"Состояние: <b>{mute_hint}</b>\\n\\n"
+            "Добавление с правами администратора подключает меня автоматически. "
+            "Фраза «помолчи» включает паузу на 10 минут; «проснись» возвращает меня раньше."
+        )
+
+    def _group_settings_keyboard(self, settings: dict) -> InlineKeyboardMarkup:
+        mode = str(settings.get("mode") or "companion")
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [
+                InlineKeyboardButton(text=("✓ " if mode == "quiet" else "") + "🌙 Тихий", callback_data="group:mode:quiet"),
+                InlineKeyboardButton(text=("✓ " if mode == "companion" else "") + "💬 Собеседник", callback_data="group:mode:companion"),
+                InlineKeyboardButton(text=("✓ " if mode == "active" else "") + "⚡ Активный", callback_data="group:mode:active"),
+            ],
+            [
+                InlineKeyboardButton(text="🧹 Очистить историю", callback_data="group:clear"),
+                InlineKeyboardButton(text="🔕 Отключить", callback_data="group:off"),
             ],
         ])
 
