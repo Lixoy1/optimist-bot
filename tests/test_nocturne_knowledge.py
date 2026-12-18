@@ -640,5 +640,32 @@ class InventoryCatalogueTests(unittest.TestCase):
                 store.close()
 
 
+class PracticalSlangRetrievalTests(unittest.TestCase):
+    def test_fishing_and_guild_slang_queries_get_dedicated_intents(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                self.assertEqual(knowledge._guide_intent("Рыбалка"), "fishing")
+                self.assertEqual(knowledge._guide_intent("ГИ"), "guild")
+                self.assertEqual(
+                    knowledge._guide_intent("Соги, сундук в ГИ-чате"),
+                    "guild",
+                )
+                fishing_tokens = knowledge._expanded_guide_tokens("Рыбалка")
+                self.assertTrue({"waterlogged", "treasure", "coins"} & fishing_tokens)
+                guild_tokens = knowledge._expanded_guide_tokens(
+                    "Соги, не забудьте сейвить ресы под рейт"
+                )
+                self.assertTrue({"guild", "guildmaster", "stockpile", "resource"} & guild_tokens)
+            finally:
+                store.close()
+
+
 if __name__ == "__main__":
     unittest.main()
