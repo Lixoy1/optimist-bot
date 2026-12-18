@@ -349,7 +349,7 @@ class NocturneApplication:
                 BotCommand(command="help", description="Что умеет Ноктюрн"),
                 BotCommand(command="nocturne", description="Настройки Ноктюрна в группе"),
                 BotCommand(command="settings", description="Настройки Ноктюрна в группе"),
-                BotCommand(command="reminders", description="Игровые напоминания"),
+                BotCommand(command="reminders", description="Оповещения для этой группы"),
             ],
             scope=BotCommandScopeAllGroupChats(),
         )
@@ -566,10 +566,45 @@ class NocturneApplication:
             if not message or not query.from_user:
                 await query.answer()
                 return
-            if message.chat.type != "private":
-                await query.answer("Личные настройки открываются в личном чате.", show_alert=True)
-                return
             action = str(query.data or "").split(":", 1)[1]
+            if message.chat.type in {"group", "supergroup"}:
+                if action == "home":
+                    await query.answer()
+                    await message.edit_reply_markup(reply_markup=None)
+                    return
+                if action in {"reminders", "reminders-on", "reminders-off"}:
+                    if action != "reminders":
+                        try:
+                            member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
+                            status = str(getattr(member.status, "value", member.status))
+                        except Exception:
+                            status = "member"
+                        if status not in {"administrator", "creator"}:
+                            await query.answer(
+                                "Включать и выключать оповещения группы могут только администраторы.",
+                                show_alert=True,
+                            )
+                            return
+                    await query.answer()
+                    if action == "reminders":
+                        enabled = self.store.reminder_subscription_enabled(message.chat.id)
+                        await message.edit_text(
+                            self._reminders_text(message.chat.id, group=True),
+                            reply_markup=self._reminders_keyboard(enabled, group=True),
+                        )
+                    else:
+                        enabled = action == "reminders-on"
+                        self.store.set_reminder_subscription(message.chat.id, enabled)
+                        await message.edit_text(
+                            self._reminders_text(message.chat.id, group=True),
+                            reply_markup=None,
+                        )
+                    return
+                await query.answer("Личные настройки доступны только в личном чате.", show_alert=True)
+                return
+            if message.chat.type != "private":
+                await query.answer()
+                return
             await query.answer()
             if action == "home":
                 await message.edit_text(
@@ -593,7 +628,7 @@ class NocturneApplication:
                 self.store.set_reminder_subscription(message.chat.id, enabled)
                 await message.edit_text(
                     self._reminders_text(message.chat.id),
-                    reply_markup=self._reminders_keyboard(enabled),
+                    reply_markup=None,
                 )
             elif action == "help":
                 await message.edit_text(
@@ -613,6 +648,39 @@ class NocturneApplication:
                     disable_web_page_preview=True,
                 )
 
+        @self.dispatcher.callback_query(F.data.startswith("grouprem:"))
+        async def group_reminders_callback(query: CallbackQuery) -> None:
+            message = query.message
+            if not message or message.chat.type not in {"group", "supergroup"} or not query.from_user:
+                await query.answer()
+                return
+            action = str(query.data or "").split(":", 1)[1]
+            if action == "close":
+                await query.answer()
+                await message.edit_reply_markup(reply_markup=None)
+                return
+            if action not in {"on", "off"}:
+                await query.answer("Неизвестное действие.", show_alert=True)
+                return
+            try:
+                member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
+                status = str(getattr(member.status, "value", member.status))
+            except Exception:
+                status = "member"
+            if status not in {"administrator", "creator"}:
+                await query.answer(
+                    "Включать и выключать оповещения группы могут только администраторы.",
+                    show_alert=True,
+                )
+                return
+            enabled = action == "on"
+            self.store.set_reminder_subscription(message.chat.id, enabled)
+            await query.answer("Оповещения группы включены" if enabled else "Оповещения группы выключены")
+            await message.edit_text(
+                self._reminders_text(message.chat.id, group=True),
+                reply_markup=None,
+            )
+
         @self.dispatcher.callback_query(F.data.startswith("group:"))
         async def group_settings_callback(query: CallbackQuery) -> None:
             message = query.message
@@ -630,6 +698,10 @@ class NocturneApplication:
             parts = str(query.data or "").split(":")
             action = parts[1] if len(parts) > 1 else "settings"
             current = self.store.get_group_settings(message.chat.id)
+            if action == "close":
+                await query.answer()
+                await message.edit_reply_markup(reply_markup=None)
+                return
             if action == "mode" and len(parts) == 3 and parts[2] in {"quiet", "companion", "active"}:
                 self.store.set_group_settings(
                     message.chat.id, enabled=True, mode=parts[2], updated_by=query.from_user.id
@@ -644,6 +716,11 @@ class NocturneApplication:
                 self._group_last_auto_reply_at.pop(int(message.chat.id), None)
                 current = self.store.get_group_settings(message.chat.id)
                 await query.answer("Ноктюрн отключён")
+                await message.edit_text(
+                    self._group_settings_text(current, message.chat.id),
+                    reply_markup=None,
+                )
+                return
             elif action == "clear":
                 removed = self.store.clear_group_history(message.chat.id)
                 await query.answer(f"Удалено сообщений: {removed}")
@@ -685,6 +762,22 @@ class NocturneApplication:
             parts = (message.text or "").split()
             action = parts[1].casefold() if len(parts) > 1 else "list"
             chat_id = message.chat.id
+            is_group = message.chat.type in {"group", "supergroup"}
+
+            if is_group and action in {
+                "on", "вкл", "включить", "off", "выкл", "выключить", "set"
+            }:
+                try:
+                    member = await self.bot.get_chat_member(chat_id, message.from_user.id)
+                    status = str(getattr(member.status, "value", member.status))
+                except Exception:
+                    status = "member"
+                if status not in {"administrator", "creator"}:
+                    await self._reply_message(
+                        message,
+                        "Изменять игровые оповещения группы могут только её администраторы.",
+                    )
+                    return
 
             if action in {"on", "вкл", "включить"}:
                 self.store.set_reminder_subscription(chat_id, True)
@@ -701,7 +794,6 @@ class NocturneApplication:
                     "<code>/reminders set underworld 12:00</code> или "
                     "<code>/reminders set behemoth 20:00</code>.\n"
                     "Часовой пояс: Москва (UTC+3).",
-                    reply_markup=self._reminders_keyboard(True),
                 )
                 return
 
@@ -709,8 +801,7 @@ class NocturneApplication:
                 self.store.set_reminder_subscription(chat_id, False)
                 await self._reply_message(
                     message,
-                    "Напоминания в этом чате выключены.",
-                    reply_markup=self._reminders_keyboard(False),
+                    "Игровые оповещения для этого чата выключены.",
                 )
                 return
 
@@ -758,14 +849,14 @@ class NocturneApplication:
             status = "включены" if enabled else "выключены"
             await self._reply_message(
                 message,
-                f"⏰ <b>Игровые напоминания: {status}</b>\n\n"
+                f"⏰ <b>Игровые напоминания {'для группы' if is_group else 'для личного чата'}: {status}</b>\n\n"
                 f"{format_schedule(overrides)}\n\n"
                 "Время указано по Москве (UTC+3). Окно Рыбалки — 2 часа, Бегемота — 1 час; "
                 "Нижний мир доступен до следующего суточного сброса.\n"
                 "Включить: <code>/reminders on</code>\n"
                 "Выключить: <code>/reminders off</code>\n"
                 "Изменить время: <code>/reminders set fishing 12:00</code>.",
-                reply_markup=self._reminders_keyboard(enabled),
+                reply_markup=self._reminders_keyboard(enabled, group=is_group),
             )
 
         @self.dispatcher.message(Command("warden"))
@@ -2002,6 +2093,7 @@ class NocturneApplication:
                 InlineKeyboardButton(text="🧹 Очистить историю", callback_data="group:clear"),
                 InlineKeyboardButton(text="🔕 Отключить", callback_data="group:off"),
             ],
+            [InlineKeyboardButton(text="✖ Скрыть меню", callback_data="group:close")],
         ])
 
     def _settings_text(self, preferences: dict[str, str]) -> str:
@@ -2036,18 +2128,27 @@ class NocturneApplication:
         rows.append([InlineKeyboardButton(text="↩️ Главное меню", callback_data="menu:home")])
         return InlineKeyboardMarkup(inline_keyboard=rows)
 
-    def _reminders_text(self, chat_id: int) -> str:
+    def _reminders_text(self, chat_id: int, *, group: bool = False) -> str:
         enabled = self.store.reminder_subscription_enabled(chat_id)
         status = "включены" if enabled else "выключены"
         overrides = self.store.get_reminder_overrides(chat_id)
+        audience = "для этой группы" if group else "для этого чата"
         return (
-            f"⏰ <b>Игровые напоминания: {status}</b>\n\n"
+            f"⏰ <b>Игровые напоминания {audience}: {status}</b>\n\n"
             f"{format_schedule(overrides)}\n\n"
             "Время указано по Москве (UTC+3). Рыбалка — окно 2 часа, Бегемот — 1 час; "
             "Нижний мир доступен до следующего суточного сброса."
         )
 
-    def _reminders_keyboard(self, enabled: bool) -> InlineKeyboardMarkup:
+    def _reminders_keyboard(self, enabled: bool, *, group: bool = False) -> InlineKeyboardMarkup:
+        if group:
+            return InlineKeyboardMarkup(inline_keyboard=[
+                [
+                    InlineKeyboardButton(text="🔔 Включить", callback_data="grouprem:on"),
+                    InlineKeyboardButton(text="🔕 Выключить", callback_data="grouprem:off"),
+                ],
+                [InlineKeyboardButton(text="✖ Скрыть меню", callback_data="grouprem:close")],
+            ])
         return InlineKeyboardMarkup(inline_keyboard=[
             [
                 InlineKeyboardButton(text="🔔 Включить", callback_data="menu:reminders-on"),
