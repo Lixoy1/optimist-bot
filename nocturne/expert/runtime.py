@@ -119,6 +119,8 @@ def _simple_catalogue_lookup_answer(messages, offered_facts) -> str | None:
     ]
     if len(candidates) != 1:
         return None
+    fact = candidates[0]
+    value = fact["value"]
     # Do not let a short catalogue alias such as "По" match the Russian
     # preposition in unrelated questions ("по рыбалке"). The fast path is
     # allowed only when the user explicitly names the returned entity.
