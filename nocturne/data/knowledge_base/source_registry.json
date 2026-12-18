@@ -4123,9 +4123,16 @@
         "heirs",
         "children",
         "marriage",
-        "progression"
+        "progression",
+        "castle_resources",
+        "nectar",
+        "bats",
+        "prestige",
+        "lord_level",
+        "warden_power",
+        "power_formula_candidate"
       ],
-      "notes": "Older third-party guide with a section on Warden Dominance and family/Heir progression. | Distinguishes Warden Dominance from a family/Intimacy-related contribution and claims child training and marriage add to account totals. Exact formula/terminology unverified; historical strategy only.",
+      "notes": "Older third-party guide updated 2025-04-09. | Qualitative resource and Prestige/Power guidance. Its Power equation and Scarlet Bond exclusion are historical community claims, not official calculations; retain as non-executable candidate and compare with current in-client Power.",
       "publisher": "World of Geek Stuff",
       "observed_at": "2026-12-18",
       "source_status": "community",
