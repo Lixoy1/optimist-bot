@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-17",
-  "count": 706,
+  "count": 708,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -4137,7 +4137,8 @@
       "value": "Every participating Lover receives basic Affinity; extra reward can depend on gossip choice and party composition.",
       "status": "community",
       "source_ids": [
-        "fandom_lodge"
+        "fandom_lodge",
+        "src_ldplayer_family_guide"
       ],
       "confidence": null,
       "comment": "The note lists 50% unique, 30% minority, 20% unanimous and 10% incomplete party bonuses as of September 2025; keep that timestamp.",
@@ -4145,7 +4146,11 @@
       "game_version": null,
       "category": "rewards",
       "import_state": "review",
-      "subject_entity_id": "game_system_lover_s_lodge"
+      "subject_entity_id": "game_system_lover_s_lodge",
+      "value_ru": "В старом снимке Wiki и руководстве LDPlayer описаны дополнительные бонусы Affinity за выбор на вечеринке: 50% за уникальный выбор, 30% за совпадение меньшинства, 20% при единогласии и 10% за неполную группу.",
+      "comment_ru": "Исторические значения community на 2025 год/в старом гайде; перед расчётом сверяй текущую подсказку вечеринки. Не считать проценты гарантированными актуальными значениями.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a2240dea29a9",
@@ -14016,6 +14021,52 @@
       "predicate_ru": "Требование по атрибуту для межсерверного предложения",
       "value_ru": "В заметках разработчика к версии 1.047.015 указано, что при межсерверном браке можно задавать требование по атрибуту для претендентов.",
       "comment_ru": "Заметка подтверждает наличие опции, но не раскрывает полный алгоритм фильтрации и текущие диапазоны.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01108",
+      "subject": "system:Lovers",
+      "predicate": "gender_and_child_eligibility",
+      "value": "A Lover's gender is described as cosmetic and does not affect eligibility to produce a Child. BlueStacks says the gender selection can be changed before first meeting through the Lovers control in Masquerade, while changing it after introduction is not easy.",
+      "status": "community",
+      "source_ids": [
+        "src_bluestacks_family_guide"
+      ],
+      "confidence": 0.72,
+      "comment": "Third-party guide statement; check the current Lover profile controls. Do not treat gender as a Child eligibility condition.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "relationships",
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers",
+      "subject_ru": "Партнёры",
+      "predicate_ru": "Пол Партнёра и возможность рождения Наследника",
+      "value_ru": "В стороннем руководстве пол Партнёра описан как косметический параметр, не влияющий на возможность рождения Наследника. BlueStacks также указывает, что вариант пола можно выбрать до первой встречи через кнопку Lovers в Маскараде; после знакомства смена затруднена.",
+      "comment_ru": "Проверяй текущие элементы управления в карточке Партнёра. Не используй пол как условие допустимости рождения ребёнка без подтверждения клиента.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01109",
+      "subject": "system:Lovers",
+      "predicate": "skin_bonus_persistence",
+      "value": "LDPlayer's 2024 guide reports that unlocked Lover skin bonuses remain applied whether or not the skin is currently equipped and regardless of whether the Lover's gender has been changed.",
+      "status": "community",
+      "source_ids": [
+        "src_ldplayer_family_guide"
+      ],
+      "confidence": 0.66,
+      "comment": "Historical third-party observation; no exact bonus table or current-client screenshot. Check the bonus preview before relying on it.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "relationships",
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers",
+      "subject_ru": "Партнёры",
+      "predicate_ru": "Сохранение бонусов облика Партнёра",
+      "value_ru": "Руководство LDPlayer 2024 года сообщает, что бонусы открытого облика Партнёра сохраняются независимо от того, надет ли облик в данный момент и менялся ли пол персонажа.",
+      "comment_ru": "Историческое наблюдение стороннего руководства. Таблица бонусов и подтверждение в текущем клиенте отсутствуют; проверяй карточку облика.",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified"
     }
