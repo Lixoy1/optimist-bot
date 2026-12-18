@@ -17,7 +17,9 @@ import aiohttp
 from PIL import Image, UnidentifiedImageError
 
 from .store import SQLiteStore
-from .game_domains import detect_game_domains, document_matches_domain, domain_retrieval_terms
+from .game_domains import (
+    detect_game_domains, resolve_game_domains, document_matches_domain, domain_retrieval_terms,
+)
 
 log = logging.getLogger(__name__)
 
@@ -816,12 +818,12 @@ class GameKnowledge:
                 break
         return "".join(excerpt_parts).strip()
 
-    def _guide_intent(self, query: str) -> str | None:
+    def _guide_intent(self, query: str, *, domain_query: str | None = None) -> str | None:
         text = (query or "").casefold().replace("ё", "е")
         entity_kinds = {kind for kind, _ in self.find_entities_in_text(query, limit=8)}
-        # Explicit mode names take precedence over generic words such as "ranking",
-        # "guild", "team", or "warden".
-        for domain in detect_game_domains(query):
+        # Explicit mode names in the current turn take precedence over generic words
+        # and over modes mentioned earlier in the active conversation.
+        for domain in resolve_game_domains(domain_query or "", query):
             if domain in GUIDE_INTENT_TERMS:
                 return domain
         asks_about_build = bool(re.search(
@@ -890,6 +892,7 @@ class GameKnowledge:
         *,
         guide_limit: int = 7,
         fact_limit: int = 20,
+        domain_query: str | None = None,
     ) -> dict[str, list[dict[str, Any]]]:
         """Single retrieval entry point for Russian/English guides and structured Wiki facts.
 
@@ -900,11 +903,13 @@ class GameKnowledge:
         if not query:
             return {"guides": [], "wiki_facts": []}
         return {
-            "guides": self.search_guides(query, limit=guide_limit),
+            "guides": self.search_guides(query, limit=guide_limit, domain_query=domain_query),
             "wiki_facts": self.search_wiki_facts(query, limit=fact_limit),
         }
 
-    def search_guides(self, query: str, limit: int = 7) -> list[dict[str, Any]]:
+    def search_guides(
+        self, query: str, limit: int = 7, *, domain_query: str | None = None
+    ) -> list[dict[str, Any]]:
         """Hybrid lexical/topic retrieval with relevant passages selected from full documents."""
         query = (query or "").strip()
         if not query or re.search(
@@ -932,12 +937,12 @@ class GameKnowledge:
         query_is_russian = bool(re.search(r"[а-яё]", query, re.IGNORECASE))
 
         query_tokens = self._expanded_guide_tokens(query)
-        query_domains = detect_game_domains(query)
+        query_domains = resolve_game_domains(domain_query or "", query)
         if query_domains:
             query_tokens.update(
                 self._word_tokens(domain_retrieval_terms(query_domains), remove_stop_words=True)
             )
-        intent = self._guide_intent(query)
+        intent = self._guide_intent(query, domain_query=domain_query)
         entity_matches = self.find_entities_in_text(query, limit=8)
         entity_tokens: set[str] = set()
         for kind, entity in entity_matches:
