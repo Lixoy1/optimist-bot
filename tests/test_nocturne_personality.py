@@ -50,6 +50,19 @@ class PublicPolinaEasterEggTests(unittest.TestCase):
             user_id=user_id, now=now, allow_personal_memory=False,
         )
 
+    def test_every_polinas_lore_variant_recalls_the_shared_love_story(self):
+        categories = (
+            "polina_playing", "polina_affect", "polina_game", "polya_greeting",
+            "polina_name", "polina_beauty", "polina_moon", "omut",
+            "polina_eyes", "sweet_risk", "dream",
+        )
+        for category in categories:
+            for phrase in PHRASES[category]:
+                with self.subTest(category=category, phrase=phrase):
+                    lowered = phrase.casefold()
+                    self.assertIn("полин", lowered)
+                    self.assertTrue("люб" in lowered or "любов" in lowered)
+
     def test_public_polina_trigger_does_not_require_private_memory_flag(self):
         reaction = self.react("Полина")
         self.assertIsNotNone(reaction)
