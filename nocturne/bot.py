@@ -1747,7 +1747,6 @@ class NocturneApplication:
                     for item in self.knowledge._sources
                     if isinstance(item, dict) and item.get("id")
                 }
-                offered_facts.extend(self.knowledge.wiki_facts_for_expert(wiki_facts))
                 for index, doc in enumerate(docs, start=1):
                     raw_source = str(doc.get("source") or "")
                     status = "archive_record"
