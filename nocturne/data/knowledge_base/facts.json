@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-17",
-  "count": 772,
+  "count": 777,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -2247,7 +2247,8 @@
       "value": "Four Seal trees boost Strength, Allure, Intellect and Spirit for current Wardens",
       "status": "community",
       "source_ids": [
-        "fandom_conclave"
+        "fandom_conclave",
+        "gvo_conclave_tree"
       ],
       "confidence": null,
       "comment": "Факт извлечён из Fandom community wiki; требует сверки с текущим клиентом/официальным источником.",
@@ -4469,7 +4470,8 @@
       "value": "An Assembly table is hosted by one player and can seat three other players; Assembly Points accrue while seated.",
       "status": "community",
       "source_ids": [
-        "fandom_conclave"
+        "fandom_conclave",
+        "gvo_conclave_tree"
       ],
       "confidence": null,
       "comment": "Page details seats can be contested and protected.",
@@ -4486,7 +4488,8 @@
       "value": "Four Seal trees boost Strength, Allure, Intellect and Spirit respectively; raising Seals increases Dominance, not Power.",
       "status": "community",
       "source_ids": [
-        "fandom_conclave"
+        "fandom_conclave",
+        "gvo_conclave_tree"
       ],
       "confidence": null,
       "comment": "No Dominance conversion coefficient.",
@@ -6255,7 +6258,8 @@
       "value": "Four Conclave Seal trees correspond to Strength, Allure, Intellect and Spirit; Seal progression contributes to Dominance but not Power.",
       "status": "community",
       "source_ids": [
-        "fandom_conclave"
+        "fandom_conclave",
+        "gvo_conclave_tree"
       ],
       "confidence": 0.72,
       "comment": "No conversion coefficient is documented.",
@@ -15285,7 +15289,8 @@
       },
       "status": "community",
       "source_ids": [
-        "src_gov_warden_guide"
+        "src_gov_warden_guide",
+        "gvo_warden_guide"
       ],
       "confidence": 0.78,
       "comment": "Early/mid-game candidate table from one Russian community guide. Talent-star counts and VIP gates are source-derived; verify the current Warden card, unlock screen and version before spending.",
@@ -15318,7 +15323,8 @@
       },
       "status": "community",
       "source_ids": [
-        "src_gov_warden_guide"
+        "src_gov_warden_guide",
+        "gvo_warden_guide"
       ],
       "confidence": 0.75,
       "comment": "Community-guide candidate list, not a complete catalogue or universal tier list. 'Practically accessible' is the author's evaluation for the guide's assumed account conditions.",
@@ -15351,7 +15357,8 @@
       },
       "status": "community",
       "source_ids": [
-        "src_gov_warden_guide"
+        "src_gov_warden_guide",
+        "gvo_warden_guide"
       ],
       "confidence": 0.77,
       "comment": "Community-guide candidate list. VIP conditions and star counts are subject to current character card verification.",
@@ -15386,7 +15393,8 @@
       },
       "status": "community",
       "source_ids": [
-        "src_gov_warden_guide"
+        "src_gov_warden_guide",
+        "gvo_warden_guide"
       ],
       "confidence": 0.77,
       "comment": "Community-guide candidate list. Confirm name localization and star counts in the active game client.",
@@ -15471,7 +15479,8 @@
       },
       "status": "community",
       "source_ids": [
-        "src_gov_warden_guide"
+        "src_gov_warden_guide",
+        "gvo_warden_guide"
       ],
       "confidence": 0.7,
       "comment": "A high-tier/universal table from one community article. It is not a beginner F2P priority list; some characters may have limited access or special unlock requirements. Do not rank without account context.",
@@ -15495,7 +15504,8 @@
       "status": "community",
       "source_ids": [
         "src_gov_warden_guide",
-        "fandom_summon"
+        "fandom_summon",
+        "gvo_warden_guide"
       ],
       "confidence": 0.84,
       "comment": "Practical strategic distinction from the Russian Warden-selection guide. This is a resource-allocation recommendation, not an in-game restriction.",
@@ -15529,7 +15539,9 @@
       "status": "community",
       "source_ids": [
         "gvo_warden_overview_ru",
-        "src_fandom_attributes"
+        "src_fandom_attributes",
+        "gvo_warden_overview_en",
+        "gvo_beginner_guide"
       ],
       "confidence": 0.82,
       "comment": "Qualitative role mapping from a Russian overview and Wiki. Exact formulas, rounding and per-level yield tables are not included.",
@@ -15554,7 +15566,9 @@
       "source_ids": [
         "src_gov_warden_guide",
         "src_gov_beginner_guide",
-        "src_fandom_resources"
+        "src_fandom_resources",
+        "gvo_beginner_guide",
+        "gvo_warden_guide"
       ],
       "confidence": 0.88,
       "comment": "Cross-source resource-economy relationship. Treat as a strategic bottleneck analysis; exact exchange ratios and level coefficients should be checked in client.",
@@ -16841,6 +16855,141 @@
       "predicate_ru": "legacy power inputs and scarlet bond exclusion",
       "value_ru": "Старый сторонний гайд перечисляет источники Power Смотрителя: его уровень, Таланты Силы, облики Силы, некоторые случайные бонусы Силы из Энциклопедий и Книги Военного дела. В том же гайде утверждается, что Кровные узы не повышают Power, даже если увеличивают атрибуты или Господство.",
       "comment_ru": "Historical community claim from 2024–2025. Keep as an explanation of the old model, not an official or guaranteed current rule. Validate by comparing the displayed Power before/after a change in the current client.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01160",
+      "subject": "system:Wardens",
+      "predicate": "talent_star_multipliers_and_specialization",
+      "value": "An older community guide describes the star shown under each Talent's Attribute icon as a multiplier-like value. It recommends summing Talent-star values within the Attribute being developed rather than comparing Warden rarity or a single largest Talent. It gives historical ranges of roughly 10–140 total Talent stars per Warden and 1–35 Strength stars. These ranges are a 2024 guide snapshot, not verified current global limits.",
+      "status": "community",
+      "source_ids": [
+        "src_worldofgeek_best_warden_guide",
+        "gvo_warden_guide",
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.72,
+      "comment": "Historical community methodology and ranges from 2024. The newer Game of Vampires guide also recommends attribute-specific Talent-star comparisons, but it is from the same editorial site as the Russian guide. Verify current Talent cards; do not treat ranges as hard limits.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "warden_profile",
+      "import_state": "review",
+      "subject_entity_id": "game_system_wardens",
+      "subject_ru": "Смотрители",
+      "predicate_ru": "talent star multipliers and specialization",
+      "value_ru": "Старый гайд сообщества описывает звёзды под значками атрибутов Талантов как множители. При выборе Смотрителя он рекомендует складывать значения талантов нужного атрибута, а не сравнивать только редкость персонажа или одну самую крупную звезду. В историческом снимке указаны диапазоны примерно 10–140 суммарных звёзд Талантов и 1–35 звёзд талантов Силы на Смотрителя.",
+      "comment_ru": "Historical community methodology and ranges from 2024. The newer Game of Vampires guide also recommends attribute-specific Talent-star comparisons, but it is from the same editorial site as the Russian guide. Verify current Talent cards; do not treat ranges as hard limits.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01161",
+      "subject": "system:Wardens",
+      "predicate": "historical_progression_caps",
+      "value": {
+        "warden_level": 450,
+        "talent_level": 320,
+        "arena_skill_level": 200,
+        "scarlet_bond_level": 600,
+        "aura_level": 20,
+        "aura_exception": "Nyx"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_worldofgeek_best_warden_guide"
+      ],
+      "confidence": 0.58,
+      "comment": "Historical caps from a 2024 third-party guide. They are not confirmed as current limits in December 2026. Never use these as hard current caps without checking the active Warden, Talent, Arena, Scarlet Bond and Aura screens.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "warden_profile",
+      "import_state": "review",
+      "subject_entity_id": "game_system_wardens",
+      "subject_ru": "Смотрители",
+      "predicate_ru": "historical progression caps",
+      "value_ru": "Старый гайд 2024 года приводит следующие потолки: уровень Смотрителя 450, уровень каждого Таланта 320, навык Арены 200, уровень Кровных уз 600, уровень Аур 20, кроме Nyx.",
+      "comment_ru": "Historical caps from a 2024 third-party guide. They are not confirmed as current limits in December 2026. Never use these as hard current caps without checking the active Warden, Talent, Arena, Scarlet Bond and Aura screens.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01162",
+      "subject": "system:Wardens",
+      "predicate": "aura_scope_categories",
+      "value": "An older Warden guide groups Auras into broad effects that apply to all Wardens, set-specific effects that benefit members of a Summon/Aura group, and self-only effects that mainly raise the owner's Dominance. This is a strategy taxonomy from a community guide, not a complete list of all current Auras.",
+      "status": "community",
+      "source_ids": [
+        "src_worldofgeek_best_warden_guide",
+        "fandom_summon"
+      ],
+      "confidence": 0.64,
+      "comment": "The guide distinguishes these effects from Lovers' Presences. Check the tooltip for each Aura and whether it affects all Wardens, a specific group or only its owner; no universal cumulative formula is provided.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "mechanics",
+      "import_state": "review",
+      "subject_entity_id": "game_system_wardens",
+      "subject_ru": "Смотрители",
+      "predicate_ru": "aura scope categories",
+      "value_ru": "Старый гайд по Смотрителям условно делит Ауры на три группы: общие эффекты для всех Смотрителей, групповые эффекты для участников определённого набора Summon/Aura и эффекты только на самого владельца, которые в первую очередь повышают его Господство. Это классификация сообщества, а не полный актуальный перечень всех Аур.",
+      "comment_ru": "The guide distinguishes these effects from Lovers' Presences. Check the tooltip for each Aura and whether it affects all Wardens, a specific group or only its owner; no universal cumulative formula is provided.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01163",
+      "subject": "system:Wardens",
+      "predicate": "historical_mode_roster_strategy",
+      "value": {
+        "Catacombs": "The older guide suggests planning around roughly 16 Wardens for the broader Keeper/Champion roster.",
+        "Rite of War": "The older guide suggests a roster around 10 Wardens.",
+        "Dark Chasm Titan": "The older guide suggests maintaining one very strong Power hitter for a possible final blow."
+      },
+      "status": "community",
+      "source_ids": [
+        "src_worldofgeek_best_warden_guide"
+      ],
+      "confidence": 0.58,
+      "comment": "Historical roster-planning suggestions from a 2024 community guide, not entry requirements or guaranteed optimal counts. Current Catacombs formation, Rite of War rules and Dark Chasm Titan mechanics must take precedence.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "strategy",
+      "import_state": "review",
+      "subject_entity_id": "game_system_wardens",
+      "subject_ru": "Смотрители",
+      "predicate_ru": "historical mode roster strategy",
+      "value_ru": {
+        "Катакомбы": "Старый гайд советует планировать широкий состав примерно из 16 Смотрителей для Хранителей и Чемпионов.",
+        "Rite of War": "Старый гайд приводит ориентир около 10 Смотрителей.",
+        "Титан Тёмной пропасти": "Старый гайд советует иметь одного особенно сильного ударника по Power для возможного финального удара."
+      },
+      "comment_ru": "Historical roster-planning suggestions from a 2024 community guide, not entry requirements or guaranteed optimal counts. Current Catacombs formation, Rite of War rules and Dark Chasm Titan mechanics must take precedence.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01164",
+      "subject": "strategy:warden_progression",
+      "predicate": "two_star_warden_investment_conflict",
+      "value": "A 2024 World of Geek guide strongly discourages investing in 2-star Wardens for long-term maximum potential. More recent Russian beginner/profile guides still describe accessible 2-star Wardens such as Asra and Edward as useful early roster options. Treat this as a stage-and-goal conflict: 2-star Wardens may serve an early account, but a long-term main should be selected by accessible Talent stars, role, associated Lover and replacement cost.",
+      "status": "disputed",
+      "source_ids": [
+        "src_worldofgeek_best_warden_guide",
+        "src_gov_warden_guide",
+        "src_gov_beginner_guide"
+      ],
+      "confidence": 0.7,
+      "comment": "Explicit difference in recommendations across guides. Do not tell every beginner to abandon all 2-star Wardens immediately; explain the distinction between an early accessible placeholder and a long-term main.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "disputed",
+      "import_state": "review",
+      "subject_entity_id": "game_system_wardens",
+      "subject_ru": "Выбор основных Смотрителей",
+      "predicate_ru": "two star warden investment conflict",
+      "value_ru": "Гайд World of Geek 2024 года резко не рекомендует вкладываться в 2★ Смотрителей ради долгосрочного максимума. Более свежие русскоязычные гайды и карточки при этом описывают доступных 2★ персонажей, например Асру и Эдварда, как полезные ранние варианты. Это не абсолютное противоречие, а разница этапов и целей: 2★ могут закрыть раннюю потребность, но долгосрочного основного Смотрителя выбирай по доступным звёздам Талантов, роли, связанному Партнёру и цене перехода.",
+      "comment_ru": "Explicit difference in recommendations across guides. Do not tell every beginner to abandon all 2-star Wardens immediately; explain the distinction between an early accessible placeholder and a long-term main.",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified"
     }
