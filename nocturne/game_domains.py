@@ -283,7 +283,7 @@ def latest_explicit_user_domain_context(
     """Find the last explicit game mode named by the user, but only for a follow-up."""
     if not is_followup or detect_game_domains(current_query):
         return ""
-    for item in reversed(history):
+    for item in reversed(history[-8:]):
         if item.get("role") != "user":
             continue
         content = str(item.get("content") or "")
