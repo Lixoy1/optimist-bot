@@ -22,6 +22,11 @@ class NocturnePersonalityTests(unittest.TestCase):
         self.assertIn("переключись вместе с ним", prompt)
         self.assertIn("не тащи его насильно обратно к билду", prompt)
 
+    def test_short_followups_do_not_repeat_the_previous_advice(self):
+        prompt = CORE_PERSONALITY.casefold()
+        self.assertIn("не пересказывай только что выданный совет", prompt)
+        self.assertIn("подхвати именно эту реплику", prompt)
+
     def test_personal_legend_hint_gets_a_natural_but_bounded_reply(self):
         prompt = build_system_prompt(egg_hint="Красивые глаза и лунный мотив.")
         self.assertIn("ответь именно на него", prompt)
@@ -52,7 +57,7 @@ class PublicPolinaEasterEggTests(unittest.TestCase):
 
     def test_every_polinas_lore_variant_recalls_the_shared_love_story(self):
         categories = (
-            "polina_playing", "polina_affect", "polina_game", "polya_greeting",
+            "polina_playing", "polina_affect", "polina_praise", "polina_game", "polya_greeting",
             "polina_name", "polina_beauty", "polina_moon", "omut",
             "polina_eyes", "sweet_risk", "dream",
         )
