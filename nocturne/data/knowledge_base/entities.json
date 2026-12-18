@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-17",
-  "count": 405,
+  "count": 408,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -5213,6 +5213,67 @@
         "src_appstore_release_1053006"
       ],
       "notes": "Release-note UI change: a shortcut to the Boons page; no new gameplay rules captured."
+    },
+    {
+      "entity_id": "game_system_nursery",
+      "entity_type": "game_system",
+      "name": "Nursery",
+      "name_ru": "Ясли",
+      "aliases": [
+        "Nursery",
+        "Ясли"
+      ],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "wiki_family",
+        "src_ldplayer_family_guide"
+      ],
+      "notes": "Newborn Heirs are stored here before the School stage; exact capacity must be checked in current client."
+    },
+    {
+      "entity_id": "game_system_school",
+      "entity_type": "game_system",
+      "name": "School",
+      "name_ru": "Школа",
+      "aliases": [
+        "School",
+        "Школа"
+      ],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "described",
+      "source_ids": [
+        "src_ldplayer_family_guide"
+      ],
+      "notes": "Children and teenagers are trained here until adulthood; training-room placement is described as aptitude-related in an older third-party guide."
+    },
+    {
+      "entity_id": "game_system_marriage",
+      "entity_type": "game_system",
+      "name": "Marriage",
+      "name_ru": "Брак Наследников",
+      "aliases": [
+        "Marriage",
+        "Брак",
+        "Брак Наследников"
+      ],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "mixed",
+      "detail_status": "described",
+      "source_ids": [
+        "src_worldofgeek_dominance_guide",
+        "src_fandom_rings",
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Adult Heir matchmaking and proposal system. Cross-server capability and attribute filters are confirmed in publisher release notes; detailed eligibility/ring rules remain community-derived."
     }
   ]
 }
