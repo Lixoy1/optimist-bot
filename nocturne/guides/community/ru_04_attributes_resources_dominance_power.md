@@ -1,5 +1,7 @@
 # Четыре атрибута, экономика ресурсов, Господство и Power
 
+Подробный практический разбор ресурсного цикла, сбора в Замке, Престижа и Power вынесен в `ru_21_resource_economy_prestige_power.md`. Этот документ сохраняет краткую модель атрибутов и различия показателей.
+
 Язык: русский.
 Тип: сводка механик из Wiki и русскоязычных гайдов.
 Доверие: community.
@@ -9,6 +11,7 @@
 - https://gameofvampirestwilightsun.fandom.com/wiki/Dominance
 - https://gameofvampirestwilightsun.fandom.com/wiki/Power
 - https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/
+- https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ (старый community-обзор ресурсов, Престижа, Power и Господства; формулу Power считать исторической гипотезой)
 
 ## Атрибуты и ресурсы
 
