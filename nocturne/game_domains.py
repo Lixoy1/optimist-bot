@@ -18,7 +18,7 @@ DOMAIN_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
             r"\brite\s+of\s+war\b|"
             r"\bвойн\w*\s+гильд\w*|"
             r"\bгильд\w*\s+войн\w*|"
-            r"\bгвг\b",
+            r"\bгвг\b|\bguild\s+war\b|\bguild\s+vs\s+guild\b",
             re.IGNORECASE,
         ),
     ),
