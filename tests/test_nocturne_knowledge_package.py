@@ -64,12 +64,23 @@ class KnowledgePackageTests(unittest.TestCase):
 
     def test_full_curated_snapshot_imports_with_expected_quarantine(self):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+        entity_items = json.loads((package / "entities.json").read_text(encoding="utf-8"))["items"]
+        fact_items = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
+        self.assertEqual(len(entity_items), manifest["entities"])
+        self.assertEqual(len(fact_items), manifest["facts"])
+        # Keep the canonical Treasury System entity singular: this caught an unused duplicate.
+        self.assertEqual(
+            sum(1 for item in entity_items if item.get("name") == "Treasury System"),
+            1
+        )
+
         dry_run = import_knowledge_package(self.conn, package, dry_run=True)
         self.assertTrue(dry_run["ok"], dry_run["errors"])
-        self.assertEqual(dry_run["sources"], 136)
-        self.assertEqual(dry_run["entities"], 441)
-        self.assertEqual(dry_run["facts"], 777)
-        self.assertEqual(dry_run["relations"], 106)
+        self.assertEqual(dry_run["sources"], manifest["sources"])
+        self.assertEqual(dry_run["entities"], manifest["entities"])
+        self.assertEqual(dry_run["facts"], manifest["facts"])
+        self.assertEqual(dry_run["relations"], manifest["relations"])
         self.assertEqual(dry_run["fact_candidates"], 5)
         self.assertEqual(dry_run["relation_candidates"], 8)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 0)
@@ -78,7 +89,10 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertTrue(applied["applied"])
         self.assertEqual(applied["facts_imported"], 772)
         self.assertEqual(applied["relations_imported"], 98)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 441)
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0],
+            manifest["entities"]
+        )
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 772)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], 98)
         self.assertEqual(self.conn.execute(

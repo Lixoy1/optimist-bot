@@ -2,7 +2,7 @@
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-18",
   "sources": 136,
-  "entities": 441,
+  "entities": 440,
   "facts": 777,
   "relations": 106,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
@@ -83,7 +83,7 @@
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 267,
+  "russian_fact_localizations": 269,
   "release_note_facts": 50,
   "bundled_russian_guides": 22,
   "source_registry_path": "source_registry.json",
@@ -124,5 +124,17 @@
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots."
+  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved.",
+  "integrity_revision": {
+    "date": "2026-12-18",
+    "changes": [
+      "deduplicated unused Treasury System entity; canonical ID feature_treasury_system retained",
+      "aligned official Russian feature names with Google Play RU release notes",
+      "corrected buy-low/sell-high attribution to Masters of the Air / Властители неба",
+      "corrected 1.053.006 platform update date metadata",
+      "recomputed entity and Russian localization counts"
+    ],
+    "unresolved_relation_candidates": 8,
+    "unresolved_policy": "Retained in review_candidate quarantine; no speculative endpoint resolution."
+  }
 }
