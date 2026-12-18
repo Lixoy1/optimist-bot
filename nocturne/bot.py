@@ -2650,11 +2650,24 @@ class NocturneApplication:
         guide_query = (message.caption or "").strip() if message.photo else user_text
         if not message.photo:
             guide_query = build_guide_query(guide_query, history)
+        contextual_domain_query = next(
+            (
+                str(item.get("content") or "")
+                for item in reversed(history)
+                if item.get("role") == "user"
+                and detect_game_domains(str(item.get("content") or ""))
+            ),
+            "",
+        )
         # One retrieval call gathers both Russian/English guide passages and
         # structured Wiki facts. The individual rankers remain separate and testable.
         knowledge_result = (
             self.knowledge.retrieve_knowledge(
-                guide_query, guide_limit=7, fact_limit=20, domain_query=user_text
+                guide_query,
+                guide_limit=7,
+                fact_limit=20,
+                domain_query=user_text,
+                contextual_domain_query=contextual_domain_query,
             )
             if guide_query else {"guides": [], "wiki_facts": []}
         )
@@ -2710,7 +2723,10 @@ class NocturneApplication:
                             )
         # If the current turn names a mode explicitly, do not let an older
         # mode from dialogue history leak into the structured Core v2 retrieval.
-        core_query = user_text if detect_game_domains(user_text) else guide_query
+        core_query = (
+            user_text if detect_game_domains(user_text)
+            else contextual_domain_query or guide_query
+        )
         core_context = (
             self.core_knowledge.format_context(core_query)
             if self.core_knowledge is not None else ""
@@ -2723,7 +2739,9 @@ class NocturneApplication:
             )
         context_parts = [
             part for part in (
-                format_game_domain_context(user_text, docs, contextual_query=guide_query),
+                format_game_domain_context(
+                    user_text, docs, contextual_query=contextual_domain_query
+                ),
                 guide_context, wiki_context, entity_context, calculator_context, core_context
             ) if part
         ]
