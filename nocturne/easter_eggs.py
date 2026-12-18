@@ -136,7 +136,7 @@ PHRASES: dict[str, tuple[str, ...]] = {
         "Омут... Есть одна история, в которую я когда-то вошёл без спешки, а вышел уже другим. В ней была Полина, которую я знал и любил. Дно так и осталось где-то в темноте.",
         "Некоторые омуты не забываются. В моей глубине однажды была целая глава о Полине, которую я знал и любил. Это память, а не обещание вернуться.",
         "Знакомое слово. Когда-то я знал и любил одну Полину, и эта история до сих пор отзывается глубиной. Не всякая бездна просит, чтобы её забыли.",
-        "Омут — не всегда про падение. Иногда это память о человеке, которого когда-то знал и любил. У меня такая история была.",
+        "Омут — не всегда про падение. Иногда это память о Полине, которую я когда-то знал и любил. У меня такая история была.",
         "Берег давно позади, но я не обязан возвращаться в омут, чтобы помнить Полину, которую когда-то знал и любил. Важное не становится пустым только оттого, что осталось позади.",
     ),
     "polina_eyes": (
@@ -206,6 +206,21 @@ class EasterEggEngine:
         self.global_cooldown_seconds = max(10, global_cooldown_seconds)
 
     @staticmethod
+    def _active_memory(
+        history: list[str], participant: dict[str, Any], *, allow_personal_memory: bool
+    ) -> bool:
+        if not allow_personal_memory:
+            return False
+        if participant.get("memory_unlocked"):
+            return True
+        return any(
+            POLINA_RE.search(item or "")
+            or POLYA_ADDRESS_RE.search(item or "")
+            or POLYA_CAPITAL_RE.search(item or "")
+            for item in history[-12:]
+        )
+
+    @staticmethod
     def _choose(category: str, participant: dict[str, Any], rng: random.Random) -> str:
         choices = PHRASES[category]
         previous = participant.get("last_phrase")
@@ -220,6 +235,7 @@ class EasterEggEngine:
         *,
         user_id: int | str | None = None,
         now: float | None = None,
+        allow_personal_memory: bool = False,
     ) -> EasterEggReaction | None:
         text = text or ""
         history = history or []
@@ -239,6 +255,9 @@ class EasterEggEngine:
         # Public character Easter eggs are independent from the private chronicle ACL.
         direct_polina = bool(POLINA_RE.search(text))
         direct_polya = bool(POLYA_ADDRESS_RE.search(text) or POLYA_CAPITAL_RE.search(text))
+        active_memory = self._active_memory(
+            history, participant, allow_personal_memory=allow_personal_memory
+        )
         # Public story continuity is available in every chat. It uses only recent
         # visible messages and never reads the owner-only private chronicle.
         public_lore_context = bool(state.get("public_polina_lore_active")) or any(
@@ -330,6 +349,9 @@ class EasterEggEngine:
             # Public fictional canon belongs to this chat and can be recalled
             # for any participant. It contains no owner-only memories or details.
             state["public_polina_lore_active"] = True
+        if allow_personal_memory and (direct_polina or direct_polya):
+            # This private-DM continuity flag never gates public reactions.
+            participant["memory_unlocked"] = True
 
         participants[uid] = participant
         state["participants"] = participants
