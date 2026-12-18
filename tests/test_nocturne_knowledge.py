@@ -551,5 +551,94 @@ class StrategyGuideRetrievalTests(unittest.TestCase):
             store.close()
 
 
+class InventoryCatalogueTests(unittest.TestCase):
+    def test_book_and_talent_scroll_catalogue_is_searchable_and_explained(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            (data / "items.json").write_text(json.dumps([
+                {
+                    "id": 3140,
+                    "name": "BOOK_STRENGTH_100",
+                    "category": "book",
+                    "tags": ["for_warden", "strength"],
+                    "icon_path": "items/3140.test.webp",
+                },
+                {
+                    "id": 3028,
+                    "name": "TALENT_EXP_50",
+                    "category": "talent",
+                    "tags": ["for_warden", "talent_exp"],
+                    "icon_path": "items/3028.test.webp",
+                },
+                {
+                    "id": 4176,
+                    "name": "TALENT_STARS_2",
+                    "category": "talent",
+                    "tags": ["for_warden", "talent_stars"],
+                    "icon_path": "items/4176.test.webp",
+                },
+            ], ensure_ascii=False), encoding="utf-8")
+            (data / "names_ru.json").write_text(json.dumps({
+                "item": {
+                    "BOOK_STRENGTH_100": "Книга Силы (100)",
+                    "TALENT_EXP_50": "Свиток опыта талантов (50)",
+                    "TALENT_STARS_2": "Свиток таланта 2★",
+                }
+            }, ensure_ascii=False), encoding="utf-8")
+
+            store = SQLiteStore(root / "inventory.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                books = knowledge.list_items({"book"})
+                scrolls = knowledge.list_items({"talent"})
+                self.assertEqual(len(books), 1)
+                self.assertEqual(len(scrolls), 2)
+                self.assertEqual(
+                    knowledge._display_name("items", books[0]),
+                    "Книга Силы (100)",
+                )
+
+                book = knowledge.find_entity("items", "Книга Силы (100)")
+                exp_scroll = knowledge.find_entity("items", "Свиток опыта талантов (50)")
+                star_scroll = knowledge.find_entity("items", "Свиток таланта 2★")
+                self.assertIsNotNone(book)
+                self.assertIsNotNone(exp_scroll)
+                self.assertIsNotNone(star_scroll)
+
+                book_card = knowledge.character_card("items", book)
+                exp_card = knowledge.character_card("items", exp_scroll)
+                star_card = knowledge.character_card("items", star_scroll)
+                self.assertIn("Книги", book_card)
+                self.assertIn("книга атрибута", book_card)
+                self.assertIn("свиток опыта талантов", exp_card)
+                self.assertIn("звёздностью таланта", star_card)
+                self.assertIn("иконка предмета", book_card.casefold())
+
+                visual_context = knowledge.item_visual_reference_context()
+                self.assertIn("ID 3140", visual_context)
+                self.assertIn("Книга Силы (100)", visual_context)
+                self.assertIn("ID 3028", visual_context)
+                self.assertIn("Свиток опыта талантов (50)", visual_context)
+                self.assertIn("не инвентарь игрока", visual_context)
+                self.assertIn("не выводи количество", visual_context)
+
+                named = knowledge.find_entities_in_text("Сколько даёт Книга Силы (100)?")
+                by_id = knowledge.find_entities_in_text("Что за предмет 4176?")
+                self.assertEqual(
+                    [(kind, row["id"]) for kind, row in named],
+                    [("items", 3140)],
+                )
+                self.assertEqual(
+                    [(kind, row["id"]) for kind, row in by_id],
+                    [("items", 4176)],
+                )
+            finally:
+                store.close()
+
+
 if __name__ == "__main__":
     unittest.main()

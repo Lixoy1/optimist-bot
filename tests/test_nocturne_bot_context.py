@@ -10,6 +10,7 @@ from nocturne.store import SQLiteStore
 from nocturne.bot import (
     GAME_TERMS, NocturneApplication, build_guide_query, build_reply_context,
     should_retrieve_polina_memory,
+    should_respond_in_group,
 )
 
 
@@ -99,6 +100,82 @@ class PolinaRecallRoutingTests(unittest.TestCase):
     def test_unrelated_followup_does_not_inherit_old_polina_reference(self):
         history = [{"role": "user", "content": "Расскажи про Полину."}]
         self.assertFalse(should_retrieve_polina_memory("Сколько стоит талант?", history))
+
+
+class GroupParticipationPolicyTests(unittest.TestCase):
+    def test_companion_joins_open_requests_and_game_questions(self):
+        self.assertTrue(should_respond_in_group("Кто-нибудь знает, что лучше копить к событию?"))
+        self.assertTrue(should_respond_in_group("Как работает Нижний мир?"))
+        self.assertTrue(should_respond_in_group("На арене как лучше собрать команду?"))
+
+    def test_companion_reacts_to_clear_human_moments_but_not_every_message(self):
+        self.assertTrue(should_respond_in_group("Мне сегодня очень грустно."))
+        self.assertTrue(should_respond_in_group("Хаха, ну это пиздец."))
+        self.assertFalse(should_respond_in_group("Доброе утро всем!"))
+        self.assertFalse(should_respond_in_group("Я сейчас зашёл в магазин."))
+
+    def test_quiet_mode_only_answers_direct_mentions_or_explicit_reactions(self):
+        self.assertFalse(should_respond_in_group("Кто-нибудь знает ответ?", mode="quiet"))
+        self.assertTrue(should_respond_in_group("Кто-нибудь знает ответ?", mode="quiet", addressed=True))
+        self.assertTrue(should_respond_in_group("Привет", mode="quiet", reaction=True))
+
+    def test_active_mode_joins_general_questions(self):
+        self.assertTrue(should_respond_in_group("Кто сегодня будет?", mode="active"))
+
+    def test_bot_does_not_interrupt_member_to_member_replies(self):
+        self.assertFalse(
+            should_respond_in_group(
+                "Как работает Нижний мир?",
+                reply_to_human=True,
+            )
+        )
+        self.assertTrue(
+            should_respond_in_group(
+                "Кто-нибудь может подсказать, как работает Нижний мир?",
+                reply_to_human=True,
+            )
+        )
+
+
+class GroupSettingsPersistenceTests(unittest.TestCase):
+    def test_group_settings_persist_by_chat_and_disable_erases_transcript(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "groups.sqlite3")
+            store.add_message(-100, "user", "group secret", user_id=1, thread_id=10)
+            store.add_message(-200, "user", "other group", user_id=2, thread_id=10)
+            store.add_message(500, "user", "private history", user_id=3)
+
+            enabled = store.set_group_settings(
+                -100, enabled=True, mode="companion", updated_by=99
+            )
+            self.assertTrue(enabled["enabled"])
+            self.assertEqual(enabled["mode"], "companion")
+            self.assertEqual(enabled["updated_by"], 99)
+
+            store.set_group_settings(-100, mode="active", updated_by=99)
+            self.assertEqual(store.get_group_settings(-100)["mode"], "active")
+            self.assertFalse(store.get_group_settings(-200)["enabled"])
+
+            store.set_group_settings(-100, enabled=False, updated_by=99)
+            self.assertEqual(store.recent_messages(-100, 10, thread_id=10), [])
+            self.assertEqual(len(store.recent_messages(-200, 10, thread_id=10)), 1)
+            self.assertEqual(len(store.recent_messages(500, 10)), 1)
+            store.close()
+
+    def test_startup_cleanup_preserves_only_explicitly_enabled_group_history(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "groups.sqlite3")
+            store.add_message(-100, "user", "enabled group", user_id=1)
+            store.add_message(-200, "user", "legacy group", user_id=2)
+            store.add_message(500, "user", "private chat", user_id=3)
+            store.set_group_settings(-100, enabled=True, updated_by=99)
+
+            removed = store.clear_inactive_group_history()
+            self.assertEqual(removed, 1)
+            self.assertEqual(len(store.recent_messages(-100, 10)), 1)
+            self.assertEqual(store.recent_messages(-200, 10), [])
+            self.assertEqual(len(store.recent_messages(500, 10)), 1)
+            store.close()
 
 
 class GroupReplyContextTests(unittest.TestCase):

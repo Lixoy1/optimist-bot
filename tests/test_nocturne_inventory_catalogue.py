@@ -1,0 +1,93 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from nocturne.knowledge import GameKnowledge
+from nocturne.store import SQLiteStore
+
+
+class InventoryCatalogueTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.data = self.root / "data"
+        self.assets = self.root / "assets"
+        self.data.mkdir()
+        self.assets.mkdir()
+        (self.data / "items.json").write_text(json.dumps([
+            {
+                "id": 3140,
+                "name": "BOOK_STRENGTH_100",
+                "category": "book",
+                "tags": ["for_warden", "strength"],
+                "icon_path": "items/3140.test.webp",
+            },
+            {
+                "id": 3028,
+                "name": "TALENT_EXP_50",
+                "category": "talent",
+                "tags": ["for_warden", "talent_exp"],
+                "icon_path": "items/3028.test.webp",
+            },
+            {
+                "id": 4176,
+                "name": "TALENT_STARS_2",
+                "category": "talent",
+                "tags": ["for_warden", "talent_stars"],
+                "icon_path": "items/4176.test.webp",
+            },
+        ], ensure_ascii=False), encoding="utf-8")
+        (self.data / "names_ru.json").write_text(json.dumps({
+            "item": {
+                "BOOK_STRENGTH_100": "Книга Силы (100)",
+                "TALENT_EXP_50": "Свиток опыта талантов (50)",
+                "TALENT_STARS_2": "Свиток таланта 2★",
+            }
+        }, ensure_ascii=False), encoding="utf-8")
+        self.store = SQLiteStore(self.root / "inventory.sqlite3")
+        self.knowledge = GameKnowledge(self.data, self.assets, self.store)
+
+    def tearDown(self):
+        self.store.close()
+        self.temp.cleanup()
+
+    def test_book_and_scroll_lists_are_filterable_and_localized(self):
+        books = self.knowledge.list_items({"book"})
+        scrolls = self.knowledge.list_items({"talent"})
+        self.assertEqual(len(books), 1)
+        self.assertEqual(len(scrolls), 2)
+        self.assertEqual(self.knowledge._display_name("items", books[0]), "Книга Силы (100)")
+
+    def test_item_lookup_and_card_explain_known_book_and_scroll_types(self):
+        book = self.knowledge.find_entity("items", "Книга Силы (100)")
+        exp_scroll = self.knowledge.find_entity("items", "Свиток опыта талантов (50)")
+        star_scroll = self.knowledge.find_entity("items", "Свиток таланта 2★")
+
+        self.assertIsNotNone(book)
+        self.assertIsNotNone(exp_scroll)
+        self.assertIsNotNone(star_scroll)
+        self.assertIn("Книги", self.knowledge.character_card("items", book))
+        self.assertIn("книга атрибута", self.knowledge.character_card("items", book))
+        self.assertIn("свиток опыта талантов", self.knowledge.character_card("items", exp_scroll))
+        self.assertIn("звёздностью таланта", self.knowledge.character_card("items", star_scroll))
+        self.assertIn("иконка предмета", self.knowledge.character_card("items", book).casefold())
+
+    def test_inventory_visual_reference_names_ids_and_disclaims_player_inventory(self):
+        context = self.knowledge.item_visual_reference_context()
+        self.assertIn("ID 3140", context)
+        self.assertIn("Книга Силы (100)", context)
+        self.assertIn("ID 3028", context)
+        self.assertIn("Свиток опыта талантов (50)", context)
+        self.assertIn("не инвентарь игрока", context)
+        self.assertIn("не выводи количество", context)
+
+    def test_natural_text_resolves_item_names_and_numeric_ids(self):
+        named = self.knowledge.find_entities_in_text("Сколько даёт Книга Силы (100)?")
+        by_id = self.knowledge.find_entities_in_text("Что за предмет 4176?")
+        self.assertEqual([(kind, row["id"]) for kind, row in named], [("items", 3140)])
+        self.assertEqual([(kind, row["id"]) for kind, row in by_id], [("items", 4176)])
+
+
+if __name__ == "__main__":
+    unittest.main()

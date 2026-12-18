@@ -34,6 +34,15 @@ class SQLiteStore:
             CREATE INDEX IF NOT EXISTS idx_messages_chat_created
                 ON messages(chat_id, created_at DESC);
 
+            CREATE TABLE IF NOT EXISTS group_chat_settings (
+                chat_id INTEGER PRIMARY KEY,
+                enabled INTEGER NOT NULL DEFAULT 0,
+                mode TEXT NOT NULL DEFAULT 'companion'
+                    CHECK(mode IN ('quiet','companion','active')),
+                updated_by INTEGER,
+                updated_at REAL NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS players (
                 chat_id INTEGER NOT NULL,
                 user_id INTEGER NOT NULL,
@@ -214,9 +223,82 @@ class SQLiteStore:
         self.connection.commit()
 
     def clear_group_message_history(self) -> int:
-        """Purge stored Telegram group/supergroup history while preserving private chats."""
+        """Purge all stored Telegram group/supergroup history; private chats are untouched."""
         with self.connection:
             cursor = self.connection.execute("DELETE FROM messages WHERE chat_id < 0")
+            return int(cursor.rowcount)
+
+    def get_group_settings(self, chat_id: int) -> dict[str, Any]:
+        row = self.connection.execute(
+            "SELECT chat_id,enabled,mode,updated_by,updated_at "
+            "FROM group_chat_settings WHERE chat_id=?",
+            (int(chat_id),),
+        ).fetchone()
+        if row is None:
+            return {
+                "chat_id": int(chat_id),
+                "enabled": False,
+                "mode": "companion",
+                "updated_by": None,
+                "updated_at": None,
+            }
+        result = dict(row)
+        result["enabled"] = bool(result.get("enabled"))
+        return result
+
+    def set_group_settings(
+        self,
+        chat_id: int,
+        *,
+        enabled: bool | None = None,
+        mode: str | None = None,
+        updated_by: int | None = None,
+    ) -> dict[str, Any]:
+        """Persist group participation settings; disabling also erases that group's transcript."""
+        chat_id = int(chat_id)
+        current = self.get_group_settings(chat_id)
+        next_enabled = current["enabled"] if enabled is None else bool(enabled)
+        next_mode = current["mode"] if mode is None else str(mode).casefold()
+        if next_mode not in {"quiet", "companion", "active"}:
+            raise ValueError("Group mode must be quiet, companion or active.")
+        self.connection.execute(
+            """
+            INSERT INTO group_chat_settings(chat_id,enabled,mode,updated_by,updated_at)
+            VALUES(?,?,?,?,?)
+            ON CONFLICT(chat_id) DO UPDATE SET
+                enabled=excluded.enabled,
+                mode=excluded.mode,
+                updated_by=excluded.updated_by,
+                updated_at=excluded.updated_at
+            """,
+            (chat_id, int(next_enabled), next_mode, updated_by, time.time()),
+        )
+        if not next_enabled:
+            self.connection.execute("DELETE FROM messages WHERE chat_id=?", (chat_id,))
+        self.connection.commit()
+        return self.get_group_settings(chat_id)
+
+    def clear_group_history(self, chat_id: int) -> int:
+        """Erase all retained messages for one group, including every forum topic."""
+        with self.connection:
+            cursor = self.connection.execute(
+                "DELETE FROM messages WHERE chat_id=?",
+                (int(chat_id),),
+            )
+            return int(cursor.rowcount)
+
+    def clear_inactive_group_history(self) -> int:
+        """Remove legacy group transcripts unless that group explicitly opted in."""
+        with self.connection:
+            cursor = self.connection.execute(
+                """
+                DELETE FROM messages
+                WHERE chat_id < 0
+                  AND chat_id NOT IN (
+                      SELECT chat_id FROM group_chat_settings WHERE enabled=1
+                  )
+                """
+            )
             return int(cursor.rowcount)
 
     def recent_messages(

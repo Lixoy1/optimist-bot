@@ -39,6 +39,10 @@ No API key or Telegram token is stored in this repository.
 - /warden Lorenzo — character card with the original portrait.
 - /lover Michael female — partner card; choose male/female portrait.
 - /item 4176 — game item card with icon.
+- /bag — browse the archived inventory catalogue; /bag books and /bag scrolls filter books and talent materials.
+- /nocturne on — opt a group into contextual companion mode (group administrator only).
+- /nocturne mode quiet|companion|active — choose how often NOCTURNE joins group conversations.
+- /nocturne status / /nocturne clear / /nocturne off — inspect, erase or disable group context.
 - /calc guild days=3 4005=1 4002=2 4821=5 — Guild EXP.
 - /calc intimacy 4211=5 4230=2 — intimacy range.
 - /calc attraction 4221=5 4235=1 — attraction range.
@@ -65,10 +69,21 @@ with values from the game screen, or send a screenshot. Personal facts are optio
 answers when the question actually depends on them.
 
 The same archive facts and known costs are injected into normal dialogue when an entity or
-specific level is detected. Group replies retain participant labels so the model can tell
-who said what. Group history retention is OFF by default; enable
-NOCTURNE_LISTEN_GROUP_HISTORY only after informing group members. The bot still replies
-when mentioned or when a relevant Easter Egg triggers, without retaining every delivered message.
+specific level is detected. For groups, add NOCTURNE as an administrator with no moderation
+rights, then have a group administrator run `/nocturne on`. Telegram delivers all new group
+messages to bot administrators; NOCTURNE stores only the groups that explicitly opted in,
+and keeps each forum topic separate. Its default `companion` mode joins open questions,
+game discussions and clear human moments without replying to every line. Use
+`/nocturne mode quiet|companion|active` to change this, `/nocturne clear` to erase a group's
+history, or `/nocturne off` to stop listening and delete that group's stored transcript.
+Tell participants what is enabled before opting in. The private Polina chronicle and private
+player notes are never injected into group replies.
+
+The archived bag catalogue contains 237 item records, including 39 books and 13 talent materials.
+Use `/bag books` or `/bag scrolls` to browse names and IDs, then `/item ID` to retrieve
+the individual card and its cached icon. Item catalogue records do not represent a player's
+actual inventory or item quantities. Inventory screenshots can be cross-checked against the
+localized book/talent reference list; uncertain icons and quantities must remain unconfirmed.
 
 ## Automatic guide updates
 

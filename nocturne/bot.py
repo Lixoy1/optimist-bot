@@ -67,31 +67,32 @@ def clean_assistant_answer(text: str) -> str:
 
 SHOW_IMAGE_INTENT = re.compile(
     r"(?:покаж(?:и|ите)|хочу\s+увидеть|как\s+выглядит|есть\s+(?:фото|портрет)|"
-    r"(?:фото|портрет|изображени|картинк)\s+(?:героя|персонажа|смотрителя|партнёра|партнера))",
+    r"иконк\w*|значок\w*|(?:фото|портрет|изображени|картинк)\s+"
+    r"(?:героя|персонажа|смотрителя|партнёра|партнера|предмета|книги|свитка))",
     re.IGNORECASE,
 )
 
 
 def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
-    """Resolve an explicit portrait request from the current turn or recent dialogue."""
+    """Resolve an explicit catalogue image request for a character or inventory item."""
     if not SHOW_IMAGE_INTENT.search(user_text or ""):
         return None
 
-    def character_matches(text: str):
+    def catalogue_matches(text: str):
         return [
             (kind, entity)
             for kind, entity in knowledge.find_entities_in_text(text, limit=6)
-            if kind in {"wardens", "lovers"}
+            if kind in {"wardens", "lovers", "items"}
         ]
 
-    current = character_matches(user_text)
+    current = catalogue_matches(user_text)
     if len(current) == 1:
         return current[0]
     if len(current) > 1:
         return None
 
     for previous in reversed(history[-6:]):
-        matches = character_matches(previous.get("content", ""))
+        matches = catalogue_matches(previous.get("content", ""))
         if len(matches) == 1:
             return matches[0]
         if len(matches) > 1:
@@ -128,6 +129,74 @@ CONTEXTUAL_FOLLOWUP_TERMS = re.compile(
     r"что\s+(?:с|дальше|теперь|потом)|как\s+(?:с|там|дальше|теперь))\b",
     re.IGNORECASE,
 )
+
+
+GROUP_OPEN_REQUEST_RE = re.compile(
+    r"(?:кто\s+(?:знает|подскажет|помнит|может|сталкивался)|"
+    r"что\s+(?:думаете|скажете|посоветуете)|как\s+думаете|"
+    r"посоветуйте|подскажите|помогите|есть\s+идеи|"
+    r"кто-нибудь|кто\s+нибудь|может\s+кто|"
+    r"что\s+делать|как\s+быть|обсудим|ваше\s+мнение|"
+    r"кто\s+играет|кто\s+на\s+сервере)",
+    re.IGNORECASE,
+)
+GROUP_PERSONAL_SIGNAL_RE = re.compile(
+    r"(?:мне\s+(?:(?:сегодня|сейчас|немного|очень|действительно)\s+){0,2}(?:плохо|грустно|тяжело|радостно|страшно|обидно)|"
+    r"я\s+(?:устал\w*|выгорел\w*|расстроен\w*|злюсь|рад\w*|"
+    r"скучаю|переживаю|влюбил\w*|потерял\w*)|"
+    r"поздравляю|сочувствую|держись|спасибо\s+всем|"
+    r"хаха+|ахаха+|угар|прикол|пиздец|бесит|"
+    r"достал\w*|не\s+мой\s+день|отличная\s+новость)",
+    re.IGNORECASE,
+)
+GROUP_GAME_UPDATE_RE = re.compile(
+    r"(?:выпал\w*|получил\w*|открыл\w*|прош[её]л\w*|"
+    r"выиграл\w*|проиграл\w*|собрал\w*|апнул\w*|"
+    r"прокачал\w*|закрыл\w*|победил\w*|"
+    r"событие\s+начал\w*|в\s+ивенте|на\s+арене)",
+    re.IGNORECASE,
+)
+
+
+def should_respond_in_group(
+    text: str,
+    *,
+    mode: str = "companion",
+    addressed: bool = False,
+    reaction: bool = False,
+    reply_to_human: bool = False,
+) -> bool:
+    """Selective group presence: answer invitations, useful game discussion and clear human moments."""
+    if addressed or reaction:
+        return True
+    normalized_mode = str(mode or "companion").casefold()
+    if normalized_mode not in {"quiet", "companion", "active"}:
+        normalized_mode = "companion"
+    if normalized_mode == "quiet":
+        return False
+
+    value = (text or "").strip()
+    if not value:
+        return False
+    open_request = bool(GROUP_OPEN_REQUEST_RE.search(value))
+    game_message = bool(GAME_TERMS.search(value))
+    personal_signal = bool(GROUP_PERSONAL_SIGNAL_RE.search(value))
+    game_update = bool(GROUP_GAME_UPDATE_RE.search(value))
+    has_question = "?" in value or bool(re.search(r"(?:как|кто|где|почему|зачем|сколько|что)\b", value, re.I))
+
+    # Do not jump into a one-to-one reply between two members unless the group
+    # explicitly asks for advice or NOCTURNE itself is addressed.
+    if reply_to_human and not open_request:
+        return False
+    if open_request or personal_signal:
+        return True
+    if game_message and (has_question or game_update):
+        return True
+    if normalized_mode == "active" and has_question:
+        return True
+    return False
+
+
 
 
 def build_guide_query(user_text: str, history: list[dict], *, max_messages: int = 6) -> str:
@@ -240,6 +309,7 @@ class NocturneApplication:
         self.dispatcher = Dispatcher()
         self.bot_username = ""
         self.bot_id = 0
+        self._group_last_auto_reply_at: dict[int, float] = {}
 
     async def setup(self) -> None:
         me = await self.bot.get_me()
@@ -251,6 +321,8 @@ class NocturneApplication:
             BotCommand(command="warden", description="Карточка Смотрителя"),
             BotCommand(command="lover", description="Карточка Партнёра"),
             BotCommand(command="item", description="Карточка игрового предмета"),
+            BotCommand(command="bag", description="Каталог книг, свитков и предметов"),
+            BotCommand(command="nocturne", description="Режим общения Ноктюрна в группе"),
             BotCommand(command="calc", description="Расчёт ресурсов и характеристик"),
             BotCommand(command="guide", description="Найти игровой гайд"),
             BotCommand(command="sources", description="Источники локальной базы"),
@@ -290,6 +362,8 @@ class NocturneApplication:
                 "/warden имя — карточка Смотрителя\n"
                 "/lover имя [male/female] — карточка Партнёра\n"
                 "/item имя или ID — карточка предмета\n"
+                "/bag — каталог книг, свитков и материалов сумки\n"
+                "/nocturne on|off|status|mode — режим собеседника в группе\n"
                 "/calc — калькуляторы ресурсов и талантов\n"
                 "/guide запрос — поиск по загруженным гайдам\n"
                 "/sources — список источников\n"
@@ -407,6 +481,92 @@ class NocturneApplication:
         @self.dispatcher.message(Command("item"))
         async def item_command(message: Message) -> None:
             await self._send_entity_card(message, "items")
+
+        @self.dispatcher.message(Command("bag"))
+        async def bag_command(message: Message) -> None:
+            parts = self._command_argument(message.text or "").split()
+            if not parts:
+                category_counts = {}
+                for item in self.knowledge.list_items():
+                    category = str(item.get("category") or "other")
+                    category_counts[category] = category_counts.get(category, 0) + 1
+                lines = [
+                    "<b>СУМКА · АРХИВ ПРЕДМЕТОВ</b>",
+                    f"Всего записей каталога: <b>{sum(category_counts.values())}</b>",
+                    f"Книги: <b>{category_counts.get('book', 0)}</b> · <code>/bag books</code>",
+                    f"Свитки и материалы талантов: <b>{category_counts.get('talent', 0)}</b> · <code>/bag scrolls</code>",
+                    f"Материалы гильдии: <b>{category_counts.get('guild_exp', 0)}</b> · <code>/bag guild</code>",
+                    f"Жетоны и прочие расходники: <b>{category_counts.get('coins', 0)}</b> · <code>/bag coins</code>",
+                    f"Облики: <b>{category_counts.get('skin', 0)}</b> · <code>/bag skins</code>",
+                    "",
+                    "Карточка предмета с его архивной иконкой: <code>/item ID</code> или <code>/item название</code>.",
+                    "Это справочник предметов, а не содержимое личной сумки игрока.",
+                ]
+                await self._reply_message(message, "\n".join(lines))
+                return
+
+            aliases = {
+                "book": {"book"}, "books": {"book"}, "книга": {"book"}, "книги": {"book"},
+                "scroll": {"talent"}, "scrolls": {"talent"}, "свиток": {"talent"}, "свитки": {"talent"},
+                "talent": {"talent"}, "talents": {"talent"}, "талант": {"talent"}, "таланты": {"talent"},
+                "guild": {"guild_exp"}, "гильдия": {"guild_exp"}, "гильдии": {"guild_exp"},
+                "coins": {"coins"}, "жетоны": {"coins"}, "жетон": {"coins"},
+                "skins": {"skin"}, "облики": {"skin"}, "облик": {"skin"},
+                "all": None, "всё": None, "все": None, "всёго": None,
+            }
+            category_arg = parts[0].casefold()
+            if category_arg not in aliases:
+                entity = self.knowledge.find_entity("items", " ".join(parts))
+                if entity:
+                    card = self.knowledge.character_card("items", entity)
+                    image_path = await self.knowledge.ensure_image("items", entity)
+                    if image_path and image_path.is_file():
+                        await self._reply_photo(message, image_path)
+                    await self._reply_message(message, card)
+                    return
+                await self._reply_message(
+                    message,
+                    "Не нашёл предмет по названию. Для списка используй <code>/bag books</code> или <code>/bag scrolls</code>, для карточки — <code>/item ID</code>.",
+                )
+                return
+
+            categories = aliases[category_arg]
+            items = self.knowledge.list_items(categories)
+            try:
+                page = max(1, int(parts[1])) if len(parts) > 1 else 1
+            except ValueError:
+                page = 1
+            page_size = 20
+            page_count = max(1, (len(items) + page_size - 1) // page_size)
+            page = min(page, page_count)
+            selected = items[(page - 1) * page_size:page * page_size]
+            title = (
+                "Все предметы"
+                if categories is None
+                else next(iter(categories))
+            )
+            title_ru = {
+                "book": "КНИГИ",
+                "talent": "СВИТКИ И МАТЕРИАЛЫ ТАЛАНТОВ",
+                "guild_exp": "МАТЕРИАЛЫ ГИЛЬДИИ",
+                "coins": "ЖЕТОНЫ И РАСХОДНИКИ",
+                "skin": "КАРТОЧКИ ОБЛИКОВ",
+            }.get(title, "ПРЕДМЕТЫ")
+            lines = [
+                f"<b>СУМКА · {title_ru}</b>",
+                f"Записей: <b>{len(items)}</b> · страница {page}/{page_count}",
+                "",
+            ]
+            for item in selected:
+                name = html.escape(self.knowledge._display_name("items", item))
+                item_id = html.escape(str(item.get("id", "—")))
+                lines.append(f"• <code>{item_id}</code> — {name}")
+            lines.extend([
+                "",
+                "Посмотреть картинку и карточку: <code>/item ID</code>.",
+                "Каталог содержит архивные записи; наличие предмета в вашей сумке он не подтверждает.",
+            ])
+            await self._reply_message(message, "\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("calc"))
         async def calc_command(message: Message) -> None:
@@ -765,6 +925,172 @@ class NocturneApplication:
                 lines += ["", f"Ожидают проверки: <b>{pending_count}</b>"]
             await self._reply_message(message, "\n".join(lines)[:3900])
 
+        @self.dispatcher.message(Command("nocturne"))
+        async def nocturne_group_command(message: Message) -> None:
+            if message.chat.type not in {"group", "supergroup"}:
+                await self._reply_message(message, "Команда управления группой работает внутри группового чата.")
+                return
+
+            argument = self._command_argument(message.text or "")
+            parts = argument.split()
+            action = parts[0].casefold() if parts else "status"
+            settings = self.store.get_group_settings(message.chat.id)
+            enabled = bool(settings.get("enabled") or self.settings.listen_group_history)
+            mode = str(settings.get("mode") or "companion")
+
+            async def caller_is_admin() -> bool:
+                if not message.from_user:
+                    return False
+                try:
+                    member = await self.bot.get_chat_member(
+                        message.chat.id, message.from_user.id
+                    )
+                    status = str(getattr(member.status, "value", member.status))
+                    return status in {"administrator", "creator"}
+                except Exception:
+                    return False
+
+            if action in {"status", "статус"}:
+                bot_member = await self.bot.get_chat_member(message.chat.id, self.bot_id)
+                bot_status = str(getattr(bot_member.status, "value", bot_member.status))
+                bot_is_admin = bot_status in {"administrator", "creator"}
+                mode_labels = {
+                    "quiet": "Тихий · только обращение к боту",
+                    "companion": "Собеседник · выборочно отвечает на открытые вопросы, игровые обсуждения и важные человеческие моменты",
+                    "active": "Активный · чаще подключается к вопросам и обсуждениям",
+                }
+                lines = [
+                    "<b>NOCTURNE · GROUP COMPANION</b>",
+                    f"Статус бота: <b>{html.escape(bot_status)}</b>",
+                    f"Контекст группы: <b>{'включён' if enabled else 'выключен'}</b>",
+                    f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>",
+                    f"История: <b>{'хранится отдельно по каждой теме' if enabled else 'не сохраняется'}</b>",
+                    "",
+                    "Включение и отключение доступны администраторам группы:",
+                    "<code>/nocturne on</code> · <code>/nocturne off</code>",
+                    "Режим: <code>/nocturne mode quiet|companion|active</code>",
+                    "Очистка истории: <code>/nocturne clear</code>",
+                ]
+                if not bot_is_admin and not self.settings.listen_group_history:
+                    lines.extend([
+                        "",
+                        "Чтобы Ноктюрн видел обычные сообщения, добавь его администратором группы без прав на удаление, блокировку или управление темами. Для чтения темы администрирование тем не требуется.",
+                    ])
+                elif bot_is_admin and not enabled:
+                    lines.extend([
+                        "",
+                        "Бот уже получает сообщения как администратор, но контекст пока выключен. Администратор группы может выполнить <code>/nocturne on</code>.",
+                    ])
+                await self._reply_message(message, "\n".join(lines))
+                return
+
+            if action not in {"on", "вкл", "включить", "off", "выкл", "выключить", "mode", "режим", "clear", "очистить"}:
+                await self._reply_message(
+                    message,
+                    "Формат: <code>/nocturne on</code>, <code>/nocturne off</code>, "
+                    "<code>/nocturne mode companion</code> или <code>/nocturne clear</code>.",
+                )
+                return
+
+            if not await caller_is_admin():
+                await self._reply_message(
+                    message,
+                    "Менять режим и историю группы может только её администратор.",
+                )
+                return
+
+            if action in {"on", "вкл", "включить"}:
+                bot_member = await self.bot.get_chat_member(message.chat.id, self.bot_id)
+                bot_status = str(getattr(bot_member.status, "value", bot_member.status))
+                if bot_status not in {"administrator", "creator"} and not self.settings.listen_group_history:
+                    await self._reply_message(
+                        message,
+                        "Сначала добавь Ноктюрна администратором группы. Дополнительные права не нужны: "
+                        "не включай удаление сообщений, блокировку участников или управление темами. "
+                        "После этого повтори <code>/nocturne on</code>.",
+                    )
+                    return
+                self.store.set_group_settings(
+                    message.chat.id,
+                    enabled=True,
+                    mode=mode,
+                    updated_by=message.from_user.id,
+                )
+                await self._reply_message(
+                    message,
+                    "<b>Ноктюрн подключился к разговору.</b> 🦇\n\n"
+                    "Теперь я учитываю новые сообщения и храню недавний контекст отдельно для каждой темы. "
+                    "Буду подключаться выборочно: отвечать на открытые вопросы, разбирать игру, помогать "
+                    "с предметами и поддерживать нормальный человеческий разговор, но не комментировать каждую реплику.\n\n"
+                    "Для ответа недавний контекст и имя автора могут передаваться настроенному AI-провайдеру. "
+                    "Не включай режим без уведомления участников. "
+                    "Отключение <code>/nocturne off</code> остановит сбор и удалит историю этой группы.",
+                )
+                return
+
+            if action in {"off", "выкл", "выключить"}:
+                self.store.set_group_settings(
+                    message.chat.id,
+                    enabled=False,
+                    mode=mode,
+                    updated_by=message.from_user.id,
+                )
+                self._group_last_auto_reply_at.pop(int(message.chat.id), None)
+                await self._reply_message(
+                    message,
+                    "Ноктюрн отключён для этой группы. Сохранённая история всех её тем удалена.",
+                )
+                return
+
+            if action in {"clear", "очистить"}:
+                removed = self.store.clear_group_history(message.chat.id)
+                await self._reply_message(
+                    message,
+                    f"История этой группы очищена. Удалено сообщений: <b>{removed}</b>. Сам режим участия не изменён.",
+                )
+                return
+
+            if len(parts) < 2:
+                await self._reply_message(
+                    message,
+                    "Выбери режим: <code>quiet</code>, <code>companion</code> или <code>active</code>.",
+                )
+                return
+            requested_mode = parts[1].casefold()
+            aliases = {
+                "тихий": "quiet", "тихо": "quiet",
+                "собеседник": "companion", "обычный": "companion",
+                "активный": "active",
+            }
+            requested_mode = aliases.get(requested_mode, requested_mode)
+            if requested_mode not in {"quiet", "companion", "active"}:
+                await self._reply_message(
+                    message,
+                    "Не знаю такой режим. Используй <code>quiet</code>, <code>companion</code> или <code>active</code>.",
+                )
+                return
+            if not enabled:
+                await self._reply_message(
+                    message,
+                    "Сначала включи контекст группы командой <code>/nocturne on</code>.",
+                )
+                return
+            self.store.set_group_settings(
+                message.chat.id,
+                enabled=True,
+                mode=requested_mode,
+                updated_by=message.from_user.id,
+            )
+            descriptions = {
+                "quiet": "Только прямые обращения и ответы на сообщения Ноктюрна.",
+                "companion": "Сбалансированное участие: открытые вопросы, игровые темы и заметные человеческие моменты.",
+                "active": "Более частое участие в вопросах и обсуждениях, но с защитой от спама.",
+            }
+            await self._reply_message(
+                message,
+                f"Режим обновлён: <b>{requested_mode}</b>.\n{descriptions[requested_mode]}",
+            )
+
         @self.dispatcher.message(Command("groupstatus"))
         async def groupstatus_command(message: Message) -> None:
             if message.chat.type not in {"group", "supergroup"}:
@@ -776,10 +1102,14 @@ class NocturneApplication:
                 is_admin = bot_status in {"administrator", "creator"}
                 can_manage_topics = bool(getattr(member, "can_manage_topics", False))
                 is_forum = bool(getattr(message.chat, "is_forum", False))
+                settings = self.store.get_group_settings(message.chat.id)
+                enabled = bool(settings.get("enabled") or self.settings.listen_group_history)
                 lines = [
                     "<b>NOCTURNE · GROUP ACCESS</b>",
                     f"Статус бота: <b>{html.escape(bot_status)}</b>",
                     f"Форумные темы: <b>{'включены' if is_forum else 'не обнаружены'}</b>",
+                    f"Контекст и история: <b>{'включены' if enabled else 'выключены'}</b>",
+                    f"Режим общения: <b>{html.escape(str(settings.get('mode') or 'companion'))}</b>",
                     f"Управление темами: <b>{'есть' if can_manage_topics else 'нет'}</b>",
                     "",
                 ]
@@ -787,14 +1117,15 @@ class NocturneApplication:
                     lines.append("🟢 Бот — администратор и получает новые сообщения группы, включая обычные сообщения в темах.")
                 else:
                     lines.extend([
-                        "🟡 Бот не администратор. Telegram не показывает боту надёжный флаг текущего Privacy Mode.",
-                        "Если обычные сообщения пока не попадают в историю: @BotFather → /setprivacy → NOCTURNE → Disable,",
-                        "затем удали бота из группы и добавь его заново. После этого должны приходить новые сообщения всех тем.",
+                        "🟡 Бот не администратор. Telegram может скрывать обычные сообщения из-за Privacy Mode.",
+                        "Рекомендуемый вариант: выдать Ноктюрну статус администратора без дополнительных прав на модерацию.",
                     ])
                 lines.extend([
                     "",
-                    "Историю каждой темы Ноктюрн хранит отдельно. Личные отсылки закрыты в группах и доступны только в разрешённом личном чате.",
-                    "Право «Управление темами» нужно только для создания, переименования и закрытия тем; для чтения оно не требуется.",
+                    "Включить участие: <code>/nocturne on</code> (делает администратор группы).",
+                    "Отключить и удалить историю: <code>/nocturne off</code>.",
+                    "Право «Управление темами» для чтения не требуется.",
+                    "Приватная хроника владельца и личные заметки участников в группы не передаются.",
                 ])
                 await self._reply_message(message, "\n".join(lines))
             except Exception as exc:
@@ -803,8 +1134,6 @@ class NocturneApplication:
                     message,
                     "Не удалось проверить статус бота в этой группе. Убедись, что бот добавлен и доступен через Telegram Bot API.",
                 )
-
-
 
         @self.dispatcher.message(Command("remember"))
         async def remember_command(message: Message) -> None:
@@ -1333,16 +1662,32 @@ class NocturneApplication:
         )
 
     def _recent_context_history(
-        self, chat_id: int, thread_id: int, *, is_private: bool
+        self,
+        chat_id: int,
+        thread_id: int,
+        *,
+        is_private: bool,
+        group_enabled: bool = False,
     ) -> list[dict]:
-        """Never read stored group transcripts when group history is disabled."""
-        if not is_private and not self.settings.listen_group_history:
+        """Read group history only after an explicit per-group opt-in or global admin setting."""
+        if not is_private and not (
+            self.settings.listen_group_history or group_enabled
+        ):
             return []
         return self.store.recent_messages(
             chat_id,
             self.settings.context_messages,
             thread_id=thread_id,
         )
+
+    def _group_auto_reply_allowed(self, chat_id: int, *, now: float | None = None) -> bool:
+        """Rate-limit unsolicited group participation without delaying direct mentions."""
+        current = time.monotonic() if now is None else float(now)
+        previous = self._group_last_auto_reply_at.get(int(chat_id), 0.0)
+        if current - previous < 35:
+            return False
+        self._group_last_auto_reply_at[int(chat_id)] = current
+        return True
 
     async def _reply_photo(
         self, message: Message, photo_path: Path, caption: str | None = None
@@ -1481,18 +1826,37 @@ class NocturneApplication:
         is_private = message.chat.type == "private"
         addressed = self._is_group_addressed(message, user_text)
         thread_id = int(message.message_thread_id or 0)
+        group_settings = (
+            self.store.get_group_settings(message.chat.id)
+            if not is_private else {"enabled": False, "mode": "companion"}
+        )
+        group_history_enabled = bool(
+            not is_private
+            and (
+                self.settings.listen_group_history
+                or group_settings.get("enabled")
+            )
+        )
+        group_mode = str(group_settings.get("mode") or "companion")
+        if self.settings.ambient_group_replies and not group_settings.get("enabled"):
+            group_mode = "active"
 
-        # History is scoped to the current forum topic and is never read in
-        # groups unless participants explicitly enabled group-history retention.
+        # Forum history is isolated by thread. A group transcript is read only
+        # when this group explicitly opted in or the operator enabled global retention.
         history = self._recent_context_history(
-            message.chat.id, thread_id, is_private=is_private
+            message.chat.id,
+            thread_id,
+            is_private=is_private,
+            group_enabled=group_history_enabled,
         )
         history = build_reply_context(
             history,
             message,
             self.bot_id,
             is_private=is_private,
-            listen_group_history=self.settings.listen_group_history,
+            listen_group_history=(
+                self.settings.listen_group_history or group_history_enabled
+            ),
         )
         egg_state = self.store.get_egg_state(message.chat.id)
         reaction = None
@@ -1515,9 +1879,9 @@ class NocturneApplication:
                 allow_personal_memory=personal_memory_allowed,
             )
 
-        # Store every ordinary group message when listening is enabled, even if
-        # NOCTURNE decides not to interrupt the conversation with a reply.
-        if is_private or self.settings.listen_group_history:
+        # Once a group opts in, retain incoming messages (including silent turns)
+        # so NOCTURNE can follow the conversation rather than only the last mention.
+        if is_private or group_history_enabled or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
                 "user",
@@ -1527,10 +1891,38 @@ class NocturneApplication:
                 thread_id=thread_id,
             )
 
-        # In groups, speak only when addressed, when a meaningful Easter egg
-        # matched, or when ambient replies were explicitly enabled.
-        if not is_private and not addressed and reaction is None and not self.settings.ambient_group_replies:
-            return
+        if not is_private and not addressed and reaction is None:
+            replied_user = getattr(
+                getattr(message.reply_to_message, "from_user", None),
+                "id",
+                None,
+            )
+            reply_to_human = bool(
+                message.reply_to_message
+                and replied_user is not None
+                and replied_user != self.bot_id
+            )
+            if group_history_enabled:
+                should_join = should_respond_in_group(
+                    user_text,
+                    mode=group_mode,
+                    addressed=addressed,
+                    reaction=bool(reaction),
+                    reply_to_human=reply_to_human,
+                )
+            elif self.settings.ambient_group_replies:
+                should_join = should_respond_in_group(
+                    user_text,
+                    mode="active",
+                    reply_to_human=reply_to_human,
+                )
+            else:
+                should_join = False
+            if not should_join:
+                return
+            # Explicit mentions and replies to NOCTURNE bypass this cooldown.
+            if not self._group_auto_reply_allowed(message.chat.id):
+                return
 
         # A natural-language portrait request should use the catalogue asset pipeline,
         # not ask the language model whether it has access to images.
@@ -1543,16 +1935,17 @@ class NocturneApplication:
                 image_path = await self.knowledge.ensure_image(kind, entity)
                 display_name = self.knowledge._display_name(kind, entity)
                 if image_path and image_path.is_file():
-                    caption = f"<b>{html.escape(display_name)}</b> · портрет из игрового архива."
+                    image_label = "иконка предмета" if kind == "items" else "портрет"
+                    caption = f"<b>{html.escape(display_name)}</b> · {image_label} из игрового архива."
                     await self._reply_photo(message, image_path, caption=caption)
-                    assistant_record = f"{display_name}: отправлен портрет из игрового архива."
+                    assistant_record = f"{display_name}: отправлено изображение из игрового архива."
                 else:
                     assistant_record = (
                         f"Для {display_name} запись в каталоге найдена, "
                         "но загрузить портрет из источника сейчас не удалось."
                     )
                     await self._reply_message(message, html.escape(assistant_record))
-                if is_private or self.settings.listen_group_history:
+                if is_private or group_history_enabled or self.settings.listen_group_history:
                     self.store.add_message(
                         message.chat.id,
                         "assistant",
@@ -1714,9 +2107,15 @@ class NocturneApplication:
                 "\n\nРЕЖИМ АНАЛИЗА СКРИНШОТА: сначала определи экран и его назначение. "
                 "Выдели только важные значения и их практический смысл. Не приписывай "
                 "значкам и кнопкам неизвестные функции. Разделяй видимый факт и предположение. "
+                "Если это сумка/инвентарь, сверяй видимые книги, свитки и материалы с переданным "
+                "каталогом по изображению, подписи и ID. Не выдумывай количество предметов, "
+                "не называй неизвестные эффекты и отмечай неоднозначные иконки. "
                 "Не перечисляй декоративные детали и не перепечатывай CID/UID. "
                 "Ответ — короткий: до 4 пунктов или 5 предложений."
             )
+            item_visual_context = self.knowledge.item_visual_reference_context()
+            if item_visual_context:
+                system_prompt += "\n\n" + item_visual_context
 
         conversation = [{"role": "system", "content": system_prompt}]
         for item in history:
@@ -1935,7 +2334,7 @@ class NocturneApplication:
         # Source links are available on explicit /sources request. Do not append
         # repetitive link cards to every conversational answer.
         answer = clean_assistant_answer(answer)[:2600]
-        if is_private or self.settings.listen_group_history:
+        if is_private or group_history_enabled or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
                 "assistant",
@@ -1991,10 +2390,10 @@ class NocturneApplication:
                 schema_version, migration_applied, backup_path_text,
             )
         if not self.settings.listen_group_history:
-            purged = self.store.clear_group_message_history()
+            purged = self.store.clear_inactive_group_history()
             if purged:
                 log.info(
-                    "Group history retention is disabled; purged %d stored group messages.",
+                    "Purged %d legacy group messages from chats without an explicit group opt-in.",
                     purged,
                 )
         user_guides_loaded = self.knowledge.ingest_guides(self.settings.data_dir / "guides")

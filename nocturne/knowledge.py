@@ -27,6 +27,32 @@ ATTRIBUTE_NAMES = {
     "spirit": "Воля",
 }
 
+ITEM_CATEGORY_NAMES = {
+    "book": "Книги",
+    "talent": "Свитки и материалы талантов",
+    "coins": "Жетоны и прочие расходники",
+    "guild_exp": "Материалы гильдии",
+    "clothes": "Одежда",
+    "intimacy": "Близость",
+    "attraction": "Влечение",
+    "skin": "Карточки обликов",
+    "league": "Лига",
+}
+ITEM_TAG_NAMES = {
+    "for_warden": "для Смотрителей",
+    "random": "случайный атрибут",
+    "talent_exp": "опыт талантов",
+    "talent_attribute": "рукопись атрибута",
+    "talent_stars": "звёздность таланта",
+    "strength": "Сила",
+    "allure": "Харизма",
+    "intellect": "Интеллект",
+    "spirit": "Воля",
+    "for_guild": "для гильдии",
+    "donation_award": "вклад гильдии",
+    "capital_bucket": "капитал",
+}
+
 IMAGE_SOURCE_BASE = (
     "https://raw.githubusercontent.com/Lixoy1/"
     "Vampire-Dominion-Calculator/d125061b0ece7019dd95c5e0371cb007703d5ce3/assets/icons"
@@ -532,11 +558,39 @@ class GameKnowledge:
                 )
         elif kind == "items":
             category = str(entity.get("category") or "")
-            tags = entity.get("tags") or []
-            if category:
-                lines.append("Категория: " + html.escape(category))
-            if tags:
-                lines.append("Теги: " + ", ".join(html.escape(str(tag)) for tag in tags[:8]))
+            tags = [str(tag) for tag in (entity.get("tags") or [])]
+            category_label = ITEM_CATEGORY_NAMES.get(category, category or "не указана")
+            lines.append("Раздел сумки: " + html.escape(category_label))
+            translated_tags = [
+                ITEM_TAG_NAMES.get(tag, tag.replace("_", " "))
+                for tag in tags[:8]
+            ]
+            if translated_tags:
+                lines.append("Признаки: " + ", ".join(html.escape(tag) for tag in translated_tags))
+            attribute = next(
+                (ATTRIBUTE_NAMES[tag] for tag in tags if tag in ATTRIBUTE_NAMES),
+                None,
+            )
+            if category == "book":
+                if "random" in tags:
+                    lines.append("Тип: случайная книга из каталога Смотрителей.")
+                elif attribute:
+                    lines.append(f"Тип: книга атрибута «{html.escape(attribute)}».")
+                lines.append(
+                    "Точное применение и текущие правила использования нужно сверять с экраном игры; "
+                    "каталог подтверждает название, ID, категорию и иконку."
+                )
+            elif category == "talent":
+                if "talent_exp" in tags:
+                    lines.append("Тип: свиток опыта талантов.")
+                elif "talent_stars" in tags:
+                    lines.append("Тип: свиток, связанный со звёздностью таланта.")
+                elif "talent_attribute" in tags:
+                    lines.append(f"Тип: рукопись атрибута «{html.escape(attribute or 'не указан')}».")
+                else:
+                    lines.append("Тип: материал категории талантов.")
+            if entity.get("icon_path"):
+                lines.append("Иконка предмета есть в архивном каталоге и может быть отправлена командой /item.")
             if entity.get("description"):
                 lines.append("\n" + html.escape(str(entity["description"])))
         lines.append("\n<i>Справочник из архивного снимка калькулятора. Баланс текущей версии игры может отличаться.</i>")
@@ -549,6 +603,49 @@ class GameKnowledge:
                 f'<code>{html.escape(revision[:12])}</code> · снимок {html.escape(imported_on or "дата не указана")}'
             )
         return "\n".join(lines)[:3900]
+
+    def list_items(self, categories: set[str] | None = None) -> list[dict[str, Any]]:
+        """Return archived item records, optionally limited to one or more catalogue categories."""
+        items = self._data.get("items", [])
+        selected = [
+            item for item in items
+            if categories is None or str(item.get("category") or "") in categories
+        ]
+        return sorted(
+            selected,
+            key=lambda item: (
+                str(item.get("category") or ""),
+                self._display_name("items", item).casefold(),
+                int(item.get("id", 0) or 0),
+            ),
+        )
+
+    def item_visual_reference_context(self) -> str:
+        """Compact book/talent catalogue hints for screenshot analysis of the in-game bag."""
+        items = [
+            item for item in self._data.get("items", [])
+            if str(item.get("category") or "") in {"book", "talent"}
+        ]
+        if not items:
+            return ""
+        lines = [
+            "АРХИВНЫЙ ВИЗУАЛЬНЫЙ СПРАВОЧНИК СУМКИ (не инвентарь игрока):",
+            "Ниже — известные названия, ID и категории книг/материалов талантов. "
+            "Сопоставляй их со скриншотом только при совпадении видимой иконки или подписи. "
+            "Не утверждай, что предмет есть у игрока, и не выводи количество из каталога.",
+        ]
+        for item in items:
+            item_id = item.get("id", "—")
+            name = self._display_name("items", item)
+            category = ITEM_CATEGORY_NAMES.get(str(item.get("category") or ""), "Предмет")
+            tags = [
+                ITEM_TAG_NAMES.get(str(tag), str(tag).replace("_", " "))
+                for tag in (item.get("tags") or [])
+                if str(tag) != "for_warden"
+            ]
+            tag_text = f" · {', '.join(tags[:2])}" if tags else ""
+            lines.append(f"- ID {item_id}: {name} [{category}{tag_text}]")
+        return "\n".join(lines)
 
     def find_entities_in_text(self, text: str, limit: int = 4) -> list[tuple[str, dict[str, Any]]]:
         """Resolve catalogue names in Russian case forms without guessing ambiguous matches."""
