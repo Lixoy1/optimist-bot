@@ -33,3 +33,5 @@ The first command is dry-run. Apply writes only to an already-installed Core v2 
 The importer preserves status, confidence and source provenance. URLs are not marked verified by import. Unresolved facts and relations go to `knowledge_candidates_v2`. Formula execution remains disabled.
 
 The public repository deliberately excludes the private Polina chronicle and personal access identifiers.
+
+Validation note (2026-12-18): the 47 chapter entities/facts are navigation records, not 47 newly verified atomic game rules. Full text remains in the six guide volumes; individual claims retain their original source IDs and trust status. Package counts are checked by `test_nocturne_knowledge_package.py`.
