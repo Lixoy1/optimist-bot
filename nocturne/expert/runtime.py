@@ -596,6 +596,36 @@ async def _complete_natural_language_reply(
         warnings.append("community_numbers_qualified")
 
     if not cleaned:
+        # One final qualitative recovery prevents an unusable numeric draft from
+        # collapsing into a generic refusal. The model must preserve concrete guide
+        # advice but avoid all numbers when the current evidence cannot support them.
+        qualitative_messages = copy.deepcopy(natural_messages) + [
+            {"role": "assistant", "content": str(raw or "")[:5000]},
+            {
+                "role": "user",
+                "content": (
+                    "Сформулируй полезный ответ заново, обычным русским текстом. "
+                    "Опирайся на конкретные качественные рекомендации и механику из переданных гайдов. "
+                    "Не используй числа, проценты, даты, уровни или точные значения. "
+                    "Не отказывайся от помощи из-за отсутствия цифры: дай практический ориентир, "
+                    "а неизвестную деталь назови отдельно. Не добавляй выдуманных игровых правил."
+                ),
+            },
+        ]
+        try:
+            qualitative_raw = await llm.complete(
+                qualitative_messages, task=task, max_tokens=max(max_tokens, 900)
+            )
+            qualitative_answer = _extract_plain_answer(qualitative_raw)
+            cleaned, qualitative_warnings = _clean_natural_answer(
+                qualitative_answer, allowed_numbers=set(), offered_memories=offered_memories
+            )
+            warnings.extend(qualitative_warnings)
+            attempts += 1
+        except Exception:
+            cleaned = ""
+
+    if not cleaned:
         fallback_result = ValidationResult(
             ok=False,
             errors=[{"layer": "L1", "code": "empty_natural_answer", "detail": ""}],
