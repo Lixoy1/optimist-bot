@@ -144,6 +144,57 @@ class KnowledgePackageTests(unittest.TestCase):
             self.assertIn(relation["from_entity_id"], entity_ids)
             self.assertEqual(relation["to_entity_id"], "event_sinistria")
 
+
+    def test_family_official_release_history_and_ring_synthesis_are_separate_from_community_mapping(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
+        entities = json.loads((package / "entities.json").read_text(encoding="utf-8"))["items"]
+        by_fact = {item["fact_id"]: item for item in facts}
+        by_entity = {item["entity_id"]: item for item in entities}
+
+        heir_optimizations = by_fact["kb_20261218_release_1035_heir_family_optimizations"]
+        self.assertEqual(heir_optimizations["status"], "official")
+        self.assertEqual(heir_optimizations["game_version"], "1.035")
+        self.assertIn("src_appstore_release_1053006", heir_optimizations["source_ids"])
+
+        ring_synthesis = by_fact["kb_20261218_release_1038005_ring_synthesis"]
+        self.assertEqual(ring_synthesis["status"], "official")
+        self.assertEqual(ring_synthesis["game_version"], "1.038.005")
+        self.assertIn("src_appstore_release_1053006", ring_synthesis["source_ids"])
+        self.assertEqual(by_entity["game_system_ring_crafting"]["name_ru"], "Синтез колец")
+        self.assertEqual(by_entity["item_proposal_rings"]["name_ru"], "Брачные кольца")
+        self.assertEqual(by_entity["game_system_ring_crafting"]["source_status"], "mixed")
+
+        relationship_buff = by_entity["feature_relationship_buff"]
+        self.assertEqual(relationship_buff["name_ru"], "Бонусы отношений")
+        self.assertIn("не приравнивать", relationship_buff["notes"].lower())
+
+    def test_family_graph_has_resolved_lifecycle_and_marriage_edges(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        entities = json.loads((package / "entities.json").read_text(encoding="utf-8"))["items"]
+        relations = json.loads((package / "relations.json").read_text(encoding="utf-8"))["items"]
+        entity_ids = {item["entity_id"] for item in entities}
+        by_id = {item["relation_id"]: item for item in relations}
+        expected = {
+            "rel_family_contains_lovers",
+            "rel_family_contains_nursery",
+            "rel_family_contains_school",
+            "rel_family_contains_lodge",
+            "rel_family_contains_marriage",
+            "rel_nursery_progresses_to_school",
+            "rel_school_heirs_enter_marriage",
+            "rel_proposal_rings_used_for_marriage",
+            "rel_ring_crafting_upgrades_proposal_rings",
+            "rel_lovers_can_produce_heirs",
+        }
+        self.assertTrue(expected.issubset(by_id))
+        for relation_id in expected:
+            relation = by_id[relation_id]
+            self.assertEqual(relation["from_resolution"]["status"], "resolved")
+            self.assertEqual(relation["to_resolution"]["status"], "resolved")
+            self.assertIn(relation["from_entity_id"], entity_ids)
+            self.assertIn(relation["to_entity_id"], entity_ids)
+
     def test_official_release_history_facts_keep_version_and_source_provenance(self):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
         facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]

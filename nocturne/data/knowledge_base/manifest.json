@@ -2,9 +2,9 @@
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-18",
   "sources": 137,
-  "entities": 448,
-  "facts": 799,
-  "relations": 114,
+  "entities": 449,
+  "facts": 801,
+  "relations": 124,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
@@ -62,7 +62,11 @@
       "2-star Warden early-game versus long-term investment conflict",
       "Treasury / Museum: Blood Seal, Treasury Points, exhibits, rarity showcases, sets and challenges",
       "Sinistria timed event mechanics: Citadel Treasures and Old Storage",
-      "community preview versus official patch-note provenance"
+      "community preview versus official patch-note provenance",
+      "Family graph: Lovers, Nursery, School, Lover's Lodge, Heir Marriage",
+      "Official family and marriage release history: 1.035, 1.038.005, 1.046.008, 1.047.012, 1.047.015 and 1.052.015",
+      "Proposal Rings versus Warden wearable rings; official Ring Synthesis versus community item mapping",
+      "Relationship Buff localization and separation from Partner relationship levels"
     ],
     "source_types": [
       "community wiki",
@@ -86,7 +90,7 @@
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 291,
+  "russian_fact_localizations": 293,
   "release_note_facts": 50,
   "bundled_russian_guides": 22,
   "source_registry_path": "source_registry.json",
@@ -127,7 +131,7 @@
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only.",
+  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only. Family expansion 2026-12-18: recorded official release history 1.035/1.038.005 and added explicit Family graph; separated generic Relationship Buff from Partner relationship levels and official Ring Synthesis from community Proposal Ring mapping.",
   "integrity_revision": {
     "date": "2026-12-18",
     "changes": [

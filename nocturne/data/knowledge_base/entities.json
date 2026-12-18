@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-18",
-  "count": 448,
+  "count": 449,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -1807,15 +1807,22 @@
       "entity_id": "game_system_family",
       "entity_type": "game_system",
       "name": "Family",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Семья",
+      "aliases": [
+        "Family",
+        "Семья"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
-      "source_status": "unknown",
+      "source_status": "community",
       "detail_status": "mechanics",
-      "source_ids": [],
-      "notes": ""
+      "source_ids": [
+        "wiki_family",
+        "src_ldplayer_family_guide",
+        "src_bluestacks_family_guide"
+      ],
+      "notes": "Общий раздел с партнёрами, наследниками (Ясли и Школа), Домиком партнёров и браками. Карта раздела собрана из Wiki и сторонних руководств; проверяй фактические вкладки по текущему клиенту."
     },
     {
       "entity_id": "game_system_masquerade",
@@ -1933,15 +1940,22 @@
       "entity_id": "game_system_lover_s_lodge",
       "entity_type": "game_system",
       "name": "Lover's Lodge",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Домик партнёров",
+      "aliases": [
+        "Lover's Lodge",
+        "Домик партнёров",
+        "Домик"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
-      "source_status": "unknown",
+      "source_status": "community",
       "detail_status": "mechanics",
-      "source_ids": [],
-      "notes": ""
+      "source_ids": [
+        "src_ldplayer_family_guide",
+        "wiki_family"
+      ],
+      "notes": "Отдельная активность для группы партнёров и получения Affinity/Доверия; не путать с обычным Свиданием."
     },
     {
       "entity_id": "game_system_reset",
@@ -2577,15 +2591,22 @@
       "entity_id": "item_proposal_rings",
       "entity_type": "item",
       "name": "Proposal Rings",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Брачные кольца",
+      "aliases": [
+        "Proposal Rings",
+        "Кольца для брака",
+        "Кольца для предложения брака"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
-      "source_status": "unknown",
+      "source_status": "community",
       "detail_status": "mechanics",
-      "source_ids": [],
-      "notes": ""
+      "source_ids": [
+        "src_fandom_rings",
+        "src_fatwallet_game_guide"
+      ],
+      "notes": "Отдельная категория предметов для предложений брака Наследников. Не путать с кольцами экипировки Смотрителей (например, Dusk/Nightfall/Midnight Ring). Ранги и рецепты в базе опираются на старые community-источники и требуют сверки с текущим окном брака."
     },
     {
       "entity_id": "item_winery_pendants",
@@ -4542,13 +4563,22 @@
       "entity_id": "game_system_lovers",
       "entity_type": "game_system",
       "name": "Lovers",
-      "name_ru": null,
+      "name_ru": "Партнёры",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Lover collection, Intimacy, Attraction, Affinity and dating."
+      "notes": "Получение партнёров, Близость, Влечение, Доверие/Affinity, Свидания и Романтика. Термины сверять с текущей локализацией.",
+      "aliases": [
+        "Lovers",
+        "Партнёры",
+        "Возлюбленные"
+      ],
+      "source_ids": [
+        "src_gov_partner_overview",
+        "src_bluestacks_family_guide"
+      ]
     },
     {
       "entity_id": "game_system_gym",
@@ -5297,7 +5327,8 @@
       "aliases": [
         "Marriage",
         "Брак",
-        "Брак Наследников"
+        "Брак Наследников",
+        "Межсерверный брак"
       ],
       "rarity": null,
       "specialty": null,
@@ -5309,7 +5340,7 @@
         "src_fandom_rings",
         "src_appstore_release_1053006"
       ],
-      "notes": "Adult Heir matchmaking and proposal system. Cross-server capability and attribute filters are confirmed in publisher release notes; detailed eligibility/ring rules remain community-derived."
+      "notes": "Брак взрослых Наследников и система предложений. Межсерверная функция подтверждена официальными заметками 1.046.008; настройка требования по характеристикам Наследника после брака — 1.047.015. Классовая совместимость, ранги колец и бонусы супругам описаны главным образом community-источниками; точная формула не подтверждена."
     },
     {
       "entity_id": "release_1_052_015",
@@ -5507,9 +5538,10 @@
       "entity_id": "feature_relationship_buff",
       "entity_type": "game_feature",
       "name": "Relationship Buff",
-      "name_ru": "Усиление отношений",
+      "name_ru": "Бонусы отношений",
       "aliases": [
         "Relationship Buff",
+        "Бонусы отношений",
         "Усиление отношений"
       ],
       "source_status": "official",
@@ -5517,7 +5549,7 @@
       "source_ids": [
         "src_appstore_release_1053006"
       ],
-      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+      "notes": "Официальная русская карточка App Store называет систему «Бонусы отношений»: в версии 1.052.015 указаны повышение уровня и добавление слотов. Не приравнивать автоматически к десяти уровням любви/отношений Партнёра; релизная заметка не объясняет связь между системами."
     },
     {
       "entity_id": "event_dullahan_bounty",
@@ -5955,6 +5987,25 @@
         "src_academy_vampires_tg"
       ],
       "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
+    },
+    {
+      "entity_id": "game_system_ring_crafting",
+      "entity_type": "game_system",
+      "name": "Ring Synthesis",
+      "name_ru": "Синтез колец",
+      "aliases": [
+        "Ring Crafting",
+        "Ring Synthesis",
+        "Создание колец",
+        "Объединение колец"
+      ],
+      "source_status": "mixed",
+      "detail_status": "release_note_and_community_mapping",
+      "source_ids": [
+        "src_appstore_release_1053006",
+        "src_fandom_rings"
+      ],
+      "notes": "Официальные заметки версии 1.038.005 (13.12.2024) подтверждают синтез колец низкого уровня в кольца более высокого уровня. Wiki сообщества связывает Ring Crafting именно с Proposal Rings; это сопоставление остаётся community-интерпретацией. Рецепт и стоимость не опубликованы."
     }
   ]
 }
