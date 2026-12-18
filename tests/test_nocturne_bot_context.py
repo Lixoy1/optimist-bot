@@ -19,7 +19,7 @@ class ContextualGuideQueryTests(unittest.TestCase):
             "Какое кольцо нужно для брака?",
         ):
             with self.subTest(phrase=phrase):
-                self.assertRegex(GAME_TERMS, phrase)
+                self.assertRegex(phrase, GAME_TERMS)
 
     def test_follow_up_keeps_the_active_subject_for_guide_retrieval(self):
         history = [
