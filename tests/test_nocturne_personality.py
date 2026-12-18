@@ -135,11 +135,14 @@ class ConciseOutputRegressionTests(unittest.TestCase):
         self.assertIn("цену упущенной возможности", CORE_PERSONALITY.casefold())
         self.assertIn("Не изображай личный игровой аккаунт", CORE_PERSONALITY)
 
-    def test_private_polinas_lore_is_not_in_the_shared_base_prompt(self):
+    def test_public_polinas_legend_is_shared_but_private_chronicle_is_not(self):
         prompt = build_system_prompt()
+        self.assertIn("когда-то знал", prompt)
+        self.assertIn("не нужны флаг приватной памяти", prompt)
+        self.assertIn("приватную хронику", prompt)
         self.assertNotIn("@Poli_Mixa", prompt)
         self.assertNotIn("Её звали Полина", prompt)
-        self.assertIn("только тогда, когда приложение явно передало разрешённую", prompt)
+        self.assertIn("только если приложение явно передало", prompt)
         owner_prompt = build_system_prompt(egg_hint="Некоторые воспоминания остаются со мной.")
         self.assertIn("СЕЙЧАС СРАБОТАЛ ОДИН КОНТЕКСТНЫЙ ОТГОЛОС", owner_prompt)
 
