@@ -1985,7 +1985,8 @@ class NocturneApplication:
             chat_id=message.chat.id,
             message_id=message.message_id,
             text=text_body,
-            published_at=message.edit_date or message.date,
+            published_at=message.date,
+            edited_at=message.edit_date,
             edited=edited,
         )
         if candidate is None:
