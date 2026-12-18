@@ -490,5 +490,66 @@ class UnifiedRussianKnowledgeCorpusTests(unittest.TestCase):
             store.close()
 
 
+class StrategyGuideRetrievalTests(unittest.TestCase):
+    def test_generic_new_player_strategy_query_finds_progression_guide(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            store.index_document(
+                "new-player-progression",
+                "# Развитие аккаунта новичка\n"
+                "План развития аккаунта: выбери основной состав, расставь приоритеты "
+                "и не распыляй редкие ресурсы. Инвестируй сначала в ключевых героев.",
+                "community/new-player-progression.md",
+                "guide",
+            )
+            store.index_document(
+                "daily-activities",
+                "# Ежедневные активности\n"
+                "Собирай ежедневные награды и выполняй задания.",
+                "community/daily-activities.md",
+                "guide",
+            )
+            knowledge = GameKnowledge(data, assets, store)
+            docs = knowledge.search_guides(
+                "Как лучше развивать аккаунт новичку и куда вкладывать ресурсы?"
+            )
+            self.assertTrue(docs)
+            self.assertEqual(docs[0]["title"], "new-player-progression")
+            store.close()
+
+    def test_pet_evolution_query_prioritizes_familiar_guide(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            store.index_document(
+                "familiar-evolution",
+                "# Эволюция фамильяров и питомцев\n"
+                "Изучай яйца, скрещивание, мутации и наследование признаков.",
+                "community/familiar-evolution.md",
+                "guide",
+            )
+            store.index_document(
+                "warden-talents",
+                "# Таланты Смотрителей\n"
+                "Распределяй приоритеты талантов по атрибутам.",
+                "community/warden-talents.md",
+                "guide",
+            )
+            knowledge = GameKnowledge(data, assets, store)
+            docs = knowledge.search_guides("Как работает эволюция питомцев?")
+            self.assertTrue(docs)
+            self.assertEqual(docs[0]["title"], "familiar-evolution")
+            store.close()
+
+
 if __name__ == "__main__":
     unittest.main()
