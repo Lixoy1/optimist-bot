@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-17",
-  "count": 699,
+  "count": 706,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -13850,6 +13850,174 @@
       "value_ru": "Улучшена сортировка уже распроданных товаров в Магазине банкета.",
       "translation_language": "ru",
       "translation_status": "editorial_translation"
+    },
+    {
+      "fact_id": "kb_71a9c2f01101",
+      "subject": "system:Lovers",
+      "predicate": "child_talent_at_birth",
+      "value": "A Lover's Intimacy determines the Child's Talent at birth. Higher Child Talent allows higher maximum levels and Attributes; higher Intimacy is also associated with better initial Attributes and stronger growth during training.",
+      "status": "community",
+      "source_ids": [
+        "fandom_lovers",
+        "src_ldplayer_family_guide",
+        "src_bluestacks_family_guide"
+      ],
+      "confidence": 0.82,
+      "comment": "Qualitative relationship only; no numeric conversion curve or exact Talent thresholds captured.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "family",
+      "import_state": "review",
+      "subject_entity_id": "game_system_lovers",
+      "subject_ru": "Партнёры",
+      "predicate_ru": "Талант Наследника при рождении",
+      "value_ru": "Близость Партнёра влияет на Талант Наследника при рождении. Более высокий Талант позволяет достичь более высокого максимального уровня и атрибутов; более высокая Близость также связана с лучшими начальными атрибутами и ростом при обучении.",
+      "comment_ru": "В источниках описана качественная зависимость, но не числовая формула и не пороги талантов.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01102",
+      "subject": "system:Family",
+      "predicate": "newborn_location",
+      "value": "Newborn and unnamed Children are kept in the Nursery before moving into the School/training stage.",
+      "status": "community",
+      "source_ids": [
+        "wiki_family",
+        "src_ldplayer_family_guide",
+        "src_bluestacks_family_guide"
+      ],
+      "confidence": 0.8,
+      "comment": "Family navigation page is a Stub; the Nursery-to-School sequence is described in an older third-party walkthrough.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "family",
+      "import_state": "review",
+      "subject_entity_id": "game_system_nursery",
+      "subject_ru": "Ясли",
+      "predicate_ru": "Место для новорождённых Наследников",
+      "value_ru": "Новорождённые и ещё не названные дети находятся в Яслях до перехода к этапу Школы и обучения.",
+      "comment_ru": "Структура подтверждается описанием Family и сторонним руководством; актуальную навигацию сверять в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01103",
+      "subject": "system:Family",
+      "predicate": "school_training_and_adulthood",
+      "value": "Children and teenagers attend School and are placed in training rooms according to aptitude in an older third-party guide. Direct training grants EXP. On reaching their maximum level, Heirs mature into adults and are evaluated by total Attributes.",
+      "status": "community",
+      "source_ids": [
+        "src_ldplayer_family_guide",
+        "src_bluestacks_family_guide"
+      ],
+      "confidence": 0.78,
+      "comment": "Training-room assignment and graduation grading are guide descriptions; no current numeric EXP table, aptitude mapping or exact adult threshold captured.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "family",
+      "import_state": "review",
+      "subject_entity_id": "game_system_school",
+      "subject_ru": "Школа",
+      "predicate_ru": "Обучение и взросление Наследников",
+      "value_ru": "Дети и подростки обучаются в Школе; в старом руководстве тренировочные комнаты распределяются по склонностям. Прямая тренировка даёт опыт. После достижения максимального уровня Наследник взрослеет, выпускается и оценивается по суммарным атрибутам.",
+      "comment_ru": "В источниках нет текущей таблицы EXP, сопоставления склонностей и точного порога взросления.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01104",
+      "subject": "system:Family",
+      "predicate": "heir_matchmaking",
+      "value": "Older community guides describe Heir marriage proposals as rank/class-compatible. Both players receive a stat benefit after marriage; a common optimization strategy is to compare adult Heirs and seek a higher-Attribute partner within the eligible class.",
+      "status": "community",
+      "source_ids": [
+        "src_worldofgeek_dominance_guide",
+        "src_worldofgeek_daily_guide",
+        "src_fandom_rings"
+      ],
+      "confidence": 0.68,
+      "comment": "The exact post-marriage Attribute formula, class compatibility matrix and current UI filters are not fully documented by the sources. Treat the higher-Attribute match as community strategy, not an automatic rule.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "family",
+      "import_state": "review",
+      "subject_entity_id": "game_system_marriage",
+      "subject_ru": "Брак Наследников",
+      "predicate_ru": "Подбор пары",
+      "value_ru": "Старые руководства сообщества описывают брак Наследников с учётом класса/ранга. После брака бонус к характеристикам получают обе стороны. Распространённая стратегия — сравнивать взрослых Наследников и искать партнёра с более высокими атрибутами в допустимом классе.",
+      "comment_ru": "Точная формула прироста, матрица совместимости и текущие фильтры интерфейса полностью не задокументированы. Совет о более сильной паре — стратегия сообщества.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01105",
+      "subject": "release:1.046.008",
+      "predicate": "cross_server_marriage",
+      "value": "Publisher release notes for version 1.046.008 state that Marriage now allows cross-server marriage.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.98,
+      "comment": "Confirms the feature was added in the listed version; current availability and restrictions must be checked in the client.",
+      "observed_at": "2026-12-18",
+      "game_version": "1.046.008",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "game_system_marriage",
+      "subject_ru": "Брак Наследников",
+      "predicate_ru": "Добавление межсерверного брака",
+      "value_ru": "В заметках разработчика к версии 1.046.008 указано, что система браков получила возможность заключать межсерверные браки.",
+      "comment_ru": "Подтверждает выпуск функции в указанной версии, но не все текущие условия и ограничения.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01106",
+      "subject": "release:1.047.012",
+      "predicate": "child_max_level_upgrade",
+      "value": "Publisher release notes for version 1.047.012 state that Children can be upgraded directly to max level.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.98,
+      "comment": "The note confirms the option was added; it does not specify current item cost or all restrictions.",
+      "observed_at": "2026-12-18",
+      "game_version": "1.047.012",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "game_system_school",
+      "subject_ru": "Школа",
+      "predicate_ru": "Улучшение ребёнка сразу до максимального уровня",
+      "value_ru": "В заметках разработчика к версии 1.047.012 указана возможность сразу улучшить ребёнка до максимального уровня.",
+      "comment_ru": "Стоимость и ограничения функции в заметке не раскрыты; сверять списание ресурсов в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01107",
+      "subject": "release:1.047.015",
+      "predicate": "cross_server_marriage_attribute_requirement",
+      "value": "Publisher release notes for version 1.047.015 state that an Attribute requirement can be set for proposers in Cross-server Marriage.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.98,
+      "comment": "Confirms the proposer requirement option was added; does not document the full filter logic or current eligible range.",
+      "observed_at": "2026-12-18",
+      "game_version": "1.047.015",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "game_system_marriage",
+      "subject_ru": "Брак Наследников",
+      "predicate_ru": "Требование по атрибуту для межсерверного предложения",
+      "value_ru": "В заметках разработчика к версии 1.047.015 указано, что при межсерверном браке можно задавать требование по атрибуту для претендентов.",
+      "comment_ru": "Заметка подтверждает наличие опции, но не раскрывает полный алгоритм фильтрации и текущие диапазоны.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     }
   ]
 }
