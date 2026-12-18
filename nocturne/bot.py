@@ -108,6 +108,8 @@ GAME_TERMS = re.compile(
     r"исследован|exploration|нижн\w*\s+мир|underworld|кровав\w*\s+прилив|bloodtide|"
     r"синистри|sinistria|гильд|guild|алхими|workshop|дом\s+таро|tarot|"
     r"проклят\w*\s+руин|catacomb|фамильяр|питом|наследник|heir|"
+    r"реб[её]н\w*|дет\w*|ясл\w*|школ\w*|брак\w*|marriage|свадьб\w*|"
+    r"кольц\w*|proposal\s+ring|nursery|family|"
     r"бегемот|behemoth|рыбалк|fishing|маскарад|masquerade|"
     r"сад\b|new moon|vampire)",
     re.IGNORECASE,
