@@ -60,7 +60,7 @@ class GameDomainRoutingTests(unittest.TestCase):
         context = format_game_domain_context("Команду Смотрителей на войну гильдий")
         self.assertIn("две команды по пять Смотрителей", context)
         self.assertIn("роли игроков гильдии", context)
-        self.assertIn("не подменяй Dominance параметром Power", context)
+        self.assertIn("Не подменяй Dominance параметром Power", context)
 
     def test_unmatched_mode_document_set_is_explicitly_called_out(self):
         context = format_game_domain_context(
