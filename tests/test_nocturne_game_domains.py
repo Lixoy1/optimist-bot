@@ -191,6 +191,66 @@ class GameKnowledgeDomainRetrievalTests(unittest.TestCase):
         self.assertTrue(docs)
         self.assertEqual([item["title"] for item in docs], ["Rite of War tactics"])
 
+    def test_current_mode_wins_over_fishing_in_combined_history_and_scopes_guide(self):
+        mixed_body = (
+            "# Гильдейские режимы\n\n"
+            "## Рыбалка\n"
+            "Рыбалка даёт Dark Lake Coins и использует мини-игру с поклёвкой.\n\n"
+            "## Rite of War\n"
+            "Для Войны гильдий готовятся две команды Смотрителей. "
+            "Команда использует Dominance.\n\n"
+            "## Arena\n"
+            "Arena Skills and Arena Buffs affect PvP."
+        )
+        self.store.index_document(
+            "Guild modes overview",
+            mixed_body,
+            "community/guild-modes.md",
+            "guide",
+        )
+        combined_query = (
+            "Что даёт рыбалка в Dark Lake Temple?\n"
+            "А какую команду Смотрителей на войну гильдий собрать?"
+        )
+        docs = self.knowledge.search_guides(
+            combined_query,
+            domain_query="А какую команду Смотрителей на войну гильдий собрать?",
+        )
+        self.assertEqual([item["title"] for item in docs], ["Guild modes overview"])
+        self.assertIn("две команды Смотрителей", docs[0]["excerpt"])
+        self.assertNotIn("Dark Lake Coins", docs[0]["excerpt"])
+        self.assertNotIn("Arena Skills", docs[0]["excerpt"])
+
+    def test_structured_wiki_search_obeys_current_mode_filter(self):
+        self.knowledge._wiki_facts = [
+            {
+                "fact_id": "rite_fact",
+                "domain_id": "rite_of_war",
+                "subject": "Rite of War",
+                "predicate": "team_stat",
+                "value": "Warden Dominance determines team health",
+                "status": "community",
+                "source_ids": [],
+                "category": "events",
+            },
+            {
+                "fact_id": "fishing_collision",
+                "domain_id": "fishing",
+                "subject": "Rite of War",
+                "predicate": "team_stat",
+                "value": "Warden Dominance determines team health",
+                "status": "community",
+                "source_ids": [],
+                "category": "events",
+            },
+        ]
+        self.knowledge._wiki_sources = {}
+        facts = self.knowledge.search_wiki_facts(
+            "Rite of War Warden Dominance",
+            domain_query="А какую команду на войну гильдий собрать?",
+        )
+        self.assertEqual([item["fact_id"] for item in facts], ["rite_fact"])
+
     def test_bloodtide_query_does_not_retrieve_rite_of_war_guide(self):
         self.store.index_document(
             "Rite of War tactics",
