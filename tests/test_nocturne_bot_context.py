@@ -96,7 +96,7 @@ class PolinaRecallRoutingTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertFalse(should_retrieve_polina_memory(phrase, []))
 
-    def test_unrelated_followup_does_not_inherit_old_pol ina_reference(self):
+    def test_unrelated_followup_does_not_inherit_old_polina_reference(self):
         history = [{"role": "user", "content": "Расскажи про Полину."}]
         self.assertFalse(should_retrieve_polina_memory("Сколько стоит талант?", history))
 
