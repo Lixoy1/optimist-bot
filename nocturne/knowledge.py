@@ -1229,7 +1229,7 @@ class GameKnowledge:
                 if key:
                     source_registry[str(key)] = item
         for doc in docs:
-            excerpt = str(doc.get("excerpt") or doc.get("body") or "")[:1800]
+            excerpt = str(doc.get("excerpt") or doc.get("body") or "")[:2200]
             raw_source = str(doc.get("source") or "")
             metadata = ""
             if raw_source.startswith(("external:", "translation:")):
