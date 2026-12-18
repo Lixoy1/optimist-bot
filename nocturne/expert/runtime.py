@@ -18,6 +18,9 @@ from .validation import HEDGE_RE, PERSONAL_MEMORY_MENTION_RE, SAFE_BY_MODE, Vali
 GAME_EXPERT_INTENT_RE = re.compile(
     r"(?:наследи[ея] вампиров|смотрител|партн[её]р|кровн\w* уз|"
     r"талант|вдохновен|веяни|ковен|конклав|фамильяр|питом|"
+    r"войн\w*\s+гильд|rite\s+of\s+war|гильд|bloodtide|"
+    r"рыбалк|fishing|арен\w*|arena|лига\s+смотрител|warden\s+league|"
+    r"нижн\w*\s+мир|underworld|"
     r"рейтинг|ивент|событи|прокач|господств|dominance|уров(?:ень|ня|не|ню)|"
     r"сколько крови|расход ресурс|билд|состав команды|"
     r"warden|lover|coven|conclave|new moon|vampire|ranking)",

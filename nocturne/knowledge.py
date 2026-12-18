@@ -17,6 +17,10 @@ import aiohttp
 from PIL import Image, UnidentifiedImageError
 
 from .store import SQLiteStore
+from .game_domains import (
+    detect_game_domains, resolve_game_domains, document_matches_domain,
+    domain_retrieval_terms, extract_domain_sections, fact_matches_domain,
+)
 
 log = logging.getLogger(__name__)
 
@@ -192,6 +196,23 @@ GUIDE_INTENT_TERMS = {
     "guild": (
         "Гильдия ГИ согильдийцы чат взносы пожертвования Bloodtide Rite of War башни "
         "Guild guild chat Guildmaster Officer Veteran donations guild wealth"
+    ),
+    "rite_of_war": (
+        "Война гильдий Rite of War RoW две команды по пять Смотрителей Dominance "
+        "карта башни аванпосты Watchtowers Outposts Fortress Citadel Stamina "
+        "Dominator Sentinel Striker Reaper Warrior Guildmaster Officers"
+    ),
+    "bloodtide": (
+        "Кровавый прилив Bloodtide Power удар Смотрителя монстр карта награды гильдии"
+    ),
+    "league": (
+        "Лига Смотрителей Warden League атрибут конкурс заявка Talent EXP Престиж"
+    ),
+    "arena": (
+        "Арена Arena вызовы PvP навыки баффы Arena Skills Arena Buffs"
+    ),
+    "underworld": (
+        "Нижний мир Underworld области узлы вылазка Смотрители Партнёр помощник"
     ),
     "strategy": (
         "прогресс развитие аккаунта новичок приоритеты вложения распределение ресурсов "
@@ -798,9 +819,29 @@ class GameKnowledge:
                 break
         return "".join(excerpt_parts).strip()
 
-    def _guide_intent(self, query: str) -> str | None:
+    def _guide_intent(
+        self,
+        query: str,
+        *,
+        domain_query: str | None = None,
+        contextual_domain_query: str | None = None,
+    ) -> str | None:
         text = (query or "").casefold().replace("ё", "е")
         entity_kinds = {kind for kind, _ in self.find_entities_in_text(query, limit=8)}
+        # Explicit mode names in the current turn take precedence over generic words
+        # and over modes mentioned earlier in the active conversation.
+        current_mode_query = domain_query if domain_query is not None else query
+        context_mode_query = (
+            contextual_domain_query if contextual_domain_query is not None else query
+        )
+        resolved_domains = resolve_game_domains(current_mode_query, context_mode_query)
+        if len(resolved_domains) > 1:
+            # A deliberate cross-mode comparison must not be ranked as if one
+            # of the compared modes were the only subject.
+            return "general"
+        for domain in resolved_domains:
+            if domain in GUIDE_INTENT_TERMS:
+                return domain
         asks_about_build = bool(re.search(
             r"(как|стоит ли|кого|кого лучше|чем лучше|что лучше|кто сильнее|сильнее|"
             r"сравни|сравнение|прокач|развити|талант|приоритет|билд|стратег|"
@@ -867,6 +908,8 @@ class GameKnowledge:
         *,
         guide_limit: int = 7,
         fact_limit: int = 20,
+        domain_query: str | None = None,
+        contextual_domain_query: str | None = None,
     ) -> dict[str, list[dict[str, Any]]]:
         """Single retrieval entry point for Russian/English guides and structured Wiki facts.
 
@@ -877,11 +920,24 @@ class GameKnowledge:
         if not query:
             return {"guides": [], "wiki_facts": []}
         return {
-            "guides": self.search_guides(query, limit=guide_limit),
-            "wiki_facts": self.search_wiki_facts(query, limit=fact_limit),
+            "guides": self.search_guides(
+                query, limit=guide_limit, domain_query=domain_query,
+                contextual_domain_query=contextual_domain_query,
+            ),
+            "wiki_facts": self.search_wiki_facts(
+                query, limit=fact_limit, domain_query=domain_query,
+                contextual_domain_query=contextual_domain_query,
+            ),
         }
 
-    def search_guides(self, query: str, limit: int = 7) -> list[dict[str, Any]]:
+    def search_guides(
+        self,
+        query: str,
+        limit: int = 7,
+        *,
+        domain_query: str | None = None,
+        contextual_domain_query: str | None = None,
+    ) -> list[dict[str, Any]]:
         """Hybrid lexical/topic retrieval with relevant passages selected from full documents."""
         query = (query or "").strip()
         if not query or re.search(
@@ -909,7 +965,20 @@ class GameKnowledge:
         query_is_russian = bool(re.search(r"[а-яё]", query, re.IGNORECASE))
 
         query_tokens = self._expanded_guide_tokens(query)
-        intent = self._guide_intent(query)
+        current_mode_query = domain_query if domain_query is not None else query
+        context_mode_query = (
+            contextual_domain_query if contextual_domain_query is not None else query
+        )
+        query_domains = resolve_game_domains(current_mode_query, context_mode_query)
+        if query_domains:
+            query_tokens.update(
+                self._word_tokens(domain_retrieval_terms(query_domains), remove_stop_words=True)
+            )
+        intent = self._guide_intent(
+            query,
+            domain_query=domain_query,
+            contextual_domain_query=contextual_domain_query,
+        )
         entity_matches = self.find_entities_in_text(query, limit=8)
         entity_tokens: set[str] = set()
         for kind, entity in entity_matches:
@@ -941,6 +1010,21 @@ class GameKnowledge:
             doc = dict(row)
             title_text = str(doc.get("title") or "")
             body_text = str(doc.get("body") or "")
+            if query_domains and not any(
+                document_matches_domain(
+                    domain,
+                    title=title_text,
+                    body=body_text,
+                    source=str(doc.get("source") or ""),
+                )
+                for domain in query_domains
+            ):
+                continue
+            if query_domains:
+                scoped_body = extract_domain_sections(query_domains, body_text)
+                if scoped_body and scoped_body != body_text:
+                    body_text = scoped_body
+                    doc["body"] = scoped_body
             cyrillic_count = len(re.findall(r"[а-яё]", title_text + " " + body_text, re.IGNORECASE))
             latin_count = len(re.findall(r"[a-z]", title_text + " " + body_text, re.IGNORECASE))
             doc_language = (
@@ -1032,7 +1116,14 @@ class GameKnowledge:
             doc for _, doc in ranked[:max(1, min(int(limit), 8))]
         ]
 
-    def search_wiki_facts(self, query: str, limit: int = 14) -> list[dict[str, Any]]:
+    def search_wiki_facts(
+        self,
+        query: str,
+        limit: int = 14,
+        *,
+        domain_query: str | None = None,
+        contextual_domain_query: str | None = None,
+    ) -> list[dict[str, Any]]:
         """Search the bundled Wiki facts without requiring Core v2 tables or migrations.
 
         Facts stay source-qualified: this method does not promote community Wiki claims
@@ -1064,8 +1155,17 @@ class GameKnowledge:
             r"(как лучше|кого (?:качать|развивать)|что (?:качать|развивать)|стратег|приоритет|выгодн|эффектив|куда вкладывать|план развития|совет по прокач)",
             raw, re.IGNORECASE,
         ))
+        current_mode_query = domain_query if domain_query is not None else query
+        context_mode_query = (
+            contextual_domain_query if contextual_domain_query is not None else query
+        )
+        query_domains = resolve_game_domains(current_mode_query, context_mode_query)
         scored: list[tuple[float, dict[str, Any]]] = []
         for fact in self._wiki_facts:
+            if query_domains and not any(
+                fact_matches_domain(fact, domain) for domain in query_domains
+            ):
+                continue
             status = str(fact.get("status") or "unknown").casefold()
             if status in {"rejected", "false", "invalid", "superseded_rejected"}:
                 continue

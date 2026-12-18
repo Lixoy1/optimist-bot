@@ -12,6 +12,8 @@ from .normalization import normalize_name
 
 GAME_QUERY_TERMS = re.compile(
     r"(смотрител|партнер|партн[её]р|талант|вдохновен|веяни|кровн\w*\s+уз|"
+    r"гильд|войн\w*\s+гильд|rite\s+of\s+war|bloodtide|рыбалк|fishing|"
+    r"arena|арен\w*|лига\s+смотрител|warden\s+league|нижн\w*\s+мир|underworld|"
     r"ковен|конклав|сад\b|фамильяр|питом|warden|lover|familiar|coven|"
     r"conclave|new moon|vampire|наследи[ея]\s+вампиров|событи|ивент|"
     r"рейтинг|календар|расписан|прогноз|event|ranking|schedule)",
