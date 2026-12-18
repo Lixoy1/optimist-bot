@@ -7,10 +7,20 @@ import tempfile
 
 from nocturne.store import SQLiteStore
 
-from nocturne.bot import NocturneApplication, build_guide_query, build_reply_context
+from nocturne.bot import GAME_TERMS, NocturneApplication, build_guide_query, build_reply_context
 
 
 class ContextualGuideQueryTests(unittest.TestCase):
+    def test_family_heirs_and_marriage_terms_are_game_queries(self):
+        for phrase in (
+            "Как развивать наследников?",
+            "Когда лучше заключать брак детям?",
+            "Что дают Ясли и Школа?",
+            "Какое кольцо нужно для брака?",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertRegex(GAME_TERMS, phrase)
+
     def test_follow_up_keeps_the_active_subject_for_guide_retrieval(self):
         history = [
             {"role": "user", "content": "Как развивать Смотрителя Lorenzo?"},
