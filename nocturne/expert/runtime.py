@@ -32,6 +32,14 @@ SIMPLE_ENTITY_LOOKUP_CUE_RE = re.compile(
     r"расскажи\s+о|что\s+знаешь\s+о)",
     re.IGNORECASE,
 )
+PERSONAL_PORTRAIT_QUESTION_RE = re.compile(
+    r"(?:какая\s+она(?:\s+была)?|какой\s+она\s+была|кто\s+она|"
+    r"что\s+она\s+для\s+тебя|что\s+ты\s+помнишь\s+о\s+ней|"
+    r"ты\s+(?:её|ее)\s+любил|любил\s+ли\s+ты\s+(?:её|ее)|"
+    r"(?:банши|баньши|бэнши|banshee|poison).{0,80}\bлюбил\w*|"
+    r"\bлюбил\w*.{0,80}(?:банши|баньши|бэнши|banshee|poison))",
+    re.IGNORECASE,
+)
 ENTITY_ANALYSIS_RE = re.compile(
     r"(?:сравни|сравнен|кто\s+сильнее|что\s+лучше|сильн\w*|хорош\w*|"
     r"полез\w*|нужен|нужна|стоит\s+ли|билд|талант|прокач|развива|"
@@ -89,6 +97,10 @@ def _latest_user_text(messages: Sequence[Mapping[str, Any]]) -> str:
 def _simple_catalogue_lookup_answer(messages, offered_facts) -> str | None:
     query = _latest_user_text(messages)
     if not query or len(query) > 180:
+        return None
+    # Personal portrait questions must not be hijacked by a homonymous game
+    # catalogue entry (for example, the Warden alias "Po").
+    if PERSONAL_PORTRAIT_QUESTION_RE.search(query):
         return None
     if not SIMPLE_ENTITY_LOOKUP_CUE_RE.search(query):
         return None

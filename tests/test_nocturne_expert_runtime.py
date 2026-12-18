@@ -207,6 +207,37 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Агнейи", result.text)
         self.assertIn("каталог", result.text)
 
+    async def test_personal_portrait_question_bypasses_homonymous_catalogue_lookup(self):
+        facts = [{
+            "fact_id": "catalogue:wardens:warden_po",
+            "status": "community",
+            "predicate": "catalogue_entry:wardens",
+            "value": {
+                "display_name": "По",
+                "rarity": "5-star",
+                "specialty": "spirit",
+                "collection": "Wild Hunt",
+                "talents": None,
+            },
+        }]
+        answer = (
+            "Банши связана с Полиной в моей истории. Я когда-то знал и любил её; "
+            "Луна и «Омут» остались её образами в моей летописи."
+        )
+        llm = FakeLLM([answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Какая она, Банши, которую ты любил?"}],
+            offered_facts=facts,
+            offered_memories=["legend:polina_core"],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertEqual(len(llm.calls), 1)
+        self.assertIn("Банши", result.text)
+        self.assertNotIn("По — Смотритель", result.text)
+
     async def test_semantic_validation_failure_gets_evidence_constrained_prose_recovery(self):
         bad = envelope("Господство требует 999999 единиц крови.", fact_ids=["f_blood"])
         recovery = (
