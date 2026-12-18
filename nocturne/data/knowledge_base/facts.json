@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-17",
-  "count": 710,
+  "count": 724,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -14135,6 +14135,473 @@
       "predicate_ru": "Вклад обучения и брака Наследников в Господство",
       "value_ru": "Старый гайд сообщества разделяет Господство Смотрителей и семейный вклад в Господство, который называет Intimacy Dominance. По нему, обучение детей и брак взрослых Наследников повышают прогресс аккаунта; характеристики супруга также могут учитываться после брака.",
       "comment_ru": "Историческое наблюдение стороннего руководства. Термин Intimacy Dominance может не совпадать с текущей локализацией. Не путай его с характеристикой Близость Партнёра и не вычисляй точный прирост: формула и коэффициенты не приведены.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01120",
+      "subject": "strategy:warden_progression",
+      "predicate": "strength_warden_candidates_early_midgame",
+      "value": {
+        "Rudra": "9 Talent stars in Strength; available as a Wild Hunt Warden",
+        "Harker": "9 Talent stars in Strength",
+        "Morien": "9 Talent stars in Strength",
+        "Victor": "9 Talent stars in Strength",
+        "William": "13 Talent stars in Strength; guide lists Warden unlock at VIP 7 and associated Lover at VIP 6",
+        "Aurelia": "11 Talent stars in Strength; guide lists Warden unlock at VIP 5 and associated Lover at VIP 8"
+      },
+      "value_ru": {
+        "Рудра": "9 звёзд талантов Силы; участник Дикой Охоты",
+        "Харкер": "9 звёзд талантов Силы",
+        "Мориен": "9 звёзд талантов Силы",
+        "Виктор": "9 звёзд талантов Силы",
+        "Уильям": "13 звёзд талантов Силы; гайд указывает открытие Смотрителя с VIP 7 и связанного Партнёра с VIP 6",
+        "Аурелия": "11 звёзд талантов Силы; гайд указывает открытие Смотрителя с VIP 5 и связанного Партнёра с VIP 8"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.78,
+      "comment": "Early/mid-game candidate table from one Russian community guide. Talent-star counts and VIP gates are source-derived; verify the current Warden card, unlock screen and version before spending.",
+      "comment_ru": "Таблица кандидатов для ранней/средней стадии из одного русскоязычного гайда. Количество звёзд и VIP-пороги являются данными автора; перед расходом ресурсов сверяй текущую карточку Смотрителя и экран открытия.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "warden_profile",
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster",
+      "subject_ru": "Ростер Смотрителей",
+      "predicate_ru": "Кандидаты на Силу для ранней и средней стадии",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01121",
+      "subject": "strategy:warden_progression",
+      "predicate": "allure_warden_candidates_early_midgame",
+      "value": {
+        "Woden": "9 Talent stars in Allure; member of Wild Hunt",
+        "Franco": "9 Talent stars in Allure",
+        "Frederick": "8 practically accessible Talent stars in Allure in the guide's comparison; guide describes acquisition as paid",
+        "Gilgamesh": "8 practically accessible Talent stars in Allure in the guide's comparison; guide describes an attendance/reward acquisition route"
+      },
+      "value_ru": {
+        "Вотан": "9 звёзд талантов Харизмы; участник Дикой Охоты",
+        "Франко": "9 звёзд талантов Харизмы",
+        "Фредерик": "8 практически доступных звёзд талантов Харизмы в сравнении автора; получение описано как платное",
+        "Гильгамеш": "8 практически доступных звёзд талантов Харизмы в сравнении автора; в гайде упомянут путь через награды за вход"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.75,
+      "comment": "Community-guide candidate list, not a complete catalogue or universal tier list. 'Practically accessible' is the author's evaluation for the guide's assumed account conditions.",
+      "comment_ru": "Список кандидатов из community-руководства, не полный каталог и не универсальный тир-лист. «Практически доступные» звёзды — оценка автора при условиях его гайда.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "warden_profile",
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster",
+      "subject_ru": "Ростер Смотрителей",
+      "predicate_ru": "Кандидаты на Харизму для ранней и средней стадии",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01122",
+      "subject": "strategy:warden_progression",
+      "predicate": "intellect_warden_candidates_early_midgame",
+      "value": {
+        "Thomas": "9 Talent stars in Intellect; guide lists Warden unlock at VIP 1 and associated Lover at VIP 4",
+        "Artemis": "9 Talent stars in Intellect; member of Wild Hunt",
+        "Nostradamus": "8 Talent stars in Intellect",
+        "Lawrence": "8 Talent stars in Intellect"
+      },
+      "value_ru": {
+        "Томас": "9 звёзд талантов Интеллекта; гайд указывает открытие Смотрителя с VIP 1 и связанного Партнёра с VIP 4",
+        "Артемида": "9 звёзд талантов Интеллекта; участница Дикой Охоты",
+        "Нострадамус": "8 звёзд талантов Интеллекта",
+        "Лоуренс": "8 звёзд талантов Интеллекта"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.77,
+      "comment": "Community-guide candidate list. VIP conditions and star counts are subject to current character card verification.",
+      "comment_ru": "Список кандидатов из community-руководства. VIP-условия и звёзды нужно сверять с текущей карточкой персонажа.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "warden_profile",
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster",
+      "subject_ru": "Ростер Смотрителей",
+      "predicate_ru": "Кандидаты на Интеллект для ранней и средней стадии",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01123",
+      "subject": "strategy:warden_progression",
+      "predicate": "spirit_warden_candidates_early_midgame",
+      "value": {
+        "Alastair": "10 Talent stars in Spirit",
+        "Finn": "9 Talent stars in Spirit; member of Wild Hunt",
+        "Hans": "9 Talent stars in Spirit",
+        "John": "9 Talent stars in Spirit",
+        "Victor": "9 Talent stars in Spirit"
+      },
+      "value_ru": {
+        "Аластар": "10 звёзд талантов Воли",
+        "Финн": "9 звёзд талантов Воли; участник Дикой Охоты",
+        "Ганс": "9 звёзд талантов Воли",
+        "Джон": "9 звёзд талантов Воли",
+        "Виктор": "9 звёзд талантов Воли"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.77,
+      "comment": "Community-guide candidate list. Confirm name localization and star counts in the active game client.",
+      "comment_ru": "Список кандидатов из community-руководства. Сверяй локализацию имён и звёзды в действующем клиенте.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "warden_profile",
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster",
+      "subject_ru": "Ростер Смотрителей",
+      "predicate_ru": "Кандидаты на Волю для ранней и средней стадии",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01124",
+      "subject": "strategy:warden_progression",
+      "predicate": "universal_warden_late_game_candidates",
+      "value": {
+        "Diana": {
+          "Strength": 35,
+          "Allure": 35,
+          "Intellect": 35,
+          "Spirit": 35
+        },
+        "Vance": {
+          "Strength": 30,
+          "Allure": 30,
+          "Intellect": 30,
+          "Spirit": 30
+        },
+        "Damien": {
+          "Strength": 25,
+          "Allure": 25,
+          "Intellect": 25,
+          "Spirit": 25
+        },
+        "Poe": {
+          "Strength": 18,
+          "Allure": 12,
+          "Intellect": 18,
+          "Spirit": 12
+        },
+        "Nyx": {
+          "Strength": 9,
+          "Allure": 9,
+          "Intellect": 9,
+          "Spirit": 9
+        }
+      },
+      "value_ru": {
+        "Диана": {
+          "Сила": 35,
+          "Харизма": 35,
+          "Интеллект": 35,
+          "Воля": 35
+        },
+        "Вэнс": {
+          "Сила": 30,
+          "Харизма": 30,
+          "Интеллект": 30,
+          "Воля": 30
+        },
+        "Дэмиен": {
+          "Сила": 25,
+          "Харизма": 25,
+          "Интеллект": 25,
+          "Воля": 25
+        },
+        "По": {
+          "Сила": 18,
+          "Харизма": 12,
+          "Интеллект": 18,
+          "Воля": 12
+        },
+        "Никс": {
+          "Сила": 9,
+          "Харизма": 9,
+          "Интеллект": 9,
+          "Воля": 9
+        }
+      },
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.7,
+      "comment": "A high-tier/universal table from one community article. It is not a beginner F2P priority list; some characters may have limited access or special unlock requirements. Do not rank without account context.",
+      "comment_ru": "Таблица универсальных персонажей высокого уровня из одного community-материала. Это не список приоритетов новичка/F2P; доступность некоторых героев может быть ограничена. Не ранжируй их без учёта аккаунта.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "warden_profile",
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster",
+      "subject_ru": "Ростер Смотрителей",
+      "predicate_ru": "Универсальные кандидаты высокого уровня по четырём атрибутам",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01125",
+      "subject": "strategy:warden_progression",
+      "predicate": "core_roster_vs_inspiration_track",
+      "value": "Build the core Warden roster around the Attribute or combat role you actually develop, but collect Inspiration-set members as a parallel account-wide bonus track. A character can be valuable for Inspiration without being the Warden who receives most Books, Talent EXP and Scrolls.",
+      "value_ru": "Основной ростер Смотрителей собирай под развиваемые атрибуты и боевые задачи, а участников групп Вдохновения собирай параллельно ради общего бонуса аккаунта. Персонаж может быть ценен для Вдохновения, даже если в него не направляются основные Книги, Talent EXP и свитки.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide"
+      ],
+      "confidence": 0.84,
+      "comment": "Practical strategic distinction from the Russian Warden-selection guide. This is a resource-allocation recommendation, not an in-game restriction.",
+      "comment_ru": "Практическое разделение стратегий из русскоязычного гайда. Это рекомендация по распределению ресурсов, а не игровое ограничение.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "strategy",
+      "import_state": "review",
+      "subject_entity_id": "concept_warden_roster",
+      "subject_ru": "Ростер Смотрителей",
+      "predicate_ru": "Разделение основного ростера и коллекции Вдохновения",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01126",
+      "subject": "system:Attributes",
+      "predicate": "four_attribute_resource_and_combat_roles",
+      "value": {
+        "Strength": "Primarily associated with combat effectiveness in Exploration and Bloodtide/Power-related modes; not a direct Castle resource-yield attribute.",
+        "Allure": "Increases Blood collected from the Castle.",
+        "Intellect": "Increases Nectar collected from the Castle.",
+        "Spirit": "Increases Bats collected from the Castle."
+      },
+      "value_ru": {
+        "Сила": "В первую очередь связана с боевой эффективностью в Исследовании и режимах, зависящих от Power; не является прямым атрибутом сбора ресурсов в Замке.",
+        "Харизма": "Увеличивает количество Крови при сборе в Замке.",
+        "Интеллект": "Увеличивает количество Нектара при сборе в Замке.",
+        "Воля": "Увеличивает количество Летучих мышей при сборе в Замке."
+      },
+      "status": "community",
+      "source_ids": [
+        "gvo_warden_overview_ru",
+        "src_fandom_attributes"
+      ],
+      "confidence": 0.82,
+      "comment": "Qualitative role mapping from a Russian overview and Wiki. Exact formulas, rounding and per-level yield tables are not included.",
+      "comment_ru": "Качественная связка из русскоязычного обзора и Wiki. Точные формулы, округление и таблицы добычи по уровням в этой записи не заданы.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "attributes",
+      "import_state": "review",
+      "subject_entity_id": "game_system_attributes",
+      "subject_ru": "Четыре атрибута",
+      "predicate_ru": "Роль атрибутов в бою и сборе ресурсов",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01127",
+      "subject": "system:Resources",
+      "predicate": "intellect_spirit_resource_bottleneck",
+      "value": "Bats are collected through Spirit but their collection consumes Nectar. Therefore Intellect/Nectar production can bottleneck the practical value of Spirit/Bat production: raising Spirit alone may not increase usable Bats if Nectar is insufficient.",
+      "value_ru": "Летучие мыши добываются через Волю, но их сбор расходует Нектар. Поэтому Интеллект и производство Нектара могут ограничивать практическую отдачу от Воли: повышение Воли само по себе не увеличит доступное количество мышей, если не хватает Нектара.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_warden_guide",
+        "src_gov_beginner_guide",
+        "src_fandom_resources"
+      ],
+      "confidence": 0.88,
+      "comment": "Cross-source resource-economy relationship. Treat as a strategic bottleneck analysis; exact exchange ratios and level coefficients should be checked in client.",
+      "comment_ru": "Связка ресурсов восстановлена по нескольким гайдам. Это стратегический анализ узкого места; точные коэффициенты и лимиты проверяй в клиенте.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "resource_economy",
+      "import_state": "review",
+      "subject_entity_id": "game_system_resources",
+      "subject_ru": "Экономика ресурсов",
+      "predicate_ru": "Ограничение добычи Летучих мышей запасом Нектара",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01128",
+      "subject": "system:Masquerade",
+      "predicate": "normal_visit_and_tour_map_cost",
+      "value": {
+        "normal_visit": {
+          "Stamina": 1,
+          "Luck": 2
+        },
+        "Tour Map": {
+          "Stamina": 0,
+          "Luck": 1
+        }
+      },
+      "value_ru": {
+        "обычное посещение": {
+          "Stamina": 1,
+          "Luck": 2
+        },
+        "Tour Map / Туристическая карта": {
+          "Stamina": 0,
+          "Luck": 1
+        }
+      },
+      "status": "community",
+      "source_ids": [
+        "src_fatwallet_game_guide",
+        "wiki_masquerade"
+      ],
+      "confidence": 0.74,
+      "comment": "A historical community description. The Masquerade page may have changed; verify displayed costs before recommending paid Luck purchases or planning a large number of visits.",
+      "comment_ru": "Историческое описание community. Страница Маскарада может изменяться; перед покупками Luck и планированием большого числа посещений проверяй текущую стоимость.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "game_system",
+      "import_state": "review",
+      "subject_entity_id": "game_system_masquerade",
+      "subject_ru": "Маскарад",
+      "predicate_ru": "Расход Stamina и Luck",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01129",
+      "subject": "system:Fishing",
+      "predicate": "mini_game_and_warden_strength",
+      "value": "An older third-party Fishing guide describes a timing minigame: wait for a bite and trigger the action when the moving marker reaches the highlighted zone. After a successful catch setup, Wardens take turns pulling the catch; Strength is the key Warden stat described for reeling, and the player may switch Warden before an individual pull.",
+      "value_ru": "Старый сторонний гайд описывает Рыбалку как мини-игру на реакцию: дождись поклёвки и нажми действие, когда движущийся маркер попадёт в выделенную зону. После подсечки Смотрители по очереди вытягивают улов; для вытягивания руководство выделяет Силу. Перед отдельной попыткой можно переключить Смотрителя.",
+      "status": "community",
+      "source_ids": [
+        "src_fatwallet_game_guide"
+      ],
+      "confidence": 0.62,
+      "comment": "Historical guide from FatWallet Refugee. Treat as a gameplay lead and check current minigame UI; the old schedule given by the guide conflicts with other reset-relative schedules and is not stored here as current.",
+      "comment_ru": "Исторический гайд FatWallet Refugee. Используй как подсказку по механике и сверяй с текущим экраном; старое расписание источника конфликтует с относительными окнами от Reset и не фиксируется как актуальное.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "game_modes",
+      "import_state": "review",
+      "subject_entity_id": "game_mode_fishing",
+      "subject_ru": "Рыбалка",
+      "predicate_ru": "Мини-игра и выбор Смотрителя по Силе",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01130",
+      "subject": "system:Dark Chasm",
+      "predicate": "server_titan_damage_and_rewards",
+      "value": "An older third-party guide describes Dark Chasm as a shared server Titan encounter. Players contribute damage to a common Titan; reward placement is associated with personal damage contribution. The guide says the final blow can award a Blood Origin Necklace and mentions 30 necklaces for a Dracula summon.",
+      "value_ru": "Старый сторонний гайд описывает Тёмную пропасть как общую для сервера битву с Титаном. Игроки наносят урон общей цели, а награда зависит от личного вклада и места по урону. В гайде указано, что последний удар может принести Blood Origin Necklace, а для призыва Дракулы требуется 30 таких ожерелий.",
+      "status": "community",
+      "source_ids": [
+        "src_fatwallet_game_guide"
+      ],
+      "confidence": 0.55,
+      "comment": "Low-confidence historical third-party mechanics. Do not present last-hit reward or 30-necklace summon threshold as current without client confirmation; exact reward pool and score formula are absent.",
+      "comment_ru": "Историческая механика из стороннего источника низкого доверия. Не выдавай последний удар или порог 30 ожерелий за актуальное правило без проверки в клиенте; пул наград и формула очков не указаны.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "game_modes",
+      "import_state": "review",
+      "subject_entity_id": "game_system_dark_chasm",
+      "subject_ru": "Тёмная пропасть",
+      "predicate_ru": "Общий Титан, вклад уроном и историческая награда",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01131",
+      "subject": "system:Exploration",
+      "predicate": "strength_and_bat_spend_strategy",
+      "value": "Exploration is a progression route that consumes Bats and uses Warden combat strength. A third-party beginner guide recommends increasing the Strength capacity of the main combat Warden and comparing the extra chapter rewards against the rising Bat cost instead of pushing blindly.",
+      "value_ru": "Исследование — путь прогресса, который расходует Летучих мышей и опирается на боевую силу Смотрителей. Сторонний гайд рекомендует развивать Силу основного боевого Смотрителя и сравнивать награды следующей главы с растущим расходом мышей, а не продвигаться вслепую.",
+      "status": "community",
+      "source_ids": [
+        "src_gov_beginner_guide",
+        "src_gov_warden_guide",
+        "src_fatwallet_game_guide"
+      ],
+      "confidence": 0.8,
+      "comment": "This is a strategic interpretation across guides, not an exact optimal chapter or damage formula. Do not recommend a fixed stopping chapter without the player's current cost and reward screen.",
+      "comment_ru": "Это стратегическая реконструкция по гайдам, а не точная оптимальная глава и не формула урона. Не назначай фиксированную главу остановки без текущего расхода и награды.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "strategy",
+      "import_state": "review",
+      "subject_entity_id": "game_mode_exploration",
+      "subject_ru": "Исследование",
+      "predicate_ru": "Сила основного Смотрителя и цена продвижения мышами",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01132",
+      "subject": "strategy:inspiration",
+      "predicate": "wild_hunt_aura_value_conflict",
+      "value": "The Russian community Warden guide describes the full Wild Hunt group bonus as +12% to Talents and says Macabrian Seals can add up to +30%; Fandom material describes a separate currency-upgraded Aura, Thrill of the Hunt, up to +20%. Do not collapse these into one number or add them unless the current client shows the two effects are distinct and cumulative.",
+      "value_ru": "Русскоязычный гайд по Смотрителям описывает полный бонус Дикой Охоты как +12% к Талантам и говорит, что Печати Макабрии могут добавить до +30%; Fandom отдельно описывает улучшаемую валютой ауру Thrill of the Hunt до +20%. Не своди это к одному числу и не складывай бонусы, пока клиент не покажет, что эффекты различны и суммируются.",
+      "status": "disputed",
+      "source_ids": [
+        "src_gov_warden_guide",
+        "src_fandom_wild_hunt",
+        "fandom_summon_wildhunt",
+        "src_fandom_rudra"
+      ],
+      "confidence": 0.75,
+      "comment": "Explicit source conflict. The base +12% group effect and two possible upgrade descriptions are separate claims; values may refer to different layers, versions or items.",
+      "comment_ru": "Явный конфликт источников. Базовый групповой бонус +12% и два описания дополнительного усиления могут относиться к разным слоям, версиям или предметам.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "disputed",
+      "import_state": "review",
+      "subject_entity_id": "character_set_wild_hunt",
+      "subject_ru": "Дикая Охота",
+      "predicate_ru": "Конфликт значений дополнительной ауры",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01133",
+      "subject": "strategy:arena",
+      "predicate": "hunt_risk_tradeoff",
+      "value": "Community Wiki describes Hunt as a higher-risk Arena challenge: the defeated player loses twice as many Arena points as in a normal match. Choose it only after comparing the opponent's strength and the potential loss; exact scoring and exceptions are not fully documented.",
+      "value_ru": "Community Wiki описывает Охоту как более рискованный вызов Арены: проигравший теряет вдвое больше очков, чем в обычном матче. Выбирай её после оценки силы соперника и возможной потери; точная формула очков и исключения задокументированы не полностью.",
+      "status": "community",
+      "source_ids": [
+        "fandom_arena"
+      ],
+      "confidence": 0.68,
+      "comment": "Community description; verify current challenge tooltip before planning a rank push.",
+      "comment_ru": "Описание сообщества; перед борьбой за место в рейтинге проверь подсказку текущего типа вызова.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "strategy",
+      "import_state": "review",
+      "subject_entity_id": "game_system_arena",
+      "subject_ru": "Арена",
+      "predicate_ru": "Риск вызова Охота",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified"
     }
