@@ -103,7 +103,7 @@ GAME_TERMS = re.compile(
     r"(смотрител|warden|партнер|партн[её]р|lover|талант|talent|вдохновен|inspiration|"
     r"кровн\w*\s+уз|ковен|coven|конклав|conclave|фамильяр|familiar|питом|"
     r"господств|dominance|power|сила|харизм|интеллект|воля|strength|allure|spirit|"
-    r"арен|arena|рейтин|ranking|ивент|событи|event|minigame|банкет|banquet|"
+    r"арен|arena|лига|league|рейтин|ranking|ивент|событи|event|minigame|банкет|banquet|"
     r"нектар|nectar|кровь|blood|летуч\w*\s+мыш|\bbats\b|"
     r"исследован|exploration|нижн\w*\s+мир|underworld|кровав\w*\s+прилив|bloodtide|"
     r"синистри|sinistria|гильд|guild|алхими|workshop|дом\s+таро|tarot|"
@@ -111,6 +111,8 @@ GAME_TERMS = re.compile(
     r"реб[её]н\w*|дет\w*|ясл\w*|школ\w*|брак\w*|marriage|свадьб\w*|"
     r"кольц\w*|proposal\s+ring|nursery|family|"
     r"бегемот|behemoth|рыбалк|fishing|маскарад|masquerade|"
+    r"т[её]мн\w*\s+пропаст|dark\s+chasm|т[её]мн\w*\s+храм|dark\s+temple|"
+    r"венерац|venerate|рейд\w*|raid\w*|"
     r"сад\b|new moon|vampire)",
     re.IGNORECASE,
 )
