@@ -714,8 +714,21 @@ class GameKnowledge:
         if asks_about_build and "lovers" in entity_kinds:
             return "lover"
         if re.search(
-            r"(конклав|механик|игровые систем|фамильяр|питом|гильди|арен|"
-            r"кров|ресурс|courtyard|conclave|guild|arena)",
+            r"(фамильяр|питом|эволюц|мутац|скрещиван|наследован|яйц|вольер|"
+            r"familiar|pet|evolution|mutation|breeding|inheritance)",
+            text,
+        ):
+            return "pet"
+        if re.search(
+            r"(кровь|нектар|летуч\w*\s+мыш|ресурс|запас|накоп|экономик|"
+            r"blood|nectar|bats|resource|stockpile|saving|spending)",
+            text,
+        ):
+            return "economy"
+        if asks_about_build:
+            return "strategy"
+        if re.search(
+            r"(конклав|механик|игровые систем|гильди|арен|courtyard|conclave|guild|arena)",
             text,
         ):
             return "general"
