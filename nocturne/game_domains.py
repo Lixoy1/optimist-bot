@@ -288,6 +288,41 @@ def document_matches_domain(
     return any(pattern.search(content) for pattern in patterns)
 
 
+def fact_matches_domain(fact: dict, domain: str) -> bool:
+    """Match a structured fact to a mode using explicit domain metadata or its own wording."""
+    explicit = fact.get("domain_id")
+    if explicit:
+        values = {str(explicit)} if isinstance(explicit, str) else {
+            str(item) for item in explicit if item is not None
+        }
+        return domain in values
+
+    subject_entity = str(fact.get("subject_entity_id") or "")
+    mode_entity_ids = {
+        "rite_of_war": ("event_rite_of_war", "feature_rite_of_war"),
+        "fishing": ("event_fishing", "activity_fishing", "system_fishing"),
+        "bloodtide": ("event_bloodtide", "game_system_bloodtide"),
+        "league": ("event_warden_league", "event_league"),
+        "arena": ("event_arena", "game_system_arena"),
+        "underworld": ("event_underworld", "module_underworld"),
+    }
+    if any(subject_entity == item or subject_entity.startswith(item + "_") for item in mode_entity_ids.get(domain, ())):
+        return True
+
+    subject = " ".join(str(fact.get(key) or "") for key in ("subject", "subject_ru"))
+    predicate = " ".join(str(fact.get(key) or "") for key in ("predicate", "predicate_ru"))
+    value = " ".join(
+        str(fact.get(key) or "")
+        for key in ("value", "value_ru", "comment", "comment_ru", "category")
+    )
+    return document_matches_domain(
+        domain,
+        title=subject + " " + predicate,
+        body=value,
+        source=" ".join(str(item) for item in (fact.get("source_ids") or [])),
+    )
+
+
 def domain_retrieval_terms(domains: Iterable[str]) -> str:
     """Return vocabulary that helps excerpt selection after a domain is locked."""
     return " ".join(
