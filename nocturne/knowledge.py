@@ -147,6 +147,19 @@ GUIDE_INTENT_TERMS = {
     "daily": (
         "ежедневные задания дейлики активность престиж награды daily tasks"
     ),
+    "strategy": (
+        "прогресс развитие аккаунта новичок приоритеты вложения распределение ресурсов "
+        "основной состав долгосрочная прокачка progression account beginner priorities "
+        "investment resource allocation main team development strategy"
+    ),
+    "pet": (
+        "питомцы фамильяры эволюция мутация яйцо скрещивание наследование выводить "
+        "вольер familiar familiars pets evolution mutation egg breeding inheritance"
+    ),
+    "economy": (
+        "ресурсы кровь нектар летучие мыши запас накопление траты расход экономика "
+        "resource economy blood nectar bats stockpile saving spending"
+    ),
     "general": (
         "механика механики игровые системы конклав сад фамильяры питомцы "
         "mechanics systems conclave courtyard familiars pets"
