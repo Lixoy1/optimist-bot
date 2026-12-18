@@ -265,7 +265,10 @@ def validate_reply(
         if kind in {"fact", "numeric", "causal", "inference"} and not (c_facts or c_rels or c_calcs):
             _error(errors, "L3", "evidence_required", str(claim.get("claim_id")))
         if claim_numbers and "hypothesis" in statuses:
-            _error(errors, "L3", "hypothesis_cannot_support_number", str(claim.get("claim_id")))
+            if HEDGE_RE.search(ctext):
+                warnings.append(f"L3:hypothesis_numeric_claim:{claim.get('claim_id')}")
+            else:
+                _error(errors, "L3", "hypothesis_cannot_support_number", str(claim.get("claim_id")))
         for number in claim_numbers:
             if number not in evidence_numbers:
                 _error(errors, "L3", "ungrounded_number_for_claim", f"{claim.get('claim_id')}:{number}")
