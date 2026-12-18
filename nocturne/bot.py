@@ -147,7 +147,7 @@ def build_guide_query(user_text: str, history: list[dict], *, max_messages: int 
 
 
 POLINA_MEMORY_TRIGGER_RE = re.compile(
-    r"(?:полин\w*|пол[яею]|poison|banshee|банш\w*|бэнш\w*|"
+    r"(?:полин\w*|пол(?:я|е|ю|ей|ею)\b|poison|banshee|банш\w*|баньш\w*|бэнш\w*|"
     r"омут|луна|скучаю\s+по\s+ней|любил\s+полин|"
     r"что\s+помнишь\s+о\s+ней|какая\s+она\s+была|"
     r"каким\s+я\s+е[её]\s+помню)",
