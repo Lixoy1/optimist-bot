@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-17",
-  "count": 122,
+  "count": 126,
   "items": [
     {
       "source_id": "src_play_en",
@@ -1856,6 +1856,62 @@
       "notes": "Сторонний обзор устройства Дерева Конклава и источников Баллов совета. Конкретный приоритет ветви остаётся стратегическим решением аккаунта.",
       "aliases": [
         "src_gov_conclave_overview"
+      ]
+    },
+    {
+      "source_id": "src_ldplayer_family_guide",
+      "type": "third_party_guide",
+      "name": "LDPlayer — A Beginner's Guide to Game of Vampires: Twilight Sun",
+      "url": "https://www.ldplayer.net/blog/game-of-vampires-twilight-sun-with-best-tips-and-tricks.html",
+      "language": "en",
+      "reliability": "medium_low",
+      "observed_at": "2026-12-18",
+      "publisher": "LDPlayer",
+      "notes": "Published 2024-04-27. Detailed third-party guide for Intimacy/Attraction, dates, Romance, Lover's Lodge, Nursery, School, child training, adulthood and capacities. Use mechanics as community reference; school slots, adult caps and travel thresholds are historical and must be checked in current client.",
+      "aliases": [
+        "src_ldplayer_family_guide"
+      ]
+    },
+    {
+      "source_id": "src_bluestacks_family_guide",
+      "type": "third_party_guide",
+      "name": "BlueStacks — Overview of the Marriage and Family System",
+      "url": "https://www.bluestacks.com/blog/game-guides/game-of-vampires-twilight-sun/gov-romance-and-family-system-guide-en.html",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "publisher": "BlueStacks Content Team",
+      "notes": "Third-party overview of Masquerade Lover discovery, Luck, Intimacy and Attraction, Romance, children, training and marriage. Useful for the broad gameplay loop; does not provide complete numerical formulas or current limits.",
+      "aliases": [
+        "src_bluestacks_family_guide"
+      ]
+    },
+    {
+      "source_id": "src_worldofgeek_dominance_guide",
+      "type": "third_party_guide",
+      "name": "World of Geek Stuff — Game of Vampires Dominance Walkthrough",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-dominance-walkthrough/",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-18",
+      "publisher": "World of Geek Stuff",
+      "notes": "Community walkthrough dated 2024-07-31, updated 2025-04-09. Describes training children, adult Heir marriage, same-class matching, higher-stat partner strategy and contribution to Dominance. Older advice; use as a strategy lead, not current rule or exact formula.",
+      "aliases": [
+        "src_worldofgeek_dominance_guide"
+      ]
+    },
+    {
+      "source_id": "src_worldofgeek_daily_guide",
+      "type": "third_party_guide",
+      "name": "World of Geek Stuff — Game of Vampires Daily To Do List",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-guide-daily-task-list/",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-18",
+      "publisher": "World of Geek Stuff",
+      "notes": "Older community daily checklist. Mentions dating for Scarlet Bond resources, marriage/Server Marriage, comparing Heir attributes and coordinating family actions with timed play. Use only as historical strategy context; event timings and scoring may have changed.",
+      "aliases": [
+        "src_worldofgeek_daily_guide"
       ]
     }
   ]
