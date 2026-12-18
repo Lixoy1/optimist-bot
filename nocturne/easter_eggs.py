@@ -265,7 +265,7 @@ class EasterEggEngine:
         )
         # Public story continuity is available in every chat. It uses only recent
         # visible messages and never reads the owner-only private chronicle.
-        public_lore_context = bool(participant.get("public_lore_unlocked")) or any(
+        public_lore_context = bool(state.get("public_polina_lore_active")) or any(
             POLINA_RE.search(item or "")
             or POLYA_ADDRESS_RE.search(item or "")
             or POLYA_CAPITAL_RE.search(item or "")
@@ -344,9 +344,9 @@ class EasterEggEngine:
         last_by_category[category] = now
         participant["last_by_category"] = last_by_category
         if direct_lore_trigger:
-            # This is public persona continuity, scoped to this participant in
-            # this chat. It contains no owner-only memories or personal details.
-            participant["public_lore_unlocked"] = True
+            # Public fictional canon belongs to this chat and can be recalled
+            # for any participant. It contains no owner-only memories or details.
+            state["public_polina_lore_active"] = True
         if allow_personal_memory and (direct_polina or direct_polya):
             # This separate flag only extends already-authorized owner-DM continuity.
             # Public mentions never unlock or grant access to private memories.
