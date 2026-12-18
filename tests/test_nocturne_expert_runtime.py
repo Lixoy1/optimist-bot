@@ -348,5 +348,47 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("основного Смотрителя", result.text)
         self.assertNotIn("Полина", result.text)
 
+    async def test_natural_language_mode_uses_qualitative_recovery_instead_of_refusal(self):
+        bad_answer = "Понадобится 999999 единиц ресурса."
+        qualitative = (
+            "Начни с основного состава и распределяй редкие ресурсы по приоритету. "
+            "Сначала усиливай тех Смотрителей, чьи таланты подходят выбранной стратегии."
+        )
+        llm = FakeLLM([bad_answer, bad_answer, qualitative])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Что делать новичку?"}],
+            offered_facts=[{
+                "fact_id": "guide:1",
+                "status": "community",
+                "predicate": "progression guide",
+                "value": "Prioritize a main team and do not spread rare resources.",
+            }],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("основного состава", result.text)
+        self.assertNotIn("999999", result.text)
+        self.assertEqual(len(llm.calls), 3)
+
+    def test_natural_language_context_places_guides_before_catalogue_records(self):
+        from nocturne.expert.runtime import build_expert_natural_language_context
+        context = build_expert_natural_language_context(
+            offered_facts=[
+                {"fact_id": "catalogue:wardens:1", "status": "archive_record",
+                 "predicate": "catalogue", "value": "warden card"},
+                {"fact_id": "user_input:current", "status": "user_provided",
+                 "predicate": "question", "value": "What should I develop?"},
+                {"fact_id": "wiki:event", "status": "community",
+                 "predicate": "event mechanics", "value": "event rewards"},
+                {"fact_id": "guide:1", "status": "community",
+                 "predicate": "guide progression", "value": "prioritize one main team"},
+            ]
+        )
+        self.assertLess(context.index("[guide:1]"), context.index("[wiki:event]"))
+        self.assertLess(context.index("[wiki:event]"), context.index("[catalogue:wardens:1]"))
+        self.assertLess(context.index("[catalogue:wardens:1]"), context.index("[user_input:current]"))
+
 if __name__ == "__main__":
     unittest.main()
