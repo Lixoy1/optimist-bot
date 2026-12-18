@@ -68,7 +68,7 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertTrue(dry_run["ok"], dry_run["errors"])
         self.assertEqual(dry_run["sources"], 131)
         self.assertEqual(dry_run["entities"], 440)
-        self.assertEqual(dry_run["facts"], 769)
+        self.assertEqual(dry_run["facts"], 772)
         self.assertEqual(dry_run["relations"], 106)
         self.assertEqual(dry_run["fact_candidates"], 5)
         self.assertEqual(dry_run["relation_candidates"], 8)
@@ -76,10 +76,10 @@ class KnowledgePackageTests(unittest.TestCase):
 
         applied = import_knowledge_package(self.conn, package, dry_run=False)
         self.assertTrue(applied["applied"])
-        self.assertEqual(applied["facts_imported"], 764)
+        self.assertEqual(applied["facts_imported"], 767)
         self.assertEqual(applied["relations_imported"], 98)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM entities").fetchone()[0], 440)
-        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 764)
+        self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 767)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0], 98)
         self.assertEqual(self.conn.execute(
             "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
@@ -102,6 +102,17 @@ class KnowledgePackageTests(unittest.TestCase):
         sinistria_infirmary = next(x for x in release_facts if x["fact_id"] == "rel_1046010_infirmary_beacon_rally_troop_buffs")
         self.assertIn("Infirmary", sinistria_infirmary["value"])
         self.assertIn("spawn/muster", sinistria_infirmary["value"])
+
+    def test_power_formula_is_retained_as_non_executable_candidate(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+        facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
+
+        self.assertFalse(manifest["formulas_executable"])
+        candidate = next(x for x in facts if x["fact_id"] == "kb_56c8ea30d73e")
+        self.assertEqual(candidate["category"], "candidate_formula")
+        self.assertEqual(candidate["status"], "community")
+        self.assertIn("src_worldofgeek_resources_guide", candidate["source_ids"])
 
     def test_validation_reports_unresolved_records_for_quarantine(self):
         report = validate_knowledge_package(self.package)
