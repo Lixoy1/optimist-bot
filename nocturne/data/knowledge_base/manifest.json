@@ -1,17 +1,17 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-18",
-  "sources": 129,
+  "sources": 130,
   "entities": 408,
-  "facts": 710,
+  "facts": 724,
   "relations": 106,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
   "guide_expansion": {
     "date": "2026-12-18",
-    "added_facts": 40,
-    "added_sources": 15,
+    "added_facts": 54,
+    "added_sources": 16,
     "themes": [
       "warden progression",
       "inspiration sets",
@@ -35,7 +35,14 @@
       "Lover gender and skin bonus behavior",
       "Lover Raise prompts and Heir Nursery interactions",
       "English/Russian Lover terminology cross-reference",
-      "Family contribution to Dominance and Heir marriage strategy"
+      "Family contribution to Dominance and Heir marriage strategy",
+      "attribute-specific Warden candidate matrix and VIP gates",
+      "universal Warden candidates for advanced accounts",
+      "Masquerade visit costs, Luck and location-specific encounters",
+      "Fishing minigame and Dark Chasm Titan",
+      "Underworld, League, Arena and Bloodtide tactical routes",
+      "resource bottlenecks and roster planning across game modes",
+      "Wild Hunt Aura source conflict"
     ],
     "source_types": [
       "community wiki",
@@ -51,22 +58,22 @@
       "src_gov_conclave_overview"
     ]
   },
-  "canonical_sources": 163,
+  "canonical_sources": 164,
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 98,
+  "russian_fact_localizations": 112,
   "release_note_facts": 12,
-  "bundled_russian_guides": 15,
+  "bundled_russian_guides": 17,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 118,
-    "ru": 26,
+    "ru": 27,
     "unknown": 19
   },
   "russian_guide_corpus": {
     "as_of": "2026-12-18",
-    "bundled_guides": 15,
+    "bundled_guides": 17,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -82,9 +89,12 @@
       "Sinistria and Russian video research",
       "disputed values and open research questions",
       "Russian Reputation calculator: manual simulation and automatic forecast",
-      "Family, Heirs, School and marriage"
+      "Family, Heirs, School and marriage",
+      "Daily activities, Masquerade, Exploration and mini-games",
+      "Guild modes, League, Bloodtide, Underworld and Rite of War",
+      "Warden candidate matrix and attribute-specific early/midgame roster"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Family expansion added 2026-12-18: 4 third-party research sources, 3 new Family entities and 7 structured facts; official release notes distinguish cross-server Marriage and direct Child max-level upgrade from community strategy."
+  "notes": "Encyclopedia expansion 2026-12-18: added Russian family/heir routes, Warden candidate matrix with VIP gates, Masquerade/Fishing/Dark Chasm details, and tactical guides for Underworld, League, Arena, Bloodtide and Rite of War. Community source conflicts are preserved; no formulas or live schedules are inferred."
 }
