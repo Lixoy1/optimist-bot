@@ -3153,8 +3153,8 @@
       "publisher": "Академия Вампиров",
       "source_status": "community",
       "observed_at": "2026-12-18",
-      "notes": "Русскоязычный канал с ответами, обзорами, лайфхаками, Синистрией и прогнозами. Источник сообщества, не разработчика. В базе отмечены предварительный анонс Сокровищницы от 15.12.2026 и описания временных событий Синистрии от 06.11.2026. Прогнозы рейтингов не считать live без текущего подтверждения.",
-      "retrieval_note": "Use as dated Russian community observations. Treasury post of 2026-12-15 is a pre-release preview; Sinistria posts of 2026-11-06 describe event mechanics. Preserve community status and post dates; not developer documentation.",
+      "notes": "Русскоязычный канал с ответами, обзорами, лайфхаками, Синистрией и прогнозами. Источник сообщества, не разработчика. В архиве обнаружены датированные прогнозы рейтингов 06, 09, 12 и 15.12.2026; последний найденный прогноз датирован 15.12.2026. Не считать прогнозы live-расписанием. Сверять открытие, дату и серверный охват по текущему клиенту. Не зеркалить защищённые публикации и не копировать длинные тексты/изображения; хранить краткие собственные конспекты с датой.",
+      "retrieval_note": "Use as dated Russian community observations. Current ranking forecast archive checked 2026-12-18: posts dated Dec 6, 9, 12 and 15, 2026. Preserve each post date; prediction does not prove event start. Treasury post of Dec 15 is a preview; Sinistria posts of Nov 6 describe timed event mechanics.",
       "sync_enabled": false,
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"
