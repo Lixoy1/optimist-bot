@@ -3938,9 +3938,13 @@
         "nursery",
         "school",
         "marriage",
-        "lovers"
+        "lovers",
+        "lovers_lodge",
+        "lover_skins",
+        "lover_gender",
+        "affinity_rewards"
       ],
-      "notes": "Published 2024-04-27. Detailed lifecycle guide. | Historical caps and VIP rules must be verified in the current client.",
+      "notes": "Published 2024-04-27. Detailed lifecycle guide. | Includes Lover's Lodge, gender, skin bonus behavior, Nursery, School and Heir maturity; historical caps and VIP rules must be verified.",
       "publisher": "LDPlayer",
       "observed_at": "2026-12-18",
       "source_status": "community",
@@ -3970,9 +3974,12 @@
         "dating",
         "romance",
         "children",
-        "marriage"
+        "marriage",
+        "lover_gender",
+        "masquerade",
+        "child_birth"
       ],
-      "notes": "Third-party overview of the relationship/family loop. | Use for qualitative mechanics; no complete numeric tables.",
+      "notes": "Third-party overview of relationship/family loop and Lover gender options. | Use for qualitative mechanics; no complete numeric tables.",
       "publisher": "BlueStacks Content Team",
       "observed_at": "2026-12-18",
       "source_status": "community",
