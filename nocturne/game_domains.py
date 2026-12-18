@@ -102,6 +102,60 @@ DOCUMENT_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
     ),
 }
 
+DOMAIN_SECTION_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
+    "rite_of_war": (
+        re.compile(r"rite\s+of\s+war|войн\w*\s+гильд|гильд\w*\s+войн", re.IGNORECASE),
+    ),
+    "fishing": (
+        re.compile(r"рыбалк|fishing|dark\s+lake|темн\w*\s+озер", re.IGNORECASE),
+    ),
+    "bloodtide": (
+        re.compile(r"bloodtide|кровав\w*\s+прилив", re.IGNORECASE),
+    ),
+    "league": (
+        re.compile(r"лига\s+смотрител|warden(?:s)?\s+league|the\s+league", re.IGNORECASE),
+    ),
+    "arena": (
+        re.compile(r"арен[ауыей]|arena", re.IGNORECASE),
+    ),
+    "underworld": (
+        re.compile(r"нижн\w*\s+мир|underworld", re.IGNORECASE),
+    ),
+}
+
+
+def extract_domain_sections(domains: Iterable[str], body: str) -> str:
+    """When a guide contains multiple modes, keep only the matching Markdown sections."""
+    lines = str(body or "").splitlines()
+    headings: list[tuple[int, int, str]] = []
+    for index, line in enumerate(lines):
+        match = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line.strip())
+        if match:
+            headings.append((index, len(match.group(1)), match.group(2)))
+
+    if not headings:
+        return str(body or "")
+
+    selected: list[str] = []
+    for domain in domains:
+        patterns = DOMAIN_SECTION_PATTERNS.get(domain, ())
+        for heading_index, level, title in headings:
+            if not any(pattern.search(title) for pattern in patterns):
+                continue
+            end = len(lines)
+            for next_index, next_level, _ in headings:
+                if next_index > heading_index and next_level <= level:
+                    end = next_index
+                    break
+            section = "\n".join(lines[heading_index:end]).strip()
+            if section and section not in selected:
+                selected.append(section)
+
+    # A mode-specific guide may have no dedicated subsection because its entire
+    # document is about one mode. In that case preserve the full guide.
+    return "\n\n".join(selected) if selected else str(body or "")
+
+
 DOMAIN_RETRIEVAL_TERMS = {
     "rite_of_war": (
         "Война гильдий Rite of War RoW подготовка регистрация карта "
