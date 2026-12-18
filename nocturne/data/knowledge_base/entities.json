@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-17",
-  "count": 440,
+  "count": 441,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -5790,6 +5790,30 @@
         "src_appstore_release_1053006"
       ],
       "notes": "Entity created from publisher release notes for login-screen server switching and email account binding. Does not imply server progress transfer."
+    },
+    {
+      "entity_id": "game_system_wardens",
+      "entity_type": "game_system",
+      "name": "Wardens",
+      "name_ru": "Смотрители",
+      "aliases": [
+        "Warden",
+        "Wardens",
+        "Смотритель",
+        "Смотрители"
+      ],
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "mixed",
+      "detail_status": "described",
+      "source_ids": [
+        "src_gov_warden_guide",
+        "gvo_warden_guide",
+        "gvo_warden_overview_en",
+        "src_worldofgeek_best_warden_guide"
+      ],
+      "notes": "Core character progression system. Community guides document attribute-specific Talents, Level/Power/Dominance, specialization, Aura roles and mode-based roster needs. Exact caps and old talent-star tables are version-dependent."
     }
   ]
 }
