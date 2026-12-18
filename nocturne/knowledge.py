@@ -813,12 +813,14 @@ class GameKnowledge:
             text,
         ):
             return "ranking"
-        if re.search(r"(рыбалк|fishing|dark\\s+lake|тёмн\\w*\\s+озер)", text):
+        if any(term in text for term in ("рыбалк", "fishing", "dark lake", "темного озера")):
             return "fishing"
-        if re.search(
-            r"(гильд\\w*|\\bги\\b|\\bгв\\b|\\bсоги\\b|согильди|"
-            r"rite of war|bloodtide|кровав\\w*\\s+прилив)",
-            text,
+        if (
+            any(term in text for term in (
+                "гильд", "соги", "согильди", "ги-чат", "ги чат",
+                "rite of war", "bloodtide", "кровавый прилив",
+            ))
+            or text.strip() in {"ги", "гв", "гм"}
         ):
             return "guild"
         if re.search(
