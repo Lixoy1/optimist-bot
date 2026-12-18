@@ -1568,13 +1568,13 @@
     {
       "source_id": "src_appstore_release_1053006",
       "type": "official_app_store_release_notes",
-      "name": "Apple App Store — Game of Vampires version history 1.053.006",
+      "name": "Apple App Store — Official Game of Vampires version history",
       "url": "https://apps.apple.com/us/app/game-of-vampires-twilight-sun/id6469515429",
       "language": "en",
       "reliability": "high",
-      "observed_at": "2026-12-17",
+      "observed_at": "2026-12-18",
       "publisher": "Dream Plus / Apple App Store listing",
-      "notes": "First-party publisher release notes surfaced by App Store listing. Entry 1.053.006 is dated Dec 4 in the listing; year is not explicitly shown beside the date in the retrieved snippet. Captures named feature launches/changes, not detailed gameplay rules."
+      "notes": "First-party publisher release notes surfaced by the App Store listing. Reviewed version entries 1.046.010 (SS Familiar Egg quality, Ambrosia Mutation Elixir with 100% mutation success, increased Mutation Potion cap), 1.051.013 and 1.052.004 (mutated Familiar Evolution with new forms and enhanced Traits), and 1.053.006 (Winter Solstice features and Treasury System). These are named release-note facts, not complete gameplay formulas or proof that a time-limited feature is currently open on every server."
     },
     {
       "source_id": "wiki_julie",
