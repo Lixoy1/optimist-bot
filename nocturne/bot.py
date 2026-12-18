@@ -49,7 +49,7 @@ from .translation import (
 log = logging.getLogger(__name__)
 
 POLINA_PUBLIC_REACTION_CATEGORIES = frozenset({
-    "polina_game", "polina_playing", "polina_affect", "polya_greeting", "polina_name",
+    "polina_game", "polina_playing", "polina_affect", "polina_praise", "polya_greeting", "polina_name",
     "polina_beauty", "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream",
 })
 
