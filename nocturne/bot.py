@@ -67,31 +67,32 @@ def clean_assistant_answer(text: str) -> str:
 
 SHOW_IMAGE_INTENT = re.compile(
     r"(?:покаж(?:и|ите)|хочу\s+увидеть|как\s+выглядит|есть\s+(?:фото|портрет)|"
-    r"(?:фото|портрет|изображени|картинк)\s+(?:героя|персонажа|смотрителя|партнёра|партнера))",
+    r"иконк\w*|значок\w*|(?:фото|портрет|изображени|картинк)\s+"
+    r"(?:героя|персонажа|смотрителя|партнёра|партнера|предмета|книги|свитка))",
     re.IGNORECASE,
 )
 
 
 def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
-    """Resolve an explicit portrait request from the current turn or recent dialogue."""
+    """Resolve an explicit catalogue image request for a character or inventory item."""
     if not SHOW_IMAGE_INTENT.search(user_text or ""):
         return None
 
-    def character_matches(text: str):
+    def catalogue_matches(text: str):
         return [
             (kind, entity)
             for kind, entity in knowledge.find_entities_in_text(text, limit=6)
-            if kind in {"wardens", "lovers"}
+            if kind in {"wardens", "lovers", "items"}
         ]
 
-    current = character_matches(user_text)
+    current = catalogue_matches(user_text)
     if len(current) == 1:
         return current[0]
     if len(current) > 1:
         return None
 
     for previous in reversed(history[-6:]):
-        matches = character_matches(previous.get("content", ""))
+        matches = catalogue_matches(previous.get("content", ""))
         if len(matches) == 1:
             return matches[0]
         if len(matches) > 1:
@@ -1845,9 +1846,10 @@ class NocturneApplication:
                 image_path = await self.knowledge.ensure_image(kind, entity)
                 display_name = self.knowledge._display_name(kind, entity)
                 if image_path and image_path.is_file():
-                    caption = f"<b>{html.escape(display_name)}</b> · портрет из игрового архива."
+                    image_label = "иконка предмета" if kind == "items" else "портрет"
+                    caption = f"<b>{html.escape(display_name)}</b> · {image_label} из игрового архива."
                     await self._reply_photo(message, image_path, caption=caption)
-                    assistant_record = f"{display_name}: отправлен портрет из игрового архива."
+                    assistant_record = f"{display_name}: отправлено изображение из игрового архива."
                 else:
                     assistant_record = (
                         f"Для {display_name} запись в каталоге найдена, "
