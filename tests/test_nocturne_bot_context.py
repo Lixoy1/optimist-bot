@@ -240,7 +240,32 @@ class GroupSettingsMenuTests(unittest.TestCase):
         self.assertEqual(
             callbacks,
             {"group:mode:quiet", "group:mode:companion", "group:mode:active",
-             "group:clear", "group:off"},
+             "group:clear", "group:off", "group:close"},
+        )
+
+
+class GroupReminderMenuTests(unittest.TestCase):
+    def test_group_reminder_keyboard_uses_group_callbacks_and_can_be_hidden(self):
+        app = object.__new__(NocturneApplication)
+        keyboard = app._reminders_keyboard(False, group=True)
+        callbacks = {
+            button.callback_data
+            for row in keyboard.inline_keyboard
+            for button in row
+        }
+        self.assertEqual(callbacks, {"grouprem:on", "grouprem:off", "grouprem:close"})
+
+    def test_private_reminder_keyboard_keeps_private_navigation_callbacks(self):
+        app = object.__new__(NocturneApplication)
+        keyboard = app._reminders_keyboard(False)
+        callbacks = {
+            button.callback_data
+            for row in keyboard.inline_keyboard
+            for button in row
+        }
+        self.assertEqual(
+            callbacks,
+            {"menu:reminders-on", "menu:reminders-off", "menu:home"},
         )
 
 
