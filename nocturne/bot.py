@@ -1750,6 +1750,13 @@ class NocturneApplication:
                 for index, doc in enumerate(docs, start=1):
                     raw_source = str(doc.get("source") or "")
                     status = "archive_record"
+                    if (
+                        "community/" in raw_source.casefold()
+                        or raw_source.casefold().startswith("vampire_new_moon/")
+                    ):
+                        # Curated community guides and the research corpus are usable
+                        # strategy evidence, not merely anonymous archive records.
+                        status = "community"
                     if raw_source.startswith("external:"):
                         source_id = raw_source.removeprefix("external:")
                         source = source_registry.get(source_id, {})
