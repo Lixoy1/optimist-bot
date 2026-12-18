@@ -31,7 +31,7 @@ def _tokens(value: str) -> set[str]:
         if token.startswith("полин"):
             token = "полина"
         elif token in {"полю", "поле", "поля"}:
-            token = "поля"
+            token = "полина"
         elif token in {"банши", "баньши", "бэнши"}:
             token = "банши"
         normalized.add(token)
