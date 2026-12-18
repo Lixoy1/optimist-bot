@@ -102,6 +102,41 @@ class KnowledgePackageTests(unittest.TestCase):
         ).fetchone()[0], dry_run["fact_candidates"] + dry_run["relation_candidates"])
 
 
+    def test_47_chapter_encyclopedia_is_searchable_with_editorial_provenance(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+        facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
+        entities = json.loads((package / "entities.json").read_text(encoding="utf-8"))["items"]
+        registry = json.loads((package / "source_registry.json").read_text(encoding="utf-8"))["items"]
+
+        chapter_facts = [
+            item for item in facts
+            if item.get("fact_id", "").startswith("kb_nocturne_encyclopedia_chapter_")
+        ]
+        chapter_entities = [
+            item for item in entities
+            if item.get("entity_id", "").startswith("encyclopedia_chapter_")
+        ]
+        self.assertEqual(len(chapter_facts), 47)
+        self.assertEqual(len(chapter_entities), 47)
+        entity_ids = {item["entity_id"] for item in chapter_entities}
+        self.assertTrue(all(item["subject_entity_id"] in entity_ids for item in chapter_facts))
+        self.assertTrue(all(item["status"] == "community" for item in chapter_facts))
+        self.assertTrue(all("src_nocturne_encyclopedia_2026_12_18" in item["source_ids"] for item in chapter_facts))
+        self.assertTrue(all(item.get("value_ru") for item in chapter_facts))
+
+        source = next(
+            item for item in registry
+            if item.get("source_id") == "src_nocturne_encyclopedia_2026_12_18"
+        )
+        self.assertEqual(source["source_status"], "community")
+        self.assertFalse(source["live_game_verified"])
+        self.assertFalse(source["sync_enabled"])
+        self.assertEqual(manifest["encyclopedia"]["chapters"], 47)
+        self.assertEqual(manifest["encyclopedia"]["indexed_volumes"], 6)
+        self.assertEqual(manifest["facts"], len(facts))
+        self.assertEqual(manifest["entities"], len(entities))
+
     def test_treasury_preview_and_sinistria_event_facts_keep_community_provenance(self):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
         facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
