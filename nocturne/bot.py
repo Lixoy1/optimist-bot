@@ -2653,7 +2653,9 @@ class NocturneApplication:
         # One retrieval call gathers both Russian/English guide passages and
         # structured Wiki facts. The individual rankers remain separate and testable.
         knowledge_result = (
-            self.knowledge.retrieve_knowledge(guide_query, guide_limit=7, fact_limit=20)
+            self.knowledge.retrieve_knowledge(
+                guide_query, guide_limit=7, fact_limit=20, domain_query=user_text
+            )
             if guide_query else {"guides": [], "wiki_facts": []}
         )
         docs = knowledge_result["guides"]
@@ -2718,7 +2720,7 @@ class NocturneApplication:
             )
         context_parts = [
             part for part in (
-                format_game_domain_context(guide_query, docs),
+                format_game_domain_context(user_text, docs, contextual_query=guide_query),
                 guide_context, wiki_context, entity_context, calculator_context, core_context
             ) if part
         ]
