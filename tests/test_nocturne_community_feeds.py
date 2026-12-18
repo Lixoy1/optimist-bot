@@ -59,6 +59,24 @@ class CommunityFeedTests(unittest.TestCase):
         )
         self.assertIsNone(candidate)
 
+    def test_edited_post_keeps_original_publish_date_and_separate_edit_date(self):
+        published = datetime(2026, 12, 15, 11, 0, tzinfo=timezone.utc)
+        edited = datetime(2026, 12, 16, 9, 0, tzinfo=timezone.utc)
+        candidate = build_channel_post_candidate(
+            username="academyvam",
+            chat_id=-100123,
+            message_id=80,
+            text="Прогноз на завтрашние рейтинги обновлён.",
+            published_at=published,
+            edited_at=edited,
+            edited=True,
+        )
+        self.assertEqual(candidate["published_at"], published.isoformat())
+        self.assertEqual(candidate["edited_at"], edited.isoformat())
+        body = format_channel_candidate_body(candidate, "Прогноз был отредактирован.")
+        self.assertIn(published.isoformat(), body)
+        self.assertIn(edited.isoformat(), body)
+
     def test_candidate_body_is_a_short_paraphrase_and_does_not_promote_forecasts(self):
         candidate = build_channel_post_candidate(
             username="dampirology",
