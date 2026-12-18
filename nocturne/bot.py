@@ -2293,10 +2293,10 @@ class NocturneApplication:
                 schema_version, migration_applied, backup_path_text,
             )
         if not self.settings.listen_group_history:
-            purged = self.store.clear_group_message_history()
+            purged = self.store.clear_inactive_group_history()
             if purged:
                 log.info(
-                    "Group history retention is disabled; purged %d stored group messages.",
+                    "Purged %d legacy group messages from chats without an explicit group opt-in.",
                     purged,
                 )
         user_guides_loaded = self.knowledge.ingest_guides(self.settings.data_dir / "guides")
