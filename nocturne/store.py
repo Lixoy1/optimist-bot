@@ -8,6 +8,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .preferences import normalize_user_preferences, validate_user_preference
+
 
 class SQLiteStore:
     def __init__(self, path: Path):
@@ -175,6 +177,21 @@ class SQLiteStore:
                 scheduled_date TEXT NOT NULL,
                 delivered_at REAL NOT NULL,
                 PRIMARY KEY(chat_id, event_id, scheduled_date)
+            );
+
+            CREATE TABLE IF NOT EXISTS user_preferences (
+                user_id INTEGER PRIMARY KEY,
+                preferences_json TEXT NOT NULL DEFAULT '{}',
+                updated_at REAL NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS community_feed_channels (
+                chat_id INTEGER PRIMARY KEY,
+                source_id TEXT NOT NULL,
+                username TEXT NOT NULL DEFAULT '',
+                title TEXT NOT NULL DEFAULT '',
+                enabled INTEGER NOT NULL DEFAULT 1,
+                updated_at REAL NOT NULL
             );
             """
         )
@@ -738,6 +755,81 @@ class SQLiteStore:
             )
             candidate["status"] = new_status
             return candidate
+
+    def get_user_preferences(self, user_id: int) -> dict[str, str]:
+        row = self.connection.execute(
+            "SELECT preferences_json FROM user_preferences WHERE user_id=?",
+            (int(user_id),),
+        ).fetchone()
+        if not row:
+            return normalize_user_preferences({})
+        try:
+            value = json.loads(str(row["preferences_json"] or "{}"))
+        except (TypeError, ValueError):
+            value = {}
+        return normalize_user_preferences(value)
+
+    def set_user_preference(self, user_id: int, key: str, value: str) -> dict[str, str]:
+        normalized_key, normalized_value = validate_user_preference(key, value)
+        preferences = self.get_user_preferences(user_id)
+        preferences[normalized_key] = normalized_value
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO user_preferences(user_id,preferences_json,updated_at)
+                VALUES(?,?,?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    preferences_json=excluded.preferences_json,
+                    updated_at=excluded.updated_at
+                """,
+                (int(user_id), json.dumps(preferences, ensure_ascii=False), time.time()),
+            )
+        return preferences
+
+    def save_community_feed_channel(
+        self,
+        chat_id: int,
+        source_id: str,
+        username: str,
+        title: str,
+        *,
+        enabled: bool = True,
+    ) -> None:
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO community_feed_channels(
+                    chat_id,source_id,username,title,enabled,updated_at
+                ) VALUES(?,?,?,?,?,?)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    source_id=excluded.source_id,
+                    username=excluded.username,
+                    title=excluded.title,
+                    enabled=excluded.enabled,
+                    updated_at=excluded.updated_at
+                """,
+                (
+                    int(chat_id), str(source_id)[:100], str(username)[:100],
+                    str(title)[:200], int(bool(enabled)), time.time(),
+                ),
+            )
+
+    def get_community_feed_channel(self, chat_id: int) -> dict[str, Any] | None:
+        row = self.connection.execute(
+            "SELECT * FROM community_feed_channels WHERE chat_id=?",
+            (int(chat_id),),
+        ).fetchone()
+        if not row:
+            return None
+        result = dict(row)
+        result["enabled"] = bool(result.get("enabled"))
+        return result
+
+    def list_community_feed_channels(self) -> list[dict[str, Any]]:
+        rows = self.connection.execute(
+            "SELECT * FROM community_feed_channels ORDER BY title,chat_id"
+        ).fetchall()
+        return [dict(row) for row in rows]
 
     def set_reminder_subscription(self, chat_id: int, enabled: bool) -> None:
         self.connection.execute(
