@@ -2756,7 +2756,18 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "system_books"
+      "subject_entity_id": "system_books",
+      "subject_ru": "Книги атрибутов",
+      "predicate_ru": "Значения профильных Книг",
+      "value_ru": {
+        "I": "+100 к выбранному атрибуту одного Смотрителя",
+        "II": "+400",
+        "III": "+1 000",
+        "IV": "+5 000"
+      },
+      "comment_ru": "Книги профильного атрибута применяются к выбранному Смотрителю; это не Talent EXP и не случайный бонус всем персонажам.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_34d5d612eb25",
@@ -2773,7 +2784,19 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "system_books"
+      "subject_entity_id": "system_books",
+      "subject_ru": "Книги атрибутов",
+      "predicate_ru": "Значения случайных Книг",
+      "value_ru": {
+        "Encyclopedia A": "+100 к случайному атрибуту выбранного Смотрителя",
+        "Encyclopedia E-J": "+400",
+        "Encyclopedia A-O": "+1 000",
+        "Encyclopedia A-T": "+5 000",
+        "Encyclopedia A-Z": "+10 000"
+      },
+      "comment_ru": "Случайные Книги повышают один из атрибутов выбранного Смотрителя. Не путай их с профильными книгами.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_b386801433bb",
@@ -5784,7 +5807,13 @@
       "game_version": null,
       "category": "progression",
       "import_state": "review",
-      "subject_entity_id": "feature_warden_promotion"
+      "subject_entity_id": "feature_warden_promotion",
+      "subject_ru": "Повышение ранга Смотрителя",
+      "predicate_ru": "Требуемые предметы для повышения",
+      "value_ru": "Для каждого повышения Смотрителя требуется по одному Медалю, Перстню-печатке и Костюму соответствующего ранга экипировки.",
+      "comment_ru": "Проверяй карточку следующего ранга конкретного Смотрителя: требуемый уровень и предметы могут отличаться.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_016910402f02",
@@ -5801,7 +5830,13 @@
       "game_version": null,
       "category": "economy",
       "import_state": "review",
-      "subject_entity_id": "feature_warden_promotion"
+      "subject_entity_id": "feature_warden_promotion",
+      "subject_ru": "Повышение ранга Смотрителя",
+      "predicate_ru": "Обмен предметов экипировки между рангами",
+      "value_ru": "Соотношения обмена: 3 предмета Dusk → 1 Nightfall; 3 Nightfall → 1 Midnight; 4 Midnight → 1 Twilight; 5 Twilight → 1 Fallen Star; 6 Fallen Star → 1 Blood Moon; 6 Blood Moon → 1 Dark Sun.",
+      "comment_ru": "Соотношения применяются отдельно к Медалям, Перстням-печаткам и Костюмам. Сверяй пакетный обмен в инвентаре.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a252a5095ef1",
@@ -5818,7 +5853,13 @@
       "game_version": null,
       "category": "progression",
       "import_state": "review",
-      "subject_entity_id": "feature_warden_promotion"
+      "subject_entity_id": "feature_warden_promotion",
+      "subject_ru": "Повышение ранга Смотрителя",
+      "predicate_ru": "Контрольные уровни экипировки",
+      "value_ru": "По Wiki, ранги экипировки увеличивают максимальный уровень Смотрителя на контрольных отметках: Dusk — 150, Nightfall — 200, Midnight — 250, Twilight — 300, Fallen Star — 350, Blood Moon — 400, Dark Sun — 450.",
+      "comment_ru": "Это community-таблица; перед советом о текущем максимальном уровне сверяй доступные ранги в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_c88249c06b82",
@@ -7142,7 +7183,19 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_gym"
+      "subject_entity_id": "game_system_gym",
+      "subject_ru": "Тренажёрный зал",
+      "predicate_ru": "Бонус Talent EXP от Связи зала",
+      "value_ru": {
+        "уровень 2": "+20%",
+        "уровень 3": "+40%",
+        "уровень 4": "+60%",
+        "уровень 5": "+80%",
+        "уровень 6": "+100%"
+      },
+      "comment_ru": "Шкала бонуса из community Wiki; проверяй уровень Связи и фактическую подсказку Gym в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_cb35a764cd4f",
@@ -8313,7 +8366,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_warden_equipment"
+      "subject_entity_id": "game_system_warden_equipment",
+      "subject_ru": "Экипировка Смотрителей",
+      "predicate_ru": "Коэффициенты обмена предметов по рангам",
+      "value_ru": "Dusk → Nightfall: 3 к 1; Nightfall → Midnight: 3 к 1; Midnight → Twilight: 4 к 1; Twilight → Fallen Star: 5 к 1; Fallen Star → Blood Moon: 6 к 1; Blood Moon → Dark Sun: 6 к 1.",
+      "comment_ru": "По Wiki, коэффициенты одинаковы для каждой отдельной категории: Медалей, Перстней-печаток и Костюмов.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_37ae3ed18467",
@@ -8338,7 +8397,21 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_warden_equipment"
+      "subject_entity_id": "game_system_warden_equipment",
+      "subject_ru": "Экипировка Смотрителей",
+      "predicate_ru": "Максимальный уровень по рангу экипировки",
+      "value_ru": {
+        "Dusk": 150,
+        "Nightfall": 200,
+        "Midnight": 250,
+        "Twilight": 300,
+        "Fallen Star": 350,
+        "Blood Moon": 400,
+        "Dark Sun": 450
+      },
+      "comment_ru": "Пороговые уровни по community Wiki; проверь актуальные ранги и жёсткий лимит в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_33afffe4e3c1",
@@ -9309,7 +9382,20 @@
       "game_version": null,
       "category": "resource_formula",
       "import_state": "review",
-      "subject_entity_id": "game_system_talent_items"
+      "subject_entity_id": "game_system_talent_items",
+      "subject_ru": "Предметы талантов",
+      "predicate_ru": "Шанс успеха случайного Свитка по звёздам",
+      "value_ru": {
+        "1": "100%",
+        "2": "50%",
+        "3": "33,3%",
+        "4": "не указан",
+        "5": "20%",
+        "6": "16,6%"
+      },
+      "comment_ru": "Wiki приписывает проценты сообщению разработчика в Discord за март 2025 года, но первоисточник не был независимо открыт. Для четырёхзвёздочного таланта шанс неизвестен; не подставляй догадку.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_00f7e3185b11",
@@ -9326,7 +9412,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_talent_items"
+      "subject_entity_id": "game_system_talent_items",
+      "subject_ru": "Предметы талантов",
+      "predicate_ru": "Риск неудачи при добавлении Talent EXP",
+      "value_ru": "По Community Wiki, добавление Talent EXP не имеет шанса неудачи.",
+      "comment_ru": "Community-утверждение; проверяй описание предмета в текущем клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_be57f9546f31",
@@ -9343,7 +9435,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_talent_items"
+      "subject_entity_id": "game_system_talent_items",
+      "subject_ru": "Предметы талантов",
+      "predicate_ru": "Прямое повышение таланта свитком",
+      "value_ru": "Выбранный Смотритель использует Talent Scroll I–VI для повышения таланта с соответствующим числом звёзд. Wiki описывает такое повышение как гарантированное при совпадении звёздности.",
+      "comment_ru": "Сверяй тип свитка и звёздность таланта. Не путай прямой свиток с вероятностным Script.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_04eb4c5003cd",
@@ -9364,7 +9462,17 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_talent_items"
+      "subject_entity_id": "game_system_talent_items",
+      "subject_ru": "Предметы талантов",
+      "predicate_ru": "Количество Talent EXP в свитках",
+      "value_ru": {
+        "Basic Talent Scroll": 50,
+        "Fine Talent Scroll": 100,
+        "Superior Talent Scroll": 200
+      },
+      "comment_ru": "Значения из community Wiki; проверь актуальное описание предметов в инвентаре.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_0a99dcb1d645",
@@ -9381,7 +9489,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "system_attribute_items"
+      "subject_entity_id": "system_attribute_items",
+      "subject_ru": "Предметы атрибутов",
+      "predicate_ru": "Прямое увеличение атрибута Книгой",
+      "value_ru": true,
+      "comment_ru": "Книги/Attribute Items повышают общий показатель соответствующего атрибута напрямую. Это отдельный тип роста, не то же самое, что повышение звёзд Таланта через Talent Items.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_680c03893a50",
