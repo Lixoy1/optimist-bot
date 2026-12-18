@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-17",
-  "count": 708,
+  "count": 709,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -13865,7 +13865,9 @@
       "source_ids": [
         "fandom_lovers",
         "src_ldplayer_family_guide",
-        "src_bluestacks_family_guide"
+        "src_bluestacks_family_guide",
+        "gvo_lovers_overview",
+        "src_fatwallet_game_guide"
       ],
       "confidence": 0.82,
       "comment": "Qualitative relationship only; no numeric conversion curve or exact Talent thresholds captured.",
@@ -13890,7 +13892,8 @@
       "source_ids": [
         "wiki_family",
         "src_ldplayer_family_guide",
-        "src_bluestacks_family_guide"
+        "src_bluestacks_family_guide",
+        "src_fatwallet_game_guide"
       ],
       "confidence": 0.8,
       "comment": "Family navigation page is a Stub; the Nursery-to-School sequence is described in an older third-party walkthrough.",
@@ -13914,7 +13917,8 @@
       "status": "community",
       "source_ids": [
         "src_ldplayer_family_guide",
-        "src_bluestacks_family_guide"
+        "src_bluestacks_family_guide",
+        "src_fatwallet_game_guide"
       ],
       "confidence": 0.78,
       "comment": "Training-room assignment and graduation grading are guide descriptions; no current numeric EXP table, aptitude mapping or exact adult threshold captured.",
@@ -13939,7 +13943,8 @@
       "source_ids": [
         "src_worldofgeek_dominance_guide",
         "src_worldofgeek_daily_guide",
-        "src_fandom_rings"
+        "src_fandom_rings",
+        "src_fatwallet_game_guide"
       ],
       "confidence": 0.68,
       "comment": "The exact post-marriage Attribute formula, class compatibility matrix and current UI filters are not fully documented by the sources. Treat the higher-Attribute match as community strategy, not an automatic rule.",
@@ -14067,6 +14072,29 @@
       "predicate_ru": "Сохранение бонусов облика Партнёра",
       "value_ru": "Руководство LDPlayer 2024 года сообщает, что бонусы открытого облика Партнёра сохраняются независимо от того, надет ли облик в данный момент и менялся ли пол персонажа.",
       "comment_ru": "Историческое наблюдение стороннего руководства. Таблица бонусов и подтверждение в текущем клиенте отсутствуют; проверяй карточку облика.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_71a9c2f01110",
+      "subject": "system:Family",
+      "predicate": "nursery_raise_prompt",
+      "value": "An older third-party guide describes the Nursery Raise interaction as a three-choice prompt whose accompanying text hints at the correct response. A correct answer gives better Child EXP; an incorrect answer gives limited EXP.",
+      "status": "community",
+      "source_ids": [
+        "src_fatwallet_game_guide"
+      ],
+      "confidence": 0.55,
+      "comment": "Single old guide-style source; the exact prompt logic may have changed. Do not generate or assume correct answers without reading the current prompt in the game client.",
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "category": "family",
+      "import_state": "review",
+      "subject_entity_id": "game_system_nursery",
+      "subject_ru": "Ясли",
+      "predicate_ru": "Интерактивное действие Raise",
+      "value_ru": "Старое стороннее руководство описывает действие Raise в Яслях как вопрос с тремя вариантами ответа, текст которого подсказывает правильный выбор. Правильный ответ даёт больше опыта Наследнику; неправильный — ограниченное количество опыта.",
+      "comment_ru": "Единственный старый источник. Логика вопросов могла измениться; не придумывай ответ без чтения текущей подсказки в игре.",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified"
     }
