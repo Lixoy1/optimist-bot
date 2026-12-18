@@ -11,7 +11,7 @@ class EasterEggTests(unittest.TestCase):
     def test_public_name_aliases_trigger_without_private_memory_permission(self):
         aliases = (
             "Полина", "Полину", "Полиной", "Полиночка", "Полинчик",
-            "Поля", "Банши", "Бэнши", "Banshee", "Poison",
+            "Поля", "Банши", "Баньши", "Бэнши", "Banshee", "Poison",
             "Polina", "polina",
         )
         for alias in aliases:
