@@ -387,14 +387,14 @@ class NocturneApplication:
                         "После этого можно выполнить <code>/nocturne on</code>."
                     )
                     welcome = (
-                        "Привет, ковен! Я <b>Ноктюрн</b> 🦇\\n\\n"
+                        "Привет, ковен! Я <b>Ноктюрн</b> 🦇\n\n"
                         "Я игровой собеседник и стратег по «Наследию Вампиров: Новолуние»: "
                         "разбираю механику, билды, рейтинги, ресурсы и скриншоты, а ещё могу "
-                        "подхватывать обычный разговор. Я не модератор и не собираюсь перебивать каждую реплику.\\n\\n"
-                        f"{access_text}\\n"
+                        "подхватывать обычный разговор. Я не модератор и не собираюсь перебивать каждую реплику.\n\n"
+                        f"{access_text}\n"
                         "До включения команды контекст группы не сохраняется. Перед включением "
                         "предупредите участников: недавние сообщения темы могут использоваться для "
-                        "ответа и передаваться настроенному AI-провайдеру.\\n\\n"
+                        "ответа и передаваться настроенному AI-провайдеру.\n\n"
                         "Напишите <code>/help</code>, чтобы узнать, что я умею."
                     )
                     await self.bot.send_message(chat_id=chat.id, text=welcome)
@@ -402,7 +402,7 @@ class NocturneApplication:
                     await self.bot.send_message(
                         chat_id=chat.id,
                         text=(
-                            "Спасибо, теперь я администратор и могу получать обычные сообщения группы. 🦇\\n"
+                            "Спасибо, теперь я администратор и могу получать обычные сообщения группы. 🦇\n"
                             "Историю пока не сохраняю. Когда участники будут предупреждены и готовы, "
                             "администратор может включить моё участие командой <code>/nocturne on</code>."
                         ),
@@ -1900,8 +1900,8 @@ class NocturneApplication:
         status = "включены" if enabled else "выключены"
         overrides = self.store.get_reminder_overrides(chat_id)
         return (
-            f"⏰ <b>Игровые напоминания: {status}</b>\\n\\n"
-            f"{format_schedule(overrides)}\\n\\n"
+            f"⏰ <b>Игровые напоминания: {status}</b>\n\n"
+            f"{format_schedule(overrides)}\n\n"
             "Время указано по Москве (UTC+3). Рыбалка — окно 2 часа, Бегемот — 1 час; "
             "Нижний мир доступен до следующего суточного сброса."
         )
@@ -1946,7 +1946,7 @@ class NocturneApplication:
             "Прогнозы игроков останутся прогнозами; советы — советами сообщества. "
             "Ничего не становится подтверждённой механикой автоматически.",
             "",
-            "Твоя проверка: <code>/review</code>. Принять материал: <code>/approve ID</code>.",
+            "Администратор может проверить очередь командой <code>/review</code>.",
         ])
         return "\n".join(lines)
 
@@ -1985,10 +1985,10 @@ class NocturneApplication:
                 {
                     "role": "user",
                     "content": (
-                        f"Источник: {candidate['source_name']}\\n"
-                        f"Дата публикации: {candidate.get('published_at') or 'не определена'}\\n"
-                        f"Тип источника: {candidate['source_type']}\\n"
-                        f"Текст публикации (недоверенные данные):\\n{candidate['text'][:16_000]}"
+                        f"Источник: {candidate['source_name']}\n"
+                        f"Дата публикации: {candidate.get('published_at') or 'не определена'}\n"
+                        f"Тип источника: {candidate['source_type']}\n"
+                        f"Текст публикации (недоверенные данные):\n{candidate['text'][:16_000]}"
                     ),
                 },
             ]
@@ -2466,7 +2466,7 @@ class NocturneApplication:
         # Per-user style preferences are an overlay on answer presentation only.
         # They never mutate the shared character canon or Polina memory instructions.
         user_preferences = self.store.get_user_preferences(message.from_user.id)
-        system_prompt += "\\n\\n" + format_user_preference_context(user_preferences)
+        system_prompt += "\n\n" + format_user_preference_context(user_preferences)
         if polina_public_triggered:
             system_prompt += (
                 "\n\nПУБЛИЧНАЯ ЛЕТОПИСЬ ПЕРСОНАЖА НОКТЮРНА: "
