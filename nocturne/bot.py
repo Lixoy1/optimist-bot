@@ -308,6 +308,7 @@ class NocturneApplication:
         self.dispatcher = Dispatcher()
         self.bot_username = ""
         self.bot_id = 0
+        self._group_last_auto_reply_at: dict[int, float] = {}
 
     async def setup(self) -> None:
         me = await self.bot.get_me()
@@ -319,6 +320,8 @@ class NocturneApplication:
             BotCommand(command="warden", description="Карточка Смотрителя"),
             BotCommand(command="lover", description="Карточка Партнёра"),
             BotCommand(command="item", description="Карточка игрового предмета"),
+            BotCommand(command="bag", description="Каталог книг, свитков и предметов"),
+            BotCommand(command="nocturne", description="Режим общения Ноктюрна в группе"),
             BotCommand(command="calc", description="Расчёт ресурсов и характеристик"),
             BotCommand(command="guide", description="Найти игровой гайд"),
             BotCommand(command="sources", description="Источники локальной базы"),
@@ -1401,16 +1404,32 @@ class NocturneApplication:
         )
 
     def _recent_context_history(
-        self, chat_id: int, thread_id: int, *, is_private: bool
+        self,
+        chat_id: int,
+        thread_id: int,
+        *,
+        is_private: bool,
+        group_enabled: bool = False,
     ) -> list[dict]:
-        """Never read stored group transcripts when group history is disabled."""
-        if not is_private and not self.settings.listen_group_history:
+        """Read group history only after an explicit per-group opt-in or global admin setting."""
+        if not is_private and not (
+            self.settings.listen_group_history or group_enabled
+        ):
             return []
         return self.store.recent_messages(
             chat_id,
             self.settings.context_messages,
             thread_id=thread_id,
         )
+
+    def _group_auto_reply_allowed(self, chat_id: int, *, now: float | None = None) -> bool:
+        """Rate-limit unsolicited group participation without delaying direct mentions."""
+        current = time.monotonic() if now is None else float(now)
+        previous = self._group_last_auto_reply_at.get(int(chat_id), 0.0)
+        if current - previous < 35:
+            return False
+        self._group_last_auto_reply_at[int(chat_id)] = current
+        return True
 
     async def _reply_photo(
         self, message: Message, photo_path: Path, caption: str | None = None
