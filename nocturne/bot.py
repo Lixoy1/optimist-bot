@@ -130,6 +130,74 @@ CONTEXTUAL_FOLLOWUP_TERMS = re.compile(
 )
 
 
+GROUP_OPEN_REQUEST_RE = re.compile(
+    r"(?:кто\\s+(?:знает|подскажет|помнит|может|сталкивался)|"
+    r"что\\s+(?:думаете|скажете|посоветуете)|как\\s+думаете|"
+    r"посоветуйте|подскажите|помогите|есть\\s+идеи|"
+    r"кто-нибудь|кто\\s+нибудь|может\\s+кто|"
+    r"что\\s+делать|как\\s+быть|обсудим|ваше\\s+мнение|"
+    r"кто\\s+играет|кто\\s+на\\s+сервере)",
+    re.IGNORECASE,
+)
+GROUP_PERSONAL_SIGNAL_RE = re.compile(
+    r"(?:мне\\s+(?:плохо|грустно|тяжело|радостно|страшно|обидно)|"
+    r"я\\s+(?:устал\\w*|выгорел\\w*|расстроен\\w*|злюсь|рад\\w*|"
+    r"скучаю|переживаю|влюбил\\w*|потерял\\w*)|"
+    r"поздравляю|сочувствую|держись|спасибо\\s+всем|"
+    r"хаха+|ахаха+|угар|прикол|пиздец|бесит|"
+    r"достал\\w*|не\\s+мой\\s+день|отличная\\s+новость)",
+    re.IGNORECASE,
+)
+GROUP_GAME_UPDATE_RE = re.compile(
+    r"(?:выпал\\w*|получил\\w*|открыл\\w*|прош[её]л\\w*|"
+    r"выиграл\\w*|проиграл\\w*|собрал\\w*|апнул\\w*|"
+    r"прокачал\\w*|закрыл\\w*|победил\\w*|"
+    r"событие\\s+начал\\w*|в\\s+ивенте|на\\s+арене)",
+    re.IGNORECASE,
+)
+
+
+def should_respond_in_group(
+    text: str,
+    *,
+    mode: str = "companion",
+    addressed: bool = False,
+    reaction: bool = False,
+    reply_to_human: bool = False,
+) -> bool:
+    """Selective group presence: answer invitations, useful game discussion and clear human moments."""
+    if addressed or reaction:
+        return True
+    normalized_mode = str(mode or "companion").casefold()
+    if normalized_mode not in {"quiet", "companion", "active"}:
+        normalized_mode = "companion"
+    if normalized_mode == "quiet":
+        return False
+
+    value = (text or "").strip()
+    if not value:
+        return False
+    open_request = bool(GROUP_OPEN_REQUEST_RE.search(value))
+    game_message = bool(GAME_TERMS.search(value))
+    personal_signal = bool(GROUP_PERSONAL_SIGNAL_RE.search(value))
+    game_update = bool(GROUP_GAME_UPDATE_RE.search(value))
+    has_question = "?" in value or bool(re.search(r"(?:как|кто|где|почему|зачем|сколько|что)\\b", value, re.I))
+
+    # Do not jump into a one-to-one reply between two members unless the group
+    # explicitly asks for advice or NOCTURNE itself is addressed.
+    if reply_to_human and not open_request:
+        return False
+    if open_request or personal_signal:
+        return True
+    if game_message and (has_question or game_update):
+        return True
+    if normalized_mode == "active" and has_question:
+        return True
+    return False
+
+
+
+
 def build_guide_query(user_text: str, history: list[dict], *, max_messages: int = 6) -> str:
     """Keep guide retrieval attached to the active dialogue on referential follow-ups."""
     current = (user_text or "").strip()
