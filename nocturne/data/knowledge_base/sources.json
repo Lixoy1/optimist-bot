@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-17",
-  "count": 126,
+  "count": 128,
   "items": [
     {
       "source_id": "src_play_en",
@@ -1912,6 +1912,34 @@
       "notes": "Older community daily checklist. Mentions dating for Scarlet Bond resources, marriage/Server Marriage, comparing Heir attributes and coordinating family actions with timed play. Use only as historical strategy context; event timings and scoring may have changed.",
       "aliases": [
         "src_worldofgeek_daily_guide"
+      ]
+    },
+    {
+      "source_id": "gvo_lovers_overview",
+      "type": "third_party_editorial",
+      "name": "Game of Vampires — Lovers Overview (EN)",
+      "url": "https://gameofvampires.com/en/lovers-overview/",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "publisher": "Game of Vampires editorial site",
+      "notes": "English-language companion to the Russian Lover overview. Explains Intimacy, Attraction, Affinity, Scarlet Bonds, Date/Romance and Gifts. The site also promotes a separate external game helper bot; it is not Dream Plus developer documentation and is not an independent second confirmation of the Russian page. Use for terminology and qualitative mechanics only.",
+      "aliases": [
+        "gvo_lovers_overview"
+      ]
+    },
+    {
+      "source_id": "src_fatwallet_game_guide",
+      "type": "third_party_guide",
+      "name": "FatWallet Refugee — Game of Vampires: Twilight Sun Wiki",
+      "url": "https://fatwalletrefugee.com/game-of-vampires-wiki/",
+      "language": "en",
+      "reliability": "low",
+      "observed_at": "2026-12-18",
+      "publisher": "FatWallet Refugee",
+      "notes": "Older third-party wiki-style guide, crawled in December 2026 but based on historical game observations. Contains Lovers Lodge, Family/Heirs, Child Talent, Nursery, Raise prompts, matchmaking and ring tiers. It has incomplete/dated sections and should be treated as a research lead; no current numeric limits or VIP data should be trusted without in-client confirmation.",
+      "aliases": [
+        "src_fatwallet_game_guide"
       ]
     }
   ]
