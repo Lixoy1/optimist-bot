@@ -152,6 +152,19 @@ class EasterEggTests(unittest.TestCase):
         self.assertEqual(result.category, "polina_affect")
         self.assertIn("люб", result.phrase.casefold())
 
+    def test_banshee_praise_gets_fresh_personal_callback_after_name_cooldown(self):
+        first = self.engine.maybe_react("Полина", now=1000, user_id=77)
+        self.assertIsNotNone(first)
+        self.assertEqual(first.category, "polina_name")
+
+        followup = self.engine.maybe_react(
+            "Банши знает толк", state=first.next_state, now=1001, user_id=77
+        )
+        self.assertIsNotNone(followup)
+        self.assertEqual(followup.category, "polina_praise")
+        self.assertIn("Полин", followup.phrase)
+        self.assertIn("люб", followup.phrase.casefold())
+
     def test_affect_question_with_alias_gets_its_own_reaction(self):
         result = self.engine.maybe_react("Банши тебя цепляет?", now=1000, user_id=77)
         self.assertIsNotNone(result)
