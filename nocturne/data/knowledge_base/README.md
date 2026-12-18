@@ -8,7 +8,7 @@ Machine-readable registries:
 - facts.json (799)
 - relations.json (114)
 
-Bundled Russian guides: 23. The newest player-focused guide covers ranking forecasts, resource banking, scoring types, and practical preparation. Existing guides cover Family/Heirs, Warden selection and profiles, daily activities, guild modes, Dominance sprint strategy, official version history 1.046–1.053, resource economy/Prestige/Power, and Warden potential/multi-mode roster.
+Bundled Russian guides: 25. Recent additions cover detailed Fishing rewards and shared chat chests, plus Russian player slang and Guild shorthand. Other guides cover Family/Heirs, Warden selection and profiles, daily activities, guild modes, Dominance sprint strategy, official version history 1.046–1.053, resource economy/Prestige/Power, and Warden potential/multi-mode roster.
 
 The ranking-preparation guide is community strategy, not an official event calendar. Archived forecasts are historical observations; they do not prove a fixed rotation or today's active events.
 
