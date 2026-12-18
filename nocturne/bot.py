@@ -1474,6 +1474,7 @@ class NocturneApplication:
                 [item["content"] for item in history],
                 egg_state,
                 user_id=message.from_user.id,
+                allow_personal_memory=personal_memory_allowed,
             )
 
         # Store every ordinary group message when listening is enabled, even if
