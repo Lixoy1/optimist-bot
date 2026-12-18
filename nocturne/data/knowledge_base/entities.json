@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-17",
-  "count": 408,
+  "count": 439,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -5274,6 +5274,502 @@
         "src_appstore_release_1053006"
       ],
       "notes": "Adult Heir matchmaking and proposal system. Cross-server capability and attribute filters are confirmed in publisher release notes; detailed eligibility/ring rules remain community-derived."
+    },
+    {
+      "entity_id": "release_1_052_015",
+      "entity_type": "release",
+      "name": "1.052.015",
+      "name_ru": "Версия 1.052.015",
+      "aliases": [
+        "1.052.015",
+        "Версия 1.052.015"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "release_1_052_004",
+      "entity_type": "release",
+      "name": "1.052.004",
+      "name_ru": "Версия 1.052.004",
+      "aliases": [
+        "1.052.004",
+        "Версия 1.052.004"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "release_1_051_007",
+      "entity_type": "release",
+      "name": "1.051.007",
+      "name_ru": "Версия 1.051.007",
+      "aliases": [
+        "1.051.007",
+        "Версия 1.051.007"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "release_1_050_019",
+      "entity_type": "release",
+      "name": "1.050.019",
+      "name_ru": "Версия 1.050.019",
+      "aliases": [
+        "1.050.019",
+        "Версия 1.050.019"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "release_1_050_009",
+      "entity_type": "release",
+      "name": "1.050.009",
+      "name_ru": "Версия 1.050.009",
+      "aliases": [
+        "1.050.009",
+        "Версия 1.050.009"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "release_1_049_014",
+      "entity_type": "release",
+      "name": "1.049.014",
+      "name_ru": "Версия 1.049.014",
+      "aliases": [
+        "1.049.014",
+        "Версия 1.049.014"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "release_1_047_015",
+      "entity_type": "release",
+      "name": "1.047.015",
+      "name_ru": "Версия 1.047.015",
+      "aliases": [
+        "1.047.015",
+        "Версия 1.047.015"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "release_1_047_012",
+      "entity_type": "release",
+      "name": "1.047.012",
+      "name_ru": "Версия 1.047.012",
+      "aliases": [
+        "1.047.012",
+        "Версия 1.047.012"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "release_1_046_010",
+      "entity_type": "release",
+      "name": "1.046.010",
+      "name_ru": "Версия 1.046.010",
+      "aliases": [
+        "1.046.010",
+        "Версия 1.046.010"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "game_system_portal_chamber",
+      "entity_type": "game_system",
+      "name": "Portal Chamber",
+      "name_ru": "Портальная палата",
+      "aliases": [
+        "Portal Chamber",
+        "Портальная палата"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "event_familiar_derby",
+      "entity_type": "event",
+      "name": "Familiar Derby",
+      "name_ru": "Скачки Фамильяров",
+      "aliases": [
+        "Familiar Derby",
+        "Скачки Фамильяров"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "game_system_familiar_arcade",
+      "entity_type": "game_system",
+      "name": "Familiar Arcade",
+      "name_ru": "Аркада Фамильяров",
+      "aliases": [
+        "Familiar Arcade",
+        "Аркада Фамильяров"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "feature_relationship_buff",
+      "entity_type": "game_feature",
+      "name": "Relationship Buff",
+      "name_ru": "Усиление отношений",
+      "aliases": [
+        "Relationship Buff",
+        "Усиление отношений"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "event_dullahan_bounty",
+      "entity_type": "event",
+      "name": "Dullahan's Bounty",
+      "name_ru": "Награда Дуллахана",
+      "aliases": [
+        "Dullahan's Bounty",
+        "Награда Дуллахана"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "event_bountiful_day",
+      "entity_type": "event",
+      "name": "Bountiful Day",
+      "name_ru": "День изобилия",
+      "aliases": [
+        "Bountiful Day",
+        "День изобилия"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "event_treasure_troves",
+      "entity_type": "event",
+      "name": "Treasure Troves",
+      "name_ru": "Сокровищницы",
+      "aliases": [
+        "Treasure Troves",
+        "Сокровищницы"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "event_lost_vault",
+      "entity_type": "event",
+      "name": "Lost Vault",
+      "name_ru": "Затерянное хранилище",
+      "aliases": [
+        "Lost Vault",
+        "Затерянное хранилище"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "event_yacht_party",
+      "entity_type": "event",
+      "name": "Yacht Party",
+      "name_ru": "Яхт-вечеринка",
+      "aliases": [
+        "Yacht Party",
+        "Яхт-вечеринка"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "ranking_party_a_listers",
+      "entity_type": "ranking",
+      "name": "Party A-Listers",
+      "name_ru": "Рейтинг звёзд вечеринки",
+      "aliases": [
+        "Party A-Listers",
+        "Рейтинг звёзд вечеринки"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "event_cross_server_arena",
+      "entity_type": "event",
+      "name": "Cross-server Arena",
+      "name_ru": "Межсерверная Арена",
+      "aliases": [
+        "Cross-server Arena",
+        "Межсерверная Арена"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "event_clockwork_conclave",
+      "entity_type": "event",
+      "name": "Clockwork Conclave",
+      "name_ru": "Заводной Конклав",
+      "aliases": [
+        "Clockwork Conclave",
+        "Заводной Конклав"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "feature_sinistria_calendar",
+      "entity_type": "game_feature",
+      "name": "Sinistria Calendar",
+      "name_ru": "Календарь Синистрии",
+      "aliases": [
+        "Sinistria Calendar",
+        "Календарь Синистрии"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "game_system_sinistria_infirmary",
+      "entity_type": "game_system",
+      "name": "Sinistria Infirmary",
+      "name_ru": "Лазарет Синистрии",
+      "aliases": [
+        "Sinistria Infirmary",
+        "Лазарет Синистрии"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "event_macabrian_minis",
+      "entity_type": "event",
+      "name": "Macabrian Minis",
+      "name_ru": "Миниатюры Макабрии",
+      "aliases": [
+        "Macabrian Minis",
+        "Миниатюры Макабрии"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "game_system_mechanist_security",
+      "entity_type": "game_system",
+      "name": "Mechanist Security",
+      "name_ru": "Безопасность Механиста",
+      "aliases": [
+        "Mechanist Security",
+        "Безопасность Механиста"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "feature_sinistria_coalition",
+      "entity_type": "game_feature",
+      "name": "Sinistria Coven & Coalition",
+      "name_ru": "Ковены и коалиции Синистрии",
+      "aliases": [
+        "Sinistria Coven & Coalition",
+        "Ковены и коалиции Синистрии"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "feature_sinistria_cosmetics",
+      "entity_type": "game_feature",
+      "name": "Sinistria Cosmetics",
+      "name_ru": "Косметические бонусы Синистрии",
+      "aliases": [
+        "Sinistria Cosmetics",
+        "Косметические бонусы Синистрии"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "feature_sinistria_rally",
+      "entity_type": "game_feature",
+      "name": "Sinistria Rally",
+      "name_ru": "Сборы Синистрии",
+      "aliases": [
+        "Sinistria Rally",
+        "Сборы Синистрии"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "feature_guildmaster_vote",
+      "entity_type": "game_feature",
+      "name": "Guildmaster Replacement Vote",
+      "name_ru": "Голосование за смену главы Гильдии",
+      "aliases": [
+        "Guildmaster Replacement Vote",
+        "Голосование за смену главы Гильдии"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "game_mode_abyssus",
+      "entity_type": "game_mode",
+      "name": "Abyssus",
+      "name_ru": "Абиссус",
+      "aliases": [
+        "Abyssus",
+        "Абиссус"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "game_feature_treasury_system",
+      "entity_type": "game_feature",
+      "name": "Treasury System",
+      "name_ru": "Система Сокровищницы",
+      "aliases": [
+        "Treasury System",
+        "Система Сокровищницы"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
     }
   ]
 }
