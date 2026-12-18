@@ -1470,14 +1470,13 @@ class NocturneApplication:
             self.settings.easter_eggs_enabled
             and (is_private or self.settings.easter_eggs_in_groups)
         )
-        personal_memory_allowed = False
+        personal_memory_allowed = may_access_private_memory(
+            enabled=self.settings.polina_memory_enabled,
+            chat_type=message.chat.type,
+            user_id=message.from_user.id,
+            owner_user_ids=self.settings.private_memory_owner_ids,
+        )
         if allow_eggs:
-            personal_memory_allowed = may_access_private_memory(
-                enabled=self.settings.polina_memory_enabled,
-                chat_type=message.chat.type,
-                user_id=message.from_user.id,
-                owner_user_ids=self.settings.private_memory_owner_ids,
-            )
             reaction = self.easter_eggs.maybe_react(
                 user_text,
                 [item["content"] for item in history],
@@ -1625,19 +1624,23 @@ class NocturneApplication:
         # Personal chronology is lazy-loaded only after the private-DM owner ACL
         # and a deliberate Polina/lore trigger have both succeeded. Group updates
         # never call retrieve() and never open the private JSON file.
+        polina_recall_requested = should_retrieve_polina_memory(user_text, history)
         polina_public_triggered = bool(
-            reaction is not None
-            and reaction.category in POLINA_PUBLIC_REACTION_CATEGORIES
+            (reaction is not None and reaction.category in POLINA_PUBLIC_REACTION_CATEGORIES)
+            or polina_recall_requested
         )
-        # The public character canon is available in every chat. The owner's
-        # private chronology is a separate, strictly gated source.
+        # The public character canon may answer a direct reference. The owner's
+        # private chronology remains strictly gated to the configured owner's private DM.
         polina_memory_triggered = bool(
-            personal_memory_allowed and polina_public_triggered
+            personal_memory_allowed and polina_recall_requested
         )
         polina_entries = []
         polina_context = ""
         if polina_memory_triggered:
-            polina_entries = self.polina_chronicle.retrieve(user_text, limit=5)
+            # Include the active dialogue so follow-ups such as "Какая она была?"
+            # retain the explicit Polina/Banshee subject for chronicle retrieval.
+            polina_query = build_guide_query(user_text, history)
+            polina_entries = self.polina_chronicle.retrieve(polina_query, limit=5)
             lore_lines = [
                 "OWNER-APPROVED CHARACTER CANON (memory_id=legend:polina_core): "
                 "Луна и «Омут» — заданные владельцем литературные мотивы этой истории. "
