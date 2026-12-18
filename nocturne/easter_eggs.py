@@ -13,7 +13,7 @@ POLINA_RE = re.compile(
     re.IGNORECASE,
 )
 POLYA_ADDRESS_RE = re.compile(
-    r"(?<!\w)поля(?=\s*[,!?…:]|\s+(?:как|ты|дела|что|где|сколько)\b)",
+    r"(?<!\w)поля(?=\s*[,!?…:]|\s+(?:как|ты|дела|что|где|сколько|играет|игра|тебя|тебе|цепляет)\b)",
     re.IGNORECASE,
 )
 CREATOR_RE = re.compile(r"(?<!\w)(?:вася|василий|оптимист|optimist)(?!\w)", re.IGNORECASE)
@@ -29,17 +29,17 @@ POLINA_BEAUTY_RE = re.compile(
 MOON_RE = re.compile(r"(?:лун\w*|ночн\w*\s+светил\w*)", re.IGNORECASE)
 GAME_BLOOD_RE = re.compile(
     r"(?:кров\w*|ресурс\w*|сколько\s+нужно|сколько\s+надо|посчитать|рассчитать|"
-    r"уров\w*|смотрител\w*|партнер\w*|калькулятор|игр\w*)",
+    r"уров\w*|смотрител\w*|партнер\w*|калькулятор)",
     re.IGNORECASE,
 )
 POLINA_PLAYING_RE = re.compile(
-    r"(?:полин\\w*|банши|бэнши|banshee|poison).{0,48}\\b(?:играет|игра\\s+в)\\b|"
-    r"\\b(?:играет|игра\\s+в)\\b.{0,48}(?:полин\\w*|банши|бэнши|banshee|poison)",
+    r"(?:полин\w*|банши|бэнши|banshee|poison).{0,48}\b(?:играет|игра\s+в)\b|"
+    r"\b(?:играет|игра\s+в)\b.{0,48}(?:полин\w*|банши|бэнши|banshee|poison)",
     re.IGNORECASE,
 )
 POLINA_AFFECT_RE = re.compile(
-    r"(?:полин\\w*|банши|бэнши|banshee|poison).{0,48}(?:цепля\\w*|трога\\w*|задевает|нравится)|"
-    r"(?:цепля\\w*|трога\\w*|задевает).{0,48}(?:полин\\w*|банши|бэнши|banshee|poison)",
+    r"(?:полин\w*|банши|бэнши|banshee|poison).{0,48}(?:цепля\w*|трога\w*|задевает|нравится)|"
+    r"(?:цепля\w*|трога\w*|задевает).{0,48}(?:полин\w*|банши|бэнши|banshee|poison)",
     re.IGNORECASE,
 )
 OMUT_RE = re.compile(
@@ -241,8 +241,9 @@ class EasterEggEngine:
             participants = {}
         participant = dict(participants.get(uid) or {})
 
-        direct_polina = bool(POLINA_RE.search(text)) and allow_personal_memory
-        direct_polya = bool(POLYA_ADDRESS_RE.search(text)) and allow_personal_memory
+        # Public character Easter eggs are independent from the private chronicle ACL.
+        direct_polina = bool(POLINA_RE.search(text))
+        direct_polya = bool(POLYA_ADDRESS_RE.search(text))
         last_any = float(participant.get("last_any_at", 0) or 0)
         # A direct, authorized Polina mention is an intentional lore trigger,
         # not ambient banter. Let it pass both cooldown layers.
@@ -252,11 +253,20 @@ class EasterEggEngine:
         active_memory = self._active_memory(
             history, participant, allow_personal_memory=allow_personal_memory
         )
+        # Public lore continuity uses recent chat context without opening the private chronicle.
+        public_lore_context = any(
+            POLINA_RE.search(item or "") or POLYA_ADDRESS_RE.search(item or "")
+            for item in history[-8:]
+        )
         creator = bool(CREATOR_RE.search(text))
         category: str | None = None
 
         if creator:
             category = "creator"
+        elif direct_polina and POLINA_AFFECT_RE.search(text):
+            category = "polina_affect"
+        elif direct_polina and POLINA_PLAYING_RE.search(text):
+            category = "polina_playing"
         elif direct_polina and GAME_BLOOD_RE.search(text):
             category = "polina_game"
         elif direct_polina and POLINA_BEAUTY_RE.search(text):
@@ -273,9 +283,9 @@ class EasterEggEngine:
             category = "polina_eyes"
         elif FLIRT_RE.search(text):
             category = "flirt"
-        elif active_memory and OMUT_RE.search(text):
+        elif (active_memory or public_lore_context) and OMUT_RE.search(text):
             category = "omut"
-        elif active_memory and MOON_RE.search(text):
+        elif (active_memory or public_lore_context) and MOON_RE.search(text):
             category = "polina_moon"
         elif active_memory and SWEET_RISK_RE.search(text):
             category = "sweet_risk"
