@@ -28,7 +28,7 @@ from .core_v2 import CoreKnowledgeAdapter, apply_core_schema, installed_schema_v
 from .core_v2.migrations import SCHEMA_VERSION
 from .easter_eggs import EasterEggEngine
 from .knowledge import GameKnowledge
-from .game_domains import format_game_domain_context
+from .game_domains import detect_game_domains, format_game_domain_context
 from .game.calculator import GameCalculator
 from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
@@ -2708,15 +2708,18 @@ class NocturneApplication:
                                 len(staged),
                                 chat_id,
                             )
+        # If the current turn names a mode explicitly, do not let an older
+        # mode from dialogue history leak into the structured Core v2 retrieval.
+        core_query = user_text if detect_game_domains(user_text) else guide_query
         core_context = (
-            self.core_knowledge.format_context(guide_query)
+            self.core_knowledge.format_context(core_query)
             if self.core_knowledge is not None else ""
         )
         core_facts: list[dict] = []
         core_relations: list[dict] = []
         if self.core_knowledge is not None:
             core_facts, core_relations = self.core_knowledge.evidence_bundle(
-                guide_query, max_entities=4, max_facts_per_entity=8, max_relations_per_entity=4
+                core_query, max_entities=4, max_facts_per_entity=8, max_relations_per_entity=4
             )
         context_parts = [
             part for part in (
