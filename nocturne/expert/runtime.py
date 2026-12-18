@@ -27,9 +27,14 @@ GAME_EXPERT_INTENT_RE = re.compile(
 
 
 SIMPLE_ENTITY_LOOKUP_CUE_RE = re.compile(
-    r"(?:\?|кто(?:\s+такой|\s+такая)?|что\s+за|из\s+|"
+    r"(?:кто\s+(?:такой|такая)|что\s+за|из\s+|"
     r"какой\s+коллекц|к\s+какой\s+коллекц|принадлежит|как\s+зовут|"
     r"расскажи\s+о|что\s+знаешь\s+о)",
+    re.IGNORECASE,
+)
+SHORT_ENTITY_LOOKUP_CUE_RE = re.compile(
+    r"(?:кто\s+(?:такой|такая)|что\s+за|как\s+зовут|"
+    r"расскажи\s+о|что\s+знаешь\s+о|информация\s+о)",
     re.IGNORECASE,
 )
 PERSONAL_PORTRAIT_QUESTION_RE = re.compile(
@@ -116,6 +121,36 @@ def _simple_catalogue_lookup_answer(messages, offered_facts) -> str | None:
         return None
     fact = candidates[0]
     value = fact["value"]
+    # Do not let a short catalogue alias such as "По" match the Russian
+    # preposition in unrelated questions ("по рыбалке"). The fast path is
+    # allowed only when the user explicitly names the returned entity.
+    raw_names = [
+        value.get("display_name"), value.get("name_ru"),
+        value.get("name"), value.get("name_en"),
+    ]
+    aliases = value.get("aliases")
+    if isinstance(aliases, list):
+        raw_names.extend(aliases)
+    normalized_query = query.casefold().replace("ё", "е")
+    explicit_short_lookup = bool(SHORT_ENTITY_LOOKUP_CUE_RE.search(normalized_query))
+    matched_name = False
+    for raw_name in raw_names:
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            continue
+        entity_name = raw_name.strip().casefold().replace("ё", "е")
+        compact_name = re.sub(r"[^\w]", "", entity_name, flags=re.UNICODE)
+        if not compact_name:
+            continue
+        if len(compact_name) < 3 and not explicit_short_lookup:
+            continue
+        pattern = r"(?<![\w])" + re.escape(entity_name) + r"(?![\w])"
+        if re.search(pattern, normalized_query, flags=re.UNICODE):
+            matched_name = True
+            break
+    if not matched_name:
+        return None
+    fact = candidates[0]
+    value = fact["value"]
     kind = str(fact.get("predicate") or "").removeprefix("catalogue_entry:")
     labels = {
         "wardens": "Смотритель", "lovers": "Партнёр", "items": "предмет",
@@ -152,7 +187,7 @@ def _simple_catalogue_lookup_answer(messages, offered_facts) -> str | None:
         answer += f" Связанный партнёр — {associated}."
     if not value.get("talents"):
         answer += " Подробная разбивка талантов в этой записи отсутствует."
-    return answer + " Это сохранённый каталог, а не подтверждение текущего баланса игры."
+    return answer
 
 
 

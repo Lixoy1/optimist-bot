@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-source-registry/1",
   "generated_on": "2026-12-18",
-  "count": 166,
+  "count": 168,
   "legacy_source_count": 42,
   "wiki_source_count": 122,
   "duplicate_url_groups": 18,
@@ -4235,6 +4235,74 @@
       "source_status": "community",
       "live_game_verified": false,
       "retrieval_note": "Historical community guide; no current-client validation.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_encyclopedia_2026_12_18",
+      "source_id": "src_nocturne_encyclopedia_2026_12_18",
+      "aliases": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "title": "NOCTURNE Encyclopedia — Game of Vampires: Twilight Sun, edition 1.0 (47 chapters)",
+      "name": "NOCTURNE Encyclopedia — Game of Vampires: Twilight Sun, edition 1.0 (47 chapters)",
+      "url": null,
+      "language": "ru",
+      "source_type": "editorial_synthesis",
+      "type": "editorial_synthesis",
+      "trust": "medium",
+      "reliability": "editorial_synthesis",
+      "topics": [
+        "game_mechanics",
+        "wardens",
+        "lovers",
+        "heirs",
+        "resources",
+        "events",
+        "guild_modes",
+        "Rite_of_War",
+        "strategy",
+        "glossary",
+        "source_methodology"
+      ],
+      "notes": "Редакционный справочник на 47 глав, 18.12.2026. Сводит официальные release notes, community Wiki, сторонние guides и практические выводы. Не является официальным руководством. Статус отдельных утверждений нужно брать из ссылок и пометок в тексте главы.",
+      "publisher": "NOCTURNE",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Full text indexed in six Markdown guide volumes under nocturne/guides/community/ru_27–ru_32; inline citations preserved.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_worldofgeek_nightwings_race_guide",
+      "source_id": "src_worldofgeek_nightwings_race_guide",
+      "aliases": [
+        "src_worldofgeek_nightwings_race_guide",
+        "S17"
+      ],
+      "title": "World of Geek Stuff — Nightwings Race Guide",
+      "name": "World of Geek Stuff — Nightwings Race Guide",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-nightwings-race-guide/",
+      "language": "en",
+      "source_type": "third_party_blog",
+      "type": "third_party_blog",
+      "trust": "low-medium",
+      "reliability": "historical",
+      "topics": [
+        "events",
+        "guild",
+        "Nightwings Race",
+        "resource economy"
+      ],
+      "notes": "Published 12 Aug 2024, updated 9 Apr 2025. Historical community guide on preparation, Nectar donation to Guild Energy, Stamina in the competition phase and personal/Guild points. Do not treat old schedule or values as current.",
+      "publisher": "World of Geek Stuff",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Cited as S17 in NOCTURNE Encyclopedia 1.0. No direct current-client confirmation.",
       "sync_enabled": false,
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"

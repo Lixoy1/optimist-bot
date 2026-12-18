@@ -24,6 +24,8 @@ class ReminderScheduleTests(unittest.TestCase):
         self.assertEqual(normalize_event_id("Рыбалка"), "fishing")
         self.assertEqual(normalize_event_id("fishing"), "fishing")
         self.assertEqual(normalize_event_id("Храм Тёмного озера"), "fishing")
+        self.assertEqual(normalize_event_id("Война гильдий"), "guild_war")
+        self.assertEqual(normalize_event_id("Rite of War"), "guild_war")
         self.assertIsNone(normalize_event_id("неизвестное событие"))
 
     def test_event_time_is_validated_and_normalized(self):
@@ -34,11 +36,14 @@ class ReminderScheduleTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             normalize_event_time("20:00:30")
 
-    def test_default_schedule_is_explicitly_daily_and_uses_moscow_time(self):
+    def test_default_schedule_keeps_daily_events_and_weekly_guild_war(self):
         self.assertEqual(
             [(event.event_id, event.default_time) for event in DEFAULT_EVENTS],
-            [("fishing", "12:00"), ("underworld", "12:00"), ("behemoth", "20:00")],
+            [("fishing", "12:00"), ("underworld", "12:00"), ("behemoth", "20:00"), ("guild_war", "10:00")],
         )
+        guild_war = next(event for event in DEFAULT_EVENTS if event.event_id == "guild_war")
+        self.assertEqual(guild_war.weekday, 5)
+        self.assertEqual(guild_war.duration_minutes, 12 * 60)
         schedule = format_schedule()
         self.assertIn("Рыбалка — Храм Тёмного озера", schedule)
         self.assertIn("12:00–14:00 МСК", schedule)
@@ -46,6 +51,8 @@ class ReminderScheduleTests(unittest.TestCase):
         self.assertIn("12:00 МСК (до следующего сброса)", schedule)
         self.assertIn("Тёмная пропасть — Бегемот", schedule)
         self.assertIn("20:00–21:00 МСК", schedule)
+        self.assertIn("Война гильдий — Rite of War", schedule)
+        self.assertIn("каждую субботу, 10:00–22:00 МСК", schedule)
         self.assertNotIn("11:00 МСК", schedule)
 
     def test_custom_fishing_time_moves_its_two_hour_window(self):
@@ -56,6 +63,7 @@ class ReminderScheduleTests(unittest.TestCase):
         fishing_message = reminder_text(events["fishing"], "12:00")
         underworld_message = reminder_text(events["underworld"], "12:00")
         behemoth_message = reminder_text(events["behemoth"], "20:00")
+        guild_war_message = reminder_text(events["guild_war"], "10:00")
 
         self.assertIn("Рыбалка", fishing_message)
         self.assertIn("12:00–14:00 МСК", fishing_message)
@@ -63,6 +71,18 @@ class ReminderScheduleTests(unittest.TestCase):
         self.assertIn("до следующего суточного сброса", underworld_message)
         self.assertIn("Бегемот", behemoth_message)
         self.assertIn("20:00–21:00 МСК", behemoth_message)
+        self.assertIn("Твоё участие может привести ГИ к победе", guild_war_message)
+        self.assertIn("очки зданий", guild_war_message)
+        self.assertIn("три корзины наград", guild_war_message)
+
+    def test_guild_war_only_triggers_on_saturday_at_1000(self):
+        saturday = datetime(2026, 12, 19, 10, 1, tzinfo=MOSCOW_TZ)
+        friday = datetime(2026, 12, 18, 10, 1, tzinfo=MOSCOW_TZ)
+        sunday = datetime(2026, 12, 20, 10, 1, tzinfo=MOSCOW_TZ)
+        due = event_due_at("10:00", saturday, weekday=5)
+        self.assertEqual((due.hour, due.minute, due.weekday()), (10, 0, 5))
+        self.assertIsNone(event_due_at("10:00", friday, weekday=5))
+        self.assertIsNone(event_due_at("10:00", sunday, weekday=5))
 
     def test_due_window_triggers_at_event_start_and_catches_short_delay(self):
         now = datetime(2026, 12, 15, 20, 1, tzinfo=MOSCOW_TZ)
