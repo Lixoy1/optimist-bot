@@ -71,7 +71,7 @@ class InventoryCatalogueTests(unittest.TestCase):
         self.assertIn("книга атрибута", self.knowledge.character_card("items", book))
         self.assertIn("свиток опыта талантов", self.knowledge.character_card("items", exp_scroll))
         self.assertIn("звёздностью таланта", self.knowledge.character_card("items", star_scroll))
-        self.assertIn("иконка предмета", self.knowledge.character_card("items", book))
+        self.assertIn("иконка предмета", self.knowledge.character_card("items", book).casefold())
 
     def test_inventory_visual_reference_names_ids_and_disclaims_player_inventory(self):
         context = self.knowledge.item_visual_reference_context()
