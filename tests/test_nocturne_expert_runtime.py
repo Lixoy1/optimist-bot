@@ -391,5 +391,34 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertLess(context.index("[catalogue:wardens:1]"), context.index("[user_input:current]"))
         self.assertIn("Если игрок прямо поправляет тебя", context)
 
+    async def test_exact_numeric_refusal_boilerplate_is_replaced_with_practical_advice(self):
+        refusal = (
+            "Не хочу выдавать предположение за точную игровую цифру. "
+            "По доступным данным число сейчас надёжно не подтверждается. "
+            "Могу дать общий ориентир, но точный расчёт без недостающего подтверждения делать не буду."
+        )
+        practical = (
+            "Сначала выбери основной состав и направляй редкие ресурсы в тех Смотрителей, "
+            "которые лучше соответствуют выбранной стратегии. Не распыляй развитие между всеми."
+        )
+        llm = FakeLLM([refusal, refusal, practical])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Как лучше развивать аккаунт?"}],
+            offered_facts=[{
+                "fact_id": "guide:1",
+                "status": "community",
+                "predicate": "new-player progression",
+                "value": "Focus on one main team and avoid spreading rare resources.",
+            }],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("основной состав", result.text)
+        self.assertNotIn("Не хочу выдавать предположение", result.text)
+        self.assertEqual(len(llm.calls), 3)
+        self.assertIn("generic_numeric_refusal_removed", result.warnings)
+
 if __name__ == "__main__":
     unittest.main()
