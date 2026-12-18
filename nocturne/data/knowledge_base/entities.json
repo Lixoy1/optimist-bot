@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-18",
-  "count": 448,
+  "count": 495,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -5955,6 +5955,758 @@
         "src_academy_vampires_tg"
       ],
       "notes": "Датированная публикация сообщества; не официальная документация и не подтверждение текущей активности."
+    },
+    {
+      "entity_id": "encyclopedia_chapter_01",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 01: Паспорт игры и устройство мира",
+      "name_ru": "Паспорт игры и устройство мира",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 1",
+        "глава 01",
+        "chapter 1"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_02",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 02: Методика достоверности и работа с источниками",
+      "name_ru": "Методика достоверности и работа с источниками",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 2",
+        "глава 02",
+        "chapter 2"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_03",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 03: Базовые понятия: Dominance, Power, Prestige и прогресс аккаунта",
+      "name_ru": "Базовые понятия: Dominance, Power, Prestige и прогресс аккаунта",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 3",
+        "глава 03",
+        "chapter 3"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_04",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 04: Четыре атрибута и экономика замка",
+      "name_ru": "Четыре атрибута и экономика замка",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 4",
+        "глава 04",
+        "chapter 4"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_05",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 05: Смотрители: устройство персонажа и развитие",
+      "name_ru": "Смотрители: устройство персонажа и развитие",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 5",
+        "глава 05",
+        "chapter 5"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_06",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 06: Выбор основных Смотрителей: стратегия на разных этапах",
+      "name_ru": "Выбор основных Смотрителей: стратегия на разных этапах",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 6",
+        "глава 06",
+        "chapter 6"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_07",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 07: Реестр Смотрителей и проверенные специализации",
+      "name_ru": "Реестр Смотрителей и проверенные специализации",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 7",
+        "глава 07",
+        "chapter 7"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_08",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 08: Таланты, книги, свитки, Scripts и оборудование",
+      "name_ru": "Таланты, книги, свитки, Scripts и оборудование",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 8",
+        "глава 08",
+        "chapter 8"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_09",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 09: Ауры, группы призыва и Scarlet Bond",
+      "name_ru": "Ауры, группы призыва и Scarlet Bond",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 9",
+        "глава 09",
+        "chapter 9"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_10",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 10: Любовники: Intimacy, Attraction, Dates и подарки",
+      "name_ru": "Любовники: Intimacy, Attraction, Dates и подарки",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 10",
+        "глава 10",
+        "chapter 10"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_11",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 11: Наследники, воспитание, обучение и брак",
+      "name_ru": "Наследники, воспитание, обучение и брак",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 11",
+        "глава 11",
+        "chapter 11"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_12",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 12: Сумка, предметы и инвентарь",
+      "name_ru": "Сумка, предметы и инвентарь",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 12",
+        "глава 12",
+        "chapter 12"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_13",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 13: Валюты и ресурсы: полный справочник",
+      "name_ru": "Валюты и ресурсы: полный справочник",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 13",
+        "глава 13",
+        "chapter 13"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_14",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 14: Экономика F2P, VIP и доната",
+      "name_ru": "Экономика F2P, VIP и доната",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 14",
+        "глава 14",
+        "chapter 14"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_15",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 15: События и рейтинги: общая логика",
+      "name_ru": "События и рейтинги: общая логика",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 15",
+        "глава 15",
+        "chapter 15"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_16",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 16: Планирование расхода ресурсов и «слив» в рейтинг",
+      "name_ru": "Планирование расхода ресурсов и «слив» в рейтинг",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 16",
+        "глава 16",
+        "chapter 16"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_17",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 17: Рыбалка: Dark Lake Temple / Fishing",
+      "name_ru": "Рыбалка: Dark Lake Temple / Fishing",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 17",
+        "глава 17",
+        "chapter 17"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_18",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 18: Dark Chasm и Chiropteran Titan",
+      "name_ru": "Dark Chasm и Chiropteran Titan",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 18",
+        "глава 18",
+        "chapter 18"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_19",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 19: Исследование (Explore), сюжет и Masquerade",
+      "name_ru": "Исследование (Explore), сюжет и Masquerade",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 19",
+        "глава 19",
+        "chapter 19"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_20",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 20: Арена: состав, навыки, выбор противника",
+      "name_ru": "Арена: состав, навыки, выбор противника",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 20",
+        "глава 20",
+        "chapter 20"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_21",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 21: Arena Rank и League",
+      "name_ru": "Arena Rank и League",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 21",
+        "глава 21",
+        "chapter 21"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_22",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 22: Гильдия: роли, казна, вклад и развитие",
+      "name_ru": "Гильдия: роли, казна, вклад и развитие",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 22",
+        "глава 22",
+        "chapter 22"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_23",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 23: Rite of War: карта, роли и стратегия",
+      "name_ru": "Rite of War: карта, роли и стратегия",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 23",
+        "глава 23",
+        "chapter 23"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_24",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 24: Bloodtide: подтверждённое и неизвестное",
+      "name_ru": "Bloodtide: подтверждённое и неизвестное",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 24",
+        "глава 24",
+        "chapter 24"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_25",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 25: Conclave: Assembly и дерево печатей",
+      "name_ru": "Conclave: Assembly и дерево печатей",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 25",
+        "глава 25",
+        "chapter 25"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_26",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 26: Подземный мир и режимы с командами",
+      "name_ru": "Подземный мир и режимы с командами",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 26",
+        "глава 26",
+        "chapter 26"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_27",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 27: Familiars: яйца, мутации, развитие и режимы",
+      "name_ru": "Familiars: яйца, мутации, развитие и режимы",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 27",
+        "глава 27",
+        "chapter 27"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_28",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 28: Sinistria: межсерверная война",
+      "name_ru": "Sinistria: межсерверная война",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 28",
+        "глава 28",
+        "chapter 28"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_29",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 29: Другие события: Web of Shadows, Nightwings Race, Banquet и сезонные активности",
+      "name_ru": "Другие события: Web of Shadows, Nightwings Race, Banquet и сезонные активности",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 29",
+        "глава 29",
+        "chapter 29"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_30",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 30: Ежедневная рутина и календарь аккаунта",
+      "name_ru": "Ежедневная рутина и календарь аккаунта",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 30",
+        "глава 30",
+        "chapter 30"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_31",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 31: Интерфейс, навигация и чтение игровых экранов",
+      "name_ru": "Интерфейс, навигация и чтение игровых экранов",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 31",
+        "глава 31",
+        "chapter 31"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_32",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 32: Словарь сленга и сокращений",
+      "name_ru": "Словарь сленга и сокращений",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 32",
+        "глава 32",
+        "chapter 32"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_33",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 33: Типичные ошибки новичков и опытных игроков",
+      "name_ru": "Типичные ошибки новичков и опытных игроков",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 33",
+        "глава 33",
+        "chapter 33"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_34",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 34: Тактические шаблоны для разных типов аккаунта",
+      "name_ru": "Тактические шаблоны для разных типов аккаунта",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 34",
+        "глава 34",
+        "chapter 34"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_35",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 35: История крупных обновлений и актуальность механик",
+      "name_ru": "История крупных обновлений и актуальность механик",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 35",
+        "глава 35",
+        "chapter 35"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_36",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 36: Реестр неизвестных и спорных механик",
+      "name_ru": "Реестр неизвестных и спорных механик",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 36",
+        "глава 36",
+        "chapter 36"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_37",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 37: Приложение: карточки Смотрителей",
+      "name_ru": "Приложение: карточки Смотрителей",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 37",
+        "глава 37",
+        "chapter 37"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_38",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 38: Приложение: карточки Любовников",
+      "name_ru": "Приложение: карточки Любовников",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 38",
+        "глава 38",
+        "chapter 38"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_39",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 39: Приложение: предметы и валюты — матрица проверки",
+      "name_ru": "Приложение: предметы и валюты — матрица проверки",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 39",
+        "глава 39",
+        "chapter 39"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_40",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 40: Каталог открытых источников",
+      "name_ru": "Каталог открытых источников",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 40",
+        "глава 40",
+        "chapter 40"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_41",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 41: Призыв (Summoning): баннеры, гарантии и подготовка",
+      "name_ru": "Призыв (Summoning): баннеры, гарантии и подготовка",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 41",
+        "глава 41",
+        "chapter 41"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_42",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 42: Дополнительные карточки рейтинговых событий",
+      "name_ru": "Дополнительные карточки рейтинговых событий",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 42",
+        "глава 42",
+        "chapter 42"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_43",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 43: Практические разборы ситуаций",
+      "name_ru": "Практические разборы ситуаций",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 43",
+        "глава 43",
+        "chapter 43"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_44",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 44: Модель знаний NOCTURNE: сущности и связи",
+      "name_ru": "Модель знаний NOCTURNE: сущности и связи",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 44",
+        "глава 44",
+        "chapter 44"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_45",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 45: Протокол сбора данных со скриншотов",
+      "name_ru": "Протокол сбора данных со скриншотов",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 45",
+        "глава 45",
+        "chapter 45"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_46",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 46: Контрольные списки игрока и гильдии",
+      "name_ru": "Контрольные списки игрока и гильдии",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 46",
+        "глава 46",
+        "chapter 46"
+      ]
+    },
+    {
+      "entity_id": "encyclopedia_chapter_47",
+      "entity_type": "encyclopedia_chapter",
+      "name": "Encyclopedia Chapter 47: Протокол ответов и обработки неопределённости",
+      "name_ru": "Протокол ответов и обработки неопределённости",
+      "source_status": "community",
+      "detail_status": "editorial_synopsis",
+      "source_ids": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "aliases": [
+        "глава 47",
+        "глава 47",
+        "chapter 47"
+      ]
     }
   ]
 }
