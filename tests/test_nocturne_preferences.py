@@ -58,6 +58,28 @@ class UserPreferenceTests(unittest.TestCase):
         self.assertIn("не переноси настройки одного участника", context)
         self.assertIn("обсценную лексику", context)
 
+    def test_community_feed_channel_subscription_can_be_saved_and_disabled(self):
+        self.store.save_community_feed_channel(
+            -100987,
+            "academy_vampires",
+            "academyvam",
+            "Академия Вампиров",
+            enabled=True,
+        )
+        saved = self.store.get_community_feed_channel(-100987)
+        self.assertTrue(saved["enabled"])
+        self.assertEqual(saved["source_id"], "academy_vampires")
+        self.assertEqual(len(self.store.list_community_feed_channels()), 1)
+
+        self.store.save_community_feed_channel(
+            -100987,
+            "academy_vampires",
+            "academyvam",
+            "Академия Вампиров",
+            enabled=False,
+        )
+        self.assertFalse(self.store.get_community_feed_channel(-100987)["enabled"])
+
     def test_invalid_saved_json_falls_back_to_defaults(self):
         with self.store.connection:
             self.store.connection.execute(
