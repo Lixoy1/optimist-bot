@@ -273,10 +273,15 @@ def validate_reply(
             if number not in evidence_numbers:
                 _error(errors, "L3", "ungrounded_number_for_claim", f"{claim.get('claim_id')}:{number}")
         weak = any(status in WEAK_EVIDENCE_STATUSES for status in statuses)
-        # Preserve provenance, but do not reject every individual strategy claim
-        # from a community guide or an archived player observation. One short
-        # qualification for the whole answer is sufficient.
-        if weak and not HEDGE_RE.search(text):
+        # Community guides and archived observations are usable strategy evidence;
+        # a single provenance note for the whole answer is enough. Truly provisional
+        # claims and player-supplied values still need attribution on the exact claim.
+        claim_needs_qualification = bool(
+            set(statuses) & {"user_provided", "hypothesis", "unverified", "unreviewed", "restricted"}
+        )
+        if claim_needs_qualification and not HEDGE_RE.search(ctext):
+            _error(errors, "L4", "weak_evidence_without_hedge", str(claim.get("claim_id")))
+        elif weak and not HEDGE_RE.search(text):
             warning = "L4:weak_evidence_without_response_qualification"
             if warning not in warnings:
                 warnings.append(warning)
