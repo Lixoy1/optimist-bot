@@ -251,6 +251,13 @@ class GameKnowledgeDomainRetrievalTests(unittest.TestCase):
         )
         self.assertEqual([item["fact_id"] for item in facts], ["rite_fact"])
 
+    def test_multi_mode_comparison_uses_neutral_intent(self):
+        query = "Сравни Арену и Войну гильдий"
+        self.assertEqual(
+            self.knowledge._guide_intent(query, domain_query=query),
+            "general",
+        )
+
     def test_bloodtide_query_does_not_retrieve_rite_of_war_guide(self):
         self.store.index_document(
             "Rite of War tactics",
