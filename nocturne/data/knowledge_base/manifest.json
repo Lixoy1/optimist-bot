@@ -3,14 +3,14 @@
   "snapshot_date": "2026-12-18",
   "sources": 131,
   "entities": 440,
-  "facts": 769,
+  "facts": 772,
   "relations": 106,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
   "guide_expansion": {
     "date": "2026-12-18",
-    "added_facts": 99,
+    "added_facts": 102,
     "added_sources": 17,
     "themes": [
       "warden progression",
@@ -52,7 +52,11 @@
       "Cross-server Arena and Banquet changes",
       "Catacombs formation, Ghost Hunting and Rite of War updates",
       "Sinistria map, Coven, Infirmary and Coalition logistics",
-      "Portal Chamber, Familiar Landscaping, Familiar Arcade and Familiar Derby"
+      "Portal Chamber, Familiar Landscaping, Familiar Arcade and Familiar Derby",
+      "resource economy and Castle collection attempt management",
+      "Prestige sources and Lord Protector level progression",
+      "Warden Power components, usage and formula uncertainty",
+      "Dominance versus Power and resource-economy bottlenecks"
     ],
     "source_types": [
       "community wiki",
@@ -65,16 +69,17 @@
       "src_gov_warden_guide",
       "src_gov_beginner_guide",
       "src_gov_partner_overview",
-      "src_gov_conclave_overview"
+      "src_gov_conclave_overview",
+      "src_worldofgeek_resources_guide"
     ]
   },
   "canonical_sources": 164,
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 257,
+  "russian_fact_localizations": 265,
   "release_note_facts": 50,
-  "bundled_russian_guides": 20,
+  "bundled_russian_guides": 21,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 119,
@@ -83,7 +88,7 @@
   },
   "russian_guide_corpus": {
     "as_of": "2026-12-18",
-    "bundled_guides": 20,
+    "bundled_guides": 21,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -105,9 +110,11 @@
       "Warden candidate matrix and attribute-specific early/midgame roster",
       "Individual Warden profiles, talent catalogs, skins and global Auras",
       "Specialized 12.5–15m Dominance sprint and single-Warden resource allocation",
-      "Official version history and system changes 1.046–1.053"
+      "Official version history and system changes 1.046–1.053",
+      "Resource economy, Prestige and Power",
+      "Power versus Dominance and Lord Protector progression"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, and official release-history index covering versions 1.046.010–1.053.006. Release notes remain separated from full mechanic specifications and live server availability."
+  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, and detailed resource economy/Prestige/Power guide. Old Power formula remains non-executable and separately classified as historical candidate."
 }
