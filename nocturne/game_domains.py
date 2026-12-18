@@ -237,9 +237,14 @@ def domain_retrieval_terms(domains: Iterable[str]) -> str:
     )
 
 
-def format_game_domain_context(query: str, docs: list[dict] | None = None) -> str:
+def format_game_domain_context(
+    query: str,
+    docs: list[dict] | None = None,
+    *,
+    contextual_query: str = "",
+) -> str:
     """Build a compact no-cross-mode contract for the current expert turn."""
-    domains = detect_game_domains(query)
+    domains = resolve_game_domains(query, contextual_query)
     if not domains:
         return ""
     lines = [
