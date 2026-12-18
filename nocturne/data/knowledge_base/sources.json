@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-18",
-  "count": 138,
+  "count": 139,
   "items": [
     {
       "source_id": "src_play_en",
@@ -2088,6 +2088,24 @@
       "source_status": "community",
       "live_game_verified": false,
       "retrieval_note": "User-provided curated encyclopedia, split into six indexed Markdown volumes; chapter citations are retained inline."
+    },
+    {
+      "source_id": "src_worldofgeek_nightwings_race_guide",
+      "type": "third_party_blog",
+      "name": "World of Geek Stuff — Nightwings Race Guide",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-nightwings-race-guide/",
+      "language": "en",
+      "reliability": "historical",
+      "observed_at": "2026-12-18",
+      "publisher": "World of Geek Stuff",
+      "notes": "Published 12 Aug 2024, updated 9 Apr 2025. Historical community guide on Nightwings Race preparation, Nectar donation to Guild Energy, Stamina in the competition phase and personal/Guild points. Schedule, current scoring and numerical values may be outdated; verify in the current client.",
+      "aliases": [
+        "src_worldofgeek_nightwings_race_guide",
+        "S17"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Explicitly cited as S17 in NOCTURNE Encyclopedia 1.0; this is a historical third-party guide, not an official/live source."
     }
   ]
 }
