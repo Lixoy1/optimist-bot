@@ -693,6 +693,15 @@ class NocturneApplication:
             if not message or message.chat.type not in {"group", "supergroup"} or not query.from_user:
                 await query.answer()
                 return
+            parts = str(query.data or "").split(":")
+            action = parts[1] if len(parts) > 1 else "settings"
+            if action == "close":
+                await query.answer()
+                await message.edit_text(
+                    "Панель настроек закрыта. Чтобы открыть её снова, отправь /settings.",
+                    reply_markup=None,
+                )
+                return
             try:
                 member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
                 status = str(getattr(member.status, "value", member.status))
@@ -701,16 +710,7 @@ class NocturneApplication:
             if status not in {"administrator", "creator"}:
                 await query.answer("Настройки группы доступны только администраторам.", show_alert=True)
                 return
-            parts = str(query.data or "").split(":")
-            action = parts[1] if len(parts) > 1 else "settings"
             current = self.store.get_group_settings(message.chat.id)
-            if action == "close":
-                await query.answer()
-                await message.edit_text(
-                    "Панель настроек закрыта. Чтобы открыть её снова, отправь /settings.",
-                    reply_markup=None,
-                )
-                return
             if action == "mode" and len(parts) == 3 and parts[2] in {"quiet", "companion", "active"}:
                 self.store.set_group_settings(
                     message.chat.id, enabled=True, mode=parts[2], updated_by=query.from_user.id
