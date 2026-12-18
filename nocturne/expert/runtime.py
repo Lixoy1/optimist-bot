@@ -554,7 +554,8 @@ async def _complete_natural_language_reply(
     fence = chr(96) * 3
     malformed = answer.lstrip().startswith(("{", "[")) or answer.lstrip().startswith(fence)
     unauthorized_personal = bool(PERSONAL_MEMORY_MENTION_RE.search(answer)) and not offered_memories
-    if not answer or malformed or unsupported or unqualified_hypotheses or unauthorized_personal:
+    generic_refusal = bool(GENERIC_REFUSAL_RE.search(answer))
+    if not answer or malformed or unsupported or unqualified_hypotheses or unauthorized_personal or generic_refusal:
         reasons = []
         if unsupported:
             reasons.append(
