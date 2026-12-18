@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-17",
-  "count": 130,
+  "count": 131,
   "items": [
     {
       "source_id": "src_play_en",
@@ -1968,6 +1968,20 @@
       "notes": "Русскоязычный сторонний обзор механик Смотрителей и четырёх атрибутов: Сила, Харизма, Интеллект и Воля. Объясняет связи атрибутов с боем и сбором ресурсов. Это не документация DreamPlus; рекламные вставки внешнего помощника не являются механикой игры, а формулы нужно сверять отдельно.",
       "aliases": [
         "gvo_warden_overview_ru"
+      ]
+    },
+    {
+      "source_id": "src_reddit_15m_dominance_guide",
+      "type": "reddit_guide",
+      "name": "Reddit — The Game of Vampires Comprehensive Guide (12.5–15 million dominance)",
+      "url": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/",
+      "language": "en",
+      "reliability": "low-medium",
+      "observed_at": "2026-12-18",
+      "publisher": "Reddit community — u/Woohoolol1234",
+      "notes": "Long player-written guide describing a highly specialized, approximately one-month push toward 12.5–15m Dominance. The author explicitly says the run benefited from a large Anniversary event Talent EXP reward and includes corrections/pitfalls. Use as a historical challenge strategy, not current meta or universal F2P advice. Do not copy its event schedule, real-money budget, VIP price assumptions or dated item prices. Distinguish its one-main-Warden strategy from the normal four-priority-Warden progression guide.",
+      "aliases": [
+        "src_reddit_15m_dominance_guide"
       ]
     }
   ]
