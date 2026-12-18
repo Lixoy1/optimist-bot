@@ -42,7 +42,8 @@
       "Fishing minigame and Dark Chasm Titan",
       "Underworld, League, Arena and Bloodtide tactical routes",
       "resource bottlenecks and roster planning across game modes",
-      "Wild Hunt Aura source conflict"
+      "Wild Hunt Aura source conflict",
+      "Individual Warden profiles, attribute-specific talent catalogs and global Auras"
     ],
     "source_types": [
       "community wiki",
@@ -62,9 +63,9 @@
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 160,
+  "russian_fact_localizations": 208,
   "release_note_facts": 12,
-  "bundled_russian_guides": 17,
+  "bundled_russian_guides": 18,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 118,
@@ -73,7 +74,7 @@
   },
   "russian_guide_corpus": {
     "as_of": "2026-12-18",
-    "bundled_guides": 17,
+    "bundled_guides": 18,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -92,9 +93,10 @@
       "Family, Heirs, School and marriage",
       "Daily activities, Masquerade, Exploration and mini-games",
       "Guild modes, League, Bloodtide, Underworld and Rite of War",
-      "Warden candidate matrix and attribute-specific early/midgame roster"
+      "Warden candidate matrix and attribute-specific early/midgame roster",
+      "Individual Warden profiles, talent catalogs, skins and global Auras"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18: added Russian family/heir routes, Warden candidate matrix with VIP gates, Masquerade/Fishing/Dark Chasm details, and tactical guides for Underworld, League, Arena, Bloodtide and Rite of War. Community source conflicts are preserved; no formulas or live schedules are inferred."
+  "notes": "Encyclopedia expansion 2026-12-18: Family/Heirs, Warden candidate matrix and individual profile catalog, daily activities, Masquerade, Fishing, Dark Chasm and guild-mode tactical routes. Community source conflicts are preserved; no formulas or live schedules are inferred."
 }
