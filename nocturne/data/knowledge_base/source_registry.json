@@ -2864,17 +2864,22 @@
         "combat_power",
         "blood",
         "nectar",
-        "bats"
+        "bats",
+        "progression",
+        "strength",
+        "allure",
+        "intellect",
+        "spirit"
       ],
-      "notes": "Русскоязычный обзор механик Смотрителей. Объяснения систем отделять от числовых формул; рекламные вставки внешнего помощника не являются механикой игры.",
-      "publisher": null,
-      "observed_at": null,
-      "source_status": "community_or_unclassified",
+      "notes": "Русскоязычный сторонний обзор механик Смотрителей и четырёх атрибутов. | Не документация DreamPlus; рекламные вставки внешнего помощника не являются механикой игры, а формулы требуют отдельной проверки.",
+      "publisher": "Game of Vampires editorial site",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
       "live_game_verified": false,
       "retrieval_note": null,
-      "sync_enabled": true,
+      "sync_enabled": false,
       "sync_interval_hours": 168,
-      "sync_policy": "stage_for_admin_approval"
+      "sync_policy": "manual_review"
     },
     {
       "source_id": "src_gamesofvampires_warden_video",
