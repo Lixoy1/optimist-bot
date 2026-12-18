@@ -28,6 +28,7 @@ from .core_v2 import CoreKnowledgeAdapter, apply_core_schema, installed_schema_v
 from .core_v2.migrations import SCHEMA_VERSION
 from .easter_eggs import EasterEggEngine
 from .knowledge import GameKnowledge
+from .game_domains import format_game_domain_context
 from .game.calculator import GameCalculator
 from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
@@ -2717,6 +2718,7 @@ class NocturneApplication:
             )
         context_parts = [
             part for part in (
+                format_game_domain_context(guide_query, docs),
                 guide_context, wiki_context, entity_context, calculator_context, core_context
             ) if part
         ]
