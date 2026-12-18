@@ -1918,11 +1918,15 @@ class NocturneApplication:
         wiki_synthesis_loaded = self.knowledge.ingest_guides(
             self.settings.data_dir / "knowledge_base"
         )
+        research_corpus_loaded = self.knowledge.ingest_guides(
+            Path(__file__).resolve().parents[1] / "knowledge"
+        )
         log.info(
-            "Loaded %d user guide files, %d bundled reference guides and %d Wiki synthesis files.",
+            "Loaded %d user guide files, %d bundled reference guides, %d Wiki synthesis files and %d research corpus files.",
             user_guides_loaded,
             bundled_guides_loaded,
             wiki_synthesis_loaded,
+            research_corpus_loaded,
         )
         await self.setup()
         sync_task = None

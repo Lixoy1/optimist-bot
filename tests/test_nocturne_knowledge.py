@@ -461,6 +461,33 @@ class UnifiedRussianKnowledgeCorpusTests(unittest.TestCase):
             ))
             store.close()
 
+    def test_vampire_new_moon_research_corpus_is_indexed_and_searchable(self):
+        from pathlib import Path
+        import tempfile
+        from nocturne.store import SQLiteStore
+
+        repository_root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "knowledge.sqlite3")
+            knowledge = GameKnowledge(
+                repository_root / "nocturne" / "data",
+                repository_root / "nocturne" / "assets",
+                store,
+            )
+            loaded = knowledge.ingest_guides(repository_root / "knowledge")
+            self.assertEqual(loaded, 9)
+
+            pet_guides = knowledge.search_guides("эволюция питомцев")
+            self.assertTrue(any(
+                "vampire_new_moon/pets_and_rankings.md" in str(item.get("source") or "")
+                for item in pet_guides
+            ))
+            warden_guides = knowledge.search_guides("связки Смотрителей и Партнёров")
+            self.assertTrue(any(
+                "vampire_new_moon/warden_partner_builds.md" in str(item.get("source") or "")
+                for item in warden_guides
+            ))
+            store.close()
 
 
 if __name__ == "__main__":
