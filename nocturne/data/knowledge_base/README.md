@@ -1,11 +1,11 @@
 # NOCTURNE Knowledge Base snapshot
 
-Snapshot: 2026-12-17.
+Snapshot: 2026-12-18 (base Wiki snapshot 2026-12-17 plus Family/Heir additions).
 
 Machine-readable registries:
-- sources.json (122)
-- entities.json (405)
-- facts.json (699)
+- sources.json (126)
+- entities.json (408)
+- facts.json (706)
 - relations.json (106)
 
 This folder is the versioned source package, not the live runtime database. It imports into the existing Core v2 schema only.
