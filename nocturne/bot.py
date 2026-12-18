@@ -1814,6 +1814,9 @@ class NocturneApplication:
                     task=task,
                     max_tokens=max(response_tokens, 1300 if task == "reasoning" else 1100),
                     repair_attempts=getattr(self.settings, "expert_repair_attempts", 1),
+                    # Regular game help uses natural prose and evidence-aware numeric
+                    # checks. Private chronology keeps the strict memory-ID contract.
+                    natural_language=not polina_memory_triggered,
                 )
                 answer = expert_reply.text
                 if not expert_reply.validated:
