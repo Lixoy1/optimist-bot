@@ -22,11 +22,20 @@ MAX_ENTRY_CHARS = 2_400
 
 
 def _tokens(value: str) -> set[str]:
-    return {
-        token.casefold().replace("ё", "е")
-        for token in _TOKEN_RE.findall(value or "")
-        if len(token) > 1
-    }
+    normalized: set[str] = set()
+    for raw in _TOKEN_RE.findall(value or ""):
+        token = raw.casefold().replace("ё", "е")
+        if len(token) <= 1:
+            continue
+        # Russian case endings otherwise make "Полину" miss a "Полина" tag.
+        if token.startswith("полин"):
+            token = "полина"
+        elif token in {"полю", "поле", "поля"}:
+            token = "поля"
+        elif token in {"банши", "баньши", "бэнши"}:
+            token = "банши"
+        normalized.add(token)
+    return normalized
 
 
 @dataclass(frozen=True)
