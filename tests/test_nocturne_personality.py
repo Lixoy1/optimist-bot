@@ -1,6 +1,6 @@
 import unittest
 
-from nocturne.easter_eggs import PHRASES
+from nocturne.easter_eggs import EasterEggEngine, PHRASES
 from nocturne.personality import CORE_PERSONALITY, build_system_prompt
 
 
@@ -37,6 +37,84 @@ class NocturnePersonalityTests(unittest.TestCase):
             self.assertNotIn("зелён", lowered)
             self.assertNotIn("изумруд", lowered)
         self.assertTrue(any("летописи" in phrase.casefold() for phrase in phrases))
+
+
+
+class PublicPolinaEasterEggTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = EasterEggEngine(cooldown_seconds=60, global_cooldown_seconds=10)
+
+    def react(self, text, *, history=None, state=None, user_id=101, now=1000):
+        return self.engine.maybe_react(
+            text, history=history or [], state=state or {},
+            user_id=user_id, now=now, allow_personal_memory=False,
+        )
+
+    def test_public_polina_trigger_does_not_require_private_memory_flag(self):
+        reaction = self.react("Полина")
+        self.assertIsNotNone(reaction)
+        self.assertEqual(reaction.category, "polina_name")
+        self.assertIn("люб", reaction.phrase.casefold())
+        self.assertTrue(reaction.next_state.get("public_polina_lore_active"))
+        participant = reaction.next_state["participants"]["101"]
+        self.assertNotIn("memory_unlocked", participant)
+
+    def test_playing_in_game_is_not_misrouted_to_blood_or_resources(self):
+        reaction = self.react("Полина играет в игру")
+        self.assertIsNotNone(reaction)
+        self.assertEqual(reaction.category, "polina_playing")
+        self.assertNotIn("кров", reaction.phrase.casefold())
+
+    def test_direct_question_about_whether_polina_affects_nocturne_has_own_reply(self):
+        reaction = self.react("Полина тебя цепляет?")
+        self.assertIsNotNone(reaction)
+        self.assertEqual(reaction.category, "polina_affect")
+        self.assertTrue(any(word in reaction.phrase.casefold() for word in ("люб", "цепля", "не пустое")))
+
+    def test_name_aliases_are_recognized_without_private_memory(self):
+        aliases = (
+            "Полиночка", "Полечка", "Полинчик", "Полюшка",
+            "Банши", "Баньши", "Бэнши", "Banshee", "Poison",
+        )
+        for alias in aliases:
+            with self.subTest(alias=alias):
+                reaction = self.react(alias, now=1000)
+                self.assertIsNotNone(reaction)
+                self.assertEqual(reaction.category, "polina_name")
+
+    def test_polya_address_and_non_name_field_are_distinguished(self):
+        greeting = self.react("Поля, привет")
+        self.assertIsNotNone(greeting)
+        self.assertEqual(greeting.category, "polya_greeting")
+        self.assertIsNone(self.react("На поле выросли цветы"))
+
+    def test_moon_and_omut_have_distinct_lore_reactions(self):
+        moon = self.react("Луна")
+        omut = self.react("Омут")
+        self.assertIsNotNone(moon)
+        self.assertIsNotNone(omut)
+        self.assertEqual(moon.category, "polina_moon")
+        self.assertEqual(omut.category, "omut")
+
+    def test_public_lore_continues_for_another_participant_without_private_data(self):
+        first = self.react("Полина", user_id=101)
+        second = self.react(
+            "Мне снова приснилась эта история",
+            state=first.next_state,
+            user_id=202,
+            now=1001,
+        )
+        self.assertIsNotNone(second)
+        self.assertEqual(second.category, "dream")
+        self.assertNotIn("memory_unlocked", second.next_state["participants"]["202"])
+
+    def test_practical_game_question_keeps_its_game_category(self):
+        reaction = self.react("Полина, сколько крови нужно на следующий уровень?")
+        self.assertIsNotNone(reaction)
+        self.assertEqual(reaction.category, "polina_game")
+
+    def test_serious_personal_messages_suppress_the_easter_egg(self):
+        self.assertIsNone(self.react("Полина умерла, мне очень тяжело"))
 
 
 class ConciseOutputRegressionTests(unittest.TestCase):
