@@ -836,6 +836,171 @@ class NocturneApplication:
                 lines += ["", f"Ожидают проверки: <b>{pending_count}</b>"]
             await self._reply_message(message, "\n".join(lines)[:3900])
 
+        @self.dispatcher.message(Command("nocturne"))
+        async def nocturne_group_command(message: Message) -> None:
+            if message.chat.type not in {"group", "supergroup"}:
+                await self._reply_message(message, "Команда управления группой работает внутри группового чата.")
+                return
+
+            argument = self._command_argument(message.text or "")
+            parts = argument.split()
+            action = parts[0].casefold() if parts else "status"
+            settings = self.store.get_group_settings(message.chat.id)
+            enabled = bool(settings.get("enabled") or self.settings.listen_group_history)
+            mode = str(settings.get("mode") or "companion")
+
+            async def caller_is_admin() -> bool:
+                if not message.from_user:
+                    return False
+                try:
+                    member = await self.bot.get_chat_member(
+                        message.chat.id, message.from_user.id
+                    )
+                    status = str(getattr(member.status, "value", member.status))
+                    return status in {"administrator", "creator"}
+                except Exception:
+                    return False
+
+            if action in {"status", "статус"}:
+                bot_member = await self.bot.get_chat_member(message.chat.id, self.bot_id)
+                bot_status = str(getattr(bot_member.status, "value", bot_member.status))
+                bot_is_admin = bot_status in {"administrator", "creator"}
+                mode_labels = {
+                    "quiet": "Тихий · только обращение к боту",
+                    "companion": "Собеседник · выборочно отвечает на открытые вопросы, игровые обсуждения и важные человеческие моменты",
+                    "active": "Активный · чаще подключается к вопросам и обсуждениям",
+                }
+                lines = [
+                    "<b>NOCTURNE · GROUP COMPANION</b>",
+                    f"Статус бота: <b>{html.escape(bot_status)}</b>",
+                    f"Контекст группы: <b>{'включён' if enabled else 'выключен'}</b>",
+                    f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>",
+                    f"История: <b>{'хранится отдельно по каждой теме' if enabled else 'не сохраняется'}</b>",
+                    "",
+                    "Включение и отключение доступны администраторам группы:",
+                    "<code>/nocturne on</code> · <code>/nocturne off</code>",
+                    "Режим: <code>/nocturne mode quiet|companion|active</code>",
+                    "Очистка истории: <code>/nocturne clear</code>",
+                ]
+                if not bot_is_admin and not self.settings.listen_group_history:
+                    lines.extend([
+                        "",
+                        "Чтобы Ноктюрн видел обычные сообщения, добавь его администратором группы без прав на удаление, блокировку или управление темами. Для чтения темы администрирование тем не требуется.",
+                    ])
+                elif bot_is_admin and not enabled:
+                    lines.extend([
+                        "",
+                        "Бот уже получает сообщения как администратор, но контекст пока выключен. Администратор группы может выполнить <code>/nocturne on</code>.",
+                    ])
+                await self._reply_message(message, "\n".join(lines))
+                return
+
+            if action not in {"on", "вкл", "включить", "off", "выкл", "выключить", "mode", "режим", "clear", "очистить"}:
+                await self._reply_message(
+                    message,
+                    "Формат: <code>/nocturne on</code>, <code>/nocturne off</code>, "
+                    "<code>/nocturne mode companion</code> или <code>/nocturne clear</code>.",
+                )
+                return
+
+            if not await caller_is_admin():
+                await self._reply_message(
+                    message,
+                    "Менять режим и историю группы может только её администратор.",
+                )
+                return
+
+            if action in {"on", "вкл", "включить"}:
+                bot_member = await self.bot.get_chat_member(message.chat.id, self.bot_id)
+                bot_status = str(getattr(bot_member.status, "value", bot_member.status))
+                if bot_status not in {"administrator", "creator"} and not self.settings.listen_group_history:
+                    await self._reply_message(
+                        message,
+                        "Сначала добавь Ноктюрна администратором группы. Дополнительные права не нужны: "
+                        "не включай удаление сообщений, блокировку участников или управление темами. "
+                        "После этого повтори <code>/nocturne on</code>.",
+                    )
+                    return
+                self.store.set_group_settings(
+                    message.chat.id,
+                    enabled=True,
+                    mode=mode,
+                    updated_by=message.from_user.id,
+                )
+                await self._reply_message(
+                    message,
+                    "<b>Ноктюрн подключился к разговору.</b> 🦇\n\n"
+                    "Теперь я учитываю новые сообщения и храню недавний контекст отдельно для каждой темы. "
+                    "Буду подключаться выборочно: отвечать на открытые вопросы, разбирать игру, помогать "
+                    "с предметами и поддерживать нормальный человеческий разговор, но не комментировать каждую реплику.\n\n"
+                    "Участники группы должны понимать, что бот получает сообщения и сохраняет ограниченную историю для контекста. "
+                    "Отключение <code>/nocturne off</code> остановит сбор и удалит историю этой группы.",
+                )
+                return
+
+            if action in {"off", "выкл", "выключить"}:
+                self.store.set_group_settings(
+                    message.chat.id,
+                    enabled=False,
+                    mode=mode,
+                    updated_by=message.from_user.id,
+                )
+                self._group_last_auto_reply_at.pop(int(message.chat.id), None)
+                await self._reply_message(
+                    message,
+                    "Ноктюрн отключён для этой группы. Сохранённая история всех её тем удалена.",
+                )
+                return
+
+            if action in {"clear", "очистить"}:
+                removed = self.store.clear_group_history(message.chat.id)
+                await self._reply_message(
+                    message,
+                    f"История этой группы очищена. Удалено сообщений: <b>{removed}</b>. Сам режим участия не изменён.",
+                )
+                return
+
+            if len(parts) < 2:
+                await self._reply_message(
+                    message,
+                    "Выбери режим: <code>quiet</code>, <code>companion</code> или <code>active</code>.",
+                )
+                return
+            requested_mode = parts[1].casefold()
+            aliases = {
+                "тихий": "quiet", "тихо": "quiet",
+                "собеседник": "companion", "обычный": "companion",
+                "активный": "active",
+            }
+            requested_mode = aliases.get(requested_mode, requested_mode)
+            if requested_mode not in {"quiet", "companion", "active"}:
+                await self._reply_message(
+                    message,
+                    "Не знаю такой режим. Используй <code>quiet</code>, <code>companion</code> или <code>active</code>.",
+                )
+                return
+            if not enabled:
+                await self._reply_message(
+                    message,
+                    "Сначала включи контекст группы командой <code>/nocturne on</code>.",
+                )
+                return
+            self.store.set_group_settings(
+                message.chat.id,
+                enabled=True,
+                mode=requested_mode,
+                updated_by=message.from_user.id,
+            )
+            descriptions = {
+                "quiet": "Только прямые обращения и ответы на сообщения Ноктюрна.",
+                "companion": "Сбалансированное участие: открытые вопросы, игровые темы и заметные человеческие моменты.",
+                "active": "Более частое участие в вопросах и обсуждениях, но с защитой от спама.",
+            }
+            await self._reply_message(
+                message,
+                f"Режим обновлён: <b>{requested_mode}</b>.\n{descriptions[requested_mode]}",
+            )
+
         @self.dispatcher.message(Command("groupstatus"))
         async def groupstatus_command(message: Message) -> None:
             if message.chat.type not in {"group", "supergroup"}:
@@ -847,10 +1012,14 @@ class NocturneApplication:
                 is_admin = bot_status in {"administrator", "creator"}
                 can_manage_topics = bool(getattr(member, "can_manage_topics", False))
                 is_forum = bool(getattr(message.chat, "is_forum", False))
+                settings = self.store.get_group_settings(message.chat.id)
+                enabled = bool(settings.get("enabled") or self.settings.listen_group_history)
                 lines = [
                     "<b>NOCTURNE · GROUP ACCESS</b>",
                     f"Статус бота: <b>{html.escape(bot_status)}</b>",
                     f"Форумные темы: <b>{'включены' if is_forum else 'не обнаружены'}</b>",
+                    f"Контекст и история: <b>{'включены' if enabled else 'выключены'}</b>",
+                    f"Режим общения: <b>{html.escape(str(settings.get('mode') or 'companion'))}</b>",
                     f"Управление темами: <b>{'есть' if can_manage_topics else 'нет'}</b>",
                     "",
                 ]
@@ -858,14 +1027,15 @@ class NocturneApplication:
                     lines.append("🟢 Бот — администратор и получает новые сообщения группы, включая обычные сообщения в темах.")
                 else:
                     lines.extend([
-                        "🟡 Бот не администратор. Telegram не показывает боту надёжный флаг текущего Privacy Mode.",
-                        "Если обычные сообщения пока не попадают в историю: @BotFather → /setprivacy → NOCTURNE → Disable,",
-                        "затем удали бота из группы и добавь его заново. После этого должны приходить новые сообщения всех тем.",
+                        "🟡 Бот не администратор. Telegram может скрывать обычные сообщения из-за Privacy Mode.",
+                        "Рекомендуемый вариант: выдать Ноктюрну статус администратора без дополнительных прав на модерацию.",
                     ])
                 lines.extend([
                     "",
-                    "Историю каждой темы Ноктюрн хранит отдельно. Личные отсылки закрыты в группах и доступны только в разрешённом личном чате.",
-                    "Право «Управление темами» нужно только для создания, переименования и закрытия тем; для чтения оно не требуется.",
+                    "Включить участие: <code>/nocturne on</code> (делает администратор группы).",
+                    "Отключить и удалить историю: <code>/nocturne off</code>.",
+                    "Право «Управление темами» для чтения не требуется.",
+                    "Приватная хроника владельца и личные заметки участников в группы не передаются.",
                 ])
                 await self._reply_message(message, "\n".join(lines))
             except Exception as exc:
@@ -874,8 +1044,6 @@ class NocturneApplication:
                     message,
                     "Не удалось проверить статус бота в этой группе. Убедись, что бот добавлен и доступен через Telegram Bot API.",
                 )
-
-
 
         @self.dispatcher.message(Command("remember"))
         async def remember_command(message: Message) -> None:
