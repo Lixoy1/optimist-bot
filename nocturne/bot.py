@@ -48,11 +48,10 @@ from .translation import (
 
 log = logging.getLogger(__name__)
 
-POLINA_MEMORY_REACTION_CATEGORIES = frozenset({
-    "polina_game", "polina_playing", "polina_affect", "polya_greeting", "polina_name", "polina_beauty",
-    "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream", "memory",
+POLINA_PUBLIC_REACTION_CATEGORIES = frozenset({
+    "polina_game", "polina_playing", "polina_affect", "polya_greeting", "polina_name",
+    "polina_beauty", "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream",
 })
-POLINA_PUBLIC_REACTION_CATEGORIES = POLINA_MEMORY_REACTION_CATEGORIES
 
 def clean_assistant_answer(text: str) -> str:
     """Remove model-added speaker labels; Telegram already identifies the bot."""
@@ -1475,7 +1474,6 @@ class NocturneApplication:
                 [item["content"] for item in history],
                 egg_state,
                 user_id=message.from_user.id,
-                allow_personal_memory=personal_memory_allowed,
             )
 
         # Store every ordinary group message when listening is enabled, even if
