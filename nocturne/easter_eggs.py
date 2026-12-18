@@ -271,10 +271,17 @@ class EasterEggEngine:
             re.IGNORECASE,
         ))
         direct_lore_trigger = direct_polina or direct_polya or direct_moon or direct_omut
+        contextual_lore_cue = public_lore_context and any(
+            pattern.search(text)
+            for pattern in (POLINA_EYES_RE, SWEET_RISK_RE, DREAM_RE, OMUT_RE)
+        )
         last_any = float(participant.get("last_any_at", 0) or 0)
-        # Explicit character and motif cues can pass the ambient cooldown, but
-        # the category cooldown below still prevents repetitive replies.
-        if now - last_any < self.global_cooldown_seconds and not direct_lore_trigger:
+        # Explicit and context-linked lore cues can pass the ambient cooldown;
+        # the per-category cooldown still prevents repetitive replies.
+        if (
+            now - last_any < self.global_cooldown_seconds
+            and not (direct_lore_trigger or contextual_lore_cue)
+        ):
             return None
         creator = bool(CREATOR_RE.search(text))
         category: str | None = None
