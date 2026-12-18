@@ -167,7 +167,8 @@ def format_channel_candidate_body(candidate: dict[str, Any], summary: str) -> st
         f"Источник: {candidate.get('source_name')} ({candidate.get('source_type')}; "
         f"доверие: {candidate.get('trust')}).\n"
         f"Дата публикации: {candidate.get('published_at') or 'не определена'}.\n"
-        f"Оригинал: {candidate.get('source_url')}.\n"
+        + (f"Последнее редактирование: {candidate.get('edited_at')}.\n" if candidate.get("edited_at") else "")
+        + f"Оригинал: {candidate.get('source_url')}.\n"
         f"Редактирование поста: {'да' if candidate.get('is_edited') else 'нет'}.\n\n"
         f"Краткий пересказ своими словами:\n{summary_text[:8_000]}\n\n"
         "Правило использования: community-прогноз не является подтверждением старта события; "
