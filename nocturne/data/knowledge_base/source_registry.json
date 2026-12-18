@@ -680,9 +680,13 @@
       "reliability": "high",
       "topics": [
         "release_history",
-        "publisher_metadata"
+        "publisher_metadata",
+        "family",
+        "children",
+        "marriage",
+        "cross_server_marriage"
       ],
-      "notes": "Use for first-party publisher version notes and named release changes, not detailed gameplay formulas or current server availability. | Reviewed 1.046.010 (SS Familiar Egg tier, Ambrosia Mutation Elixir with 100% mutation success, increased maximum Mutation Potions per egg), 1.051.013 and 1.052.004 (mutated Familiar Evolution), and 1.053.006. Year/region/date presentation may differ by App Store locale; cite version number and the listing's displayed date where relevant.",
+      "notes": "Use for first-party publisher version notes and named release changes, not detailed gameplay formulas or current server availability. | Reviewed 1.046.008 (cross-server Marriage), 1.046.010 (SS Familiar Egg tier and Ambrosia mutation item), 1.047.012 (direct Child max-level upgrade), 1.047.015 (Attribute requirement for cross-server marriage proposals), 1.051.013/1.052.004 (mutated Familiar Evolution), and 1.053.006. Year/region/date presentation may differ by App Store locale; cite version number and the listing's displayed date where relevant.",
       "publisher": "Dream Plus / Apple App Store listing",
       "observed_at": "2026-12-18",
       "source_status": "official",
