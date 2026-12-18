@@ -374,16 +374,25 @@ class NocturneApplication:
 
             if chat.type in {"group", "supergroup"}:
                 if new_active and not old_active:
+                    already_admin = new_status in {"administrator", "creator"}
+                    access_text = (
+                        "Я уже администратор и могу получать обычные сообщения группы. "
+                        "Контекст пока выключен: когда участники будут предупреждены и готовы, "
+                        "администратор может выполнить <code>/nocturne on</code>."
+                        if already_admin
+                        else
+                        "Чтобы я видел обычные сообщения, администратору нужно назначить меня "
+                        "администратором группы с минимальными разрешениями. Не выдавайте мне "
+                        "права удаления сообщений, блокировки участников или управления темами. "
+                        "После этого можно выполнить <code>/nocturne on</code>."
+                    )
                     welcome = (
                         "Привет, ковен! Я <b>Ноктюрн</b> 🦇\\n\\n"
                         "Я игровой собеседник и стратег по «Наследию Вампиров: Новолуние»: "
                         "разбираю механику, билды, рейтинги, ресурсы и скриншоты, а ещё могу "
                         "подхватывать обычный разговор. Я не модератор и не собираюсь перебивать каждую реплику.\\n\\n"
-                        "Чтобы я видел обычные сообщения, администратору нужно назначить меня "
-                        "администратором группы с минимальными разрешениями. Не выдавайте мне "
-                        "права удаления сообщений, блокировки участников или управления темами.\\n"
-                        "Затем администратор группы может выполнить <code>/nocturne on</code>. "
-                        "До включения этой команды контекст группы не сохраняется. Перед включением "
+                        f"{access_text}\\n"
+                        "До включения команды контекст группы не сохраняется. Перед включением "
                         "предупредите участников: недавние сообщения темы могут использоваться для "
                         "ответа и передаваться настроенному AI-провайдеру.\\n\\n"
                         "Напишите <code>/help</code>, чтобы узнать, что я умею."
@@ -1870,7 +1879,7 @@ class NocturneApplication:
             label = PREFERENCE_LABELS[key].get(value, value)
             lines.append(f"<b>{title}:</b> {label}")
         lines.extend(["", "Нажми на вариант, чтобы переключить настройку."])
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def _settings_keyboard(self, preferences: dict[str, str]) -> InlineKeyboardMarkup:
         rows = []
@@ -1939,7 +1948,7 @@ class NocturneApplication:
             "",
             "Твоя проверка: <code>/review</code>. Принять материал: <code>/approve ID</code>.",
         ])
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     async def _ingest_community_channel_post(self, message: Message, *, edited: bool = False) -> None:
         source = resolve_community_channel(message.chat.username)
