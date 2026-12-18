@@ -274,6 +274,24 @@ def detect_game_domains(query: str) -> tuple[str, ...]:
     return tuple(matched)
 
 
+def latest_explicit_user_domain_context(
+    history: list[dict],
+    current_query: str,
+    *,
+    is_followup: bool = False,
+) -> str:
+    """Find the last explicit game mode named by the user, but only for a follow-up."""
+    if not is_followup or detect_game_domains(current_query):
+        return ""
+    for item in reversed(history):
+        if item.get("role") != "user":
+            continue
+        content = str(item.get("content") or "")
+        if detect_game_domains(content):
+            return content
+    return ""
+
+
 def resolve_game_domains(current_query: str, contextual_query: str = "") -> tuple[str, ...]:
     """Prefer a mode explicitly named in the current turn; use history only for follow-ups."""
     current = detect_game_domains(current_query)
