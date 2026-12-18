@@ -2304,7 +2304,9 @@
       "value": "Intimacy Items/Gifts and Masquerade encounters increase Intimacy; Intimacy unlocks Scarlet Bonds and improves initial child Attributes",
       "status": "community",
       "source_ids": [
-        "fandom_lovers"
+        "fandom_lovers",
+        "gvo_lovers_overview",
+        "src_gov_partner_overview"
       ],
       "confidence": null,
       "comment": "Факт извлечён из Fandom community wiki; требует сверки с текущим клиентом/официальным источником.",
@@ -2327,7 +2329,8 @@
       "value": "Attraction Items/Gifts increase Attraction; Attraction increases Affinity gained per Date/Romance",
       "status": "community",
       "source_ids": [
-        "fandom_lovers"
+        "fandom_lovers",
+        "gvo_lovers_overview"
       ],
       "confidence": null,
       "comment": "Факт извлечён из Fandom community wiki; требует сверки с текущим клиентом/официальным источником.",
@@ -2350,7 +2353,8 @@
       "value": "Affinity can be spent to level Scarlet Bonds and provide Attribute bonuses to associated Warden",
       "status": "community",
       "source_ids": [
-        "fandom_lovers"
+        "fandom_lovers",
+        "gvo_lovers_overview"
       ],
       "confidence": null,
       "comment": "Факт извлечён из Fandom community wiki; требует сверки с текущим клиентом/официальным источником.",
@@ -2373,7 +2377,8 @@
       "value": "Date attempts refill to Lord-Level-dependent cap; Vito adds three attempts",
       "status": "community",
       "source_ids": [
-        "fandom_lovers"
+        "fandom_lovers",
+        "gvo_lovers_overview"
       ],
       "confidence": null,
       "comment": "Факт извлечён из Fandom community wiki; требует сверки с текущим клиентом/официальным источником.",
@@ -2396,7 +2401,9 @@
       "value": "Direct Romance costs Diamonds rising with Lover advancement; increases Intimacy and Affinity; produces Child if space available",
       "status": "community",
       "source_ids": [
-        "fandom_lovers"
+        "fandom_lovers",
+        "gvo_lovers_overview",
+        "src_gov_partner_overview"
       ],
       "confidence": null,
       "comment": "Факт извлечён из Fandom community wiki; требует сверки с текущим клиентом/официальным источником.",
@@ -4018,7 +4025,9 @@
       "value": "Intimacy can rise from Intimacy Items/Gifts and Masquerade encounters; it unlocks Scarlet Bonds and contributes to children initial attributes per Wiki.",
       "status": "community",
       "source_ids": [
-        "fandom_lovers"
+        "fandom_lovers",
+        "gvo_lovers_overview",
+        "src_gov_partner_overview"
       ],
       "confidence": null,
       "comment": "No conversion formula supplied.",
@@ -4035,7 +4044,8 @@
       "value": "Attraction Items/Gifts increase Attraction; higher Attraction increases Affinity gained per Date or Romance.",
       "status": "community",
       "source_ids": [
-        "fandom_lovers"
+        "fandom_lovers",
+        "gvo_lovers_overview"
       ],
       "confidence": null,
       "comment": "No full formula supplied.",
@@ -4086,7 +4096,8 @@
       "value": "Affinity can be spent to level a Lover’s Scarlet Bonds, which provide attribute bonuses to the associated Warden.",
       "status": "community",
       "source_ids": [
-        "fandom_lovers"
+        "fandom_lovers",
+        "gvo_lovers_overview"
       ],
       "confidence": null,
       "comment": "Requires a valid associated Warden relation.",
@@ -4652,7 +4663,9 @@
       "value": "Wiki lists Dating, Children training, Heir marriage, Warden upgrades, attribute/talent items, summons, skins, Conclave Seals, Familiar Boons and Lodge Affinity as growth avenues.",
       "status": "community",
       "source_ids": [
-        "fandom_dominance_growth"
+        "fandom_dominance_growth",
+        "src_worldofgeek_dominance_guide",
+        "src_fatwallet_game_guide"
       ],
       "confidence": null,
       "comment": "This is a source-provided list, not a fully ranked efficiency guide.",
@@ -5791,7 +5804,8 @@
       "value": "Amethyst Ring is used for Iron/Bronze/Silver Heirs; Ruby Ring for Gold/Platinum; Black Pearl Ring for Ruby/Diamond Heirs.",
       "status": "community",
       "source_ids": [
-        "src_fandom_rings"
+        "src_fandom_rings",
+        "src_fatwallet_game_guide"
       ],
       "confidence": 0.72,
       "comment": "Ring boxes may be random; tier mapping is Wiki-derived.",
@@ -11611,7 +11625,8 @@
       },
       "status": "community",
       "source_ids": [
-        "src_fandom_rings"
+        "src_fandom_rings",
+        "src_fatwallet_game_guide"
       ],
       "confidence": 0.72,
       "comment": "Wiki mapping for heir marriage proposal gifts; verify any localization differences.",
