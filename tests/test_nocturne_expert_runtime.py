@@ -207,6 +207,34 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Агнейи", result.text)
         self.assertIn("каталог", result.text)
 
+    async def test_fishing_reward_question_does_not_match_short_warden_alias(self):
+        facts = [{
+            "fact_id": "catalogue:wardens:warden_po",
+            "status": "community",
+            "predicate": "catalogue_entry:wardens",
+            "value": {
+                "display_name": "По",
+                "rarity": "5-star",
+                "specialty": "spirit",
+                "collection": "Wild Hunt",
+                "talents": None,
+            },
+        }]
+        answer = "За рыбалку можно получить монеты Тёмного озера, очки Aterrimus и случайные награды."
+        llm = FakeLLM([answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Ну награды какие за рыбалку че не в курсе?"}],
+            offered_facts=facts,
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertEqual(len(llm.calls), 1)
+        self.assertIn("рыбалку", result.text.casefold())
+        self.assertNotIn("По — Смотритель", result.text)
+        self.assertNotIn("подтверждение текущего баланса", result.text)
+
     async def test_personal_portrait_question_bypasses_homonymous_catalogue_lookup(self):
         facts = [{
             "fact_id": "catalogue:wardens:warden_po",
