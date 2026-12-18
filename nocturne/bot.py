@@ -390,7 +390,7 @@ class NocturneApplication:
                         "Чтобы я видел обычные сообщения, администратору нужно назначить меня "
                         "администратором группы с минимальными разрешениями. Не выдавайте мне "
                         "права удаления сообщений, блокировки участников или управления темами. "
-                        "После этого можно выполнить <code>/nocturne on</code>."
+                        "После назначения администратором я подключусь автоматически."
                     )
                     welcome = (
                         "Привет, ковен! Я <b>Ноктюрн</b> 🦇\n\n"
@@ -531,6 +531,18 @@ class NocturneApplication:
         async def settings_command(message: Message) -> None:
             if message.chat.type in {"group", "supergroup"}:
                 settings = self.store.get_group_settings(message.chat.id)
+                if not settings.get("enabled"):
+                    try:
+                        bot_member = await self.bot.get_chat_member(message.chat.id, self.bot_id)
+                        bot_status = str(getattr(bot_member.status, "value", bot_member.status))
+                    except Exception:
+                        bot_status = "member"
+                    if bot_status in {"administrator", "creator"}:
+                        settings = self.store.set_group_settings(
+                            message.chat.id,
+                            enabled=True,
+                            mode=str(settings.get("mode") or "companion"),
+                        )
                 await self._reply_message(
                     message,
                     self._group_settings_text(settings, message.chat.id),
@@ -1237,6 +1249,18 @@ class NocturneApplication:
                     return False
 
             if action in {"settings", "настройки", "menu", "меню"}:
+                if not settings.get("enabled"):
+                    try:
+                        bot_member = await self.bot.get_chat_member(message.chat.id, self.bot_id)
+                        bot_status = str(getattr(bot_member.status, "value", bot_member.status))
+                    except Exception:
+                        bot_status = "member"
+                    if bot_status in {"administrator", "creator"}:
+                        settings = self.store.set_group_settings(
+                            message.chat.id,
+                            enabled=True,
+                            mode=mode,
+                        )
                 await self._reply_message(
                     message,
                     self._group_settings_text(settings, message.chat.id),
