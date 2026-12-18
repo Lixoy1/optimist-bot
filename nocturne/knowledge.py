@@ -754,7 +754,7 @@ class GameKnowledge:
             "wiki_facts": self.search_wiki_facts(query, limit=fact_limit),
         }
 
-    def search_guides(self, query: str, limit: int = 5) -> list[dict[str, Any]]:
+    def search_guides(self, query: str, limit: int = 7) -> list[dict[str, Any]]:
         """Hybrid lexical/topic retrieval with relevant passages selected from full documents."""
         query = (query or "").strip()
         if not query or re.search(
