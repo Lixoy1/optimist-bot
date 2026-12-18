@@ -588,18 +588,17 @@ class NocturneApplication:
                     await self._delete_panel_message(message)
                     return
                 if action in {"reminders", "reminders-on", "reminders-off"}:
-                    if action != "reminders":
-                        try:
-                            member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
-                            status = str(getattr(member.status, "value", member.status))
-                        except Exception:
-                            status = "member"
-                        if status not in {"administrator", "creator"}:
-                            await query.answer(
-                                "Включать и выключать оповещения группы могут только администраторы.",
-                                show_alert=True,
-                            )
-                            return
+                    try:
+                        member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
+                        status = str(getattr(member.status, "value", member.status))
+                    except Exception:
+                        status = "member"
+                    if status not in {"administrator", "creator"}:
+                        await query.answer(
+                            "Управлять оповещениями группы могут только администраторы.",
+                            show_alert=True,
+                        )
+                        return
                     await query.answer()
                     if action == "reminders":
                         enabled = self.store.reminder_subscription_enabled(message.chat.id)
