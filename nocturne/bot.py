@@ -570,7 +570,10 @@ class NocturneApplication:
             if message.chat.type in {"group", "supergroup"}:
                 if action == "home":
                     await query.answer()
-                    await message.edit_reply_markup(reply_markup=None)
+                    await message.edit_text(
+                        "Панель закрыта. Чтобы снова открыть оповещения, отправь /reminders.",
+                        reply_markup=None,
+                    )
                     return
                 if action in {"reminders", "reminders-on", "reminders-off"}:
                     if action != "reminders":
@@ -657,7 +660,10 @@ class NocturneApplication:
             action = str(query.data or "").split(":", 1)[1]
             if action == "close":
                 await query.answer()
-                await message.edit_reply_markup(reply_markup=None)
+                await message.edit_text(
+                    "Панель оповещений закрыта. Чтобы открыть её снова, отправь /reminders.",
+                    reply_markup=None,
+                )
                 return
             if action not in {"on", "off"}:
                 await query.answer("Неизвестное действие.", show_alert=True)
@@ -700,7 +706,10 @@ class NocturneApplication:
             current = self.store.get_group_settings(message.chat.id)
             if action == "close":
                 await query.answer()
-                await message.edit_reply_markup(reply_markup=None)
+                await message.edit_text(
+                    "Панель настроек закрыта. Чтобы открыть её снова, отправь /settings.",
+                    reply_markup=None,
+                )
                 return
             if action == "mode" and len(parts) == 3 and parts[2] in {"quiet", "companion", "active"}:
                 self.store.set_group_settings(
