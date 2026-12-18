@@ -530,6 +530,20 @@ class NocturneApplication:
         @self.dispatcher.message(Command("settings"))
         async def settings_command(message: Message) -> None:
             if message.chat.type in {"group", "supergroup"}:
+                if not message.from_user:
+                    return
+                try:
+                    member = await self.bot.get_chat_member(message.chat.id, message.from_user.id)
+                    caller_status = str(getattr(member.status, "value", member.status))
+                except Exception:
+                    caller_status = "member"
+                if caller_status not in {"administrator", "creator"}:
+                    await self._reply_message(
+                        message,
+                        "Настройки Ноктюрна в группе доступны только администраторам.",
+                    )
+                    await self._delete_command_message(message)
+                    return
                 settings = self.store.get_group_settings(message.chat.id)
                 if not settings.get("enabled"):
                     try:
@@ -548,6 +562,7 @@ class NocturneApplication:
                     self._group_settings_text(settings, message.chat.id),
                     reply_markup=self._group_settings_keyboard(settings),
                 )
+                await self._delete_command_message(message)
                 return
             preferences = self.store.get_user_preferences(message.from_user.id) if message.from_user else dict(DEFAULT_USER_PREFERENCES)
             await self._reply_message(
@@ -570,10 +585,7 @@ class NocturneApplication:
             if message.chat.type in {"group", "supergroup"}:
                 if action == "home":
                     await query.answer()
-                    await message.edit_text(
-                        "Панель закрыта. Чтобы снова открыть оповещения, отправь /reminders.",
-                        reply_markup=None,
-                    )
+                    await self._delete_panel_message(message)
                     return
                 if action in {"reminders", "reminders-on", "reminders-off"}:
                     if action != "reminders":
@@ -660,10 +672,7 @@ class NocturneApplication:
             action = str(query.data or "").split(":", 1)[1]
             if action == "close":
                 await query.answer()
-                await message.edit_text(
-                    "Панель оповещений закрыта. Чтобы открыть её снова, отправь /reminders.",
-                    reply_markup=None,
-                )
+                await self._delete_panel_message(message)
                 return
             if action not in {"on", "off"}:
                 await query.answer("Неизвестное действие.", show_alert=True)
@@ -682,10 +691,7 @@ class NocturneApplication:
             enabled = action == "on"
             self.store.set_reminder_subscription(message.chat.id, enabled)
             await query.answer("Оповещения группы включены" if enabled else "Оповещения группы выключены")
-            await message.edit_text(
-                self._reminders_text(message.chat.id, group=True),
-                reply_markup=None,
-            )
+            await self._delete_panel_message(message)
 
         @self.dispatcher.callback_query(F.data.startswith("group:"))
         async def group_settings_callback(query: CallbackQuery) -> None:
@@ -697,10 +703,7 @@ class NocturneApplication:
             action = parts[1] if len(parts) > 1 else "settings"
             if action == "close":
                 await query.answer()
-                await message.edit_text(
-                    "Панель настроек закрыта. Чтобы открыть её снова, отправь /settings.",
-                    reply_markup=None,
-                )
+                await self._delete_panel_message(message)
                 return
             try:
                 member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
@@ -725,10 +728,7 @@ class NocturneApplication:
                 self._group_last_auto_reply_at.pop(int(message.chat.id), None)
                 current = self.store.get_group_settings(message.chat.id)
                 await query.answer("Ноктюрн отключён")
-                await message.edit_text(
-                    self._group_settings_text(current, message.chat.id),
-                    reply_markup=None,
-                )
+                await self._delete_panel_message(message)
                 return
             elif action == "clear":
                 removed = self.store.clear_group_history(message.chat.id)
@@ -1349,6 +1349,13 @@ class NocturneApplication:
                     return False
 
             if action in {"settings", "настройки", "menu", "меню"}:
+                if not await caller_is_admin():
+                    await self._reply_message(
+                        message,
+                        "Настройки Ноктюрна в группе доступны только администраторам.",
+                    )
+                    await self._delete_command_message(message)
+                    return
                 if not settings.get("enabled"):
                     try:
                         bot_member = await self.bot.get_chat_member(message.chat.id, self.bot_id)
@@ -1366,6 +1373,7 @@ class NocturneApplication:
                     self._group_settings_text(settings, message.chat.id),
                     reply_markup=self._group_settings_keyboard(settings),
                 )
+                await self._delete_command_message(message)
                 return
 
             if action in {"status", "статус"}:
@@ -2280,6 +2288,22 @@ class NocturneApplication:
                 candidate_id,
                 candidate["category"],
             )
+
+    async def _delete_panel_message(self, message: Message) -> None:
+        """Delete a bot-owned inline panel so it does not remain as stale group UI."""
+        try:
+            await message.delete()
+        except Exception as exc:
+            log.debug("Could not delete NOCTURNE panel message %s: %s", message.message_id, exc)
+
+    async def _delete_command_message(self, message: Message) -> None:
+        """Best-effort removal of a group command; requires bot delete-message permission."""
+        if message.chat.type not in {"group", "supergroup"}:
+            return
+        try:
+            await message.delete()
+        except Exception as exc:
+            log.debug("Could not delete group command message %s: %s", message.message_id, exc)
 
     async def _reply_message(
         self, message: Message, text: str, *, reply_markup=None
