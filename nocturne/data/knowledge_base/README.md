@@ -4,7 +4,7 @@ Snapshot: 2026-12-18 (base Wiki snapshot 2026-12-17 plus Family/Heir, Warden ros
 
 Machine-readable registries:
 - sources.json (139)
-- entities.json (undefined)
+- entities.json (495)
 - facts.json (847)
 - relations.json (114)
 
