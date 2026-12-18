@@ -22,7 +22,9 @@ POLYA_ADDRESS_RE = re.compile(
     r"вернулась|помню|снова|опять)\b)",
     re.IGNORECASE,
 )
-POLYA_CAPITAL_RE = re.compile(r"(?<!\w)Поля(?!\w)")
+POLYA_CAPITAL_RE = re.compile(
+    r"(?<!\w)Поля(?=$|\\s*[,!?…:]|\\s+(?:как|привет|ты|дела|играет|тебя|цепляет|скучаю|сказала|написала)\\b)"
+)
 CREATOR_RE = re.compile(r"(?<!\w)(?:вася|василий|оптимист|optimist)(?!\w)", re.IGNORECASE)
 POLINA_EYES_RE = re.compile(
     r"(?:красив\w*\s+глаз\w*|прекрасн\w*\s+глаз\w*|"
@@ -288,6 +290,10 @@ class EasterEggEngine:
             category = "polina_game"
         elif (direct_polina or direct_polya) and POLINA_BEAUTY_RE.search(text):
             category = "polina_beauty"
+        elif (direct_polina or direct_polya) and DREAM_RE.search(text):
+            category = "dream"
+        elif (direct_polina or direct_polya) and SWEET_RISK_RE.search(text):
+            category = "sweet_risk"
         elif direct_polina and MOON_RE.search(text):
             category = "polina_moon"
         elif direct_polina and OMUT_RE.search(text):
