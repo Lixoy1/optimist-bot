@@ -876,7 +876,7 @@ class GameKnowledge:
             )
         )
         return [
-            doc for _, doc in ranked[:max(1, min(int(limit), 6))]
+            doc for _, doc in ranked[:max(1, min(int(limit), 8))]
         ]
 
     def search_wiki_facts(self, query: str, limit: int = 14) -> list[dict[str, Any]]:
