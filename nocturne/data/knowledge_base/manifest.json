@@ -1,17 +1,17 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
-  "snapshot_date": "2026-12-17",
-  "sources": 122,
-  "entities": 405,
-  "facts": 699,
+  "snapshot_date": "2026-12-18",
+  "sources": 126,
+  "entities": 408,
+  "facts": 706,
   "relations": 106,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
   "guide_expansion": {
-    "date": "2026-12-17",
-    "added_facts": 29,
-    "added_sources": 8,
+    "date": "2026-12-18",
+    "added_facts": 36,
+    "added_sources": 12,
     "themes": [
       "warden progression",
       "inspiration sets",
@@ -26,7 +26,11 @@
       "arena",
       "lord progression",
       "Dampirology historical update",
-      "Russian Reputation calculator and simulation workflow"
+      "Russian Reputation calculator and simulation workflow",
+      "Family and Lover progression",
+      "Heir talent and Nursery/School lifecycle",
+      "adult Heirmatching and cross-server Marriage",
+      "proposal rings and family progression economy"
     ],
     "source_types": [
       "community wiki",
@@ -42,13 +46,13 @@
       "src_gov_conclave_overview"
     ]
   },
-  "canonical_sources": 157,
+  "canonical_sources": 161,
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 77,
+  "russian_fact_localizations": 84,
   "release_note_facts": 9,
-  "bundled_russian_guides": 14,
+  "bundled_russian_guides": 15,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 111,
@@ -56,8 +60,8 @@
     "unknown": 20
   },
   "russian_guide_corpus": {
-    "as_of": "2026-12-17",
-    "bundled_guides": 14,
+    "as_of": "2026-12-18",
+    "bundled_guides": 15,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -72,8 +76,10 @@
       "Underworld, Arena and Bloodtide",
       "Sinistria and Russian video research",
       "disputed values and open research questions",
-      "Russian Reputation calculator: manual simulation and automatic forecast"
+      "Russian Reputation calculator: manual simulation and automatic forecast",
+      "Family, Heirs, School and marriage"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
-  }
+  },
+  "notes": "Family expansion added 2026-12-18: 4 third-party research sources, 3 new Family entities and 7 structured facts; official release notes distinguish cross-server Marriage and direct Child max-level upgrade from community strategy."
 }
