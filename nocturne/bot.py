@@ -1958,10 +1958,10 @@ class NocturneApplication:
             "active": "Активный · чаще подключается к обсуждениям",
         }
         return (
-            "<b>NOCTURNE · НАСТРОЙКИ ГРУППЫ</b>\\n"
-            f"Статус: <b>{'подключён' if enabled else 'отключён'}</b>\\n"
-            f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>\\n"
-            f"Состояние: <b>{mute_hint}</b>\\n\\n"
+            "<b>NOCTURNE · НАСТРОЙКИ ГРУППЫ</b>\n"
+            f"Статус: <b>{'подключён' if enabled else 'отключён'}</b>\n"
+            f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>\n"
+            f"Состояние: <b>{mute_hint}</b>\n\n"
             "Добавление с правами администратора подключает меня автоматически. "
             "Фраза «помолчи» включает паузу на 10 минут; «проснись» возвращает меня раньше."
         )
