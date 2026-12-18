@@ -221,6 +221,32 @@ class GameKnowledgeDomainRetrievalTests(unittest.TestCase):
         self.assertNotIn("Dark Lake Coins", docs[0]["excerpt"])
         self.assertNotIn("Arena Skills", docs[0]["excerpt"])
 
+    def test_ambiguous_followup_inherits_only_last_explicit_player_mode(self):
+        mixed_body = (
+            "# Гильдейские режимы\n\n"
+            "## Рыбалка\n"
+            "Рыбалка даёт Dark Lake Coins.\n\n"
+            "## Rite of War\n"
+            "Для Войны гильдий нужны две команды с Dominance.\n\n"
+            "## Арена\n"
+            "Arena Skills affect PvP."
+        )
+        self.store.index_document(
+            "Guild modes overview",
+            mixed_body,
+            "community/guild-modes.md",
+            "guide",
+        )
+        docs = self.knowledge.search_guides(
+            "Что давала рыбалка? А какую команду тогда поставить?",
+            domain_query="А какую команду тогда поставить?",
+            contextual_domain_query="Война гильдий Rite of War",
+        )
+        self.assertEqual([item["title"] for item in docs], ["Guild modes overview"])
+        self.assertIn("две команды", docs[0]["excerpt"])
+        self.assertNotIn("Dark Lake Coins", docs[0]["excerpt"])
+        self.assertNotIn("Arena Skills", docs[0]["excerpt"])
+
     def test_structured_wiki_search_obeys_current_mode_filter(self):
         self.knowledge._wiki_facts = [
             {
