@@ -17,7 +17,11 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandStart
-from aiogram.types import FSInputFile, Message, BotCommand, ReplyParameters
+from aiogram.types import (
+    FSInputFile, Message, BotCommand, ReplyParameters, CallbackQuery,
+    ChatMemberUpdated, InlineKeyboardMarkup, InlineKeyboardButton,
+    BotCommandScopeAllPrivateChats, BotCommandScopeAllGroupChats,
+)
 
 from .config import Settings
 from .core_v2 import CoreKnowledgeAdapter, apply_core_schema, installed_schema_version
@@ -44,6 +48,17 @@ from .translation import (
     detect_text_language,
     source_is_eligible_for_translation,
     translation_integrity_errors,
+)
+from .preferences import (
+    DEFAULT_USER_PREFERENCES,
+    PREFERENCE_LABELS,
+    format_user_preference_context,
+)
+from .community_feeds import (
+    COMMUNITY_CHANNELS,
+    build_channel_post_candidate,
+    format_channel_candidate_body,
+    resolve_community_channel,
 )
 
 log = logging.getLogger(__name__)
@@ -315,77 +330,176 @@ class NocturneApplication:
         me = await self.bot.get_me()
         self.bot_username = (me.username or "").casefold()
         self.bot_id = me.id
-        await self.bot.set_my_commands([
-            BotCommand(command="start", description="Познакомиться с Ноктюрном"),
-            BotCommand(command="help", description="Возможности игрового бота"),
-            BotCommand(command="warden", description="Карточка Смотрителя"),
-            BotCommand(command="lover", description="Карточка Партнёра"),
-            BotCommand(command="item", description="Карточка игрового предмета"),
-            BotCommand(command="bag", description="Каталог книг, свитков и предметов"),
-            BotCommand(command="nocturne", description="Режим общения Ноктюрна в группе"),
-            BotCommand(command="calc", description="Расчёт ресурсов и характеристик"),
-            BotCommand(command="guide", description="Найти игровой гайд"),
-            BotCommand(command="sources", description="Источники локальной базы"),
-            BotCommand(command="webstatus", description="Статус живого веб-поиска"),
-            BotCommand(command="websearch", description="Проверить веб-поиск (администратор)"),
-            BotCommand(command="profile", description="Мой игровой профиль"),
-            BotCommand(command="status", description="Состояние AI-провайдера"),
-            BotCommand(command="groupstatus", description="Проверить чтение групп и тем"),
-            BotCommand(command="myid", description="Показать Telegram ID для админ-доступа"),
-            BotCommand(command="sync", description="Проверить обновления источников"),
-            BotCommand(command="review", description="Очередь обновлений базы"),
-            BotCommand(command="approve", description="Принять обновление базы"),
-            BotCommand(command="reject", description="Отклонить обновление базы"),
-            BotCommand(command="updates", description="Последние подтверждённые обновления"),
-            BotCommand(command="remember", description="Сохранить личную игровую заметку"),
-            BotCommand(command="memory", description="Посмотреть личную память"),
-            BotCommand(command="save", description="Подтвердить предложенную заметку"),
-            BotCommand(command="discard", description="Отклонить предложенную заметку"),
-            BotCommand(command="forget", description="Удалить личную заметку"),
-            BotCommand(command="setprofile", description="Обновить игровой профиль"),
-            BotCommand(command="reminders", description="Игровые напоминания и расписание"),
-        ])
+        await self.bot.set_my_commands(
+            [
+                BotCommand(command="start", description="Открыть главное меню"),
+                BotCommand(command="help", description="Что умеет Ноктюрн"),
+                BotCommand(command="settings", description="Настроить манеру общения"),
+                BotCommand(command="reminders", description="Игровые напоминания"),
+                BotCommand(command="bag", description="Книги, свитки и предметы"),
+                BotCommand(command="guide", description="Найти игровой совет или гайд"),
+                BotCommand(command="learn", description="Источники и новые материалы"),
+            ],
+            scope=BotCommandScopeAllPrivateChats(),
+        )
+        await self.bot.set_my_commands(
+            [
+                BotCommand(command="start", description="Познакомиться с Ноктюрном"),
+                BotCommand(command="help", description="Что умеет Ноктюрн"),
+                BotCommand(command="nocturne", description="Включить участие Ноктюрна в группе"),
+                BotCommand(command="reminders", description="Игровые напоминания"),
+            ],
+            scope=BotCommandScopeAllGroupChats(),
+        )
 
         @self.dispatcher.message(CommandStart())
         async def start(message: Message) -> None:
-            await self._reply_message(message, 
-                "Привет! Я <b>Ноктюрн</b> — игровой эксперт по «Наследию Вампиров: Новолуние».\n\n"
-                "В душе всё тот же Оптимист: разбираю механику, считаю ресурсы, ищу гайды "
-                "и помогаю ковену. Без пафоса на каждое сообщение, обещаю. 🦇\n\n"
-                "Начни с /help. Игровые уведомления включаются командой /reminders on."
-            )
+            if message.chat.type == "private":
+                await self._reply_message(
+                    message,
+                    "Привет! Я <b>Ноктюрн</b> — игровой напарник по «Наследию Вампиров: Новолуние». 🦇\\n\\n"
+                    "Обсуждаю игру, помогаю с героями, ресурсами и событиями, разбираю скриншоты "
+                    "и запоминаю ход разговора. Характер уже на месте, настройки — под тебя.\\n\\n"
+                    "Выбирай, что нужно, или просто пиши мне обычным сообщением.",
+                    reply_markup=self._main_menu_keyboard(),
+                )
+            else:
+                await self._reply_message(
+                    message,
+                    "Я Ноктюрн — игровой собеседник и стратег по «Наследию Вампиров». "
+                    "Могу разбирать игровые вопросы и участвовать в обсуждении. "
+                    "Чтобы я видел обычные сообщения, администратору нужно выдать мне права "
+                    "администратора с минимальными разрешениями, затем выполнить <code>/nocturne on</code>. "
+                    "Подробности — <code>/help</code>. 🦇",
+                )
 
         @self.dispatcher.message(Command("help"))
         async def help_command(message: Message) -> None:
-            await self._reply_message(message, 
-                "<b>Что умеет Ноктюрн</b>\n"
-                "/warden имя — карточка Смотрителя\n"
-                "/lover имя [male/female] — карточка Партнёра\n"
-                "/item имя или ID — карточка предмета\n"
-                "/bag — каталог книг, свитков и материалов сумки\n"
-                "/nocturne on|off|status|mode — режим собеседника в группе\n"
-                "/calc — калькуляторы ресурсов и талантов\n"
-                "/guide запрос — поиск по загруженным гайдам\n"
-                "/sources — список источников\n"
-                "/webstatus — состояние живого поиска\n"
-                "/websearch запрос — ручной поиск по открытым игровым материалам (администратор)\n"
-                "/status — AI-провайдер и доступность базы\n"
-                "/groupstatus — проверка прав чтения в группе и форумных тем\n"
-                "/updates — последние подтверждённые обновления базы\n"
-                "/profile — твой игровой профиль (только личный чат)\n"
-                "/setprofile — вручную записать свои игровые данные (необязательно)\n"
-                "/remember — сохранить заметку о своей стратегии\n"
-                "/memory — показать личные заметки и предложения\n"
-                "/save ID — подтвердить предложение сохранить факт\n"
-                "/discard ID — отклонить предложение\n"
-                "/forget ID — удалить сохранённую заметку\n"
-                "/reminders on|off — включить или выключить напоминания\n"
-                "/reminders — показать расписание и статус\n"
-                "/reminders set fishing|underworld|behemoth ЧЧ:ММ — изменить время в этом чате\n\n"
-                "Напоминания приходят в начале Рыбалки, Нижнего мира и Бегемота.\n"
-                "Расписание указано по московскому времени (МСК).\n"
-                "Администраторам: /myid, /sync, /review, /approve ID, /reject ID.\n"
-                "Можно задавать вопросы обычным сообщением или присылать скриншоты."
+            if message.chat.type in {"group", "supergroup"}:
+                help_text = (
+                    "<b>Ноктюрн в группе</b>\\n"
+                    "Задавайте игровые вопросы, обсуждайте события, делитесь результатами и скриншотами. "
+                    "Я подключаюсь к общим вопросам выборочно, не перебивая каждую реплику.\\n\\n"
+                    "Администратор может включить меня: <code>/nocturne on</code>. "
+                    "Проверить режим: <code>/nocturne status</code>.\\n"
+                    "Напоминания: <code>/reminders on</code>."
+                )
+            else:
+                help_text = (
+                    "<b>Что умеет Ноктюрн</b>\\n"
+                    "• Обсуждать механику, героев, Партнёров, питомцев и гильдии.\\n"
+                    "• Подсказывать стратегии, билды и подготовку к рейтингам.\\n"
+                    "• Разбирать скриншоты и предметы из сумки.\\n"
+                    "• Искать по загруженным руководствам и новым материалам сообщества.\\n\\n"
+                    "<b>Главные команды</b>\\n"
+                    "/start — главное меню\\n"
+                    "/settings — мат, манера, юмор и длина ответа\\n"
+                    "/reminders — включить игровые напоминания\\n"
+                    "/bag — книги, свитки и предметы\\n"
+                    "/guide тема — найти гайд\\n"
+                    "/learn — источники и новые материалы\\n\\n"
+                    "Технические команды и управление базой остаются доступны администраторам, "
+                    "но не мешают обычному меню. Можно просто писать мне без команд."
+                )
+            await self._reply_message(
+                message,
+                help_text,
+                reply_markup=self._main_menu_keyboard() if message.chat.type == "private" else None,
+            )
+
+        @self.dispatcher.message(Command("settings"))
+        async def settings_command(message: Message) -> None:
+            if message.chat.type != "private":
+                await self._reply_message(message, "Личные настройки подачи доступны в личном чате со мной.")
+                return
+            preferences = self.store.get_user_preferences(message.from_user.id) if message.from_user else dict(DEFAULT_USER_PREFERENCES)
+            await self._reply_message(
+                message,
+                self._settings_text(preferences),
+                reply_markup=self._settings_keyboard(preferences),
+            )
+
+        @self.dispatcher.message(Command("learn"))
+        async def learn_command(message: Message) -> None:
+            await self._reply_message(message, self._learn_text())
+
+        @self.dispatcher.callback_query(F.data.startswith("menu:"))
+        async def menu_callback(query: CallbackQuery) -> None:
+            message = query.message
+            if not message or not query.from_user:
+                await query.answer()
+                return
+            if message.chat.type != "private":
+                await query.answer("Личные настройки открываются в личном чате.", show_alert=True)
+                return
+            action = str(query.data or "").split(":", 1)[1]
+            await query.answer()
+            if action == "home":
+                await message.edit_text(
+                    "Главное меню Ноктюрна 🦇\\nВыбирай нужное или просто продолжай разговор.",
+                    reply_markup=self._main_menu_keyboard(),
+                )
+            elif action == "settings":
+                preferences = self.store.get_user_preferences(query.from_user.id)
+                await message.edit_text(
+                    self._settings_text(preferences),
+                    reply_markup=self._settings_keyboard(preferences),
+                )
+            elif action == "reminders":
+                enabled = self.store.reminder_subscription_enabled(message.chat.id)
+                await message.edit_text(
+                    self._reminders_text(message.chat.id),
+                    reply_markup=self._reminders_keyboard(enabled),
+                )
+            elif action in {"reminders-on", "reminders-off"}:
+                enabled = action == "reminders-on"
+                self.store.set_reminder_subscription(message.chat.id, enabled)
+                await message.edit_text(
+                    self._reminders_text(message.chat.id),
+                    reply_markup=self._reminders_keyboard(enabled),
+                )
+            elif action == "help":
+                await message.edit_text(
+                    "<b>Помощь</b>\\n"
+                    "/settings — настройки подачи\\n"
+                    "/reminders — игровые уведомления\\n"
+                    "/bag — предметы и книги\\n"
+                    "/guide тема — поиск гайда\\n"
+                    "/learn — источники и пополнение базы\\n\\n"
+                    "Игровые вопросы можно просто писать сообщением.",
+                    reply_markup=self._main_menu_keyboard(),
+                )
+            elif action == "learn":
+                await message.edit_text(
+                    self._learn_text(),
+                    reply_markup=self._main_menu_keyboard(),
+                    disable_web_page_preview=True,
+                )
+
+        @self.dispatcher.callback_query(F.data.startswith("pref:"))
+        async def preference_callback(query: CallbackQuery) -> None:
+            message = query.message
+            if not message or not query.from_user:
+                await query.answer()
+                return
+            if message.chat.type != "private":
+                await query.answer("Эти настройки личные.", show_alert=True)
+                return
+            parts = str(query.data or "").split(":")
+            if len(parts) != 3:
+                await query.answer("Не получилось прочитать настройку.", show_alert=True)
+                return
+            try:
+                preferences = self.store.set_user_preference(
+                    query.from_user.id, parts[1], parts[2]
+                )
+            except ValueError as exc:
+                await query.answer(str(exc), show_alert=True)
+                return
+            await query.answer("Сохранено")
+            await message.edit_text(
+                self._settings_text(preferences),
+                reply_markup=self._settings_keyboard(preferences),
             )
 
         @self.dispatcher.message(Command("reminders"))
