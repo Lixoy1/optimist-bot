@@ -8,6 +8,7 @@ from nocturne.game_domains import (
     resolve_game_domains,
     document_matches_domain,
     extract_domain_sections,
+    fact_matches_domain,
     format_game_domain_context,
 )
 from nocturne.knowledge import GameKnowledge
@@ -90,6 +91,33 @@ class GameDomainRoutingTests(unittest.TestCase):
         self.assertIn("Команда Rite of War", scoped)
         self.assertNotIn("Рыбалка использует", scoped)
         self.assertNotIn("Arena Skills", scoped)
+
+    def test_structured_facts_keep_mode_provenance(self):
+        rite_fact = {
+            "subject": "event:Rite of War",
+            "subject_entity_id": "event_rite_of_war",
+            "predicate": "team_stat",
+            "value": "Warden Dominance determines team health",
+        }
+        fishing_fact = {
+            "subject": "Dark Lake Temple Fishing",
+            "subject_entity_id": "event_fishing",
+            "predicate": "pulling_stat",
+            "value": "Strength is used to pull the fish",
+        }
+        self.assertTrue(fact_matches_domain(rite_fact, "rite_of_war"))
+        self.assertFalse(fact_matches_domain(fishing_fact, "rite_of_war"))
+        self.assertTrue(fact_matches_domain(fishing_fact, "fishing"))
+
+    def test_explicit_domain_id_overrides_keyword_coincidence(self):
+        fact = {
+            "domain_id": "fishing",
+            "subject": "Rite of War",
+            "predicate": "test",
+            "value": "test",
+        }
+        self.assertFalse(fact_matches_domain(fact, "rite_of_war"))
+        self.assertTrue(fact_matches_domain(fact, "fishing"))
 
     def test_rite_guardrail_separates_warden_teams_from_player_roles(self):
         context = format_game_domain_context("Команду Смотрителей на войну гильдий")
