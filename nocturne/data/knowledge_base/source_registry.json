@@ -701,12 +701,12 @@
         "treasury",
         "events"
       ],
-      "notes": "Use as first-party publisher version history for named additions and changes, not as detailed system documentation or current event calendar. | Reviewed versions 1.046.010, 1.047.012, 1.047.015, 1.049.014, 1.050.009, 1.050.019, 1.051.007, 1.052.004, 1.052.015 and 1.053.006. Cite exact version; release notes do not supply formulas, prices, all requirements or live availability.",
+      "notes": "Use as first-party publisher version history for named additions and changes, not as detailed system documentation or current event calendar. | Reviewed versions 1.046.010, 1.047.012, 1.047.015, 1.049.014, 1.050.009, 1.050.019, 1.051.007, 1.052.004, 1.052.015 and 1.053.006. Cite exact version; release notes do not supply formulas, prices, all requirements or live availability. Дополнительно используется для официальной семейной истории версий: 1.035 (15.08.2024) — оптимизации Наследников/Школы/путешествий; 1.038.005 (13.12.2024) — Синтез колец; 1.046.008 — межсерверный брак; 1.047.012 — быстрое воспитание до максимального уровня; 1.047.015 — условия по характеристикам Наследников в межсерверном браке; 1.052.015 — Бонусы отношений.",
       "publisher": "Dream Plus / Apple App Store listing",
       "observed_at": "2026-12-18",
       "source_status": "official",
       "live_game_verified": false,
-      "retrieval_note": null,
+      "retrieval_note": " Russian App Store release-history page checked for family updates 1.035, ring synthesis 1.038.005, cross-server marriage 1.046.008, quick Heir raising 1.047.012, marriage attribute requirements 1.047.015 and Relationship Buff 1.052.015.",
       "sync_enabled": true,
       "sync_interval_hours": 24,
       "sync_policy": "stage_for_admin_approval"
