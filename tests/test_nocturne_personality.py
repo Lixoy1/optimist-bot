@@ -47,7 +47,7 @@ class PublicPolinaEasterEggTests(unittest.TestCase):
     def react(self, text, *, history=None, state=None, user_id=101, now=1000):
         return self.engine.maybe_react(
             text, history=history or [], state=state or {},
-            user_id=user_id, now=now, allow_personal_memory=False,
+            user_id=user_id, now=now,
         )
 
     def test_every_polinas_lore_variant_recalls_the_shared_love_story(self):
