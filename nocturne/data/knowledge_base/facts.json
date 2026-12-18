@@ -447,7 +447,21 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_carmilla"
+      "subject_entity_id": "warden_carmilla",
+      "subject_ru": "Кармилла",
+      "predicate_ru": "Профиль Смотрителя",
+      "value_ru": {
+        "редкость": "3★",
+        "вид": "Вампир",
+        "роль": "Сенешаль",
+        "специализация": "любой из четырёх атрибутов",
+        "связанный_Партнёр": "Raven",
+        "получение": "один из пяти стартовых Смотрителей",
+        "всего_звёзд_талантов": 16
+      },
+      "comment_ru": "Стартовый гибкий Смотритель по данным Wiki; карточку и локализацию проверяй в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8393723b688d",
@@ -505,7 +519,30 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_carmilla"
+      "subject_entity_id": "warden_carmilla",
+      "subject_ru": "Кармилла",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "Сила": [
+          "Eternal Resolve (3★)",
+          "Potent Presence (1★)"
+        ],
+        "Харизма": [
+          "Dark Seduction (3★)",
+          "Sanguine Allure (1★)"
+        ],
+        "Интеллект": [
+          "Arcane Knowledge (3★)",
+          "Alchemist's Lore (1★)"
+        ],
+        "Воля": [
+          "Fiendish Foresight (3★)",
+          "Abyssal Command (1★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Кармиллы по индивидуальной карточке Wiki; скины в эту таблицу не входят.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_dde2f6087342",
@@ -552,7 +589,20 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_rudra"
+      "subject_entity_id": "warden_rudra",
+      "subject_ru": "Рудра",
+      "predicate_ru": "Профиль Смотрителя",
+      "value_ru": {
+        "редкость": "5★",
+        "метка": "Gifted",
+        "специализация": "Сила",
+        "стоимость_призыва": "10 Macabrian Coins",
+        "связанный_Партнёр": "Agneyi",
+        "всего_звёзд_талантов": 22
+      },
+      "comment_ru": "Рудра — участник Дикой Охоты и специалист по Силе по данным Wiki; условия призыва сверяй в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8a88c50ac079",
@@ -598,7 +648,27 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_rudra"
+      "subject_entity_id": "warden_rudra",
+      "subject_ru": "Рудра",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "Сила": [
+          "Wrathful Hunter (6★)",
+          "Eternal Resolve (3★)"
+        ],
+        "Харизма": [
+          "Dark Seduction (3★)"
+        ],
+        "Интеллект": [
+          "Fierce & Furious (5★)"
+        ],
+        "Воля": [
+          "Archer's Eye (5★)"
+        ]
+      },
+      "comment_ru": "Индивидуальная таблица талантов Рудры из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e977b8ee34e7",
@@ -5773,7 +5843,18 @@
       "game_version": null,
       "category": "characters",
       "import_state": "review",
-      "subject_entity_id": "warden_edward"
+      "subject_entity_id": "warden_edward",
+      "subject_ru": "Эдвард",
+      "predicate_ru": "Стартовый профиль",
+      "value_ru": {
+        "редкость": "2★",
+        "вид": "Вампир",
+        "специализация": "Интеллект",
+        "открытие": "случайный шанс на уровнях Лорда Fledgling 2–5 и Young Lord 1"
+      },
+      "comment_ru": "Историческая запись Wiki; проверяй текущий экран найма.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e21cddd14775",
@@ -5790,7 +5871,13 @@
       "game_version": null,
       "category": "characters",
       "import_state": "review",
-      "subject_entity_id": "warden_thanatos"
+      "subject_entity_id": "warden_thanatos",
+      "subject_ru": "Танатос",
+      "predicate_ru": "Открытие и специализация",
+      "value_ru": "Высокий VIP-Смотритель, которого Wiki связывает с Партнёром Morrigan/Azrael и открытием на VIP 13. Может специализироваться на всех четырёх атрибутах.",
+      "comment_ru": "В карточке Wiki используется неуверенная запись редкости 6★; не считай её подтверждённой.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3f31030430de",
@@ -8071,7 +8158,19 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_rudra"
+      "subject_entity_id": "warden_rudra",
+      "subject_ru": "Рудра",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "5★",
+        "специализация": "Сила",
+        "группа": "Дикая Охота",
+        "связанный_Партнёр": "Agneyi",
+        "стоимость_призыва": "10 Macabrian Coins"
+      },
+      "comment_ru": "Сводная карточка Рудры из индивидуальной Wiki-страницы.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_083465381e13",
@@ -8091,7 +8190,16 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_rudra"
+      "subject_entity_id": "warden_rudra",
+      "subject_ru": "Рудра",
+      "predicate_ru": "Глобальные ауры",
+      "value_ru": {
+        "Most Dangerous Game": "до +12% к Силе всех Смотрителей",
+        "Thrill of the Hunt": "до +20% к Силе всех Смотрителей"
+      },
+      "comment_ru": "Wiki описывает две отдельные ауры Рудры; дополнительное усиление Thrill of the Hunt конфликтует с русским гайдом, где указано до +30%. Не складывай значения.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_b3586595a913",
@@ -8114,7 +8222,18 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_woden"
+      "subject_entity_id": "warden_woden",
+      "subject_ru": "Вотан",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "5★",
+        "специализация": "Харизма",
+        "группа": "Дикая Охота",
+        "связанный_Партнёр": "Hela"
+      },
+      "comment_ru": "Вотан — специалист по Харизме в Дикой Охоте по данным индивидуальной Wiki-страницы.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_016a9ace4391",
@@ -8134,7 +8253,16 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_woden"
+      "subject_entity_id": "warden_woden",
+      "subject_ru": "Вотан",
+      "predicate_ru": "Глобальные ауры",
+      "value_ru": {
+        "Most Dangerous Game": "до +12% к Харизме всех Смотрителей",
+        "Thrill of the Hunt": "до +20% к Харизме всех Смотрителей"
+      },
+      "comment_ru": "Данные аур из индивидуальной Wiki-страницы Вотана; значения валютного усиления конфликтуют с русскоязычным гайдом.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_fb4f85ca3bba",
@@ -8157,7 +8285,18 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_finn"
+      "subject_entity_id": "warden_finn",
+      "subject_ru": "Финн",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "5★",
+        "специализация": "Воля",
+        "группа": "Дикая Охота",
+        "связанный_Партнёр": "Culann"
+      },
+      "comment_ru": "Финн — специалист по Воле и участник Дикой Охоты.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8d3e715090e5",
@@ -8180,7 +8319,18 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_maria"
+      "subject_entity_id": "warden_maria",
+      "subject_ru": "Мария",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "5★",
+        "специализация": "все четыре атрибута",
+        "группа": "Кровавые Тираны (Bloody Tyrants)",
+        "стоимость_призыва": "10 Supremacy Badges"
+      },
+      "comment_ru": "Мария относится к Кровавым Тиранам; её универсальная специализация не означает одинаковые таланты по звёздам.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e3e785009a4e",
@@ -8200,7 +8350,16 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_maria"
+      "subject_entity_id": "warden_maria",
+      "subject_ru": "Мария",
+      "predicate_ru": "Глобальные ауры",
+      "value_ru": {
+        "Better to be Feared": "до +7% ко всем атрибутам всех Смотрителей",
+        "Might Makes Right": "до +10% ко всем атрибутам всех Смотрителей"
+      },
+      "comment_ru": "Индивидуальная страница Марии указывает более низкие универсальные значения; не подменяй их бонусами всей группы Bloody Tyrants.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_16a18ceefb9b",
@@ -8226,7 +8385,21 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_ivan"
+      "subject_entity_id": "warden_ivan",
+      "subject_ru": "Иван",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "5★",
+        "специализация": [
+          "Харизма",
+          "Воля"
+        ],
+        "группа": "Кровавые Тираны (Bloody Tyrants)",
+        "стоимость_призыва": "10 Supremacy Badges"
+      },
+      "comment_ru": "Иван из Кровавых Тиранов специализируется на Харизме и Воле по данным Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_efdaeb5977b9",
@@ -8246,7 +8419,16 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "warden_ivan"
+      "subject_entity_id": "warden_ivan",
+      "subject_ru": "Иван",
+      "predicate_ru": "Глобальные ауры",
+      "value_ru": {
+        "Better to be Feared": "до +14% к Харизме и Воле всех Смотрителей",
+        "Might Makes Right": "до +20 к Харизме и Воле всех Смотрителей"
+      },
+      "comment_ru": "Wiki различает процентный и плоский бонусы; не трактуй +20 как +20%.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a8dd33d71e24",
@@ -8796,7 +8978,21 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_asra"
+      "subject_entity_id": "warden_asra",
+      "subject_ru": "Асра",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "2★",
+        "вид": "Вампир",
+        "специализация": [
+          "Харизма",
+          "Интеллект"
+        ],
+        "открытие": "случайный шанс на уровнях Лорда Fledgling 2–5 или Young Lord 1"
+      },
+      "comment_ru": "Профиль Асры из community Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_6b42c8c44294",
@@ -8829,7 +9025,29 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_asra"
+      "subject_entity_id": "warden_asra",
+      "subject_ru": "Асра",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 12,
+        "Сила": [
+          "Potent Presence (1★)"
+        ],
+        "Харизма": [
+          "Dark Seduction (3★)",
+          "Exquisite Domination (2★)"
+        ],
+        "Интеллект": [
+          "Arcane Knowledge (3★)",
+          "Shadowed Stratagems (2★)"
+        ],
+        "Воля": [
+          "Abyssal Command (1★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Асры из индивидуальной страницы Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3739e958c874",
@@ -8853,7 +9071,18 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_edward"
+      "subject_entity_id": "warden_edward",
+      "subject_ru": "Эдвард",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "2★",
+        "вид": "Вампир",
+        "специализация": "Интеллект",
+        "открытие": "случайный шанс на уровнях Лорда Fledgling 2–5 или Young Lord 1"
+      },
+      "comment_ru": "Профиль Эдварда из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_046aad13e9f9",
@@ -8885,7 +9114,28 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_edward"
+      "subject_entity_id": "warden_edward",
+      "subject_ru": "Эдвард",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 10,
+        "Сила": [
+          "Furious Strikes (2★)"
+        ],
+        "Харизма": [
+          "Exquisite Domination (2★)"
+        ],
+        "Интеллект": [
+          "Arcane Knowledge (3★)",
+          "Shadowed Stratagems (2★)"
+        ],
+        "Воля": [
+          "Abyssal Command (1★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Эдварда из индивидуальной страницы Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_6cdf11f3c51b",
@@ -8927,7 +9177,19 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_harker"
+      "subject_entity_id": "warden_harker",
+      "subject_ru": "Харкер",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "3★",
+        "вид": "Gifted",
+        "специализация": "Сила",
+        "связанный_Партнёр": "Alexis",
+        "открытие": "глава Исследования 5-3"
+      },
+      "comment_ru": "Профиль Харкерa из Wiki; точные условия локализации и доступности проверяй в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_f497ca9718cd",
@@ -8960,7 +9222,29 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_harker"
+      "subject_entity_id": "warden_harker",
+      "subject_ru": "Харкер",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 16,
+        "Сила": [
+          "Badge and Coffee (4★)",
+          "Eternal Resolve (3★)",
+          "Furious Strikes (2★)"
+        ],
+        "Харизма": [
+          "Dark Seduction (3★)"
+        ],
+        "Интеллект": [
+          "Alchemist's Lore (1★)"
+        ],
+        "Воля": [
+          "Fiendish Foresight (3★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Харкерa из Wiki; не путай сумму звёзд талантов и редкость персонажа.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_c4350e65f1ee",
@@ -8986,7 +9270,22 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_candace"
+      "subject_entity_id": "warden_candace",
+      "subject_ru": "Кэндис",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "4★",
+        "вид": "Вампир",
+        "специализация": [
+          "Сила",
+          "Интеллект"
+        ],
+        "связанный_Партнёр": "Aisha/Ajani",
+        "открытие": "глава Исследования 120-6 и Main Quest #694"
+      },
+      "comment_ru": "Профиль Кэндис из community Wiki; позднее условие открытия нужно сверять с текущей версией.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_135098faca12",
@@ -9019,7 +9318,29 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_candace"
+      "subject_entity_id": "warden_candace",
+      "subject_ru": "Кэндис",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 20,
+        "Сила": [
+          "Ancient Law (4★)",
+          "Furious Strikes (2★)"
+        ],
+        "Харизма": [
+          "Dark Seduction (3★)"
+        ],
+        "Интеллект": [
+          "Queen of Ethiopia (5★)",
+          "Arcane Knowledge (3★)"
+        ],
+        "Воля": [
+          "Fiendish Foresight (3★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Кэндис из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_56fe110ae019",
@@ -9045,7 +9366,22 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_aurelia"
+      "subject_entity_id": "warden_aurelia",
+      "subject_ru": "Аурелия",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "4★",
+        "вид": "Вампир",
+        "специализация": [
+          "Сила",
+          "Харизма"
+        ],
+        "связанный_Партнёр": "Estella/Nick",
+        "открытие": "награда VIP 5"
+      },
+      "comment_ru": "Профиль Аурелии; связанный Партнёр и условия могут зависеть от локализации/версии.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8fb22c8dd0a4",
@@ -9080,7 +9416,31 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_aurelia"
+      "subject_entity_id": "warden_aurelia",
+      "subject_ru": "Аурелия",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 28,
+        "Сила": [
+          "Bridezilla (6★)",
+          "Eternal Resolve (3★)",
+          "Furious Strikes (2★)"
+        ],
+        "Харизма": [
+          "Veiled Beauty (6★)",
+          "Dark Seduction (3★)",
+          "Exquisite Domination (2★)"
+        ],
+        "Интеллект": [
+          "Arcane Knowledge (3★)"
+        ],
+        "Воля": [
+          "Fiendish Foresight (3★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Аурелии из Wiki; всего 28 звёзд по сумме талантов.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_c1493fc79622",
@@ -9099,7 +9459,15 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_aurelia"
+      "subject_entity_id": "warden_aurelia",
+      "subject_ru": "Аурелия",
+      "predicate_ru": "Глобальная аура",
+      "value_ru": {
+        "Black Widow": "до +6% к Силе и Воле всех Смотрителей"
+      },
+      "comment_ru": "Бонус ауры отличается от личных специализаций Аурелии; не выводи его только из её профиля.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_598fb888ff14",
@@ -9124,7 +9492,19 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_cornelius"
+      "subject_entity_id": "warden_cornelius",
+      "subject_ru": "Корнелиус",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "3★",
+        "вид": "Вампир",
+        "специализация": "Сила",
+        "связанный_Партнёр": "Cordelia/Ward",
+        "открытие": "случайное предложение на Young Lord 2–4, Elevated Lord 1/2/4, Venerable Lord 1/2/4"
+      },
+      "comment_ru": "Профиль Корнелиуса из Wiki; условия случайных предложений исторические.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_82873d18b532",
@@ -9157,7 +9537,29 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_cornelius"
+      "subject_entity_id": "warden_cornelius",
+      "subject_ru": "Корнелиус",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 16,
+        "Сила": [
+          "Money Bags (4★)",
+          "Eternal Resolve (3★)",
+          "Potent Presence (1★)"
+        ],
+        "Харизма": [
+          "Exquisite Domination (2★)"
+        ],
+        "Интеллект": [
+          "Shadowed Stratagems (2★)"
+        ],
+        "Воля": [
+          "Ambitious Heart (4★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Корнелиуса из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_45740b5868e0",
@@ -9181,7 +9583,18 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_lucian"
+      "subject_entity_id": "warden_lucian",
+      "subject_ru": "Люциан",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "2★",
+        "вид": "Вампир",
+        "специализация": "Воля",
+        "открытие": "стартовый Смотритель после первого обучающего этапа Исследования"
+      },
+      "comment_ru": "Люциан — стартовый Смотритель по старой Wiki-карточке; сверяй состав стартовых героев в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_dc938099a328",
@@ -9214,7 +9627,29 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_lucian"
+      "subject_entity_id": "warden_lucian",
+      "subject_ru": "Люциан",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 10,
+        "Сила": [
+          "Potent Presence (1★)"
+        ],
+        "Харизма": [
+          "Exquisite Domination (2★)"
+        ],
+        "Интеллект": [
+          "Alchemist's Lore (1★)"
+        ],
+        "Воля": [
+          "Fiendish Foresight (3★)",
+          "Shattered Reflections (2★)",
+          "Abyssal Command (1★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Люциана из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_1568299214b8",
@@ -10467,7 +10902,22 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_julie"
+      "subject_entity_id": "warden_julie",
+      "subject_ru": "Джули",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "3★",
+        "вид": "Вампир",
+        "специализация": [
+          "Харизма",
+          "Интеллект"
+        ],
+        "связанный_Партнёр": "Gabrielle/Gabriel",
+        "открытие": "случайное предложение на Young Lord 2–4, Elevated Lord 1/2/4, Venerable Lord 1/2/4"
+      },
+      "comment_ru": "Профиль Джули из Wiki; условие открытия следует считать историческим.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_f6b2bcb18b48",
@@ -10500,7 +10950,29 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_julie"
+      "subject_entity_id": "warden_julie",
+      "subject_ru": "Джули",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 16,
+        "Сила": [
+          "Furious Strikes (2★)"
+        ],
+        "Харизма": [
+          "Femme Fatale (4★)",
+          "Exquisite Domination (2★)"
+        ],
+        "Интеллект": [
+          "Thief in the Night (4★)",
+          "Shadowed Stratagems (2★)"
+        ],
+        "Воля": [
+          "Shattered Reflections (2★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Джули из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_482b7eeb43c9",
@@ -10519,7 +10991,15 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_julie"
+      "subject_entity_id": "warden_julie",
+      "subject_ru": "Джули",
+      "predicate_ru": "Бонус скина",
+      "value_ru": {
+        "Violent Violet": "+5 к таланту Харизмы; +50 к опыту коллекции"
+      },
+      "comment_ru": "Бонус указан для конкретного скина; не подразумевает, что скин доступен сейчас.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_0161b2e70b05",
@@ -10544,7 +11024,19 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_morien"
+      "subject_entity_id": "warden_morien",
+      "subject_ru": "Мориен",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "3★",
+        "вид": "Вампир",
+        "специализация": "Сила",
+        "связанный_Партнёр": "Elaine/Gawain",
+        "открытие": "случайное предложение на Young Lord 2–4, Elevated Lord 1/2/4, Venerable Lord 1/2/4"
+      },
+      "comment_ru": "Профиль Мориена из Wiki; условия случайных предложений могут быть устаревшими.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8b51fc19fce8",
@@ -10577,7 +11069,29 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_morien"
+      "subject_entity_id": "warden_morien",
+      "subject_ru": "Мориен",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 16,
+        "Сила": [
+          "Gallant Sojourner (4★)",
+          "Eternal Resolve (3★)",
+          "Furious Strikes (2★)"
+        ],
+        "Харизма": [
+          "Exquisite Domination (2★)"
+        ],
+        "Интеллект": [
+          "Shadowed Stratagems (2★)"
+        ],
+        "Воля": [
+          "Fiendish Foresight (3★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Мориена из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_1f0ff9b6e7cc",
@@ -10596,7 +11110,15 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_morien"
+      "subject_entity_id": "warden_morien",
+      "subject_ru": "Мориен",
+      "predicate_ru": "Бонус скина",
+      "value_ru": {
+        "Road Warrior": "+5 к таланту Силы; +50 к опыту коллекции"
+      },
+      "comment_ru": "Бонус указан для конкретного скина; не подразумевает его текущую доступность.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9b1bbce355f4",
@@ -10618,7 +11140,18 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_mortimer"
+      "subject_entity_id": "warden_mortimer",
+      "subject_ru": "Мортимер",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "2★",
+        "вид": "Вампир",
+        "специализация": "любой атрибут (гибкий)",
+        "открытие": "случайное предложение на Fledgling Lord 2/3/4/5 или Young Lord 1"
+      },
+      "comment_ru": "Профиль Мортимера из Wiki; условия случайных предложений исторические.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_1271c20f66f9",
@@ -10649,7 +11182,27 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_mortimer"
+      "subject_entity_id": "warden_mortimer",
+      "subject_ru": "Мортимер",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 9,
+        "Сила": [
+          "Eternal Resolve (3★)"
+        ],
+        "Харизма": [
+          "Dark Seduction (2★)"
+        ],
+        "Интеллект": [
+          "Shadowed Stratagems (2★)"
+        ],
+        "Воля": [
+          "Shattered Reflections (2★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Мортимера из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_1a325cc12e92",
@@ -10674,7 +11227,19 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_piper"
+      "subject_entity_id": "warden_piper",
+      "subject_ru": "Пайпер",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "3★",
+        "вид": "Вампир",
+        "специализация": "Воля",
+        "связанный_Партнёр": "Hanna/Hugo",
+        "открытие": "случайное предложение на Young Lord 2–4, Elevated Lord 1/2/4, Venerable Lord 1/2/4"
+      },
+      "comment_ru": "Профиль Пайпер из Wiki; условия случайных предложений исторические.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_7a30118b2ebb",
@@ -10707,7 +11272,29 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_piper"
+      "subject_entity_id": "warden_piper",
+      "subject_ru": "Пайпер",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 16,
+        "Сила": [
+          "Eternal Resolve (3★)"
+        ],
+        "Харизма": [
+          "Exquisite Domination (2★)"
+        ],
+        "Интеллект": [
+          "Arcane Knowledge (3★)"
+        ],
+        "Воля": [
+          "Eyes in the Dark (4★)",
+          "Fiendish Foresight (3★)",
+          "Abyssal Command (1★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Пайпер из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_6ab07aa6a91e",
@@ -10726,7 +11313,15 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_piper"
+      "subject_entity_id": "warden_piper",
+      "subject_ru": "Пайпер",
+      "predicate_ru": "Бонус скина",
+      "value_ru": {
+        "Midnight Blight": "+5 к таланту Воли; +50 к опыту коллекции"
+      },
+      "comment_ru": "Бонус конкретного скина; не подразумевает текущую доступность.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_fd664526af27",
@@ -10749,7 +11344,19 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_cleo"
+      "subject_entity_id": "warden_cleo",
+      "subject_ru": "Клео",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "4★",
+        "вид": "Вампир",
+        "специализация": "любой атрибут (гибкий)",
+        "связанный_Партнёр": "Nefertiti/Ramses",
+        "открытие": "VIP 3"
+      },
+      "comment_ru": "Профиль Клео из Wiki; VIP-порог проверяй в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9d032c218b43",
@@ -10783,7 +11390,30 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_cleo"
+      "subject_entity_id": "warden_cleo",
+      "subject_ru": "Клео",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 24,
+        "Сила": [
+          "Picture Perfect (6★)"
+        ],
+        "Харизма": [
+          "Captivating Glance (5★)",
+          "Sanguine Allure (1★)"
+        ],
+        "Интеллект": [
+          "Unite and Conquer (5★)",
+          "Alchemist's Lore (1★)"
+        ],
+        "Воля": [
+          "Ocean Sunset (5★)",
+          "Abyssal Command (1★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Клео из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_58779286a4ae",
@@ -10802,7 +11432,15 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_cleo"
+      "subject_entity_id": "warden_cleo",
+      "subject_ru": "Клео",
+      "predicate_ru": "Глобальная аура",
+      "value_ru": {
+        "Queen of the Nile": "до +6% к Харизме и Воле всех Смотрителей"
+      },
+      "comment_ru": "Глобальная аура Клео; не путай с личной специализацией Клео.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9af4391ca79d",
@@ -10821,7 +11459,15 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_cleo"
+      "subject_entity_id": "warden_cleo",
+      "subject_ru": "Клео",
+      "predicate_ru": "Бонус скина",
+      "value_ru": {
+        "Eternal Queen": "+10 к таланту Харизмы; +100 к опыту коллекции"
+      },
+      "comment_ru": "Бонус конкретного скина; проверяй доступность в текущей версии.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_c77e0f4c7f92",
@@ -10849,7 +11495,22 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_erzsebet"
+      "subject_entity_id": "warden_erzsebet",
+      "subject_ru": "Эржебет",
+      "predicate_ru": "Краткий профиль",
+      "value_ru": {
+        "редкость": "5★",
+        "вид": "Вампир",
+        "специализация": [
+          "Харизма",
+          "Интеллект"
+        ],
+        "группа": "Кровавые Тираны",
+        "стоимость_призыва": "10 Supremacy Badges"
+      },
+      "comment_ru": "Эржебет относится к Кровавым Тиранам; сведения из индивидуальной Wiki-карточки.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_b88acbe86f72",
@@ -10886,7 +11547,33 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_erzsebet"
+      "subject_entity_id": "warden_erzsebet",
+      "subject_ru": "Эржебет",
+      "predicate_ru": "Таланты по атрибутам",
+      "value_ru": {
+        "всего_звёзд": 34,
+        "Сила": [
+          "Protector's Hand (5★)",
+          "Potent Presence (1★)"
+        ],
+        "Харизма": [
+          "Seductive Embrace (6★)",
+          "Dark Seduction (3★)",
+          "Sanguine Allure (1★)"
+        ],
+        "Интеллект": [
+          "Knowledge of the Void (6★)",
+          "Arcane Knowledge (3★)",
+          "Alchemist's Lore (1★)"
+        ],
+        "Воля": [
+          "Fearful Hunting (5★)",
+          "Abyssal Command (1★)"
+        ]
+      },
+      "comment_ru": "Таблица талантов Эржебет из Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_ee61adec5570",
@@ -10906,7 +11593,16 @@
       "game_version": null,
       "category": "warden_profile",
       "import_state": "review",
-      "subject_entity_id": "warden_erzsebet"
+      "subject_entity_id": "warden_erzsebet",
+      "subject_ru": "Эржебет",
+      "predicate_ru": "Глобальные ауры",
+      "value_ru": {
+        "Better to be Feared": "до +14% к Харизме и Интеллекту всех Смотрителей",
+        "Might Makes Right": "до +20 к Харизме и Интеллекту всех Смотрителей"
+      },
+      "comment_ru": "Wiki хранит процентный и плоский эффекты отдельно. +20 — плоская прибавка, не +20%.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_0f12df4cff02",
