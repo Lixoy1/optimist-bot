@@ -21,6 +21,11 @@ class ContextualGuideQueryTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertRegex(phrase, GAME_TERMS)
 
+    def test_named_wardens_are_game_queries_without_generic_game_words(self):
+        for phrase in ("Рудра", "Carmilla", "Клео", "Erzsebet", "Аурелия"):
+            with self.subTest(phrase=phrase):
+                self.assertRegex(phrase, GAME_TERMS)
+
     def test_guild_modes_and_minigames_are_game_queries(self):
         for phrase in (
             "Как устроена Лига Смотрителей?",
