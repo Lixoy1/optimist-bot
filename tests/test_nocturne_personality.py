@@ -25,7 +25,7 @@ class NocturnePersonalityTests(unittest.TestCase):
     def test_short_followups_do_not_repeat_the_previous_advice(self):
         prompt = CORE_PERSONALITY.casefold()
         self.assertIn("не пересказывай только что выданный совет", prompt)
-        self.assertIn("подхвати именно эту реплику", prompt)
+        self.assertIn("ответь на эмоцию, шутку или новую мысль", prompt)
 
     def test_personal_legend_hint_gets_a_natural_but_bounded_reply(self):
         prompt = build_system_prompt(egg_hint="Красивые глаза и лунный мотив.")
