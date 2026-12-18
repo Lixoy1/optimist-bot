@@ -398,13 +398,15 @@ class NocturneApplication:
                         "разбираю механику, билды, рейтинги, ресурсы и скриншоты, а ещё могу "
                         "подхватывать обычный разговор. Я не модератор и не собираюсь перебивать каждую реплику.\n\n"
                         f"{access_text}\n"
-                        ("Контекст группы включён автоматически. Недавние сообщения темы и имя автора "
-                         "могут использоваться для ответа и передаваться настроенному AI-провайдеру. "
-                         "Управление: <code>/nocturne settings</code>; отключение: <code>/nocturne off</code>.\n\n")
-                        if already_admin else
-                        ("До назначения администратором я не вижу обычные сообщения группы. "
-                         "После назначения подключусь автоматически.\n\n")
-                        "Напишите <code>/help</code>, чтобы узнать, что я умею."
+                        + (
+                            "Контекст группы включён автоматически. Недавние сообщения темы и имя автора "
+                            "могут использоваться для ответа и передаваться настроенному AI-провайдеру. "
+                            "Настройки: <code>/nocturne settings</code>; отключение: <code>/nocturne off</code>.\n\n"
+                            if already_admin else
+                            "До назначения администратором я не вижу обычные сообщения группы. "
+                            "После назначения подключусь автоматически.\n\n"
+                        )
+                        + "Напишите <code>/help</code>, чтобы узнать, что я умею."
                     )
                     await self.bot.send_message(chat_id=chat.id, text=welcome)
                 elif new_status in {"administrator", "creator"} and old_status not in {"administrator", "creator"}:
@@ -415,20 +417,11 @@ class NocturneApplication:
                     await self.bot.send_message(
                         chat_id=chat.id,
                         text=(
-                            "Права администратора получены. Я автоматически подключился к разговору. 🦇\\n"
+                            "Права администратора получены. Я автоматически подключился к разговору. 🦇\n"
                             "Режим: «Собеседник». Настройки: <code>/nocturne settings</code>; "
-                            "отключение: <code>/nocturne off</code>.\\n\\n"
+                            "отключение: <code>/nocturne off</code>.\n\n"
                             "Недавний контекст темы и имя автора могут использоваться для ответа "
                             "и передаваться настроенному AI-провайдеру."
-                        ),
-                    )
-                elif new_active and old_status == "member" and new_status in {"administrator", "creator"}:
-                    await self.bot.send_message(
-                        chat_id=chat.id,
-                        text=(
-                            "Спасибо, теперь я администратор и могу получать обычные сообщения группы. 🦇\n"
-                            "Историю пока не сохраняю. Когда участники будут предупреждены и готовы, "
-                            "администратор может включить моё участие командой <code>/nocturne on</code>."
                         ),
                     )
                 elif old_status in {"administrator", "creator"} and new_status in {"member", "restricted"}:
@@ -2338,7 +2331,7 @@ class NocturneApplication:
 
         is_private = message.chat.type == "private"
         if not is_private:
-            normalized = re.sub(r"\\s+", " ", user_text.casefold()).strip(" .,!?:;")
+            normalized = re.sub(r"\s+", " ", user_text.casefold()).strip(" .,!?:;")
             if re.fullmatch(r"(?:ноктюрн[ ,:;-]*)?(?:помолчи|замолчи|молчи)(?: 10 минут)?", normalized):
                 self._group_muted_until[int(message.chat.id)] = time.monotonic() + 600
                 await self._reply_message(message, "Понял. Ухожу в тень на 10 минут. 🦇")
