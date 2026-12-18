@@ -1867,7 +1867,7 @@
       "reliability": "medium_low",
       "observed_at": "2026-12-18",
       "publisher": "LDPlayer",
-      "notes": "Published 2024-04-27. Detailed third-party guide for Intimacy/Attraction, dates, Romance, Lover's Lodge, Nursery, School, child training, adulthood and capacities. Use mechanics as community reference; school slots, adult caps and travel thresholds are historical and must be checked in current client.",
+      "notes": "Published 2024-04-27. Detailed third-party guide for Intimacy/Attraction, dates, Romance, Lover's Lodge party choices, Lover skins/gender, Nursery, School, child training, adulthood and capacities. Use mechanics as community reference; school slots, adult caps and travel thresholds are historical and must be checked in current client.",
       "aliases": [
         "src_ldplayer_family_guide"
       ]
@@ -1881,7 +1881,7 @@
       "reliability": "medium",
       "observed_at": "2026-12-18",
       "publisher": "BlueStacks Content Team",
-      "notes": "Third-party overview of Masquerade Lover discovery, Luck, Intimacy and Attraction, Romance, children, training and marriage. Useful for the broad gameplay loop; does not provide complete numerical formulas or current limits.",
+      "notes": "Third-party overview of Masquerade Lover discovery, Luck, gender selection, Intimacy and Attraction, Romance, children, training and marriage. Useful for the broad gameplay loop; does not provide complete numerical formulas or current limits.",
       "aliases": [
         "src_bluestacks_family_guide"
       ]
