@@ -79,8 +79,14 @@ DOMAIN_LABELS_RU = {
 # become an Arena guide.
 DOCUMENT_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
     "rite_of_war": (
-        re.compile(r"\brite\s+of\s+war\b", re.IGNORECASE),
-        re.compile(r"\bвойн\w*\s+гильд\w*|\bгильд\w*\s+войн\w*", re.IGNORECASE),
+        re.compile(
+            r"\brite\s+of\s+war\b|\bguild\s+war\b|\bguild\s+vs\s+guild\b",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            r"\bвойн\w*\s+гильд\w*|\bгильд\w*\s+войн\w*|\bгвг\b",
+            re.IGNORECASE,
+        ),
     ),
     "fishing": (
         re.compile(r"\bрыбалк\w*|\bfishing\b|\bdark\s+lake(?:\s+temple)?\b", re.IGNORECASE),
