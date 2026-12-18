@@ -511,6 +511,8 @@ def _clean_natural_answer(
         warnings.append("unauthorized_personal_reference_removed")
     if removed_meta:
         warnings.append("internal_meta_sentence_removed")
+    if removed_refusal:
+        warnings.append("generic_numeric_refusal_removed")
     return cleaned[:3500], warnings
 
 
