@@ -1736,18 +1736,37 @@ class NocturneApplication:
         is_private = message.chat.type == "private"
         addressed = self._is_group_addressed(message, user_text)
         thread_id = int(message.message_thread_id or 0)
+        group_settings = (
+            self.store.get_group_settings(message.chat.id)
+            if not is_private else {"enabled": False, "mode": "companion"}
+        )
+        group_history_enabled = bool(
+            not is_private
+            and (
+                self.settings.listen_group_history
+                or group_settings.get("enabled")
+            )
+        )
+        group_mode = str(group_settings.get("mode") or "companion")
+        if self.settings.ambient_group_replies and not group_settings.get("enabled"):
+            group_mode = "active"
 
-        # History is scoped to the current forum topic and is never read in
-        # groups unless participants explicitly enabled group-history retention.
+        # Forum history is isolated by thread. A group transcript is read only
+        # when this group explicitly opted in or the operator enabled global retention.
         history = self._recent_context_history(
-            message.chat.id, thread_id, is_private=is_private
+            message.chat.id,
+            thread_id,
+            is_private=is_private,
+            group_enabled=group_history_enabled,
         )
         history = build_reply_context(
             history,
             message,
             self.bot_id,
             is_private=is_private,
-            listen_group_history=self.settings.listen_group_history,
+            listen_group_history=(
+                self.settings.listen_group_history or group_history_enabled
+            ),
         )
         egg_state = self.store.get_egg_state(message.chat.id)
         reaction = None
@@ -1770,9 +1789,9 @@ class NocturneApplication:
                 allow_personal_memory=personal_memory_allowed,
             )
 
-        # Store every ordinary group message when listening is enabled, even if
-        # NOCTURNE decides not to interrupt the conversation with a reply.
-        if is_private or self.settings.listen_group_history:
+        # Once a group opts in, retain incoming messages (including silent turns)
+        # so NOCTURNE can follow the conversation rather than only the last mention.
+        if is_private or group_history_enabled or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
                 "user",
@@ -1782,10 +1801,38 @@ class NocturneApplication:
                 thread_id=thread_id,
             )
 
-        # In groups, speak only when addressed, when a meaningful Easter egg
-        # matched, or when ambient replies were explicitly enabled.
-        if not is_private and not addressed and reaction is None and not self.settings.ambient_group_replies:
-            return
+        if not is_private and not addressed and reaction is None:
+            replied_user = getattr(
+                getattr(message.reply_to_message, "from_user", None),
+                "id",
+                None,
+            )
+            reply_to_human = bool(
+                message.reply_to_message
+                and replied_user is not None
+                and replied_user != self.bot_id
+            )
+            if group_history_enabled:
+                should_join = should_respond_in_group(
+                    user_text,
+                    mode=group_mode,
+                    addressed=addressed,
+                    reaction=bool(reaction),
+                    reply_to_human=reply_to_human,
+                )
+            elif self.settings.ambient_group_replies:
+                should_join = should_respond_in_group(
+                    user_text,
+                    mode="active",
+                    reply_to_human=reply_to_human,
+                )
+            else:
+                should_join = False
+            if not should_join:
+                return
+            # Explicit mentions and replies to NOCTURNE bypass this cooldown.
+            if not self._group_auto_reply_allowed(message.chat.id):
+                return
 
         # A natural-language portrait request should use the catalogue asset pipeline,
         # not ask the language model whether it has access to images.
@@ -1807,7 +1854,7 @@ class NocturneApplication:
                         "но загрузить портрет из источника сейчас не удалось."
                     )
                     await self._reply_message(message, html.escape(assistant_record))
-                if is_private or self.settings.listen_group_history:
+                if is_private or group_history_enabled or self.settings.listen_group_history:
                     self.store.add_message(
                         message.chat.id,
                         "assistant",
@@ -2190,7 +2237,7 @@ class NocturneApplication:
         # Source links are available on explicit /sources request. Do not append
         # repetitive link cards to every conversational answer.
         answer = clean_assistant_answer(answer)[:2600]
-        if is_private or self.settings.listen_group_history:
+        if is_private or group_history_enabled or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
                 "assistant",
