@@ -480,6 +480,92 @@ class NocturneApplication:
         async def item_command(message: Message) -> None:
             await self._send_entity_card(message, "items")
 
+        @self.dispatcher.message(Command("bag"))
+        async def bag_command(message: Message) -> None:
+            parts = self._command_argument(message.text or "").split()
+            if not parts:
+                category_counts = {}
+                for item in self.knowledge.list_items():
+                    category = str(item.get("category") or "other")
+                    category_counts[category] = category_counts.get(category, 0) + 1
+                lines = [
+                    "<b>СУМКА · АРХИВ ПРЕДМЕТОВ</b>",
+                    f"Всего записей каталога: <b>{sum(category_counts.values())}</b>",
+                    f"Книги: <b>{category_counts.get('book', 0)}</b> · <code>/bag books</code>",
+                    f"Свитки и материалы талантов: <b>{category_counts.get('talent', 0)}</b> · <code>/bag scrolls</code>",
+                    f"Материалы гильдии: <b>{category_counts.get('guild_exp', 0)}</b> · <code>/bag guild</code>",
+                    f"Жетоны и прочие расходники: <b>{category_counts.get('coins', 0)}</b> · <code>/bag coins</code>",
+                    f"Облики: <b>{category_counts.get('skin', 0)}</b> · <code>/bag skins</code>",
+                    "",
+                    "Карточка предмета с его архивной иконкой: <code>/item ID</code> или <code>/item название</code>.",
+                    "Это справочник предметов, а не содержимое личной сумки игрока.",
+                ]
+                await self._reply_message(message, "\n".join(lines))
+                return
+
+            aliases = {
+                "book": {"book"}, "books": {"book"}, "книга": {"book"}, "книги": {"book"},
+                "scroll": {"talent"}, "scrolls": {"talent"}, "свиток": {"talent"}, "свитки": {"talent"},
+                "talent": {"talent"}, "talents": {"talent"}, "талант": {"talent"}, "таланты": {"talent"},
+                "guild": {"guild_exp"}, "гильдия": {"guild_exp"}, "гильдии": {"guild_exp"},
+                "coins": {"coins"}, "жетоны": {"coins"}, "жетон": {"coins"},
+                "skins": {"skin"}, "облики": {"skin"}, "облик": {"skin"},
+                "all": None, "всё": None, "все": None, "всёго": None,
+            }
+            category_arg = parts[0].casefold()
+            if category_arg not in aliases:
+                entity = self.knowledge.find_entity("items", " ".join(parts))
+                if entity:
+                    card = self.knowledge.character_card("items", entity)
+                    image_path = await self.knowledge.ensure_image("items", entity)
+                    if image_path and image_path.is_file():
+                        await self._reply_photo(message, image_path)
+                    await self._reply_message(message, card)
+                    return
+                await self._reply_message(
+                    message,
+                    "Не нашёл предмет по названию. Для списка используй <code>/bag books</code> или <code>/bag scrolls</code>, для карточки — <code>/item ID</code>.",
+                )
+                return
+
+            categories = aliases[category_arg]
+            items = self.knowledge.list_items(categories)
+            try:
+                page = max(1, int(parts[1])) if len(parts) > 1 else 1
+            except ValueError:
+                page = 1
+            page_size = 20
+            page_count = max(1, (len(items) + page_size - 1) // page_size)
+            page = min(page, page_count)
+            selected = items[(page - 1) * page_size:page * page_size]
+            title = (
+                "Все предметы"
+                if categories is None
+                else next(iter(categories))
+            )
+            title_ru = {
+                "book": "КНИГИ",
+                "talent": "СВИТКИ И МАТЕРИАЛЫ ТАЛАНТОВ",
+                "guild_exp": "МАТЕРИАЛЫ ГИЛЬДИИ",
+                "coins": "ЖЕТОНЫ И РАСХОДНИКИ",
+                "skin": "КАРТОЧКИ ОБЛИКОВ",
+            }.get(title, "ПРЕДМЕТЫ")
+            lines = [
+                f"<b>СУМКА · {title_ru}</b>",
+                f"Записей: <b>{len(items)}</b> · страница {page}/{page_count}",
+                "",
+            ]
+            for item in selected:
+                name = html.escape(self.knowledge._display_name("items", item))
+                item_id = html.escape(str(item.get("id", "—")))
+                lines.append(f"• <code>{item_id}</code> — {name}")
+            lines.extend([
+                "",
+                "Посмотреть картинку и карточку: <code>/item ID</code>.",
+                "Каталог содержит архивные записи; наличие предмета в вашей сумке он не подтверждает.",
+            ])
+            await self._reply_message(message, "\n".join(lines)[:3900])
+
         @self.dispatcher.message(Command("calc"))
         async def calc_command(message: Message) -> None:
             query = self._command_argument(message.text or "")
