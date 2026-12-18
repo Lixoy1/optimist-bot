@@ -78,6 +78,13 @@ GUIDE_SUFFIXES = (
 )
 
 GUIDE_QUERY_EXPANSIONS = (
+    # Common Russian Guild shorthand used in player chat.
+    (r"\bги(?:[- ]?(?:чат\w*|магаз\w*|монет\w*))?\b",
+     "ги гильдия гильдии гильдейский гильдейская гильдейские соги согильдийцы согильдиец чат гильдии магазин гильдии guild guilds guild chat guild store guild coins guild members"),
+    (r"\bсоги\b|\bсогильди\w*",
+     "соги согильдийцы согильдиец участники гильдии guild members guildmates"),
+    (r"\b(?:роw|р[оo]в)\b|\bгвг\b|guild\s*vs\s*guild|rite\s+of\s+war",
+     "роу ров роw рoв гвг гильдейская война rite of war guild versus guild guild battle towers watchtowers захват башни защита башни"),
     (r"\b(калькулятор\w*|репутаци\w*|симуляци\w*|расчет\w*|расчёт\w*)",
      "калькулятор репутация reputation simulation симуляция прогноз ручной автоматический прогноз распределение ресурсов смотрители талант опыт exp calculator manual forecast selected wardens") ,
     (r"\b(нович\w*|начинающ\w*|развити\w* аккаунт\w*|прогресс\w* аккаунт\w*)",
@@ -159,6 +166,18 @@ WIKI_RANKING_INTENT_RE = re.compile(
 
 
 GUIDE_INTENT_TERMS = {
+    "guild": (
+        "гильдия гильдии гильдейский гильдейская соги согильдийцы гильдейский чат "
+        "гильдейский магазин гильдейские монеты вклад пожертвование "
+        "guild guilds guild chat guild store guild coins guild members guildmaster officer "
+        "rite of war guild versus guild watchtowers"
+    ),
+    "arena": (
+        "арена арене арены атакующий атакующие атака нападение вызовы реванш "
+        "состав связка ростер пачка смотрители атрибуты навыки баффы флаги power "
+        "arena attack attacker roster team challenge random direct revenge hunt "
+        "arena skills arena buffs flags"
+    ),
     "ranking": (
         "рейтинг рейтинги рейтинговый событие события событиями прогноз прогнозы "
         "завтра послезавтра предстоящий календарь расписание копить накопить "
@@ -192,7 +211,7 @@ GUIDE_INTENT_TERMS = {
     ),
     "general": (
         "механика механики игровые системы конклав сад фамильяры питомцы "
-        "mechanics systems conclave courtyard familiars pets"
+        "mechanics systems conclave courtyard familiars pets гильдия гильдейский guild"
     ),
 }
 
@@ -672,6 +691,19 @@ class GameKnowledge:
                     candidate_tokens = self._word_tokens(candidate)
                     if not candidate_tokens or len(candidate_tokens) > len(haystack):
                         continue
+                    # Very short localized names can also be ordinary Russian
+                    # prepositions (e.g. Warden POE is rendered as "По").
+                    # Require an explicit entity label or an exact one-word query.
+                    if len(candidate_tokens) == 1 and len(candidate_tokens[0]) <= 2:
+                        short_name = self._normalise(candidate)
+                        exact_query = self._normalise(text) == short_name
+                        explicit_label = bool(re.search(
+                            r"(?:смотрител\w*|warden|геро\w*|персонаж\w*)\s+"
+                            + re.escape(short_name) + r"(?![a-zа-яё0-9])",
+                            raw_text,
+                        ))
+                        if not exact_query and not explicit_label:
+                            continue
                     width = len(candidate_tokens)
                     for offset in range(len(haystack) - width + 1):
                         if haystack[offset:offset + width] == candidate_tokens:
@@ -690,22 +722,23 @@ class GameKnowledge:
         matches = self.find_entities_in_text(text)
         if not matches:
             return ""
-        provenance = self._catalogue_source_link()
-        provenance_text = ""
-        if provenance:
-            repository, revision, imported_on = provenance
-            provenance_text = (
-                f" Источник: {repository}, ревизия {revision[:12]}, снимок {imported_on or 'дата не указана'}."
-            )
+        # This is model context, not a user-facing catalogue card. Keep the
+        # useful entity fields but omit archive/provenance boilerplate: the
+        # model was repeating that footer in unrelated gameplay answers.
         blocks = [
-            "СОВПАДЕНИЯ В ЛОКАЛЬНОМ КАТАЛОГЕ ИГРЫ. Это статические записи архива, "
-            "а не текущее состояние аккаунта игрока:" + provenance_text
+            "КАТАЛОЖНЫЕ СОВПАДЕНИЯ ПО ИМЕНАМ. Используй их только если персонаж "
+            "или предмет явно относится к вопросу. Не выводи из карточки награды, "
+            "текущий баланс события или состояние аккаунта."
         ]
         for kind, entity in matches:
             card = self.character_card(kind, entity)
-            plain = re.sub(r"<[^>]+>", "", card)
-            plain = html.unescape(plain)
-            blocks.append(f"[{kind}]\n{plain}")
+            plain = html.unescape(re.sub(r"<[^>]+>", "", card))
+            plain_lines = [
+                line for line in plain.splitlines()
+                if not line.startswith("Справочник из архивного снимка калькулятора.")
+                and not line.startswith("Источник каталога")
+            ]
+            blocks.append(f"[{kind}]\n" + "\n".join(plain_lines))
         return "\n\n".join(blocks)
 
     @classmethod
@@ -788,6 +821,7 @@ class GameKnowledge:
         asks_about_build = bool(re.search(
             r"(как|стоит ли|кого|кого лучше|чем лучше|что лучше|кто сильнее|сильнее|"
             r"сравни|сравнение|прокач|развити|талант|приоритет|билд|стратег|"
+            r"связк|состав|ростер|пачк|атак|напад|"
             r"выгоднее|кого выбрать|кого развивать)",
             text,
         ))
@@ -805,6 +839,17 @@ class GameKnowledge:
             return "lover"
         if re.search(r"(ежеднев|задан|дейлик|престиж|daily task)", text):
             return "daily"
+        if re.search(
+            r"(гильд\w*|согильд\w*|соги\b|ги(?:[- ]?(?:чат\w*|магаз\w*|монет\w*))?\b|"
+            r"guild|rite\s+of\s+war|гвг|\bроw\b|\bров\b)",
+            text,
+        ):
+            return "guild"
+        if re.search(
+            r"(арен\w*|arena\b|атак\w*|напад\w*|вызов\w*|реванш\w*)",
+            text,
+        ):
+            return "arena"
         if re.search(
             r"(смотрител|warden|талант|приоритет|сильнее|мощн|боевая сила|атрибут)",
             text,
