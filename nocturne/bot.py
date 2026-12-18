@@ -855,19 +855,22 @@ class NocturneApplication:
             enabled = self.store.reminder_subscription_enabled(chat_id)
             overrides = self.store.get_reminder_overrides(chat_id)
             status = "включены" if enabled else "выключены"
-            await self._reply_message(
-                message,
+            schedule_text = (
                 f"⏰ <b>Игровые напоминания {'для группы' if is_group else 'для личного чата'}: {status}</b>\n\n"
                 f"{format_schedule(overrides)}\n\n"
                 "Время указано по Москве (UTC+3). Окно Рыбалки — 2 часа, Бегемота — 1 час; "
                 "Нижний мир доступен до следующего суточного сброса.\n"
-                (
-                    "Включить: <code>/reminders on</code>\n"
-                    "Выключить: <code>/reminders off</code>\n"
-                    "Изменить время: <code>/reminders set fishing 12:00</code>."
-                    if not is_group or is_group_admin
-                    else "Изменять оповещения и расписание могут только администраторы группы."
-                ),
+            )
+            controls_text = (
+                "Включить: <code>/reminders on</code>\n"
+                "Выключить: <code>/reminders off</code>\n"
+                "Изменить время: <code>/reminders set fishing 12:00</code>."
+                if not is_group or is_group_admin
+                else "Изменять оповещения и расписание могут только администраторы группы."
+            )
+            await self._reply_message(
+                message,
+                schedule_text + controls_text,
                 reply_markup=(
                     self._reminders_keyboard(enabled, group=is_group)
                     if not is_group or is_group_admin else None
