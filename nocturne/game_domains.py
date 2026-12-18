@@ -207,6 +207,12 @@ def detect_game_domains(query: str) -> tuple[str, ...]:
     return tuple(matched)
 
 
+def resolve_game_domains(current_query: str, contextual_query: str = "") -> tuple[str, ...]:
+    """Prefer a mode explicitly named in the current turn; use history only for follow-ups."""
+    current = detect_game_domains(current_query)
+    return current or detect_game_domains(contextual_query)
+
+
 def document_matches_domain(
     domain: str,
     *,
