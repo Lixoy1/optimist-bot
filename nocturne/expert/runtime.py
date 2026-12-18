@@ -566,6 +566,8 @@ async def _complete_natural_language_reply(
             reasons.append("Числа из гипотезы нужно обозначить как предварительную оценку, а не как установленный факт.")
         if unauthorized_personal:
             reasons.append("Убери личные имена и воспоминания: они не переданы в этом режиме.")
+        if generic_refusal:
+            reasons.append("Не используй шаблонную отговорку о неподтверждённой цифре. Сначала дай практический совет по материалам базы; если числа нет, объясни механику без него.")
         if not answer or malformed:
             reasons.append("Ответь обычным естественным текстом, не JSON, не XML и не code fence.")
         retry_messages = copy.deepcopy(natural_messages) + [
