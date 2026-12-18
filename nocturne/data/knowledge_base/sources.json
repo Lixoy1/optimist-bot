@@ -1574,7 +1574,7 @@
       "reliability": "high",
       "observed_at": "2026-12-18",
       "publisher": "Dream Plus / Apple App Store listing",
-      "notes": "First-party publisher release notes surfaced by the App Store listing. Reviewed version entries 1.046.008 (Marriage now allows cross-server marriage), 1.046.010 (SS Familiar Egg quality, Ambrosia Mutation Elixir with 100% mutation success, increased Mutation Potion cap), 1.047.012 (Children can be upgraded directly to max level), 1.047.015 (Cross-server Marriage allows an Attribute requirement for proposers), 1.051.013 and 1.052.004 (mutated Familiar Evolution), and 1.053.006 (Winter Solstice features and Treasury System). These are named release-note facts, not complete gameplay formulas or proof of current server availability."
+      "notes": "First-party publisher release notes surfaced by the App Store listing. This source is used for versioned changes 1.046.010 (Sinistria Calendar, coalition/infirmary tools, Dark Lake Temple bulk redeem, SS eggs and mutation elixir), 1.047.012/1.047.015 (Cross-server Arena, Clockwork Conclave, Cross-server Marriage, Yacht Parties, Watchtowers, Catacombs auto formation and Ghost Hunting), 1.049.014/1.050.009/1.050.019 (Sinistria logistics, permanent cosmetics, Guild/Bloodtide/Abyssus caps and rebalance), 1.051.007/1.052.004 (Familiar Landscaping, Portal Chamber, Familiar Arcade Squad Power, Familiar Evolution/Derby), 1.052.015 (Relationship Buff, timed conjunction, Sinistria sub-events) and 1.053.006 (Winter Solstice, Masters of the Air, Winter Market, Treasury and Rite of War Watchtower points). These are named release-note facts, not full mechanic specifications or proof of current server availability."
     },
     {
       "source_id": "wiki_julie",
