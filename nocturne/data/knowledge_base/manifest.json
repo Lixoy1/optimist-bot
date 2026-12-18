@@ -2,15 +2,15 @@
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-18",
   "sources": 131,
-  "entities": 408,
-  "facts": 734,
+  "entities": 440,
+  "facts": 769,
   "relations": 106,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
   "guide_expansion": {
     "date": "2026-12-18",
-    "added_facts": 64,
+    "added_facts": 99,
     "added_sources": 17,
     "themes": [
       "warden progression",
@@ -47,7 +47,12 @@
       "specialized one-month 12.5–15m Dominance sprint",
       "one-main-Warden strategy versus four-core-Warden progression",
       "Reddit player case study with event-assisted Talent EXP",
-      "Exploration boss revival and Talent EXP distribution caveats"
+      "Exploration boss revival and Talent EXP distribution caveats",
+      "official release history 1.046–1.053",
+      "Cross-server Arena and Banquet changes",
+      "Catacombs formation, Ghost Hunting and Rite of War updates",
+      "Sinistria map, Coven, Infirmary and Coalition logistics",
+      "Portal Chamber, Familiar Landscaping, Familiar Arcade and Familiar Derby"
     ],
     "source_types": [
       "community wiki",
@@ -67,9 +72,9 @@
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 219,
-  "release_note_facts": 12,
-  "bundled_russian_guides": 19,
+  "russian_fact_localizations": 254,
+  "release_note_facts": 50,
+  "bundled_russian_guides": 20,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 119,
@@ -78,7 +83,7 @@
   },
   "russian_guide_corpus": {
     "as_of": "2026-12-18",
-    "bundled_guides": 19,
+    "bundled_guides": 20,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -99,9 +104,10 @@
       "Guild modes, League, Bloodtide, Underworld and Rite of War",
       "Warden candidate matrix and attribute-specific early/midgame roster",
       "Individual Warden profiles, talent catalogs, skins and global Auras",
-      "Specialized 12.5–15m Dominance sprint and single-Warden resource allocation"
+      "Specialized 12.5–15m Dominance sprint and single-Warden resource allocation",
+      "Official version history and system changes 1.046–1.053"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18: Family/Heirs, Warden candidate matrix and individual profile catalog, daily activities, Masquerade, Fishing, Dark Chasm, guild-mode routes, and a separate historical Reddit 12.5–15m Dominance sprint. Contradictions and scenario limits remain explicit."
+  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, and official release-history index covering versions 1.046.010–1.053.006. Release notes remain separated from full mechanic specifications and live server availability."
 }
