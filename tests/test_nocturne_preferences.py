@@ -52,7 +52,7 @@ class UserPreferenceTests(unittest.TestCase):
 
     def test_prompt_overlay_preserves_personality_and_police_private_memory_boundary(self):
         context = format_user_preference_context({"profanity": "open", "tone": "banter"})
-        self.assertIn("не меняют", context)
+        self.assertIn("а не новая личность", context)
         self.assertIn("характер Ноктюрна", context)
         self.assertIn("приватной хроники", context)
         self.assertIn("не переноси настройки одного участника", context)
