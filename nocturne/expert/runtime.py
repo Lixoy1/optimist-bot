@@ -478,6 +478,7 @@ def _clean_natural_answer(
     removed_numbers = False
     removed_private = False
     removed_meta = False
+    removed_refusal = False
     personal_allowed = bool(offered_memories)
     for chunk in chunks:
         part = chunk.strip()
