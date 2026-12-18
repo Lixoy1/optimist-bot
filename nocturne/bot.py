@@ -1819,6 +1819,15 @@ class NocturneApplication:
                     natural_language=not polina_memory_triggered,
                 )
                 answer = expert_reply.text
+                review_warnings = [
+                    item for item in expert_reply.warnings
+                    if item != "natural_language_answer"
+                ]
+                if review_warnings:
+                    log.warning(
+                        "NOCTURNE expert answer required evidence recovery/sanitization; warnings=%s",
+                        review_warnings[:8],
+                    )
                 if not expert_reply.validated:
                     log.warning(
                         "NOCTURNE expert response used safe fallback after %d attempts; errors=%s",
