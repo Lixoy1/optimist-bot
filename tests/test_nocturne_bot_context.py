@@ -7,7 +7,10 @@ import tempfile
 
 from nocturne.store import SQLiteStore
 
-from nocturne.bot import GAME_TERMS, NocturneApplication, build_guide_query, build_reply_context
+from nocturne.bot import (
+    GAME_TERMS, NocturneApplication, build_guide_query, build_reply_context,
+    should_retrieve_polina_memory,
+)
 
 
 class ContextualGuideQueryTests(unittest.TestCase):
@@ -63,6 +66,34 @@ class ContextualGuideQueryTests(unittest.TestCase):
 
     def test_empty_history_leaves_query_untouched(self):
         self.assertEqual(build_guide_query("А что дальше?", []), "А что дальше?")
+
+
+class PolinaRecallRoutingTests(unittest.TestCase):
+    def test_explicit_polya_and_banshee_references_trigger_personal_recall(self):
+        for phrase in (
+            "Любил Полину?",
+            "Какая она Банши, которую ты любил?",
+            "Расскажи про Poison",
+            "Помнишь Полю?",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertTrue(should_retrieve_polina_memory(phrase, []))
+
+    def test_short_followup_inherits_polina_subject_from_recent_dialogue(self):
+        history = [
+            {"role": "user", "content": "Ты любил Полину?"},
+            {"role": "assistant", "content": "Это была важная глава моей истории."},
+        ]
+        self.assertTrue(should_retrieve_polina_memory("Какая она была?", history))
+
+    def test_game_questions_do_not_trigger_private_chronicle(self):
+        for phrase in ("Как развивать Смотрителя?", "Как работает питомец?", "Полезны ли таланты?"):
+            with self.subTest(phrase=phrase):
+                self.assertFalse(should_retrieve_polina_memory(phrase, []))
+
+    def test_unrelated_followup_does_not_inherit_old_pol ina_reference(self):
+        history = [{"role": "user", "content": "Расскажи про Полину."}]
+        self.assertFalse(should_retrieve_polina_memory("Сколько стоит талант?", history))
 
 
 class GroupReplyContextTests(unittest.TestCase):
