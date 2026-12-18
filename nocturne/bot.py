@@ -325,6 +325,7 @@ class NocturneApplication:
         self.bot_username = ""
         self.bot_id = 0
         self._group_last_auto_reply_at: dict[int, float] = {}
+        self._group_muted_until: dict[int, float] = {}
 
     async def setup(self) -> None:
         me = await self.bot.get_me()
@@ -346,7 +347,8 @@ class NocturneApplication:
             [
                 BotCommand(command="start", description="Познакомиться с Ноктюрном"),
                 BotCommand(command="help", description="Что умеет Ноктюрн"),
-                BotCommand(command="nocturne", description="Включить участие Ноктюрна в группе"),
+                BotCommand(command="nocturne", description="Настройки Ноктюрна в группе"),
+                BotCommand(command="settings", description="Настройки Ноктюрна в группе"),
                 BotCommand(command="reminders", description="Игровые напоминания"),
             ],
             scope=BotCommandScopeAllGroupChats(),
@@ -512,8 +514,13 @@ class NocturneApplication:
 
         @self.dispatcher.message(Command("settings"))
         async def settings_command(message: Message) -> None:
-            if message.chat.type != "private":
-                await self._reply_message(message, "Личные настройки подачи доступны в личном чате со мной.")
+            if message.chat.type in {"group", "supergroup"}:
+                settings = self.store.get_group_settings(message.chat.id)
+                await self._reply_message(
+                    message,
+                    self._group_settings_text(settings, message.chat.id),
+                    reply_markup=self._group_settings_keyboard(settings),
+                )
                 return
             preferences = self.store.get_user_preferences(message.from_user.id) if message.from_user else dict(DEFAULT_USER_PREFERENCES)
             await self._reply_message(
