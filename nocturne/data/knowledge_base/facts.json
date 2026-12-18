@@ -1955,7 +1955,17 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Области",
+      "value_ru": [
+        "Сумеречные водопады (Twilight Falls)",
+        "Гниющая лощина (Festering Hollow)",
+        "Проклятые хранилища (Accursed Vaults)"
+      ],
+      "comment_ru": "Три области по community Wiki; доступность и уровни проверяй в текущем клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3a4873b585fc",
@@ -1976,7 +1986,17 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Типы узлов",
+      "value_ru": [
+        "Кристаллы душ (Soul Crystals)",
+        "Колодцы слёз (Wells of Tears)",
+        "Трупогрибы (Corpseshrooms)"
+      ],
+      "comment_ru": "Типы узлов перечислены в community Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9f7623d7d909",
@@ -2227,7 +2247,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Тип активности",
+      "value_ru": "Ежедневная активность Гильдии, в которой Смотрители проходят карты с монстрами ради очков пожертвований Гильдии, Гильдейских монет и других наград.",
+      "comment_ru": "Описание режима из community Wiki.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_fd8ba69d67a6",
@@ -2244,7 +2270,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Кто может открывать карты",
+      "value_ru": "По Wiki, карты могут открывать Глава Гильдии, Офицер или Ветеран; в зависимости от роли и действия расходуется Богатство Гильдии или Алмазы.",
+      "comment_ru": "Точные права ролей и стоимость должны проверяться по текущему интерфейсу Гильдии.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e46f8ee9edc3",
@@ -2261,7 +2293,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Лимит ударов Смотрителя",
+      "value_ru": "Каждый Смотритель может атаковать один раз в день; Valiant Slate описан как предмет для повторного назначения Смотрителя на дополнительный удар.",
+      "comment_ru": "Доступность и текущий эффект предмета сверяй в игре.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9ae3aa3c4299",
@@ -2278,7 +2316,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "От чего зависит урон",
+      "value_ru": "Урон удара Смотрителя зависит от его Power (Боевой мощи). Полная формула урона в источнике не приведена.",
+      "comment_ru": "Это связь показателя с уроном, а не формула расчёта.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_caf73f927d82",
@@ -2295,7 +2339,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Дневной лимит очков пожертвований",
+      "value_ru": "Wiki указывает до 20 наград Guild Donation Points в день. Это не означает, что после лимита перестают начисляться Гильдейские монеты и остальные награды.",
+      "comment_ru": "Проверяй счётчик очков пожертвований; другие награды могут продолжать начисляться.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_6bf5415220a5",
@@ -3158,7 +3208,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Дополнительная награда из сундука",
+      "value_ru": "Некоторые монстры с иконкой сундука могут дать дополнительный предмет (например, Книгу или малый предмет экипировки Смотрителя) после победы, когда сундук открыт по правилам Гильдии.",
+      "comment_ru": "Пул предметов может меняться; конкретную награду гарантировать нельзя.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_31edb9e81104",
@@ -5848,7 +5904,13 @@
       "game_version": null,
       "category": "game_modes",
       "import_state": "review",
-      "subject_entity_id": "game_mode_the_league"
+      "subject_entity_id": "game_mode_the_league",
+      "subject_ru": "Лига Смотрителей",
+      "predicate_ru": "Ежедневные состязания по атрибутам",
+      "value_ru": "Лига описывается как серия ежедневных состязаний по атрибутам с категориями Novice, Intermediate и Advanced. Билеты/сертификаты для участия можно получать в Магазине Гильдии.",
+      "comment_ru": "Страница Wiki отмечена как Stub; условия могут быть неполными.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3a1021d680a7",
@@ -5865,7 +5927,13 @@
       "game_version": null,
       "category": "game_modes",
       "import_state": "review",
-      "subject_entity_id": "game_mode_the_league"
+      "subject_entity_id": "game_mode_the_league",
+      "subject_ru": "Лига Смотрителей",
+      "predicate_ru": "Участие и награды",
+      "value_ru": "В одно состязание можно заявить до пяти Смотрителей. После участия Смотритель может быть недоступен для следующего состязания до следующей недели. Успешное место приносит участвовавшим Смотрителям Talent EXP, а игроку — Престиж.",
+      "comment_ru": "Недельную блокировку перепроверь в клиенте перед планированием ростера.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_1bc448e4e6f6",
@@ -7330,7 +7398,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_mode_the_league"
+      "subject_entity_id": "game_mode_the_league",
+      "subject_ru": "Лига Смотрителей",
+      "predicate_ru": "Лимит Смотрителей на состязание",
+      "value_ru": "До пяти Смотрителей можно заявить на одно состязание Лиги.",
+      "comment_ru": "Лимит указан в community Wiki; проверяй доступные слоты в текущем клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_05c5eea63a86",
@@ -7347,7 +7421,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_mode_the_league"
+      "subject_entity_id": "game_mode_the_league",
+      "subject_ru": "Лига Смотрителей",
+      "predicate_ru": "Блокировка повторного участия Смотрителя",
+      "value_ru": "После участия Смотритель по описанию Wiki не может участвовать в другом состязании до следующей недели.",
+      "comment_ru": "Правило сообщества; подтверждай текущую блокировку в интерфейсе Лиги.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_9a693ab8f017",
@@ -8444,7 +8524,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Окно активности",
+      "value_ru": "По Wiki, открывается через 12 часов после ежедневного Reset и закрывается при следующем Reset.",
+      "comment_ru": "Относительное окно из community Wiki, не live-календарь. Приоритет у таймера клиента.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_105cc93ccb7b",
@@ -8465,7 +8551,17 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Области",
+      "value_ru": [
+        "Сумеречные водопады (Twilight Falls)",
+        "Гниющая лощина (Festering Hollow)",
+        "Проклятые хранилища (Accursed Vaults)"
+      ],
+      "comment_ru": "Три области перечислены в Wiki сообщества.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_3480582e2537",
@@ -8482,7 +8578,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "game_system_underworld"
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Факторы успешного сбора",
+      "value_ru": "Успех вылазки зависит в том числе от уровней навыков участвующих Смотрителей; источник упоминает и другие факторы, не раскрывая полной формулы.",
+      "comment_ru": "Не своди шанс успеха только к уровню навыка одного Смотрителя.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_761a71af1f47",
@@ -9584,7 +9686,26 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "module_underworld"
+      "subject_entity_id": "module_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Диапазоны уровней узлов по областям",
+      "value_ru": {
+        "Сумеречные водопады (Twilight Falls)": [
+          1,
+          2
+        ],
+        "Гниющая лощина (Festering Hollow)": [
+          2,
+          5
+        ],
+        "Проклятые хранилища (Accursed Vaults)": [
+          3,
+          7
+        ]
+      },
+      "comment_ru": "Диапазоны из community Wiki; появление узлов и доступность областей могут меняться.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_10ff531a5edc",
@@ -9606,7 +9727,18 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "module_underworld"
+      "subject_entity_id": "module_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Правила рейдов по областям",
+      "value_ru": {
+        "Сумеречные водопады": "рейды отключены",
+        "Гниющая лощина": "разрешены рейды только внутри одного сервера",
+        "Проклятые хранилища": "разрешены межсерверные рейды",
+        "успешный рейд": "забирает 50% уже собранных ресурсов и заменяет команду на узле"
+      },
+      "comment_ru": "Только данные Wiki сообщества; проверяй текущие правила и защиту узла в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_ddaa2c3d322c",
@@ -9623,7 +9755,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "module_underworld"
+      "subject_entity_id": "module_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Ежедневные попытки сбора",
+      "value_ru": "Количество зависит от текущего Титула. Wiki приводит пример: без Титула или с титулом Барона/Баронессы — 3 узла в день.",
+      "comment_ru": "Это пример для указанного титула, а не универсальный лимит всех аккаунтов.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_69806d84a06f",
@@ -9640,7 +9778,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "module_underworld"
+      "subject_entity_id": "module_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Состав команды",
+      "value_ru": "Один Партнёр и от одного до трёх Смотрителей (минимум один Смотритель обязателен); дополнительно можно пригласить помощника.",
+      "comment_ru": "Состав по community Wiki; точные лимиты слотов проверь в текущем окне команды.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_004653083843",
@@ -9657,7 +9801,13 @@
       "game_version": null,
       "category": "mechanics",
       "import_state": "review",
-      "subject_entity_id": "module_underworld"
+      "subject_entity_id": "module_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate_ru": "Лимит использования помощников",
+      "value_ru": "Помощников можно назначить не более чем на три попытки сбора в день, независимо от общего количества попыток.",
+      "comment_ru": "Лимит указан в Wiki; проверяй доступный остаток в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_762e8ef6a7f7",
@@ -11847,7 +11997,17 @@
       "game_version": null,
       "category": "gameplay",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Роли открытия карт",
+      "value_ru": [
+        "Глава Гильдии (Guildmaster)",
+        "Офицер (Officer)",
+        "Ветеран (Veteran)"
+      ],
+      "comment_ru": "Права ролей описаны Wiki; страница отмечена как Stub, проверяй текущий интерфейс.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_8a904f01821c",
@@ -11864,7 +12024,13 @@
       "game_version": null,
       "category": "gameplay",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Ежедневный удар Смотрителя",
+      "value_ru": "Каждый Смотритель может атаковать один раз в день. Valiant Slate позволяет назначить его на дополнительный удар.",
+      "comment_ru": "Перед использованием предмета проверь его актуальное описание и доступность.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_454777b45b04",
@@ -11882,7 +12048,13 @@
       "game_version": null,
       "category": "gameplay",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Метрика урона",
+      "value_ru": "Урон удара Смотрителя зависит от его Power (Боевой мощи). Источник подтверждает зависимость, но не приводит формулу.",
+      "comment_ru": "Не подменяй Power суммой всех атрибутов или Господством профиля.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_e5bf2de44617",
@@ -11903,7 +12075,17 @@
       "game_version": null,
       "category": "gameplay",
       "import_state": "review",
-      "subject_entity_id": "game_system_bloodtide"
+      "subject_entity_id": "game_system_bloodtide",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Награды за день",
+      "value_ru": {
+        "очки пожертвований Гильдии": "до 20 ежедневных наград по данным Wiki",
+        "Гильдейские монеты": "начисляются за каждый удар, по описанию Wiki",
+        "монстры с сундуком": "могут дать дополнительный предмет членам Гильдии после победы"
+      },
+      "comment_ru": "Лимит в 20 относится к наградам очков пожертвований, а не обязательно к прочим наградам.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_dd89037bd6ac",
@@ -12864,7 +13046,17 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Полномочия открытия карт",
+      "value_ru": [
+        "Глава Гильдии",
+        "Офицер",
+        "Ветеран"
+      ],
+      "comment_ru": "Роли указаны в community Wiki; проверяй действующие права в Гильдии.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_ab2527698058",
@@ -12884,7 +13076,16 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Валюты для открытия карт",
+      "value_ru": [
+        "Богатство Гильдии",
+        "Алмазы"
+      ],
+      "comment_ru": "Wiki описывает использование Богатства Гильдии Главой/Офицерами и Алмазов для некоторых ролей. Точную доступность проверяй в окне открытия карты.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_6fde16e7066b",
@@ -12901,7 +13102,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Открытие карт по уровню Гильдии",
+      "value_ru": "Более высокий уровень Гильдии открывает карты большей сложности и более высокого уровня.",
+      "comment_ru": "Точные пороги уровней Гильдии в источнике не полностью табулированы.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_ceb4f4cc5eaf",
@@ -12918,7 +13125,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Влияние улучшения на стоимость карт",
+      "value_ru": "Повышение уровня Bloodtide увеличивает стоимость открытия всех карт. Если Гильдия пока не может стабильно оплачивать и проходить доступные карты, преждевременное улучшение может создать постоянную нагрузку на Богатство Гильдии.",
+      "comment_ru": "Практическое предупреждение из Wiki сообщества, не обязательное игровое правило.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_f98e3fdae6c5",
@@ -12935,7 +13148,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Стратегия улучшения уровня",
+      "value_ru": "Wiki сообщества советует не спешить с улучшением Bloodtide и сначала убедиться, что Гильдия может стабильно оплачивать и проходить все доступные карты. Упомянутый ориентир около Guild Level 10 — исторический совет автора, не универсальный порог.",
+      "comment_ru": "Не воспринимай Guild Level 10 как обязательное условие; оцени реальные расходы и возможности своей Гильдии.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_ea84a22f288a",
@@ -12952,7 +13171,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Порядок продвижения по маршруту",
+      "value_ru": "В маршруте рекомендуется побеждать самого слабого доступного монстра перед переходом к следующей контрольной точке. Карты более высокой сложности могут содержать больше монстров и дополнительные награды.",
+      "comment_ru": "Схема из Wiki сообщества; точную структуру карты сверяй в клиенте.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_a75ed7049a6a",
@@ -12969,7 +13194,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Выбор порядка атак Смотрителей",
+      "value_ru": "Смотрителей можно выбирать вручную или сортировать по возрастанию/убыванию; атака может выполняться вручную или автоматически.",
+      "comment_ru": "Описание управления из Wiki; интерфейс может меняться.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_b46afbfe0bca",
@@ -12986,7 +13217,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Ежедневный лимит ударов",
+      "value_ru": "Каждый Смотритель может нанести один удар в день; Valiant Slate может назначить этого Смотрителя повторно для дополнительной атаки.",
+      "comment_ru": "Перед использованием предмета сверяй его текущее описание.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_300f4d976252",
@@ -13003,7 +13240,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Дневной лимит очков пожертвований",
+      "value_ru": 20,
+      "comment_ru": "Wiki указывает лимит 20 наград очков пожертвований в день; Гильдейские монеты продолжают начисляться за удары.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_c6c10b55e6e2",
@@ -13020,7 +13263,13 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Бонусный предмет из сундука",
+      "value_ru": "Монстры с иконкой сундука могут дать дополнительный предмет (например, Книгу или небольшой предмет экипировки Смотрителя) тем членам Гильдии, которые открывают сундук после победы.",
+      "comment_ru": "Точный пул предметов может меняться.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_bfc0bac471b2",
@@ -13041,7 +13290,17 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_ru": "Кровавый прилив",
+      "predicate_ru": "Связанные ежедневные и событийные задания",
+      "value_ru": [
+        "Ежедневное задание: одно участие в Кровавом приливе",
+        "Dracula’s Vault: пример задания на пять ударов в день",
+        "Подготовка к Rite of War: пример задания на двадцать участий в день"
+      ],
+      "comment_ru": "Это примеры из Wiki; состав и пороги задач могут изменяться между раундами.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_7cda851f2aac",
