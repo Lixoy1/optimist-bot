@@ -1819,9 +1819,15 @@
       "comment": "Факт извлечён из Fandom community wiki; требует сверки с текущим клиентом/официальным источником.",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "category": "mechanics",
+      "category": "rankings",
       "import_state": "review",
-      "subject_entity_id": "event_nectar_consumption"
+      "subject_entity_id": "event_nectar_consumption",
+      "subject_ru": "Событие «Расход Нектара»",
+      "predicate_ru": "Рейтинговый показатель события",
+      "value_ru": "В локальном трёхдневном рейтинговом событии учитывается израсходованный Нектар.",
+      "comment_ru": "Community Wiki описывает метрику события. Не выводи актуальное расписание из исторической записи.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_bb4f01b80841",
@@ -7662,9 +7668,15 @@
       "comment": "Локальное рейтинговое событие, измеряющее расход Nectar; текущее расписание не выводить из исторического описания.",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "category": "mechanics",
+      "category": "rankings",
       "import_state": "review",
-      "subject_entity_id": "event_nectar_consumption"
+      "subject_entity_id": "event_nectar_consumption",
+      "subject_ru": "Событие «Расход Нектара»",
+      "predicate_ru": "Рейтинговый показатель события",
+      "value_ru": "В локальном трёхдневном рейтинговом событии учитывается израсходованный Нектар.",
+      "comment_ru": "Community Wiki описывает метрику события. Не выводи актуальное расписание из исторической записи.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_2e9b00ee1b61",
@@ -7683,9 +7695,19 @@
       "comment": "Wiki перечисляет источники расходования Nectar, учитываемые в событии.",
       "observed_at": "2026-12-17",
       "game_version": null,
-      "category": "mechanics",
+      "category": "rankings",
       "import_state": "review",
-      "subject_entity_id": "event_nectar_consumption"
+      "subject_entity_id": "event_nectar_consumption",
+      "subject_ru": "Событие «Расход Нектара»",
+      "predicate_ru": "Учитываемые способы расходования Нектара",
+      "value_ru": [
+        "Сбор Летучих мышей в Замке",
+        "Восстановление Удачи в Маскараде",
+        "Корм Фамильяров"
+      ],
+      "comment_ru": "Wiki перечисляет способы расходования Нектара, которые учитываются в событии. Текущие коэффициенты очков отдельно не указаны.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     },
     {
       "fact_id": "kb_19247445556c",
