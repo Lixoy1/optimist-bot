@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-17",
-  "count": 439,
+  "count": 440,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -5770,6 +5770,26 @@
         "src_appstore_release_1053006"
       ],
       "notes": "Entity created from publisher App Store release-history entry. This confirms a named feature or change, not the current live status or full gameplay rules."
+    },
+    {
+      "entity_id": "game_system_login",
+      "entity_type": "game_system",
+      "name": "Login and Account Access",
+      "name_ru": "Вход и доступ к аккаунту",
+      "aliases": [
+        "Login",
+        "Server Switching",
+        "Email Binding",
+        "Вход",
+        "Смена сервера",
+        "Привязка почты"
+      ],
+      "source_status": "official",
+      "detail_status": "release_note_only",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "notes": "Entity created from publisher release notes for login-screen server switching and email account binding. Does not imply server progress transfer."
     }
   ]
 }
