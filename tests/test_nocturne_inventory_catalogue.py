@@ -105,6 +105,20 @@ class InventoryCatalogueTests(unittest.TestCase):
         self.assertNotIn("архивного снимка калькулятора", context)
         self.assertNotIn("Источник каталога", context)
 
+    def test_guild_slang_expands_and_routes_to_guild_guides(self):
+        query = "Что по Ги?"
+        self.assertEqual(self.knowledge._guide_intent(query), "guild")
+        expanded = self.knowledge._expanded_guide_tokens(query)
+        self.assertIn("guild", expanded)
+        self.assertTrue(any(token.startswith("гильд") for token in expanded))
+
+    def test_attack_roster_question_routes_to_arena_guides(self):
+        query = "Какие связки Смотрителей лучше для атаки?"
+        self.assertEqual(self.knowledge._guide_intent(query), "arena")
+        expanded = self.knowledge._expanded_guide_tokens(query)
+        self.assertTrue(any(token.startswith("атак") for token in expanded))
+        self.assertTrue(any(token.startswith("смотрител") for token in expanded))
+
 
 if __name__ == "__main__":
     unittest.main()
