@@ -96,6 +96,7 @@ def build_channel_post_candidate(
     message_id: int,
     text: str,
     published_at: datetime | str | None,
+    edited_at: datetime | str | None = None,
     edited: bool = False,
 ) -> dict[str, Any] | None:
     """Build provenance for one allowlisted Telegram post without retaining its full text."""
@@ -115,6 +116,10 @@ def build_channel_post_candidate(
         published_text = published_at.isoformat()
     else:
         published_text = str(published_at or "").strip() or None
+    if isinstance(edited_at, datetime):
+        edited_text = edited_at.isoformat()
+    else:
+        edited_text = str(edited_at or "").strip() or None
 
     link = f"https://t.me/{source.username}/{int(message_id)}"
     category = classify_community_post(content, source.source_type)
@@ -133,6 +138,7 @@ def build_channel_post_candidate(
         "source_type": source.source_type,
         "trust": source.trust,
         "published_at": published_text,
+        "edited_at": edited_text,
         "content_hash": digest,
         "category": category,
         "is_edited": bool(edited),
