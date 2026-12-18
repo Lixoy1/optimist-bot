@@ -69,7 +69,7 @@ class CommunityFeedTests(unittest.TestCase):
         )
         body = format_channel_candidate_body(candidate, "Ожидается рейтинг роста Близости и расхода Нектара.")
         self.assertIn("Прогноз сообщества", body)
-        self.assertIn("community forecast", body.lower())
+        self.assertIn("community-прогноз", body.lower())
         self.assertIn(candidate["source_url"], body)
         self.assertIn("не является подтверждением старта события", body)
         self.assertNotIn("Прогноз на завтрашние рейтинги: рост Близости", body)
