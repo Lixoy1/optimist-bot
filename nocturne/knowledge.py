@@ -712,8 +712,8 @@ class GameKnowledge:
         self,
         query: str,
         *,
-        guide_limit: int = 5,
-        fact_limit: int = 16,
+        guide_limit: int = 7,
+        fact_limit: int = 20,
     ) -> dict[str, list[dict[str, Any]]]:
         """Single retrieval entry point for Russian/English guides and structured Wiki facts.
 
