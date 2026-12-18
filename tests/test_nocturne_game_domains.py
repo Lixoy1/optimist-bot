@@ -7,6 +7,7 @@ from nocturne.game_domains import (
     detect_game_domains,
     resolve_game_domains,
     document_matches_domain,
+    extract_domain_sections,
     format_game_domain_context,
 )
 from nocturne.knowledge import GameKnowledge
@@ -74,6 +75,21 @@ class GameDomainRoutingTests(unittest.TestCase):
         body = "# Рыбалка\nРыбалка использует шкалу поклёвки и улова."
         self.assertFalse(document_matches_domain("rite_of_war", title="Fishing", body=body))
         self.assertTrue(document_matches_domain("fishing", title="Fishing", body=body))
+
+    def test_mixed_guide_is_scoped_to_the_active_mode_section(self):
+        body = (
+            "# Гильдейские режимы\n\n"
+            "## Рыбалка\n"
+            "Рыбалка использует шкалу поклёвки и улова.\n\n"
+            "## Rite of War\n"
+            "Команда Rite of War использует Dominance Смотрителей.\n\n"
+            "## Арена\n"
+            "Arena Skills усиливают бой."
+        )
+        scoped = extract_domain_sections(("rite_of_war",), body)
+        self.assertIn("Команда Rite of War", scoped)
+        self.assertNotIn("Рыбалка использует", scoped)
+        self.assertNotIn("Arena Skills", scoped)
 
     def test_rite_guardrail_separates_warden_teams_from_player_roles(self):
         context = format_game_domain_context("Команду Смотрителей на войну гильдий")
