@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-source-registry/1",
   "generated_on": "2026-12-18",
-  "count": 166,
+  "count": 167,
   "legacy_source_count": 42,
   "wiki_source_count": 122,
   "duplicate_url_groups": 18,
@@ -4235,6 +4235,43 @@
       "source_status": "community",
       "live_game_verified": false,
       "retrieval_note": "Historical community guide; no current-client validation.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_encyclopedia_2026_12_18",
+      "source_id": "src_nocturne_encyclopedia_2026_12_18",
+      "aliases": [
+        "src_nocturne_encyclopedia_2026_12_18"
+      ],
+      "title": "NOCTURNE Encyclopedia — Game of Vampires: Twilight Sun, edition 1.0 (47 chapters)",
+      "name": "NOCTURNE Encyclopedia — Game of Vampires: Twilight Sun, edition 1.0 (47 chapters)",
+      "url": null,
+      "language": "ru",
+      "source_type": "editorial_synthesis",
+      "type": "editorial_synthesis",
+      "trust": "medium",
+      "reliability": "editorial_synthesis",
+      "topics": [
+        "game_mechanics",
+        "wardens",
+        "lovers",
+        "heirs",
+        "resources",
+        "events",
+        "guild_modes",
+        "Rite_of_War",
+        "strategy",
+        "glossary",
+        "source_methodology"
+      ],
+      "notes": "Редакционный справочник на 47 глав, 18.12.2026. Сводит официальные release notes, community Wiki, сторонние guides и практические выводы. Не является официальным руководством. Статус отдельных утверждений нужно брать из ссылок и пометок в тексте главы.",
+      "publisher": "NOCTURNE",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Full text indexed in six Markdown guide volumes under nocturne/guides/community/ru_27–ru_32; inline citations preserved.",
       "sync_enabled": false,
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"
