@@ -645,7 +645,7 @@ class GameKnowledge:
             ]
             tag_text = f" · {', '.join(tags[:2])}" if tags else ""
             lines.append(f"- ID {item_id}: {name} [{category}{tag_text}]")
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def find_entities_in_text(self, text: str, limit: int = 4) -> list[tuple[str, dict[str, Any]]]:
         """Resolve catalogue names in Russian case forms without guessing ambiguous matches."""
