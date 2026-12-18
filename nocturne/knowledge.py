@@ -19,7 +19,7 @@ from PIL import Image, UnidentifiedImageError
 from .store import SQLiteStore
 from .game_domains import (
     detect_game_domains, resolve_game_domains, document_matches_domain,
-    domain_retrieval_terms, extract_domain_sections,
+    domain_retrieval_terms, extract_domain_sections, fact_matches_domain,
 )
 
 log = logging.getLogger(__name__)
@@ -905,7 +905,9 @@ class GameKnowledge:
             return {"guides": [], "wiki_facts": []}
         return {
             "guides": self.search_guides(query, limit=guide_limit, domain_query=domain_query),
-            "wiki_facts": self.search_wiki_facts(query, limit=fact_limit),
+            "wiki_facts": self.search_wiki_facts(
+                query, limit=fact_limit, domain_query=domain_query
+            ),
         }
 
     def search_guides(
@@ -1081,7 +1083,9 @@ class GameKnowledge:
             doc for _, doc in ranked[:max(1, min(int(limit), 8))]
         ]
 
-    def search_wiki_facts(self, query: str, limit: int = 14) -> list[dict[str, Any]]:
+    def search_wiki_facts(
+        self, query: str, limit: int = 14, *, domain_query: str | None = None
+    ) -> list[dict[str, Any]]:
         """Search the bundled Wiki facts without requiring Core v2 tables or migrations.
 
         Facts stay source-qualified: this method does not promote community Wiki claims
@@ -1113,8 +1117,13 @@ class GameKnowledge:
             r"(как лучше|кого (?:качать|развивать)|что (?:качать|развивать)|стратег|приоритет|выгодн|эффектив|куда вкладывать|план развития|совет по прокач)",
             raw, re.IGNORECASE,
         ))
+        query_domains = resolve_game_domains(domain_query or "", query)
         scored: list[tuple[float, dict[str, Any]]] = []
         for fact in self._wiki_facts:
+            if query_domains and not any(
+                fact_matches_domain(fact, domain) for domain in query_domains
+            ):
+                continue
             status = str(fact.get("status") or "unknown").casefold()
             if status in {"rejected", "false", "invalid", "superseded_rejected"}:
                 continue
