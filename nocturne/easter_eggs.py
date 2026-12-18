@@ -10,7 +10,7 @@ from typing import Any
 
 POLINA_NAME_PATTERN = (
     r"(?:полин(?:а|ы|е|у|ой|к\w*|чик\w*)|полин(?!\w)|полиночк\w*|"
-    r"полечк\w*|полюшк\w*|банши|бэнши|banshee|poison)"
+    r"полечк\w*|полюшк\w*|polina|polinu|poliny|банши|бэнши|banshee|poison)"
 )
 POLINA_RE = re.compile(
     rf"(?<!\w){POLINA_NAME_PATTERN}(?!\w)",
@@ -296,6 +296,10 @@ class EasterEggEngine:
             category = "polya_greeting"
         elif direct_polina or direct_polya:
             category = "polina_name"
+        elif direct_omut:
+            category = "omut"
+        elif direct_moon:
+            category = "polina_moon"
         elif (active_memory or public_lore_context) and POLINA_EYES_RE.search(text):
             category = "polina_eyes"
         elif FLIRT_RE.search(text):
