@@ -86,6 +86,11 @@ class PolinaRecallRoutingTests(unittest.TestCase):
         ]
         self.assertTrue(should_retrieve_polina_memory("Какая она была?", history))
 
+    def test_all_known_polina_aliases_are_recognized(self):
+        for phrase in ("Полинчик", "Баньши", "Banshee", "Poison", "Полю"):
+            with self.subTest(phrase=phrase):
+                self.assertTrue(should_retrieve_polina_memory(phrase, []))
+
     def test_game_questions_do_not_trigger_private_chronicle(self):
         for phrase in ("Как развивать Смотрителя?", "Как работает питомец?", "Полезны ли таланты?"):
             with self.subTest(phrase=phrase):
