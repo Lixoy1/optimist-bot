@@ -1,17 +1,17 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-18",
-  "sources": 137,
-  "entities": 448,
-  "facts": 799,
+  "sources": 138,
+  "entities": 495,
+  "facts": 846,
   "relations": 114,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
   "guide_expansion": {
     "date": "2026-12-18",
-    "added_facts": 107,
-    "added_sources": 20,
+    "added_facts": 154,
+    "added_sources": 21,
     "themes": [
       "warden progression",
       "inspiration sets",
@@ -62,13 +62,15 @@
       "2-star Warden early-game versus long-term investment conflict",
       "Treasury / Museum: Blood Seal, Treasury Points, exhibits, rarity showcases, sets and challenges",
       "Sinistria timed event mechanics: Citadel Treasures and Old Storage",
-      "community preview versus official patch-note provenance"
+      "community preview versus official patch-note provenance",
+      "full 47-chapter NOCTURNE encyclopedia: mechanics, characters, family, resources, events, guild strategy, source methodology and answer protocol"
     ],
     "source_types": [
       "community wiki",
       "third-party guides",
       "user-supplied guide compendium",
-      "Telegram community post"
+      "Telegram community post",
+      "curated NOCTURNE encyclopedia"
     ],
     "caveat": "Guide synthesis is usable for practical recommendations. Community and old guide figures are not promoted to official or live facts.",
     "exact_guide_sources": [
@@ -82,22 +84,22 @@
       "src_worldofgeek_best_warden_guide"
     ]
   },
-  "canonical_sources": 166,
+  "canonical_sources": 167,
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 291,
+  "russian_fact_localizations": 338,
   "release_note_facts": 50,
-  "bundled_russian_guides": 23,
+  "bundled_russian_guides": 29,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 124,
-    "ru": 26,
+    "ru": 27,
     "unknown": 16
   },
   "russian_guide_corpus": {
     "as_of": "2026-12-18",
-    "bundled_guides": 23,
+    "bundled_guides": 29,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -124,11 +126,12 @@
       "Power versus Dominance and Lord Protector progression",
       "Warden Talent-star potential and specialization",
       "Aura categories and multi-mode roster planning",
-      "Player meta: ranked-event forecasts, resource banking and preparation"
+      "Player meta: ranked-event forecasts, resource banking and preparation",
+      "full 47-chapter NOCTURNE encyclopedia edition 1.0"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only. Player-strategy expansion 2026-12-18: added a practical ranked-event preparation guide from community/player sources and archived Dampirology forecast examples. Forecast history is not treated as a live calendar. Ranking forecast update 2026-12-18: appended four dated community forecast snapshots from Academy of Vampires (2026-12-06, 09, 12 and 15); latest found post is a forecast, not proof of live event. Added official 1.053.006 Watchtower capture contribution to Guild Ranking as a version-specific release-note change.",
+  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only. Player-strategy expansion 2026-12-18: added a practical ranked-event preparation guide from community/player sources and archived Dampirology forecast examples. Forecast history is not treated as a live calendar. Ranking forecast update 2026-12-18: appended four dated community forecast snapshots from Academy of Vampires (2026-12-06, 09, 12 and 15); latest found post is a forecast, not proof of live event. Added official 1.053.006 Watchtower capture contribution to Guild Ranking as a version-specific release-note change. Encyclopedia ingestion 2026-12-18: added all 47 chapters as six searchable Markdown volumes and 47 community/editorial synopsis facts linked to 47 chapter entities; original citations retained; no claim promoted to official status.",
   "integrity_revision": {
     "date": "2026-12-18",
     "changes": [
@@ -238,5 +241,17 @@
       "Dream Plus official App Store release notes, version 1.053.006 (2026-12-04)"
     ],
     "caveat": "Player/community strategies and archived ranking forecasts only. No fixed event rotation or live schedule is inferred. Official release note 1.053.006 confirms Watchtower occupation in Rite of War grants Guild Ranking points; current event scoring must still be checked in-game."
+  },
+  "encyclopedia": {
+    "edition": "1.0",
+    "snapshot_date": "2026-12-18",
+    "chapters": 47,
+    "indexed_volumes": 6,
+    "chapter_facts_added": 47,
+    "chapter_entities_added": 47,
+    "source_id": "src_nocturne_encyclopedia_2026_12_18",
+    "trust": "community/editorial synthesis",
+    "searchable_in": "KnowledgeBase guide index and Wiki fact retrieval",
+    "policy": "Chapter summaries are navigation aids. Individual claims retain inline source citations and their own trust level; do not promote community observations to official facts."
   }
 }

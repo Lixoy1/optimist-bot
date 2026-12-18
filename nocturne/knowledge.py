@@ -102,6 +102,14 @@ GUIDE_QUERY_EXPANSIONS = (
      "смотритель смотрители смотрителя смотрителей талант таланты звезды специализация развитие прокачка warden wardens talent talents stars specialization development"),
     (r"\b(партнер\w*|партн[её]р\w*|возлюблен\w*|lover\w*)",
      "партнер партнеры возлюбленный возлюбленные близость влечение доверие свидание романтика наследник кровные узы lover lovers intimacy attraction affinity date romance heir scarlet bonds"),
+    (r"\b(рыбалк\w*|fishing|dark lake)\b",
+     "рыбалка рыбалки рыбалке улов поклёвка поклевка вытягивание храм тёмного озера монеты сундук свитки dark lake fishing fish catch waterlogged treasure aterrimus coins temple"),
+    (r"\b(ги[-\s]?чат\w*|ги|гв|соги|гильдчат)\b|гильди\w*|согильди\w*|rite of war|bloodtide",
+     "гильдия гильдии гильдейский согильдийцы согильдиец чат гильдчат гв башни захват роли гильдейские монеты пожертвования богатство guild guildmaster officer veteran guild chat rite of war bloodtide donations guild wealth"),
+    (r"\b(ресы|фарм\w*|дейлик\w*|сейв\w*|слив\w*|залив\w*|дроп\w*|пачк\w*|сетап\w*|керри)\b",
+     "ресурсы фармить ежедневные задания копить сохранять тратить расход награды случайный лут боевой состав конфигурация главный боец resource farm daily tasks stockpile spending rewards loot roster build carry"),
+    (r"\b(свиток\w*|свитки|скрипт\w*|рукопис\w*)\b",
+     "талантный свиток прямой свиток свиток опыта талантов рукопись шанс talent scroll talent exp scroll script manuscript direct scroll"),
     (r"\b(арен\w*|arena\b)",
      "арена атакующий ростер флаги вызов реванш охота тренажерный зал arena roster flags challenge revenge hunt gym"),
     (r"\b(фамильяр\w*|питом\w*|familiar\w*)",
@@ -176,6 +184,14 @@ GUIDE_INTENT_TERMS = {
     ),
     "daily": (
         "ежедневные задания дейлики активность престиж награды daily tasks"
+    ),
+    "fishing": (
+        "рыбалка поклёвка улов Смотрители Сила Power сундук свитки монеты Тёмного озера "
+        "fishing Dark Lake Temple Waterlogged Treasure coins Aterrimus"
+    ),
+    "guild": (
+        "Гильдия ГИ согильдийцы чат взносы пожертвования Bloodtide Rite of War башни "
+        "Guild guild chat Guildmaster Officer Veteran donations guild wealth"
     ),
     "strategy": (
         "прогресс развитие аккаунта новичок приоритеты вложения распределение ресурсов "
@@ -797,6 +813,16 @@ class GameKnowledge:
             text,
         ):
             return "ranking"
+        if any(term in text for term in ("рыбалк", "fishing", "dark lake", "темного озера")):
+            return "fishing"
+        if (
+            any(term in text for term in (
+                "гильд", "соги", "согильди", "ги-чат", "ги чат",
+                "rite of war", "bloodtide", "кровавый прилив",
+            ))
+            or text.strip() in {"ги", "гв", "гм"}
+        ):
+            return "guild"
         if re.search(
             r"(близост|влечени|кровн\w*\s+уз|партнер|партнёр|любовник|"
             r"lover|intimac|attract|bond)",
