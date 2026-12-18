@@ -38,12 +38,16 @@ class InventoryCatalogueTests(unittest.TestCase):
                 "icon_path": "items/4176.test.webp",
             },
         ], ensure_ascii=False), encoding="utf-8")
+        (self.data / "wardens.json").write_text(json.dumps([
+            {"id": 9001, "name": "POE", "name_ru": "По", "attributes": ["strength"]}
+        ], ensure_ascii=False), encoding="utf-8")
         (self.data / "names_ru.json").write_text(json.dumps({
             "item": {
                 "BOOK_STRENGTH_100": "Книга Силы (100)",
                 "TALENT_EXP_50": "Свиток опыта талантов (50)",
                 "TALENT_STARS_2": "Свиток таланта 2★",
-            }
+            },
+            "warden": {"POE": "По"}
         }, ensure_ascii=False), encoding="utf-8")
         self.store = SQLiteStore(self.root / "inventory.sqlite3")
         self.knowledge = GameKnowledge(self.data, self.assets, self.store)
@@ -87,6 +91,19 @@ class InventoryCatalogueTests(unittest.TestCase):
         by_id = self.knowledge.find_entities_in_text("Что за предмет 4176?")
         self.assertEqual([(kind, row["id"]) for kind, row in named], [("items", 3140)])
         self.assertEqual([(kind, row["id"]) for kind, row in by_id], [("items", 4176)])
+
+    def test_short_warden_name_does_not_match_common_preposition(self):
+        fishing_query = "По рыбалке какие награды и сундуки?"
+        self.assertEqual(self.knowledge.find_entities_in_text(fishing_query), [])
+        self.assertEqual(self.knowledge.format_entity_context(fishing_query), "")
+
+    def test_short_warden_name_requires_explicit_entity_context(self):
+        matches = self.knowledge.find_entities_in_text("Смотритель По")
+        self.assertEqual([(kind, row["id"]) for kind, row in matches], [("wardens", 9001)])
+        context = self.knowledge.format_entity_context("Смотритель По")
+        self.assertIn("POE", context)
+        self.assertNotIn("архивного снимка калькулятора", context)
+        self.assertNotIn("Источник каталога", context)
 
 
 if __name__ == "__main__":
