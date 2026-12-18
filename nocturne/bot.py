@@ -28,7 +28,11 @@ from .core_v2 import CoreKnowledgeAdapter, apply_core_schema, installed_schema_v
 from .core_v2.migrations import SCHEMA_VERSION
 from .easter_eggs import EasterEggEngine
 from .knowledge import GameKnowledge
-from .game_domains import detect_game_domains, format_game_domain_context
+from .game_domains import (
+    detect_game_domains,
+    latest_explicit_user_domain_context,
+    format_game_domain_context,
+)
 from .game.calculator import GameCalculator
 from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
@@ -2650,19 +2654,10 @@ class NocturneApplication:
         guide_query = (message.caption or "").strip() if message.photo else user_text
         if not message.photo:
             guide_query = build_guide_query(guide_query, history)
-        contextual_domain_query = (
-            next(
-                (
-                    str(item.get("content") or "")
-                    for item in reversed(history)
-                    if item.get("role") == "user"
-                    and detect_game_domains(str(item.get("content") or ""))
-                ),
-                "",
-            )
-            if not detect_game_domains(user_text)
-            and CONTEXTUAL_FOLLOWUP_TERMS.search(user_text)
-            else ""
+        contextual_domain_query = latest_explicit_user_domain_context(
+            history,
+            user_text,
+            is_followup=bool(CONTEXTUAL_FOLLOWUP_TERMS.search(user_text)),
         )
         # One retrieval call gathers both Russian/English guide passages and
         # structured Wiki facts. The individual rankers remain separate and testable.
