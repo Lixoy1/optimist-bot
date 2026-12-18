@@ -70,10 +70,10 @@ class EasterEggTests(unittest.TestCase):
         self.assertEqual(result.category, "polina_name")
         self.assertIn("люб", result.phrase.casefold())
 
-    def test_public_lore_continuity_persists_per_participant_without_private_memory(self):
+    def test_public_lore_continuity_is_shared_in_chat_without_private_memory(self):
         first = self.engine.maybe_react("Полина", now=1000, user_id=55)
         self.assertIsNotNone(first)
-        self.assertTrue(first.next_state["participants"]["55"]["public_lore_unlocked"])
+        self.assertTrue(first.next_state["public_polina_lore_active"])
         self.assertNotIn("memory_unlocked", first.next_state["participants"]["55"])
 
         followup = self.engine.maybe_react(
@@ -82,10 +82,16 @@ class EasterEggTests(unittest.TestCase):
         self.assertIsNotNone(followup)
         self.assertEqual(followup.category, "polina_eyes")
 
-        other_user = self.engine.maybe_react(
+        another_participant = self.engine.maybe_react(
             "У неё красивые глаза", state=first.next_state, now=1010, user_id=56
         )
-        self.assertIsNone(other_user)
+        self.assertIsNotNone(another_participant)
+        self.assertEqual(another_participant.category, "polina_eyes")
+
+        separate_chat = self.engine.maybe_react(
+            "У неё красивые глаза", now=1010, user_id=56
+        )
+        self.assertIsNone(separate_chat)
 
     def test_beautiful_eyes_need_recent_public_name_context(self):
         no_context = self.engine.maybe_react("У неё красивые глаза", now=1000)
