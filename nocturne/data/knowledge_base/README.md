@@ -50,3 +50,10 @@ python -m nocturne.core_v2.knowledge_package --package ./nocturne/data/knowledge
 The first command is a dry-run. Import writes only to an already-installed Core v2 schema and does not run migrations automatically. The importer preserves source provenance and status, leaves URLs unverified, and quarantines unresolved facts/relations. Formula execution remains disabled unless separately reviewed and enabled.
 
 The repository deliberately excludes the private Polina chronicle and personal access identifiers. No production database import or VPS deployment is part of this package update.
+
+
+## Дополнительная практическая библиотека
+
+В `nocturne/data/guides/` лежит отдельный автоматически индексируемый корпус. Он включает 13 дополнительных руководств по интерфейсу, ежедневным задачам и Reset, событийным спискам, «Паутине теней», «Ночным крыльям», Проклятым руинам, Исследованию, Синистрии и новым системам фамильяров/Зимнего солнцестояния. Также добавлена поисковая Markdown-версия 13 тактических таблиц старой исследовательской ветки и 17 отсутствовавших в основном глоссарии игровых разговорных терминов. Ссылки на источники, оговорки по версиям и статусы гипотез сохранены.
+
+При старте бот отдельно индексирует `data_dir/guides`, шесть томов основной энциклопедии, Wiki synthesis и исследовательский корпус. Поэтому дополнительные файлы доступны обычному поиску гайдов без ручного импорта в SQLite и без второго каталога фактов.
