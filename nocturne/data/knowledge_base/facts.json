@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-18",
-  "count": 877,
+  "count": 890,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -895,12 +895,12 @@
       "subject": "event_sinistria",
       "predicate": "shape",
       "value": "Three-week cross-server event. Join listed from Young Lord Lvl.5. Personal ranking measured in Renown.",
-      "status": "community",
+      "status": "outdated",
       "source_ids": [
         "src_fandom_sinistria"
       ],
       "confidence": 0.6,
-      "comment": "",
+      "comment": "Historical community-Wiki snapshot. Version 1.049.014 release notes set Sinistria duration to 14 days. Preserve the old entry for historical comparison only; do not treat it as current schedule.",
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
@@ -908,8 +908,8 @@
       "subject_entity_id": "event_sinistria",
       "subject_ru": "Событие «Синистрия»",
       "predicate_ru": "Формат и условия входа",
-      "value_ru": "Трёхнедельное межсерверное событие. По Wiki, вступление доступно начиная с уровня 5 «Молодого Лорда», а личный рейтинг измеряется Признанием (Renown).",
-      "comment_ru": "Срок и порог входа относятся к описанию конкретной версии Синистрии; проверяй текущий сезон.",
+      "value_ru": "Историческое описание Wiki для прежней версии указывало трёхнедельную Синистрию и вход с 5-го уровня «Молодого Лорда». Для версии 1.049.014 официальные релизные заметки уже фиксируют длительность 14 дней; старый трёхнедельный срок не использовать как текущее правило.",
+      "comment_ru": "Исторический снимок community Wiki. Релизные заметки версии 1.049.014 устанавливают длительность Синистрии в 14 дней. Сохраняй старую запись для сравнения версий, но не используй трёхнедельный срок как действующий.",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified"
     },
@@ -18999,11 +18999,11 @@
     },
     {
       "fact_id": "kb_codex_sinistria_duration_v1049014",
-      "subject": "game_mode_sinistria",
+      "subject": "event_sinistria",
       "subject_entity_id": "event_sinistria",
       "predicate": "historical_event_duration",
-      "value": "В релизных заметках версии 1.049.014 длительность Синистрии указана как 14 дней.",
-      "value_ru": "В релизных заметках версии 1.049.014 длительность Синистрии указана как 14 дней.",
+      "value": "Version 1.049.014 release notes specify a 14-day Sinistria event duration.",
+      "value_ru": "В версии 1.049.014 официальные релизные заметки указывают длительность Синистрии в 14 дней.",
       "status": "official",
       "confidence": 0.95,
       "category": "mechanic",
@@ -19011,10 +19011,10 @@
         "src_nocturne_official_patch_history"
       ],
       "observed_at": "2026-12-18",
-      "game_version": null,
+      "game_version": "1.049.014",
       "server_scope": "global",
-      "comment": "Историческая длительность для версии, не live-календарь текущего события.",
-      "comment_ru": "Историческая длительность для версии, не live-календарь текущего события.",
+      "comment": "Version-specific official release-note fact. It records the 1.049.014 rule, not the live date or duration of the next Sinistria cycle.",
+      "comment_ru": "Официальный факт для конкретной версии. Он фиксирует правило 1.049.014, а не текущую дату или длительность следующего запуска Синистрии.",
       "aliases": [],
       "tags": [
         "codex_import",
@@ -19288,6 +19288,348 @@
       "tags": [
         "codex_import",
         "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_blood_ranking_scoring_inputs",
+      "subject": "game_system_rankings",
+      "subject_entity_id": "game_system_rankings",
+      "predicate": "blood_ranking_scoring_inputs",
+      "value": "В рейтинге расхода Крови очки могут начисляться за расход Крови и использование жетонов Харизмы (Allure Tokens), если эти действия перечислены в правилах конкретного запуска. Перед тратой проверь панель начисления очков; не считай, что любой жетон автоматически засчитывается.",
+      "value_ru": "В рейтинге расхода Крови очки могут начисляться за расход Крови и использование жетонов Харизмы (Allure Tokens), если эти действия перечислены в правилах конкретного запуска. Перед тратой проверь панель начисления очков; не считай, что любой жетон автоматически засчитывается.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide",
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Стратегическая карточка рейтинга. Значения и перечень засчитываемых действий могут отличаться между локальным и межсерверным запуском.",
+      "comment_ru": "Стратегическая карточка рейтинга. Значения и перечень засчитываемых действий могут отличаться между локальным и межсерверным запуском.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_nectar_ranking_scoring_inputs",
+      "subject": "game_system_rankings",
+      "subject_entity_id": "game_system_rankings",
+      "predicate": "nectar_ranking_scoring_inputs",
+      "value": "В рейтинге расхода Нектара очки начисляются за использование Нектара и жетонов Интеллекта (Intellect Tokens), если это указано в правилах запуска. Нектар одновременно нужен для сбора Летучих мышей, Удачи в Маскараде и кормления Фамильяров, поэтому расход оценивай с учётом альтернативной стоимости.",
+      "value_ru": "В рейтинге расхода Нектара очки начисляются за использование Нектара и жетонов Интеллекта (Intellect Tokens), если это указано в правилах запуска. Нектар одновременно нужен для сбора Летучих мышей, Удачи в Маскараде и кормления Фамильяров, поэтому расход оценивай с учётом альтернативной стоимости.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide",
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Список возможных каналов использования взят из практических руководств; проверяй текущий scoring panel.",
+      "comment_ru": "Список возможных каналов использования взят из практических руководств; проверяй текущий scoring panel.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_bats_ranking_scoring_inputs",
+      "subject": "game_system_rankings",
+      "subject_entity_id": "game_system_rankings",
+      "predicate": "bats_ranking_scoring_inputs",
+      "value": "В рейтинге расхода Летучих мышей очки могут начисляться за расход Летучих мышей и использование жетонов Воли (Spirit Tokens). Сохраняй резерв на Исследование и Проклятые руины, если эти режимы важнее награды рейтинга.",
+      "value_ru": "В рейтинге расхода Летучих мышей очки могут начисляться за расход Летучих мышей и использование жетонов Воли (Spirit Tokens). Сохраняй резерв на Исследование и Проклятые руины, если эти режимы важнее награды рейтинга.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide",
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Практический совет по ресурсному бюджету; засчитываемые действия проверять по текущему запуску.",
+      "comment_ru": "Практический совет по ресурсному бюджету; засчитываемые действия проверять по текущему запуску.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_intimacy_ranking_preparation",
+      "subject": "game_system_rankings",
+      "subject_entity_id": "game_system_rankings",
+      "predicate": "intimacy_ranking_preparation",
+      "value": "Для рейтинга Близости заранее проверь предметы отношений и подарки. В гайде перечислены Intimacy Case/Bag, наборы подарков, Demon Coins, Beast, Tour Map и облики Партнёров как возможные подготовительные предметы; точный список сверяй с конкретным событием.",
+      "value_ru": "Для рейтинга Близости заранее проверь предметы отношений и подарки. В гайде перечислены Intimacy Case/Bag, наборы подарков, Demon Coins, Beast, Tour Map и облики Партнёров как возможные подготовительные предметы; точный список сверяй с конкретным событием.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Не обещать, что все перечисленные предметы дают очки в каждом событии или на каждом сервере.",
+      "comment_ru": "Не обещать, что все перечисленные предметы дают очки в каждом событии или на каждом сервере.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_attraction_ranking_preparation",
+      "subject": "game_system_rankings",
+      "subject_entity_id": "game_system_rankings",
+      "predicate": "attraction_ranking_preparation",
+      "value": "Для рейтинга Влечения community-guide перечисляет Charm Box, Charm Bottle, букеты и любовные письма как возможные источники роста. Не смешивай Влечение с Доверием (Affinity) или Кровными узами (Scarlet Bond), если правила рейтинга прямо не включают их.",
+      "value_ru": "Для рейтинга Влечения community-guide перечисляет Charm Box, Charm Bottle, букеты и любовные письма как возможные источники роста. Не смешивай Влечение с Доверием (Affinity) или Кровными узами (Scarlet Bond), если правила рейтинга прямо не включают их.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Практический список подготовки, не гарантированный список текущего события.",
+      "comment_ru": "Практический список подготовки, не гарантированный список текущего события.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_talent_ranking_scoring_scope",
+      "subject": "game_system_rankings",
+      "subject_entity_id": "game_system_rankings",
+      "predicate": "talent_ranking_scoring_scope",
+      "value": "Для рейтинга Талантов готовь Опыт талантов (Talent EXP), Свитки талантов и Скрипты. Не считай автоматически, что улучшения Аур, Кровных уз или Дерева навыков Конклава входят в Talent Ranking: это зависит от явно перечисленных действий в текущем рейтинге.",
+      "value_ru": "Для рейтинга Талантов готовь Опыт талантов (Talent EXP), Свитки талантов и Скрипты. Не считай автоматически, что улучшения Аур, Кровных уз или Дерева навыков Конклава входят в Talent Ranking: это зависит от явно перечисленных действий в текущем рейтинге.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide",
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Разграничивает отдельные системы развития; приоритет имеет панель начисления очков текущего запуска.",
+      "comment_ru": "Разграничивает отдельные системы развития; приоритет имеет панель начисления очков текущего запуска.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_guild_ranking_scoring_inputs",
+      "subject": "game_system_rankings",
+      "subject_entity_id": "game_system_rankings",
+      "predicate": "guild_ranking_scoring_inputs",
+      "value": "Для рейтинга Гильдии community-guide перечисляет награды за пожертвования, Алмазы в определённых условиях, Valiant Slates, Ведра и Сундуки Гильдии. В версии 1.053.006 официально добавлены очки за удержание Сторожевых башен в Ритуале войны; это отдельный источник очков, а не повод считать все действия Ритуала равноценными.",
+      "value_ru": "Для рейтинга Гильдии community-guide перечисляет награды за пожертвования, Алмазы в определённых условиях, Valiant Slates, Ведра и Сундуки Гильдии. В версии 1.053.006 официально добавлены очки за удержание Сторожевых башен в Ритуале войны; это отдельный источник очков, а не повод считать все действия Ритуала равноценными.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide",
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Общий список из community-guide; конкретное начисление и условия Алмазов проверять по текущему событию. Watchtower contribution имеет отдельный version-scoped official fact.",
+      "comment_ru": "Общий список из community-guide; конкретное начисление и условия Алмазов проверять по текущему событию. Watchtower contribution имеет отдельный version-scoped official fact.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_arena_personal_guild_rankings",
+      "subject": "game_system_arena_rank",
+      "subject_entity_id": "game_system_arena_rank",
+      "predicate": "personal_vs_guild_scoring",
+      "value": "Личный Рейтинг Арены и Рейтинг Арены Гильдии — разные цели. Личная победа не должна автоматически считаться очком гильдейского рейтинга: проверяй отдельные условия, флаги, участие и источник начисления.",
+      "value_ru": "Личный Рейтинг Арены и Рейтинг Арены Гильдии — разные цели. Личная победа не должна автоматически считаться очком гильдейского рейтинга: проверяй отдельные условия, флаги, участие и источник начисления.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_arena_attack_guide",
+        "fandom_rankings"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Практическое разграничение локальных и гильдейских рейтингов; точное начисление зависит от события.",
+      "comment_ru": "Практическое разграничение локальных и гильдейских рейтингов; точное начисление зависит от события.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_rite_of_war_roles",
+      "subject": "game_system_rite_of_war",
+      "subject_entity_id": "game_system_rite_of_war",
+      "predicate": "role_specialization",
+      "value": "В Ритуале войны полезно распределять роли: Dominator ускоряет перемещение союзных отрядов, Sentinel удерживает точки, Striker обеспечивает начальный урон, Reaper поддерживает серии атак. Выбор роли должен соответствовать задаче на карте, а не только личной Боевой мощи.",
+      "value_ru": "В Ритуале войны полезно распределять роли: Dominator ускоряет перемещение союзных отрядов, Sentinel удерживает точки, Striker обеспечивает начальный урон, Reaper поддерживает серии атак. Выбор роли должен соответствовать задаче на карте, а не только личной Боевой мощи.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_arena_attack_guide",
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Тактическая модель из практического плейбука; точные бонусы и параметры роли сверяй с текущим экраном режима.",
+      "comment_ru": "Тактическая модель из практического плейбука; точные бонусы и параметры роли сверяй с текущим экраном режима.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_rite_of_war_roster_depth",
+      "subject": "game_system_rite_of_war",
+      "subject_entity_id": "game_system_rite_of_war",
+      "predicate": "roster_depth_strategy",
+      "value": "Четыре сильных основных Смотрителя не гарантируют успех в Ритуале войны. Планируй достаточную глубину ростера, несколько боеспособных составов, роли, время доступности участников и маршруты на карте; ориентир в Кодексе — проверить, есть ли не менее десяти готовых Смотрителей.",
+      "value_ru": "Четыре сильных основных Смотрителя не гарантируют успех в Ритуале войны. Планируй достаточную глубину ростера, несколько боеспособных составов, роли, время доступности участников и маршруты на карте; ориентир в Кодексе — проверить, есть ли не менее десяти готовых Смотрителей.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_warden_roster_guide",
+        "src_nocturne_arena_attack_guide",
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Десять — планировочный ориентир из руководства, не жёсткий универсальный порог системы.",
+      "comment_ru": "Десять — планировочный ориентир из руководства, не жёсткий универсальный порог системы.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_nectar_bats_bottleneck_strategy",
+      "subject": "resource_nectar",
+      "subject_entity_id": "resource_nectar",
+      "predicate": "resource_bottleneck_strategy",
+      "value": "Если Воля высокая, но Летучих мышей постоянно не хватает, сначала проверь запас Нектара и его автоматический расход на Удачу в Маскараде и корм Фамильяров. При дефиците Нектара дополнительная прокачка Воли не устранит ограничение конверсии 1:1; может оказаться выгоднее усилить Интеллект или сократить конкурирующие расходы.",
+      "value_ru": "Если Воля высокая, но Летучих мышей постоянно не хватает, сначала проверь запас Нектара и его автоматический расход на Удачу в Маскараде и корм Фамильяров. При дефиците Нектара дополнительная прокачка Воли не устранит ограничение конверсии 1:1; может оказаться выгоднее усилить Интеллект или сократить конкурирующие расходы.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_power_economy_guide",
+        "src_nocturne_codex_2026_12_18",
+        "src_fandom_resources",
+        "wiki_masquerade",
+        "fandom_familiars"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Это практический вывод из известных ресурсных правил: Нектар ограничивает объём сбора Летучих мышей. Совет зависит от фактического узкого места аккаунта.",
+      "comment_ru": "Это практический вывод из известных ресурсных правил: Нектар ограничивает объём сбора Летучих мышей. Совет зависит от фактического узкого места аккаунта.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_fishing_power_not_dominance_strategy",
+      "subject": "game_mode_fishing",
+      "subject_entity_id": "game_mode_fishing",
+      "predicate": "power_vs_dominance_strategy",
+      "value": "Если при высоком Господстве Рыбалка проходит слабо, проверь Боевую мощь (Power) конкретного Смотрителя, которого используешь в Рыбалке, его таланты Силы и требования этапа. Господство профиля не заменяет Боевую мощь выбранного героя.",
+      "value_ru": "Если при высоком Господстве Рыбалка проходит слабо, проверь Боевую мощь (Power) конкретного Смотрителя, которого используешь в Рыбалке, его таланты Силы и требования этапа. Господство профиля не заменяет Боевую мощь выбранного героя.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_arena_attack_guide",
+        "src_nocturne_warden_roster_guide",
+        "wiki_power",
+        "src_fandom_dominance"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Практическая диагностика по разным метрикам; не выводи универсальный порог Power без данных конкретного этапа.",
+      "comment_ru": "Практическая диагностика по разным метрикам; не выводи универсальный порог Power без данных конкретного этапа.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_event_resource_tranches",
+      "subject": "game_system_rankings",
+      "subject_entity_id": "game_system_rankings",
+      "predicate": "resource_tranche_planning",
+      "value": "Перед рейтинговым событием считай не только общий запас, но и пороги ближайших наград. Расходуй ресурсы траншами: остановись после достижения целевого milestone и сохрани резерв, если следующая позиция требует непропорционально больших затрат.",
+      "value_ru": "Перед рейтинговым событием считай не только общий запас, но и пороги ближайших наград. Расходуй ресурсы траншами: остановись после достижения целевого milestone и сохрани резерв, если следующая позиция требует непропорционально больших затрат.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "strategy",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide",
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Стратегия управления альтернативной стоимостью; это рекомендация сообщества, не отдельное правило начисления очков.",
+      "comment_ru": "Стратегия управления альтернативной стоимостью; это рекомендация сообщества, не отдельное правило начисления очков.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge",
+        "ranking_deep_dive"
       ]
     }
   ]
