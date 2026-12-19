@@ -22,9 +22,9 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
 
     def test_domain_ontology_migration_is_registered_and_seeded(self):
         result = apply_core_schema(self.conn)
-        self.assertEqual(SCHEMA_VERSION, 5)
+        self.assertEqual(SCHEMA_VERSION, 6)
         self.assertTrue(result.applied)
-        self.assertEqual(installed_schema_version(self.conn), 5)
+        self.assertEqual(installed_schema_version(self.conn), 6)
 
         domains = {
             row["domain_id"]: dict(row)
@@ -38,6 +38,12 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertIn("rankings", domains)
         self.assertIn("events_rankings", domains)
         self.assertIn("heirs", domains)
+        self.assertIn("account_progression", domains)
+        self.assertIn("account_dominance", domains)
+        self.assertIn("warden_power", domains)
+        self.assertEqual(domains["account_progression"]["parent_domain_id"], "game_systems")
+        self.assertEqual(domains["account_dominance"]["parent_domain_id"], "account_progression")
+        self.assertEqual(domains["warden_power"]["parent_domain_id"], "warden_system")
         self.assertEqual(domains["rite_of_war"]["parent_domain_id"], "guild_system")
         self.assertEqual(domains["fishing"]["parent_domain_id"], "dark_lake_temple")
         self.assertEqual(domains["dark_lake_bulk_redeem"]["parent_domain_id"], "dark_lake_temple")
@@ -45,7 +51,9 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertEqual(domains["rankings"]["parent_domain_id"], "game_systems")
         self.assertEqual(domains["events_rankings"]["status"], "deprecated")
         self.assertEqual(domains["heirs"]["parent_domain_id"], "family_system")
-        self.assertGreaterEqual(len(domains), 30)
+        self.assertIn("Четыре базовых атрибута", domains["warden_attributes"]["description"])
+        self.assertIn("не синоним", domains["warden_power"]["description"])
+        self.assertGreaterEqual(len(domains), 33)
         self.assertEqual(set(domains), DOMAIN_IDS)
 
     def test_domain_aliases_are_language_aware(self):
@@ -85,6 +93,23 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertEqual(domains["events"]["status"], "active")
         self.assertEqual(domains["rankings"]["status"], "active")
         self.assertEqual(domains["events_rankings"]["status"], "deprecated")
+
+    def test_stat_metric_aliases_do_not_collapse_power_and_dominance(self):
+        apply_core_schema(self.conn)
+        aliases = self.conn.execute(
+            """SELECT domain_id,normalized_alias,language
+               FROM game_domain_aliases
+               WHERE normalized_alias IN ('power','dominance','господство','боевая мощь')
+               ORDER BY normalized_alias"""
+        ).fetchall()
+        mapping = {
+            (row["normalized_alias"], row["language"]): row["domain_id"]
+            for row in aliases
+        }
+        self.assertEqual(mapping[("power", "en")], "warden_power")
+        self.assertEqual(mapping[("dominance", "en")], "account_dominance")
+        self.assertEqual(mapping[("господство", "ru")], "account_dominance")
+        self.assertEqual(mapping[("боевая мощь", "ru")], "warden_power")
 
     def test_domain_links_are_additive_and_support_secondary_scope(self):
         apply_core_schema(self.conn)
