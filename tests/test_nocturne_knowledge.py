@@ -810,6 +810,8 @@ class SupplementaryGameplayCorpusTests(unittest.TestCase):
                     "community/cursed-ruins-bat-budget-and-route.md",
                     "community/pet-courtyard-portal-and-phoenix.md",
                     "community/ru_44_player_strategy_matrix.md",
+                    "community/ru_45_fishing_chat_chests.md",
+                    "community/ru_46_arena_attack_rosters.md",
                 ):
                     with self.subTest(source=source):
                         self.assertIn(source, indexed_sources)
@@ -844,6 +846,21 @@ class SupplementaryGameplayCorpusTests(unittest.TestCase):
                 self.assertTrue(any(
                     "daily-task-optimization-reset" in item.get("source", "")
                     for item in daily
+                ))
+
+                fishing = knowledge.search_guides(
+                    "Рыбалка сундук в чате Гильдии свитки Dark Lake Coins", limit=3
+                )
+                self.assertTrue(any(
+                    "ru_45_fishing_chat_chests" in item.get("source", "")
+                    for item in fishing
+                ))
+                arena = knowledge.search_guides(
+                    "Атака на Арене типы вызовов флаги Arena Skills", limit=3
+                )
+                self.assertTrue(any(
+                    "ru_46_arena_attack_rosters" in item.get("source", "")
+                    for item in arena
                 ))
             finally:
                 store.close()
