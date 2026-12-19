@@ -12,11 +12,13 @@
 - [Свитки, таланты и Вдохновение](mechanics/talent-scrolls-inspiration-and-upgrades.md)
 - [Словарь RU ↔ EN](mechanics/game-terms-ru-en-glossary.md)
 - [Карта интерфейса](mechanics/interface-navigation-map.md)
+- [Сторонние калькуляторы и их ограничения](mechanics/community-calculators-and-data-quality.md)
 
 ## События и рейтинги
 
 - [Подготовка к рейтинговым событиям и журнал трат](strategy/ranking-events-preparation-and-spend-ledger.md)
 - [Названия рейтингов из русскоязычных каналов](mechanics/community-event-name-index.md)
+- [Словарь RU ↔ EN](mechanics/game-terms-ru-en-glossary.md)
 - [Таблицы лидеров и «Почитание»](mechanics/leaderboards-venerate-and-event-screens.md)
 - [Задания и ежедневные награды](mechanics/daily-task-points-and-conditions.md)
 - [Оптимизация ежедневных заданий](mechanics/daily-task-optimization-reset.md)
