@@ -361,6 +361,48 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("сначала используй найденные", llm.calls[0]["messages"][0]["content"])
         self.assertIn("Не произноси названия файлов", llm.calls[0]["messages"][0]["content"])
 
+    async def test_natural_language_mode_strips_unsolicited_source_narration_but_keeps_advice(self):
+        answer = (
+            "По собранным гайдам сообщества сначала выбери основного Смотрителя. "
+            "Не распыляй редкие ресурсы между всеми. "
+            "Вот ссылка на гайд: https://example.com/guide"
+        )
+        llm = FakeLLM([answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Кого развивать?"}],
+            offered_facts=[{
+                "fact_id": "guide:1", "status": "community",
+                "predicate": "progression", "value": "Focus on one main Warden.",
+            }],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("основного Смотрителя", result.text)
+        self.assertIn("Не распыляй редкие ресурсы", result.text)
+        self.assertNotIn("гайдам", result.text.casefold())
+        self.assertNotIn("ссылка", result.text.casefold())
+        self.assertNotIn("example.com", result.text)
+        self.assertIn("unsolicited_source_narration_removed", result.warnings)
+
+    async def test_explicit_source_request_allows_source_details(self):
+        answer = "Этот разбор опирается на конкретный материал."
+        llm = FakeLLM([answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Откуда ты это взял? Покажи ссылку."}],
+            offered_facts=[{
+                "fact_id": "guide:1", "status": "community",
+                "predicate": "progression", "value": "Focus on one main Warden.",
+            }],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("Пользователь запросил происхождение сведений", llm.calls[0]["messages"][0]["content"])
+        self.assertIn("разбор опирается", result.text)
+
     async def test_natural_language_mode_keeps_numbers_present_in_community_guide(self):
         guide = {
             "fact_id": "guide:ranking",
