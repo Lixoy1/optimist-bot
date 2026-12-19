@@ -312,7 +312,7 @@ class GameCalculator:
         }
 
     def context_for_question(self, text: str) -> str:
-        """Attach deterministic single-level or complete-range blood calculations."""
+        """Attach deterministic Blood calculations or an explicit community Power estimate."""
         lowered = (text or "").casefold()
         if re.search(r"(боева\s*мощ|warden\s*power|\bpower\b)", lowered):
             params = {}
