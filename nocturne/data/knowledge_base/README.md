@@ -1,37 +1,52 @@
 # NOCTURNE Knowledge Base snapshot
 
-Snapshot: 2026-12-18 (base Wiki snapshot 2026-12-17 plus Family/Heir, Warden roster, daily activities, guild modes, player-focused ranking preparation, and the complete 47-chapter encyclopedia).
+Snapshot: **2026-12-19**.
 
-Machine-readable registries:
-- sources.json (139)
-- entities.json (495)
-- facts.json (847)
-- relations.json (114)
+## Machine-readable package
 
-Bundled Russian guides: 29. The 47-chapter NOCTURNE Encyclopedia v1.0 is indexed as six Markdown volumes in `nocturne/guides/community/ru_27–ru_32`. Chapter synopsis records provide Wiki-fact discovery; full chapter text is retrieved through the guide index. The synopsis records are editorial/community navigation aids, not primary evidence.
+- `sources.json`: **151** source records.
+- `source_registry.json`: **180** registry records, representing **177** canonical source groups after alias/URL reconciliation.
+- `entities.json`: **510** entities.
+- `facts.json`: **905** structured facts.
+- `relations.json`: **132** graph relations.
+- Bundled Russian guides: **30**, including the Codex PC research supplement.
 
-The encyclopedia includes game systems, Wardens, Lovers, Heirs and marriage, resources, F2P/VIP economy, events and rankings, Guild and Rite of War, strategy templates, source methodology, screenshot evidence protocol, and answer/uncertainty rules. Original inline citations and source-status caveats are retained. Historical source S17 for Nightwings Race is registered separately as an old community guide; its timings and values are not current-game confirmation.
+The package keeps official release-history facts separate from community Wiki, player guides, guild-leader strategies, video research and player observations. Community material is valid practical game knowledge and should be used confidently for mechanics, builds, resource priorities and strategy. It is not silently relabelled as developer documentation. Where sources conflict, retain the competing claims and their scope rather than flattening them into one unsupported rule.
 
-The ranking-preparation guide is community strategy, not an official event calendar. Archived forecasts are historical observations; they do not prove a fixed rotation or today's active events.
+## Russian encyclopedia and guide corpus
 
-This folder is the versioned source package, not the live runtime database. It imports into the existing Core v2 schema only.
+The NOCTURNE Encyclopedia v1.0 contains **47 chapters** indexed across six Markdown volumes in `nocturne/guides/community/ru_27–ru_32`. Chapter facts/entities are navigation aids; detailed claims remain in the original chapters with their own source attribution and trust level.
 
-## Read-only validation
+The corpus also contains dedicated guides for:
+- Family, Partners, Heirs, School, marriage and rings.
+- Wardens, individual profiles, talents, Inspiration/Auras and roster building.
+- Resources, Blood/Nectar/Bats, Prestige, Power and Dominance.
+- Conclave, Arena, Warden League, Underworld, Bloodtide and Rite of War.
+- Fishing, Masquerade, Exploration, daily activities, events and rankings.
+- Familiar systems, evolution, breeding, mutation and Bonds.
+- Russian player slang, guild chat language and practical player workflows.
+- Ranking forecasts and resource banking, kept distinct from a live event calendar.
+
+## Runtime retrieval and graph behavior
+
+The normal answer path retrieves Russian/English guide passages and structured facts together. The local ontology graph is also searched for explicitly resolved relations around entities named in the current query. Only relations with resolved endpoints and `import_state=resolved` are exposed to the player-facing expert context; review candidates remain quarantined. When Core v2 is enabled, its evidence remains an additional read-only source and is deduplicated against the static graph by relation ID.
+
+Russian localization is primary in player-facing terminology; the English game label is shown in parentheses on first mention where useful. Distinguish similar but non-equivalent stats such as Strength, Warden Power and Dominance, and keep mechanics from Arena, Rite of War, Bloodtide, Fishing and Underworld in their own domains.
+
+## Validation and import
+
+Validate the package without writing to a database:
 
 ```bash
 python -m nocturne.core_v2.knowledge_package --package ./nocturne/data/knowledge_base --database ./nocturne/data/nocturne.sqlite3
 ```
 
-## Explicit import
+Explicit import, only after a verified backup and an intentional database change:
 
 ```bash
 python -m nocturne.core_v2.knowledge_package --package ./nocturne/data/knowledge_base --database ./nocturne/data/nocturne.sqlite3 --apply
 ```
 
-The first command is dry-run. Apply writes only to an already-installed Core v2 schema. It does not create a second database or run migrations automatically.
+The first command is a dry-run. Import writes only to an already-installed Core v2 schema and does not run migrations automatically. The importer preserves source provenance and status, leaves URLs unverified, and quarantines unresolved facts/relations. Formula execution remains disabled unless separately reviewed and enabled.
 
-The importer preserves status, confidence and source provenance. URLs are not marked verified by import. Unresolved facts and relations go to `knowledge_candidates_v2`. Formula execution remains disabled.
-
-The public repository deliberately excludes the private Polina chronicle and personal access identifiers.
-
-Validation note (2026-12-18): the 47 chapter entities/facts are navigation records, not 47 newly verified atomic game rules. Full text remains in the six guide volumes; individual claims retain their original source IDs and trust status. Package counts are checked by `test_nocturne_knowledge_package.py`.
+The repository deliberately excludes the private Polina chronicle and personal access identifiers. No production database import or VPS deployment is part of this package update.
