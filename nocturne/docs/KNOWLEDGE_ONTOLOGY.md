@@ -1,0 +1,341 @@
+# NOCTURNE Knowledge Ontology and Domain Integrity
+
+Status: implementation contract / phase 2 design  
+Base: `feature/nocturne-domain-routing`  
+Core v2 schema: version 3  
+Knowledge package snapshot inspected: 2026-12-18 (847 facts, 495 entities, 139 source-registry records, 114 relations)
+
+## 1. Purpose and non-goals
+
+The domain router introduced in PR #42 chooses the game mode before retrieval. This document defines the data contract needed to make that decision durable and enforceable inside the knowledge graph.
+
+The ontology must prevent four classes of error:
+
+1. **Cross-mode leakage:** a rule from Arena is used to answer Rite of War.
+2. **Type confusion:** a player guild role is described as a Warden class.
+3. **Attribute substitution:** Power, Strength and Dominance are treated as synonyms.
+4. **Evidence inflation:** a source that mentions a mechanic is treated as proof of every claim in that source.
+
+This phase creates additive schema only. It does not automatically classify legacy facts, rewrite the package, enable formula execution, change the production database, or alter the VPS.
+
+## 2. Domain model
+
+A domain is a scoped area of game behavior, not a keyword bucket.
+
+### 2.1 Hierarchy
+
+The registry supports five domain types:
+
+- `root`: root of the game ontology.
+- `category`: broad subsystem grouping.
+- `mode`: independently playable mode or activity.
+- `subsystem`: a coherent mechanic inside a larger system.
+- `feature`: a narrow feature with its own rules/rewards.
+
+A fact may have one primary domain and zero or more secondary domains. A secondary link means the fact is genuinely relevant to both domains, not merely that the same character or resource appears in both.
+
+### 2.2 Seeded domains
+
+The initial registry includes:
+
+| Domain ID | Type | Parent |
+|---|---|---|
+| game_systems | root | — |
+| warden_system | category | game_systems |
+| warden_roster | subsystem | warden_system |
+| warden_talents | subsystem | warden_system |
+| warden_attributes | subsystem | warden_system |
+| guild_system | category | game_systems |
+| guild_management | subsystem | guild_system |
+| rite_of_war | mode | guild_system |
+| guild_economy | subsystem | guild_system |
+| competitive_modes | category | game_systems |
+| arena | mode | competitive_modes |
+| league | mode | competitive_modes |
+| fishing | mode | game_systems |
+| bloodtide | mode | game_systems |
+| underworld | mode | game_systems |
+| exploration | mode | game_systems |
+| masquerade | mode | game_systems |
+| conclave | mode | game_systems |
+| courtyard | mode | game_systems |
+| familiars | mode | game_systems |
+| events_rankings | category | game_systems |
+| resources_economy | category | game_systems |
+| family_system | category | game_systems |
+| heirs | subsystem | family_system |
+| marriage | subsystem | family_system |
+| lover_relationships | subsystem | family_system |
+| lover_lodge | feature | family_system |
+| treasury_museum | mode | game_systems |
+| sinistria | category | game_systems |
+| wild_hunt | mode | game_systems |
+| catacombs | mode | game_systems |
+| ghost_hunting | mode | game_systems |
+
+This is a starter taxonomy, not a claim that every listed system is fully researched. New domains can be added without changing existing IDs. Domain IDs are immutable identifiers; display names and aliases may evolve.
+
+### 2.3 Domain aliases
+
+Aliases resolve names such as `Война гильдий`, `Rite of War`, `RoW`, `ГВГ` to a canonical domain.
+
+Aliases are language-aware and may be unresolved or deprecated. A short ambiguous alias must not independently force a route. For example, `ГВГ` is weaker than an explicit `Rite of War` or `Война гильдий` phrase and should require guild-war context.
+
+Alias matching is a routing hint, never evidence that a mechanic is true.
+
+## 3. Entity identity versus domain participation
+
+An entity is globally identified once. Domain links describe where/how it participates.
+
+Example: Warden Carmilla remains one `warden` entity. It may participate in Arena, Rite of War, Bloodtide and Fishing. This must not create four duplicate Carmilla records.
+
+`entity_domain_links.relationship_type` is deliberately explicit:
+
+- `belongs_to`: entity is structurally part of a domain.
+- `participates_in`: entity can be used/participate in that mode.
+- `governed_by`: rules for the entity are defined by the domain.
+- `appears_in`: the entity is present in a domain, without implying a gameplay effect.
+- `unlocks`: an entity unlocks a domain/feature.
+- `affects`: an entity or system affects another domain.
+- `rewards_from`: an entity/resource is obtained from a domain.
+- `references`: contextual mention only.
+
+A participation link does not transfer mechanics. A Warden participating in Arena and Rite of War does not mean Arena combat rules apply to Rite of War.
+
+## 4. Facts, relations and evidence: separate scope links
+
+The migration adds three version-aware link registries:
+
+- `fact_domain_links`: which domain a specific fact version belongs to.
+- `relation_domain_links`: which domain a specific relation version belongs to.
+- `evidence_domain_links`: which domain(s) a specific evidence snapshot actually supports, contradicts, qualifies or merely contextualizes.
+
+The fact/relation tables use composite foreign keys to the exact version. When a fact changes, its new version must be classified independently. Old classification is not silently copied if the claim meaning changed.
+
+### 4.1 Scope roles
+
+For facts and relations:
+
+- `primary`: the domain whose rule the claim describes.
+- `secondary`: another domain genuinely governed by the same claim.
+- `context_only`: relevant background, not a rule for this domain.
+
+For evidence:
+
+- `primary`: the section is primarily about this domain.
+- `supports`: evidence supports a claim in this domain.
+- `contradicts`: evidence contradicts a claim in this domain.
+- `qualifies`: evidence narrows the claim or adds conditions.
+- `context_only`: the section mentions the domain but is not evidence for a rule.
+
+Only one primary domain is allowed per fact version and relation version. A fact with no reviewed primary domain remains unclassified and must not enter strict domain-specific retrieval.
+
+### 4.2 Classification methods
+
+Each fact/relation assignment records how it was made:
+
+- `manual`: reviewed by a human.
+- `source_section`: assigned from a precisely located source section.
+- `reviewed_rule`: assigned by a deterministic rule that has been tested and approved.
+- `imported_metadata`: explicit metadata from an upstream package.
+- `heuristic`: model or keyword suggestion; never trusted automatically.
+
+A heuristic classification is a review candidate, not an accepted fact. The schema deliberately defaults to `unreviewed`.
+
+## 5. Evidence integrity contract
+
+Evidence belongs to a source snapshot and a locator. It is not equivalent to the entire source document.
+
+For every important claim, the expert should be able to trace:
+
+`answer statement -> fact/version -> domain link -> evidence/stance -> source snapshot -> source URL + locator + game version`
+
+The validator must reject or downgrade a claim when:
+
+- no evidence link exists;
+- evidence is only `context_only`;
+- evidence is from a different domain without an explicit cross-domain relation;
+- the evidence contradicts the fact and no conflict resolution exists;
+- the source is outdated for a time-sensitive mechanic;
+- the claim is stronger or more precise than the evidence excerpt.
+
+A source can be multi-domain. A single evidence excerpt should be narrow enough to show what it actually supports. Split mixed documents into section-level evidence snapshots where possible and preserve the original source ID.
+
+## 6. Cross-domain boundaries
+
+Domain isolation is the default. Cross-domain use requires an explicit bridge, not shared vocabulary.
+
+Examples:
+
+| Shared concept | Safe interpretation | Unsafe inference |
+|---|---|---|
+| Warden | Same character can appear in multiple modes | Same team rules apply in all modes |
+| Power | Use where a mode-specific source ties it to an outcome | Power equals Dominance or Strength |
+| Guild | Organization may participate in several activities | Every guild activity shares one battle system |
+| Reward | A mode can award a resource used elsewhere | The receiving mode's rules govern how it is earned |
+| Team | A collection of Wardens or players, depending on type | Every 'team of five' means the same mechanic |
+
+A comparison request may retrieve multiple domains, but it must build separate evidence bundles per domain and compare only explicitly comparable concepts. It must not merge both modes into one blended rule set.
+
+## 7. Canonical entity types
+
+The entity registry must distinguish at least:
+
+- `player`
+- `guild`
+- `guild_member_role`
+- `warden`
+- `warden_team`
+- `game_mode`
+- `stat`
+- `resource`
+- `map_object`
+- `reward`
+- `lover`
+- `heir`
+- `familiar`
+- `event`
+- `location`
+- `building`
+- `item`
+
+Critical Rite of War rule: `Dominator`, `Sentinel`, `Striker` and `Reaper` describe guild-member roles in the referenced community guide. They are not Warden classes. A Warden team is a collection of Warden entities; a guild role is assigned to a player. These types must never be unified because their names look combat-related.
+
+## 8. Attribute ontology
+
+Attributes must be represented as typed entities or canonical stat identifiers, not free-form interchangeable words.
+
+Initial protected identifiers:
+
+- `dominance`: Dominance / Господство.
+- `power`: Power / Боевая мощь, only as defined by a specific game context.
+- `strength`: Strength / Сила.
+- `arena_skill`: Arena Skills.
+- `arena_buff`: Arena Buffs.
+- `guild_ranking_points`: Guild Ranking points.
+
+Each fact that describes an attribute's effect should specify:
+- `stat_id` (to be added to the package contract in the next importer revision);
+- `domain_id` through the fact-domain link;
+- `effect_target` (team HP, damage, score, reward, eligibility, etc.);
+- `effect_kind` (increases, decreases, gates, ranks, consumes, unlocks);
+- exact conditions and scope.
+
+Do not infer an equation between stats from similar wording or correlated values.
+
+## 9. Versioning and conflicts
+
+The existing Core v2 fact-version model remains authoritative. Domain links attach to fact versions, not just fact IDs.
+
+When a new game update changes a mechanic:
+1. Preserve the old fact version.
+2. Create a new fact version with its own evidence.
+3. Set `valid_from` / `valid_until` only when supported.
+4. Link old and new claims with `supersedes` or `refines` as appropriate.
+5. Keep unresolved contradictions in the existing `conflicts` registry.
+6. Mark the old claim `outdated` only when evidence supports that status.
+
+A patch note proves only what it explicitly states. It must not be used to fill in missing combat formulas, limits or timings.
+
+## 10. Retrieval contract
+
+The future retrieval pipeline should be deterministic and staged:
+
+1. **Intent parsing:** identify question type (definition, how-to, comparison, calculation, recommendation, current status).
+2. **Domain resolution:** current message > recent explicit user topic for a true follow-up > clarification. Never use distant chat history to guess.
+3. **Entity resolution:** resolve aliases and entity types; if ambiguous, preserve candidates.
+4. **Domain filtering:** retrieve only reviewed fact/relation links for the selected domain(s).
+5. **Evidence filtering:** require supporting evidence from the same domain or an explicit bridge.
+6. **Version filtering:** prefer current valid facts; retain historical facts for version comparisons.
+7. **Semantic validation:** check subject, predicate, stat, effect target, conditions, units and domain.
+8. **Answer planning:** separate confirmed mechanics, community strategy, observation and inference.
+9. **Response generation:** answer the exact question, then explain limitations that affect the recommendation.
+10. **Post-generation audit:** every specific mechanic/number must map back to evidence.
+
+Strict retrieval must fail closed: if there are no reviewed domain links, return a knowledge gap or ask a focused clarification. Do not silently fall back to keyword-only facts from other domains.
+
+## 11. Semantic validator: minimum rules
+
+The validator should return structured violations, not just a single confidence score.
+
+Initial rule families:
+
+- `DOMAIN_MISMATCH`: fact/evidence domain does not match the query domain.
+- `UNCLASSIFIED_FACT`: fact has no reviewed primary domain.
+- `ENTITY_TYPE_MISMATCH`: player role used as Warden class, resource as stat, etc.
+- `STAT_SUBSTITUTION`: Power/Strength/Dominance substituted without an explicit equivalence fact.
+- `UNSUPPORTED_NUMBER`: numeric claim has no evidence in the selected domain.
+- `UNSUPPORTED_CAUSALITY`: correlation or co-occurrence presented as a mechanic.
+- `VERSION_STALE`: fact is outside the requested/current game version.
+- `EVIDENCE_CONFLICT`: supporting and contradicting evidence are unresolved.
+- `CONDITION_DROPPED`: answer omits a condition that limits the fact.
+- `SCOPE_EXPANSION`: source supports one character/server/event, answer generalizes to all.
+- `FORECAST_AS_LIVE`: historical forecast described as current schedule.
+- `COMMUNITY_AS_OFFICIAL`: community source promoted to official status.
+
+Hard errors block the claim. Warnings require explicit qualification. A model-generated explanation cannot override a hard validator error.
+
+## 12. Migration and rollout policy
+
+Migration 003 is additive and seeds the canonical domain registry and a small set of unambiguous aliases. It does not tag the 847 existing facts. This is intentional: bulk keyword assignment would create a false sense of completeness.
+
+Recommended rollout:
+
+**Phase A — Schema (this branch)**
+- install migration 003 in a disposable database;
+- verify foreign keys, indexes, seed rows and checksum behavior;
+- verify migration 1 and 2 checksums remain unchanged;
+- keep automatic production migration disabled.
+
+**Phase B — Package contract**
+- extend `facts.json` and `relations.json` with explicit `domain_assignments`;
+- add section-level evidence locators and evidence-domain scope;
+- add `stat_id`, typed effect target and conditions where applicable;
+- keep old package fields readable during transition.
+
+**Phase C — Audit and classification**
+- produce a report for every one of the 847 facts: proposed primary domain, secondary domains, confidence, rationale, evidence locator, review status;
+- classify high-impact and frequently queried mechanics first;
+- keep ambiguous and cross-domain claims in quarantine;
+- never convert `heuristic` into `reviewed` automatically.
+
+**Phase D — Import**
+- dry-run package validation;
+- report unclassified facts, missing evidence, invalid aliases, unresolved entities and domain mismatches;
+- import reviewed assignments transactionally;
+- compare counts and hashes before/after;
+- verify no existing fact/source/evidence rows were deleted or overwritten.
+
+**Phase E — Runtime**
+- update Core v2 retrieval to require domain links for strict mode queries;
+- expose validator violations to the expert response planner;
+- add dialogue tests for topic switching, follow-ups and cross-domain comparisons;
+- enable only after parity tests pass.
+
+**Phase F — Production**
+- take a WAL-safe SQLite backup;
+- inspect the installed schema version and checksums;
+- apply only through the approved migration path;
+- leave systemd/VPS untouched until a separate deployment decision.
+
+## 13. Acceptance criteria
+
+The ontology stage is complete only when:
+
+- migration 003 is repeatable and checksum-pinned;
+- all seeded domains have valid parent links;
+- domain aliases are language-aware and ambiguity-safe;
+- one entity can participate in multiple domains without duplication;
+- fact/relation domain links reference exact versions;
+- one fact version cannot have two primary domains;
+- evidence can be linked to more than one domain with distinct stances/locators;
+- unreviewed/heuristic assignments are excluded from strict retrieval;
+- legacy rows remain unchanged until explicitly classified;
+- importer dry-run reports every unclassified fact and every evidence gap;
+- no cross-domain claim can pass the semantic validator without an explicit bridge.
+
+## 14. Immediate next implementation step
+
+Do not bulk-tag the 847 facts yet. First implement package schema v2 and a read-only audit command that emits a CSV/JSONL review queue. The audit should propose classifications but never write them. After reviewing the queue, import only approved mappings.
+
+This keeps the current working bot stable while turning the knowledge package into a traceable, typed, version-aware game ontology.
