@@ -25,7 +25,7 @@ DOMAIN_IDS = {
     "conclave", "courtyard", "familiars", "events_rankings",
     "resources_economy", "heirs", "marriage", "lover_relationships",
     "lover_lodge", "treasury_museum", "sinistria", "wild_hunt",
-    "catacombs", "ghost_hunting",
+    "catacombs", "ghost_hunting", "dark_lake_temple", "dark_lake_bulk_redeem",
 }
 
 # Strong, mode-specific terms score more than broad category labels. A match is
