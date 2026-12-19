@@ -3893,7 +3893,8 @@
       "status": "community",
       "source_ids": [
         "wiki_power",
-        "src_worldofgeek_resources_guide"
+        "src_worldofgeek_resources_guide",
+        "src_worldofgeek_best_warden_guide"
       ],
       "confidence": null,
       "comment": "Candidate only: source is a Fandom stub citing an official Discord attribution that was not directly verified. Formula parser must not execute until parentheses/semantics and client examples are checked.",
@@ -3902,8 +3903,9 @@
       "category": "formula_candidate",
       "import_state": "review",
       "subject_entity_id": "metric_power",
-      "comments": "The same candidate equation is reproduced in the World of Geek Stuff Resources Guide and the community Wiki, with credit to EUs56 Khena / a Discord contributor: Warden Level × 20 × Total Strength Talents + 100 × (Strength Book Bonus)^0.5. Treat it as a practical community model for estimating Warden Power, not a developer formula. When using it, state the inputs and preserve the distinction between Strength Talent multipliers and flat Strength Book Bonus; do not silently substitute total Strength attribute for either input.",
-      "comment_ru": "Одна и та же формула приводится в подробном гайде World of Geek Stuff и в community Wiki со ссылкой на EUs56 Khena / участника Discord: уровень Смотрителя × 20 × суммарные множители талантов Силы + 100 × квадратный корень из бонуса книг Силы. Используй как рабочую модель сообщества для оценки Боевой мощи, а не как формулу разработчика. При расчёте явно указывай входные значения и не подменяй множители талантов Силы общим атрибутом Сила."
+      "comments": "The same candidate equation is reproduced in the World of Geek Stuff Resources Guide and the community Wiki, with credit to EUs56 Khena / a Discord contributor. The Best Wardens guide explicitly defines Total Strength Talent Stars as the sum of the multipliers under the Strength Talent icons (range 1–35 in that guide's snapshot). Use this as a practical community estimate: Warden Level × 20 × sum of Strength Talent multipliers + 100 × sqrt(Strength Book Bonus). Keep the Strength Book Bonus as a separate input; do not substitute the Warden's total Strength attribute. It is a player-derived model, not a developer formula.",
+      "comment_ru": "Одна и та же формула приводится в подробном гайде World of Geek Stuff и в community Wiki со ссылкой на EUs56 Khena / участника Discord. В гайде по выбору Смотрителей отдельно поясняется, что Total Strength Talent Stars — это сумма множителей под значками талантов Силы (в снимке гайда диапазон 1–35). Используй как рабочую оценочную модель сообщества: уровень Смотрителя × 20 × сумму множителей талантов Силы + 100 × квадратный корень из бонуса книг Силы. Бонус книг Силы — отдельный вход; не подменяй его общим атрибутом Сила. Это модель игроков, а не формула разработчика.",
+      "value_ru": "Уровень Смотрителя × 20 × сумма множителей талантов Силы + 100 × квадратный корень из бонуса книг Силы."
     },
     {
       "fact_id": "kb_3e97d35ee91c",
@@ -10174,7 +10176,8 @@
       "status": "community",
       "source_ids": [
         "wiki_power",
-        "src_worldofgeek_resources_guide"
+        "src_worldofgeek_resources_guide",
+        "src_worldofgeek_best_warden_guide"
       ],
       "confidence": 0.6,
       "comment": "Exact formula printed by Wiki and attributed to Discord contributor; the underlying Discord post has not been independently reviewed. Do not execute until validated against several live Warden cards.",
@@ -10183,8 +10186,9 @@
       "category": "candidate_formula",
       "import_state": "review",
       "subject_entity_id": "metric_power",
-      "comments": "The same candidate equation is reproduced in the World of Geek Stuff Resources Guide and the community Wiki, with credit to EUs56 Khena / a Discord contributor: Warden Level × 20 × Total Strength Talents + 100 × (Strength Book Bonus)^0.5. Treat it as a practical community model for estimating Warden Power, not a developer formula. When using it, state the inputs and preserve the distinction between Strength Talent multipliers and flat Strength Book Bonus; do not silently substitute total Strength attribute for either input.",
-      "comment_ru": "Одна и та же формула приводится в подробном гайде World of Geek Stuff и в community Wiki со ссылкой на EUs56 Khena / участника Discord: уровень Смотрителя × 20 × суммарные множители талантов Силы + 100 × квадратный корень из бонуса книг Силы. Используй как рабочую модель сообщества для оценки Боевой мощи, а не как формулу разработчика. При расчёте явно указывай входные значения и не подменяй множители талантов Силы общим атрибутом Сила."
+      "comments": "The same candidate equation is reproduced in the World of Geek Stuff Resources Guide and the community Wiki, with credit to EUs56 Khena / a Discord contributor. The Best Wardens guide explicitly defines Total Strength Talent Stars as the sum of the multipliers under the Strength Talent icons (range 1–35 in that guide's snapshot). Use this as a practical community estimate: Warden Level × 20 × sum of Strength Talent multipliers + 100 × sqrt(Strength Book Bonus). Keep the Strength Book Bonus as a separate input; do not substitute the Warden's total Strength attribute. It is a player-derived model, not a developer formula.",
+      "comment_ru": "Одна и та же формула приводится в подробном гайде World of Geek Stuff и в community Wiki со ссылкой на EUs56 Khena / участника Discord. В гайде по выбору Смотрителей отдельно поясняется, что Total Strength Talent Stars — это сумма множителей под значками талантов Силы (в снимке гайда диапазон 1–35). Используй как рабочую оценочную модель сообщества: уровень Смотрителя × 20 × сумму множителей талантов Силы + 100 × квадратный корень из бонуса книг Силы. Бонус книг Силы — отдельный вход; не подменяй его общим атрибутом Сила. Это модель игроков, а не формула разработчика.",
+      "value_ru": "Уровень Смотрителя × 20 × сумма множителей талантов Силы + 100 × квадратный корень из бонуса книг Силы."
     },
     {
       "fact_id": "kb_dfb6eb3204c1",
