@@ -1440,28 +1440,48 @@
       "entity_type": "attribute",
       "name": "Strength",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Сила",
+      "aliases": [
+        "Strength",
+        "Сила"
+      ]
     },
     {
       "entity_id": "attribute_allure",
       "entity_type": "attribute",
       "name": "Allure",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Харизма",
+      "aliases": [
+        "Allure",
+        "Харизма"
+      ]
     },
     {
       "entity_id": "attribute_intellect",
       "entity_type": "attribute",
       "name": "Intellect",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Интеллект",
+      "aliases": [
+        "Intellect",
+        "Интеллект"
+      ]
     },
     {
       "entity_id": "attribute_spirit",
       "entity_type": "attribute",
       "name": "Spirit",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Воля",
+      "aliases": [
+        "Spirit",
+        "Воля"
+      ]
     },
     {
       "entity_id": "resource_blood",
@@ -1489,21 +1509,37 @@
       "entity_type": "progress_marker",
       "name": "Dominance",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Господство",
+      "aliases": [
+        "Dominance",
+        "Господство"
+      ]
     },
     {
       "entity_id": "module_underworld",
       "entity_type": "game_module",
       "name": "Underworld",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Нижний мир",
+      "aliases": [
+        "Underworld",
+        "Нижний мир"
+      ]
     },
     {
       "entity_id": "module_exploration",
       "entity_type": "game_module",
       "name": "Exploration",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Исследование",
+      "aliases": [
+        "Exploration",
+        "Explore",
+        "Исследование"
+      ]
     },
     {
       "entity_id": "module_castle",
@@ -1821,8 +1857,11 @@
       "entity_id": "game_system_masquerade",
       "entity_type": "game_system",
       "name": "Masquerade",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Маскарад",
+      "aliases": [
+        "Masquerade",
+        "Маскарад"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1863,8 +1902,12 @@
       "entity_id": "game_system_the_conclave",
       "entity_type": "game_system",
       "name": "The Conclave",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Конклав",
+      "aliases": [
+        "The Conclave",
+        "Conclave",
+        "Конклав"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1877,8 +1920,11 @@
       "entity_id": "game_system_underworld",
       "entity_type": "game_system",
       "name": "Underworld",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Нижний мир",
+      "aliases": [
+        "Underworld",
+        "Нижний мир"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1891,8 +1937,11 @@
       "entity_id": "game_system_bloodtide",
       "entity_type": "game_system",
       "name": "Bloodtide",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Кровавый прилив",
+      "aliases": [
+        "Bloodtide",
+        "Кровавый прилив"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2003,8 +2052,12 @@
       "entity_id": "game_mode_exploration",
       "entity_type": "game_mode",
       "name": "Exploration",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Исследование",
+      "aliases": [
+        "Exploration",
+        "Explore",
+        "Исследование"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2017,8 +2070,11 @@
       "entity_id": "game_mode_fishing",
       "entity_type": "game_mode",
       "name": "Fishing",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Рыбалка",
+      "aliases": [
+        "Fishing",
+        "Рыбалка"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2031,8 +2087,11 @@
       "entity_id": "game_mode_dark_chasm",
       "entity_type": "game_mode",
       "name": "Dark Chasm",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Тёмная пропасть",
+      "aliases": [
+        "Dark Chasm",
+        "Тёмная пропасть"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2745,8 +2804,12 @@
       "entity_id": "metric_dominance",
       "entity_type": "metric",
       "name": "Dominance",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Господство",
+      "aliases": [
+        "Account Dominance",
+        "Profile Dominance",
+        "Господство"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2755,21 +2818,28 @@
       "source_ids": [
         "src_worldofgeek_resources_guide"
       ],
-      "notes": "Aggregate/profile Dominance. An older third-party community guide describes Warden Dominance and Intimacy Dominance as two components; its own wording about the displayed total is not fully consistent, so do not infer an exact aggregation formula without current client verification."
+      "notes": "Господство профиля/аккаунта. Старое community-руководство различает Господство Смотрителя и вклад Близости/семейной системы, но формулировки об итоговой сумме в источнике расходятся. Не подставлять точную формулу без отдельного основания."
     },
     {
       "entity_id": "metric_power",
       "entity_type": "metric",
       "name": "Power",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Боевая мощь",
+      "aliases": [
+        "Power",
+        "Warden Power",
+        "Боевая мощь"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
-      "source_status": "unknown",
-      "detail_status": "mechanics",
-      "source_ids": [],
-      "notes": ""
+      "source_status": "community",
+      "detail_status": "historical_metric",
+      "source_ids": [
+        "wiki_power",
+        "src_worldofgeek_resources_guide"
+      ],
+      "notes": "Боевая мощь отдельного Смотрителя. Подробные сторонние руководства описывают её как самостоятельный боевой показатель; точная формула и актуальные коэффициенты должны рассматриваться отдельно от атрибута Сила и Господства."
     },
     {
       "entity_id": "metric_lord_level",
@@ -4436,13 +4506,17 @@
       "entity_id": "game_system_attributes",
       "entity_type": "game_system",
       "name": "Attributes",
-      "name_ru": null,
+      "name_ru": "Атрибуты",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Aggregate subject for the four-attribute system; not an individual attribute."
+      "notes": "Aggregate subject for the four-attribute system; not an individual attribute.",
+      "aliases": [
+        "Attributes",
+        "Атрибуты"
+      ]
     },
     {
       "entity_id": "game_system_summoning",
@@ -4616,13 +4690,17 @@
       "entity_id": "game_system_guild",
       "entity_type": "game_system",
       "name": "Guild",
-      "name_ru": null,
+      "name_ru": "Гильдия",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Guild membership, donations, store and activities."
+      "notes": "Guild membership, donations, store and activities.",
+      "aliases": [
+        "Guild",
+        "Гильдия"
+      ]
     },
     {
       "entity_id": "game_mode_banquet",
@@ -4724,25 +4802,33 @@
       "entity_id": "feature_conclave",
       "entity_type": "game_feature",
       "name": "Conclave",
-      "name_ru": null,
+      "name_ru": "Конклав",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'feature:Conclave'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Conclave'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Conclave",
+        "Конклав"
+      ]
     },
     {
       "entity_id": "feature_conclave_seals",
       "entity_type": "game_feature",
       "name": "Conclave Seals",
-      "name_ru": null,
+      "name_ru": "Печати Конклава",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'feature:Conclave Seals'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'feature:Conclave Seals'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Conclave Seals",
+        "Печати Конклава"
+      ]
     },
     {
       "entity_id": "feature_familiar_conjunction",
@@ -4908,25 +4994,33 @@
       "entity_id": "system_conclave",
       "entity_type": "game_system",
       "name": "Conclave",
-      "name_ru": null,
+      "name_ru": "Конклав",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'system:Conclave'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'system:Conclave'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Conclave",
+        "Конклав"
+      ]
     },
     {
       "entity_id": "system_dark_chasm",
       "entity_type": "game_system",
       "name": "Dark Chasm",
-      "name_ru": null,
+      "name_ru": "Тёмная пропасть",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'system:Dark Chasm'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'system:Dark Chasm'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Dark Chasm",
+        "Тёмная пропасть"
+      ]
     },
     {
       "entity_id": "system_power",
@@ -4980,7 +5074,7 @@
       "entity_id": "metric_warden_dominance",
       "entity_type": "metric",
       "name": "Warden Dominance",
-      "name_ru": null,
+      "name_ru": "Господство Смотрителя",
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -4989,16 +5083,21 @@
       "notes": "Individual Warden Dominance component. Older community guide lists Warden Level, Talents, Books, Aura, Scarlet Bond, Skill Tree and Skins as sources; no coefficients/current formula verified.",
       "source_ids": [
         "src_worldofgeek_resources_guide"
+      ],
+      "aliases": [
+        "Warden Dominance",
+        "Господство Смотрителя"
       ]
     },
     {
       "entity_id": "metric_intimacy_dominance",
       "entity_type": "metric",
       "name": "Intimacy Dominance",
-      "name_ru": "Господство близости",
+      "name_ru": "Вклад Близости в Господство",
       "aliases": [
         "Intimacy Dominance",
-        "Господство близости"
+        "Господство близости",
+        "Вклад Близости в Господство"
       ],
       "source_status": "community",
       "detail_status": "historical_component",
