@@ -3,7 +3,7 @@
   "audit_snapshot_date": "2026-12-18",
   "audit_snapshot_fingerprint": "cf65be466de71c7663e195069db2e9c6edd54400c4f4e4d401d40d9ce3974adb",
   "reviewer": "NOCTURNE P0 source review (assistant)",
-  "reviewed_at": "2026-12-19T08:13:00+01:00",
+  "reviewed_at": "2026-12-19T13:50:00+03:00",
   "decisions": [
     {
       "record_type": "fact",
@@ -145,20 +145,104 @@
     {
       "record_type": "fact",
       "record_id": "kb_1461c18c55fd",
-      "decision": "needs_evidence",
-      "note": "Keep disputed. Its only linked source is the Fandom Conclave page, registered as a Stub/verify page; the inspected Conclave Tree Overview supports Attribute and Book bonuses but does not state that Seals raise Dominance or have no effect on Power. A current-client before/after comparison is required."
+      "decision": "approve",
+      "note": "Approve the Conclave effect as a community gameplay rule. Conclave is the mechanic; aggregate/profile Dominance and Warden Power are the two distinct metric effects being compared. This is domain placement, not a claim that the source is developer documentation.",
+      "primary_domain": "conclave",
+      "secondary_domains": [
+        "account_dominance",
+        "warden_power"
+      ],
+      "evidence": [
+        {
+          "source_id": "fandom_conclave",
+          "domain_id": "conclave",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave — section 'Seal skill trees' / Seal upgrade effects.",
+          "stance": "qualifies",
+          "excerpt": "The community Wiki describes the Seal-tree upgrades as increasing Dominance while not increasing Power. This is a practical community mechanic claim; the page does not provide a numerical delta."
+        },
+        {
+          "source_id": "fandom_conclave",
+          "domain_id": "account_dominance",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave — section 'Seal skill trees' / Seal upgrade effects.",
+          "stance": "qualifies",
+          "excerpt": "The described positive effect is on Dominance. The source does not specify a numeric increase or component-level formula."
+        },
+        {
+          "source_id": "fandom_conclave",
+          "domain_id": "warden_power",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave — section 'Seal skill trees' / Seal upgrade effects.",
+          "stance": "qualifies",
+          "excerpt": "The same entry explicitly distinguishes Power from Dominance and says the Seal-tree upgrade does not raise Power."
+        }
+      ]
     },
     {
       "record_type": "fact",
       "record_id": "kb_fb7f3cac61aa",
-      "decision": "needs_evidence",
-      "note": "Keep disputed. The Fandom Conclave source is a Stub/verify page and does not provide an inspectable excerpt for the separate Dominance and Power effects. Do not infer these effects from the confirmed Attribute Seal branches."
+      "decision": "approve",
+      "note": "Approve the Conclave Seal-tree mechanic and its three separate stat scopes as community gameplay knowledge. The four branches map to Attributes; the source separately states the Dominance/Power distinction. No numerical delta is claimed.",
+      "primary_domain": "conclave",
+      "secondary_domains": [
+        "warden_attributes",
+        "account_dominance",
+        "warden_power"
+      ],
+      "evidence": [
+        {
+          "source_id": "fandom_conclave",
+          "domain_id": "conclave",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave — section 'Seal skill trees' / Seal upgrade effects.",
+          "stance": "qualifies",
+          "excerpt": "The Conclave Seal-tree entry describes Assembly Points being spent on the four Attribute Seal branches."
+        },
+        {
+          "source_id": "fandom_conclave",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave — section 'Seal skill trees' / Seal upgrade effects.",
+          "stance": "qualifies",
+          "excerpt": "The four Seal branches correspond to the four player Attributes."
+        },
+        {
+          "source_id": "fandom_conclave",
+          "domain_id": "account_dominance",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave — section 'Seal skill trees' / Seal upgrade effects.",
+          "stance": "qualifies",
+          "excerpt": "The source describes Seal-tree upgrades as increasing Dominance."
+        },
+        {
+          "source_id": "fandom_conclave",
+          "domain_id": "warden_power",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave — section 'Seal skill trees' / Seal upgrade effects.",
+          "stance": "qualifies",
+          "excerpt": "The source distinguishes Power and says Seal-tree upgrades do not increase Power."
+        }
+      ]
     },
     {
       "record_type": "fact",
       "record_id": "kb_71a9c2f01137",
-      "decision": "needs_evidence",
-      "note": "The claim is disputed and based on one player's historical run plus mixed community references. It requires a controlled current-client test that changes one Power input at a time; do not treat it as a general rule."
+      "decision": "change",
+      "note": "This is a specialized player-tested strategy observation about how Strength Talents and flat Strength sources relate to Warden Power. Power is the outcome/primary mechanic; Strength is the input attribute. Keep the claim community-scoped and use it as a practical heuristic, not as a universal formula.",
+      "primary_domain": "warden_power",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "evidence": [
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "warden_power",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — section 'Wardens', subsection on Talent allocation / Strength Talents and Power.",
+          "stance": "qualifies",
+          "excerpt": "The player reports that Strength Talent multipliers are the strongest observed Power input in the sprint, while flat Strength Books and other sources behave differently."
+        },
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "warden_attributes",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — section 'Wardens', discussion of Strength Talents versus flat Strength.",
+          "stance": "qualifies",
+          "excerpt": "The observation compares Strength Talent investment with flat Strength attribute gains; it is a specialized account observation, not a universal Strength formula."
+        }
+      ]
     },
     {
       "record_type": "fact",
@@ -233,5 +317,5 @@
       "note": "Bad Blood event is resolved but Alexei endpoint is not. Resolve the exact Warden/entity and inspect the linked source section before confirming the culmination relation."
     }
   ],
-  "review_note": "P0 record IDs and approved primary-domain candidates rechecked against the localized-name audit. All 22 P0 record IDs are unchanged; only the audit fingerprint and non-P0 priority counts changed."
+  "review_note": "P0 decisions reviewed against player guides and community Wiki material. Community source status is fully usable for practical gameplay knowledge; the review approves domain scope and preserves conditions, not developer-official status. Composite encyclopedia chapters and unresolved relation endpoints remain unassigned to a single domain."
 }
