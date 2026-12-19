@@ -788,6 +788,8 @@ async def complete_expert_reply(
             warnings=["deterministic_catalogue_entity_lookup"],
         )
 
+    show_sources = _user_requests_sources(messages)
+
     if natural_language:
         return await _complete_natural_language_reply(
             llm,
@@ -798,6 +800,7 @@ async def complete_expert_reply(
             offered_memories=offered_memories,
             task=task,
             max_tokens=max_tokens,
+            show_sources=show_sources,
         )
 
     prompt_messages = copy.deepcopy(messages)
@@ -806,6 +809,7 @@ async def complete_expert_reply(
         offered_relations=offered_relations,
         offered_calculations=offered_calculations,
         offered_memories=offered_memories,
+        show_sources=show_sources,
     )
     prompt_messages[0]["content"] = str(prompt_messages[0].get("content") or "") + "\n\n" + contract
     retries = max(0, min(1, int(repair_attempts)))
