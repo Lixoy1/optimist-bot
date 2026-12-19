@@ -84,7 +84,9 @@ class KnowledgePackageTests(unittest.TestCase):
         # Five P0 subjects were linked to existing canonical entities, so none
         # of those fact rows is quarantined solely for unresolved identity.
         self.assertEqual(dry_run["fact_candidates"], 0)
-        self.assertEqual(dry_run["relation_candidates"], 8)
+        # Four relations now have both endpoints linked to existing canonical entities;
+        # the remaining four still require endpoint resolution.
+        self.assertEqual(dry_run["relation_candidates"], 4)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 0)
 
         applied = import_knowledge_package(self.conn, package, dry_run=False)
