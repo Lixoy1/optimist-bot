@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "checked_on": "2026-12-15",
+  "checked_on": "2026-12-19",
   "policy": "A source type is not proof by itself. Compare claims with in-game captures, official release notes and versioned catalogue data.",
   "source_types": {
     "developer": "Official statements or policies from Dream Plus.",
@@ -731,8 +731,8 @@
       ],
       "notes": "Ссылка найдена в описании видео AlexSunrise о Наследии Вампиров. Содержание канала ещё не проверено; держать как discovery lead, не использовать для игровых утверждений до анализа конкретных публикаций.",
       "sync_enabled": false
-    }
-     ,{
+    },
+    {
       "id": "dampirology",
       "title": "Дампирология — Telegram",
       "url": "https://t.me/dampirology",
@@ -746,6 +746,22 @@
         "player_discussions"
       ],
       "notes": "Игроковый русскоязычный канал. По открытой карточке каталога публикует новости, обсуждения и прогнозы рейтингов; найденного подробного гайда в этой проверке не было. Использовать для поиска тем и коротких ссылок, не считать прогнозы фактами и не копировать защищённые посты целиком.",
+      "sync_enabled": false
+    },
+    {
+      "id": "wog_arena_formula",
+      "title": "World of Geek Stuff — Arena guide and formula",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-arena-guide-how-to-win-in-arena/",
+      "source_type": "third_party_editorial",
+      "trust": "low_historical_reverse_engineering",
+      "topics": [
+        "arena",
+        "warden_skills",
+        "hp",
+        "attack",
+        "crit"
+      ],
+      "notes": "Community testing from August 2024. The Arena Wiki is marked Verify; use only as a historical hypothesis and recheck formulas against current client values.",
       "sync_enabled": false
     }
   ]
