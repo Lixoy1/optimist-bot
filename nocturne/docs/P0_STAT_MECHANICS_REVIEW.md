@@ -200,3 +200,24 @@ The package fact edits above are content and entity-resolution corrections. They
 - unresolved endpoints such as Title Shield, Familiar Boons and Alexei remain unassigned until their exact entities and source excerpts are identified.
 
 No decision manifest has been applied. There is still no production migration, runtime domain gating, or bot-personality change.
+
+
+### 6.4 Partial P0 decisions validated in CI
+
+Decision manifest: \`nocturne/data/reviews/2026-12-19_p0_domain_decisions.json\`  
+Audit snapshot: \`2026-12-18\`  
+Queue fingerprint: \`f790748b72d7e86d43f39185110125f53d7bbd987ff64a5e3f4aa178ce39011a\`
+
+The manifest covers all 22 P0 queue items:
+- 7 approve/change decisions for domain placement, each with a linked source ID, exact section locator and domain-scoped excerpt;
+- 14 \`needs_evidence\` decisions, explicitly leaving records unreviewed;
+- 1 reject decision for an editorial protocol chapter that is not a gameplay mechanic.
+
+CI ran the real \`nocturne.core_v2.domain_review validate\` command against the exact generated queue:
+- \`valid=true\`;
+- \`checked_decisions=22\`;
+- \`error_count=0\`;
+- \`warning_count=14\`, one warning for each deliberate \`needs_evidence\` decision;
+- \`applied=false\`.
+
+Important boundary: this approves/rejects only the proposed domain-classification metadata in a review manifest. It does **not** rewrite fact content, change the existing \`community\` / \`disputed\` truth status, create SQLite domain links, approve a Power equation, or alter live runtime retrieval. The 14 unresolved records remain explicitly unreviewed.
