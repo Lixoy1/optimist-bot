@@ -119,3 +119,10 @@ Wiki называет Майка 3★ оборотнем, профили Сил�
 - [Robert — Fandom Wiki](https://gameofvampirestwilightsun.fandom.com/wiki/Robert) — Aretha/Arthur.
 - [Game of Vampires: выбор Смотрителей](https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/) — стратегия по атрибутам и доступности.
 - [Ranzo: лучшие Смотрители](https://ranzo.ru/nasledie-vampirov-luchshie-smotriteli-gajd-kogo-vybrat-i-kak-razvivat/) — русские рекомендации, условия и предметы; сверять актуальность.
+
+
+## Relationship Buff: обновление слотов отношений
+
+В заметке к версии 1.052.015 разработчик сообщает, что Relationship Buff теперь можно повышать по уровню и расширять его title slots. История обновлений не описывает расходники, предел уровней, точный эффект каждого уровня или список совместимых титулов. Поэтому это отдельная система от уровня любви конкретного Партнёра и от Кровных уз: открывайте карточку Relationship Buff, записывайте её требования и бонусы отдельно. Не пересчитывайте старые формулы из Fandom как формулы этого обновлённого баффа.
+
+Источник: [официальная история версий App Store](https://apps.apple.com/us/app/game-of-vampires-twilight-sun/id6469515429).
