@@ -134,7 +134,8 @@ class DomainEvidenceValidatorTests(unittest.TestCase):
         self._assign_fact_domain()
         self._assign_evidence_domain()
         result = self._validate(
-            expected_subject_types=["warden_team"],
+            requested_domains="rite_of_war",
+            expected_subject_types="warden_team",
             claimed_stat_id="Dominance",
             numeric_assertions=[{"value": 125, "unit": "HP"}],
         )
@@ -156,6 +157,16 @@ class DomainEvidenceValidatorTests(unittest.TestCase):
         self.assertIn("ENTITY_TYPE_MISMATCH", codes)
         self.assertIn("STAT_SUBSTITUTION", codes)
         self.assertIn("UNSUPPORTED_NUMBER", codes)
+
+
+    def test_caller_stat_label_cannot_override_structured_fact_stat(self):
+        self._assign_fact_domain()
+        self._assign_evidence_domain()
+        result = self._validate(
+            claimed_stat_id="Power",
+            source_stat_id="Power",
+        )
+        self.assertIn("STAT_SUBSTITUTION", {item["code"] for item in result["violations"]})
 
     def test_fact_status_community_warns_but_does_not_inflate_authority(self):
         self._assign_fact_domain()
