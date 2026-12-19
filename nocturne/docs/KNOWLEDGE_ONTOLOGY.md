@@ -396,7 +396,7 @@ Knowledge and retrieval changes must preserve the established NOCTURNE character
 The audit is a standalone developer utility. It does not import the personality module, runtime or Polina memory components. The canonical personality and Polina privacy files remain unchanged in this branch.
 
 
-## 19. Strict fact-claim validator prototype
+## 18. Strict fact-claim validator prototype
 
 The first executable validator is implemented at `nocturne/core_v2/domain_validator.py`. It is deliberately separate from `expert/runtime.py` and is not yet used to filter live player answers.
 
@@ -448,7 +448,7 @@ Before runtime integration:
 
 Until then, the current expert runtime continues unchanged. The validator is a development/test component, not a production behavior change.
 
-## 20. Next implementation step
+## 19. Next implementation step
 
 Do not bulk-tag the 847 facts yet. Run the audit in a disposable workspace, inspect the proposed classifications and manually review high-impact mechanics first. The review queue must be corrected and accepted before a separate importer writes any domain links.
 
