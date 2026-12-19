@@ -15,7 +15,7 @@ class DomainAuditTests(unittest.TestCase):
         self.root.mkdir()
         self._write("manifest.json", {
             "snapshot_date": "2026-12-18",
-            "sources": 2, "entities": 6, "facts": 12, "relations": 1,
+            "sources": 2, "entities": 6, "facts": 15, "relations": 1,
         })
         self._write("sources.json", {
             "schema_version": "nocturne-sources/2",
@@ -38,7 +38,7 @@ class DomainAuditTests(unittest.TestCase):
         self._write("facts.json", {
             "schema_version": "nocturne-facts/2",
             "snapshot_date": "2026-12-18",
-            "count": 12,
+            "count": 15,
             "items": [
                 {
                     "fact_id": "fact_rite", "subject": "Rite of War",
@@ -136,6 +136,33 @@ class DomainAuditTests(unittest.TestCase):
                     "subject_entity_id": "game_system_arena",
                     "source_ids": ["src_rite"],
                 },
+                {
+                    "fact_id": "fact_power_metric",
+                    "subject": "metric:Power",
+                    "predicate": "formula",
+                    "value": "Warden Power potential is based on Strength Talent stars.",
+                    "status": "community",
+                    "category": "mechanics",
+                    "source_ids": ["src_rite"],
+                },
+                {
+                    "fact_id": "fact_dominance_metric",
+                    "subject": "metric:Dominance",
+                    "predicate": "profile_metric",
+                    "value": "Dominance is a Lord account progression metric.",
+                    "status": "community",
+                    "category": "mechanics",
+                    "source_ids": ["src_rite"],
+                },
+                {
+                    "fact_id": "fact_strength_attribute",
+                    "subject": "attribute:Strength",
+                    "predicate": "warden_attribute",
+                    "value": "Strength is one of the four Warden attributes.",
+                    "status": "community",
+                    "category": "attributes",
+                    "source_ids": ["src_rite"],
+                },
             ],
         })
         self._write("relations.json", {
@@ -217,6 +244,24 @@ class DomainAuditTests(unittest.TestCase):
         self.assertEqual(row["assignment_status"], "weak_signal")
         self.assertIsNone(row["primary_candidate"])
 
+    def test_power_dominance_and_attributes_are_distinct_domains(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        self.assertEqual(rows["fact_power_metric"]["primary_candidate"], "warden_power")
+        self.assertEqual(rows["fact_dominance_metric"]["primary_candidate"], "account_dominance")
+        self.assertEqual(rows["fact_strength_attribute"]["primary_candidate"], "warden_attributes")
+        self.assertNotEqual(
+            rows["fact_power_metric"]["primary_candidate"],
+            rows["fact_dominance_metric"]["primary_candidate"],
+        )
+
+    def test_generic_power_word_remains_weak_without_metric_context(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        self.assertEqual(rows["fact_weak"]["assignment_status"], "weak_signal")
+        self.assertIsNone(rows["fact_weak"]["primary_candidate"])
+        self.assertIn("warden_power", [x["domain_id"] for x in rows["fact_weak"]["candidates"]])
+
     def test_title_word_suffix_does_not_trigger_fishing(self):
         report = audit_package(self.root)
         rows = {row["fact_id"]: row for row in report["facts"]}
@@ -292,7 +337,7 @@ class DomainAuditTests(unittest.TestCase):
         self.assertTrue((output / "fact_domain_audit.csv").is_file())
         self.assertEqual(
             len((output / "fact_domain_audit.jsonl").read_text(encoding="utf-8").splitlines()),
-            12,
+            15,
         )
 
 
