@@ -525,7 +525,7 @@ The queue fingerprint binds decisions to the exact audit snapshot. If the underl
 ### Current review manifests
 
 - `nocturne/data/reviews/2026-12-19_p0_domain_decisions.json`: 22 P0 decisions, currently 8 approve, 2 change, 11 needs_evidence and 1 reject.
-- `nocturne/data/reviews/2026-12-19_p1_cross_domain_decisions.json`: first 45 cross-domain decisions, including Warden Power, four Attributes, rankings/events, Familiar Boons/Eggs, Lover relationships, Bloodtide/Guild permissions, Masquerade, Rite of War and Underworld.
+- `nocturne/data/reviews/2026-12-19_p1_cross_domain_decisions.json`: 48 cross-domain decisions, including Warden Power, four Attributes, rankings/events, Familiar Boons/Eggs, Lover relationships, Heir/Family effects, Bloodtide/Guild permissions, Masquerade, Rite of War and Underworld.
 - CI validates both manifests against the exact queue fingerprint. Validation reports whether a proposed domain link has a source-backed locator; it does not apply the decision.
 
 **Important meaning of “reviewed”:** it means the source excerpt and its domain scope were checked by the project reviewer. It does not mean the developer confirmed the mechanic. A community guide, Fandom page, experienced-player test or Guild-leader guide can be reviewed and can support a practical gameplay fact. Source class remains `community`; it is not demoted to hypothesis merely because it is not developer documentation.
