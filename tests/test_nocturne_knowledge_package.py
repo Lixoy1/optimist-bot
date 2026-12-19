@@ -301,20 +301,32 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertEqual(source["source_status"], "community")
         self.assertFalse(source["live_game_verified"])
         self.assertFalse(canonical["sync_enabled"])
-        self.assertEqual(source["url"], "repo:nocturne/guides/community/ru_27-32_nocturne_encyclopedia_volumes")
+        self.assertEqual(source["url"], "https://www.worldofgeekstuff.com/game-of-vampires-nightwings-race-guide/")
         self.assertEqual(canonical["url"], source["url"])
-        codex_source_ids = {
-            item["source_id"] for item in sources
-            if str(item.get("source_id", "")).startswith("src_nocturne_")
-        }
-        registry_source_ids = {item["source_id"] for item in registry}
-        self.assertTrue(codex_source_ids.issubset(registry_source_ids))
         self.assertEqual(fact["status"], "community")
         self.assertEqual(fact["source_ids"], [source_id])
         self.assertEqual(fact["subject_entity_id"], "event_nightwings_race")
         self.assertIn("historical", fact["comment"].casefold())
         self.assertEqual(manifest["sources"], len(sources))
         self.assertEqual(manifest["facts"], len(facts))
+
+    def test_codex_local_sources_are_all_in_canonical_registry_and_not_auto_synced(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        sources = json.loads((package / "sources.json").read_text(encoding="utf-8"))["items"]
+        registry = json.loads((package / "source_registry.json").read_text(encoding="utf-8"))["items"]
+        codex_sources = [
+            item for item in sources
+            if str(item.get("source_id", "")).startswith("src_nocturne_")
+        ]
+        registry_by_id = {item["source_id"]: item for item in registry}
+        self.assertEqual(len(codex_sources), 10)
+        for source in codex_sources:
+            with self.subTest(source_id=source["source_id"]):
+                self.assertIn(source["source_id"], registry_by_id)
+                self.assertTrue(str(source.get("url") or "").startswith("repo:"))
+                canonical = registry_by_id[source["source_id"]]
+                self.assertEqual(canonical["url"], source["url"])
+                self.assertFalse(canonical["sync_enabled"])
 
     def test_validation_reports_unresolved_records_for_quarantine(self):
         report = validate_knowledge_package(self.package)
