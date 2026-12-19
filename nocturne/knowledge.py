@@ -925,7 +925,7 @@ class GameKnowledge:
         ):
             return "arena"
         if re.search(
-            r"(близост|влечени|кровн\w*\s+уз|партнер|партнёр|любовник|
+            r"(близост|влечени|кровн\w*\s+уз|партнер|партнёр|любовник|"
             r"lover|intimac|attract|bond)",
             text,
         ):
