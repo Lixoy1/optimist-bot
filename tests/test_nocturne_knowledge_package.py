@@ -166,7 +166,7 @@ class KnowledgePackageTests(unittest.TestCase):
             item for item in registry
             if item.get("source_id") == "src_nocturne_encyclopedia_2026_12_18"
         )
-        facts_by_id = {item["fact_id"]: item for item in fact_items}
+        facts_by_id = {item["fact_id"]: item for item in facts}
         self.assertEqual(facts_by_id["kb_1461c18c55fd"]["status"], "community")
         self.assertEqual(facts_by_id["kb_fb7f3cac61aa"]["status"], "community")
         self.assertEqual(facts_by_id["kb_71a9c2f01137"]["status"], "community")
