@@ -278,6 +278,28 @@ class WikiKnowledgeTests(unittest.TestCase):
         self.assertEqual(docs[0]["language"], "en")
         self.assertEqual(docs[0]["source"], "community/en-warden-progression.md")
 
+    def test_community_guide_context_does_not_frame_player_guides_as_weak_sources(self):
+        knowledge = self.make_knowledge()
+        knowledge._sources = [{
+            "id": "guide_source",
+            "source_id": "guide_source",
+            "title": "Experienced Player Guide",
+            "url": "https://example.com/guide",
+            "source_type": "community_guide",
+            "trust": "medium",
+            "notes": "Detailed strategy guide.",
+        }]
+        docs = [{
+            "title": "Experienced Player Guide",
+            "source": "external:guide_source",
+            "category": "guide",
+            "excerpt": "A practical strategy for the game.",
+        }]
+        context = knowledge.format_guide_context(docs)
+        self.assertIn("полноценный практический источник", context)
+        self.assertNotIn("не является официальной документацией разработчика", context)
+        self.assertNotIn("Уровень доверия: medium", context)
+
     def test_russian_translation_citation_points_to_original_source(self):
         knowledge = self.knowledge
         knowledge._sources = [{
