@@ -3,8 +3,8 @@
   "audit_snapshot_date": "2026-12-18",
   "audit_snapshot_fingerprint": "f7c0d6cdf52e02687941199dcc81ef16ab5995e0db0de2317c10f2d30568724f",
   "reviewer": "NOCTURNE P1 cross-domain review (assistant)",
-  "reviewed_at": "2026-12-19T13:55:00+03:00",
-  "review_note": "P1 cross-domain pass 1: reviewed Warden Power/attributes, rankings/events, Familiar attributes, Lover relationship sources, Bloodtide Guild permissions, Masquerade, Rite of War and Underworld. Community Wiki and experienced-player guides are accepted as practical sources; each decision preserves the domain of the mechanic and adds only source-supported cross-domain links. No decisions applied to package or SQLite.",
+  "reviewed_at": "2026-12-19T14:10:00+03:00",
+  "review_note": "P1 cross-domain pass 2: added Heir/Family consequences of Lover Intimacy and Levels of Love. Community Wiki pages are accepted as practical sources; each link is scoped to the mechanic and downstream system it actually describes.",
   "decisions": [
     {
       "record_type": "fact",
@@ -1267,6 +1267,116 @@
           "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Wild_Hunt — section 'Warden Attribute Specialties'.",
           "stance": "qualifies",
           "excerpt": "The listed Wardens are mapped to Intellect, Spirit, Strength and Allure respectively."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_8f5abad19520",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "heirs",
+        "warden_attributes"
+      ],
+      "note": "The mechanic is a Lover relationship progression rule: Intimacy unlocks Scarlet Bonds. Its downstream effects reach Heirs' starting Attributes and growth, so preserve both linked systems.",
+      "evidence": [
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Intimacy / Scarlet Bonds'.",
+          "stance": "supports",
+          "excerpt": "Increasing Intimacy unlocks Scarlet Bonds."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "heirs",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Scarlet Bonds / Children'.",
+          "stance": "supports",
+          "excerpt": "The page describes the effect of Intimacy and Scarlet Bonds on Children."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Scarlet Bonds / Children'.",
+          "stance": "supports",
+          "excerpt": "The page states that the linked Child's initial Attributes and Attribute growth can improve."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_be2ecb526d39",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "heirs",
+        "warden_attributes"
+      ],
+      "note": "The ten Levels of Love are a Lover relationship progression system. Child Attribute buffs and the reduced number of upper-level slots are downstream family effects; keep them linked to Heirs.",
+      "evidence": [
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Relationships / Levels of Love'.",
+          "stance": "supports",
+          "excerpt": "The Relationships system has ten Levels of Love, with slot availability changing at upper levels."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "heirs",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Levels of Love / Children'.",
+          "stance": "supports",
+          "excerpt": "Higher Levels of Love provide Attribute buffs to the Lover's Children."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Levels of Love / Children'.",
+          "stance": "supports",
+          "excerpt": "The described child buffs affect Attributes."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_7741291e1444",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "masquerade",
+        "heirs",
+        "warden_attributes"
+      ],
+      "note": "The fact is primarily about Lover Intimacy and Scarlet Bond progression. Masquerade is one Intimacy source; the effect on Children is a separate Heir/Attribute consequence.",
+      "evidence": [
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — sections 'Intimacy' and 'Scarlet Bonds'.",
+          "stance": "supports",
+          "excerpt": "Intimacy rises from items/gifts and unlocks Scarlet Bonds."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "masquerade",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Intimacy / Masquerade encounters'.",
+          "stance": "supports",
+          "excerpt": "Masquerade encounters are listed as one source of Intimacy."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "heirs",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Scarlet Bonds / Children'.",
+          "stance": "supports",
+          "excerpt": "The page describes effects on Children's initial Attributes and later growth."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Scarlet Bonds / Children'.",
+          "stance": "supports",
+          "excerpt": "The described downstream bonuses apply to the Child's Attributes."
         }
       ]
     }
