@@ -45,3 +45,8 @@
 - [Lover’s Lodge — Wiki](https://gameofvampirestwilightsun.fandom.com/wiki/Lover%27s_Lodge)
 - [Power — Wiki](https://gameofvampirestwilightsun.fandom.com/wiki/Power)
 - [Reset — Wiki](https://gameofvampirestwilightsun.fandom.com/wiki/Reset)
+
+
+## Дополнение по Abyssus
+
+В официальной истории версии 1.050.009 указано, что Abyssus получил 15 уровней. Это подтверждает расширение режима в версии 2026 года, но не раскрывает стоимость, награды или требования каждого уровня. Перед распределением Guild Wealth посмотрите текущий максимум и цены конкретных карт в клиенте; старое правило «не улучшать уровень гильдии слишком рано» — общественная рекомендация, а не обязательное ограничение.
