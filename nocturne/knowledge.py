@@ -754,7 +754,7 @@ class GameKnowledge:
                         short_name = self._normalise(candidate)
                         exact_query = self._normalise(text) == short_name
                         explicit_label = bool(re.search(
-                            r"(?:смотрител\\w*|warden|геро\\w*|персонаж\\w*)\\s+"
+                            r"(?:смотрител\w*|warden|геро\w*|персонаж\w*)\s+"
                             + re.escape(short_name) + r"(?![a-zа-яё0-9])",
                             raw_text,
                         ))
