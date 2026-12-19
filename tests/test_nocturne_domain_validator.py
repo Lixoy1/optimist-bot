@@ -168,6 +168,47 @@ class DomainEvidenceValidatorTests(unittest.TestCase):
         )
         self.assertIn("STAT_SUBSTITUTION", {item["code"] for item in result["violations"]})
 
+
+    def test_comparison_does_not_allow_evidence_from_another_requested_domain(self):
+        self._assign_fact_domain(domain="rite_of_war")
+        self.conn.execute(
+            """INSERT INTO evidence_snapshots(
+                evidence_id,source_id,captured_at,evidence_kind,excerpt,review_status
+            ) VALUES(?,?,?,?,?,?)""",
+            (
+                "ev_arena_1", "src_rite", "2026-12-19T00:00:00Z",
+                "community_page", "Arena Power affects Arena challenge damage.", "reviewed",
+            ),
+        )
+        self.conn.execute(
+            """INSERT INTO fact_evidence(
+                fact_id,fact_version,evidence_id,stance,note
+            ) VALUES(?,?,?,?,?)""",
+            ("fact_rite_team_hp", 1, "ev_arena_1", "supports", ""),
+        )
+        self.conn.execute(
+            """INSERT INTO evidence_domain_links(
+                evidence_id,domain_id,scope_role,section_locator,review_status,notes,assigned_at
+            ) VALUES(?,?,?,?,?,?,?)""",
+            (
+                "ev_arena_1", "arena", "primary", "section:arena",
+                "reviewed", "", "2026-12-19T00:00:00Z",
+            ),
+        )
+        self.conn.commit()
+        self._assign_evidence_domain(domain="arena", evidence_id="ev_arena_1")
+        result = self._validate(requested_domains=["rite_of_war", "arena"])
+        codes = {item["code"] for item in result["violations"]}
+        self.assertFalse(result["allowed"])
+        self.assertIn("EVIDENCE_DOMAIN_MISMATCH", codes)
+
+    def test_qualifying_evidence_surfaces_a_condition_warning(self):
+        self._assign_fact_domain()
+        self._assign_evidence_domain(scope="qualifies")
+        result = self._validate()
+        self.assertTrue(result["allowed"])
+        self.assertIn("EVIDENCE_QUALIFIES", {item["code"] for item in result["warnings"]})
+
     def test_fact_status_community_warns_but_does_not_inflate_authority(self):
         self._assign_fact_domain()
         self._assign_evidence_domain()
