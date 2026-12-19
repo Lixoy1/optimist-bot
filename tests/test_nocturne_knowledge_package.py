@@ -83,6 +83,22 @@ class KnowledgePackageTests(unittest.TestCase):
             "game_mode_exploration": "Исследование",
             "game_mode_fishing": "Рыбалка",
             "game_system_masquerade": "Маскарад",
+            "game_system_arena": "Арена",
+            "game_mode_catacombs": "Катакомбы",
+            "game_mode_ghost_hunting": "Охота на призраков",
+            "game_mode_web_of_shadows": "Паутина теней",
+            "game_mode_cursed_ruins": "Проклятые руины",
+            "game_mode_league": "Лига",
+            "game_mode_banquet": "Банкет",
+            "game_system_bloodtide": "Кровавый прилив",
+            "game_system_the_castle": "Замок",
+            "game_system_lover_s_lodge": "Ложа Любовников",
+            "resource_blood": "Кровь",
+            "resource_nectar": "Нектар",
+            "resource_bats": "Баты",
+            "resource_talent_exp": "Опыт талантов",
+            "resource_guild_coins": "Гильдейские монеты",
+            "resource_prestige": "Престиж",
         }
         for entity_id, expected_name_ru in localized_names.items():
             self.assertEqual(entities_by_id[entity_id].get("name_ru"), expected_name_ru)
