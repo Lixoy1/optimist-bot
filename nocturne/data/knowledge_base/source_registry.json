@@ -4247,7 +4247,7 @@
       ],
       "title": "NOCTURNE Encyclopedia — Game of Vampires: Twilight Sun, edition 1.0 (47 chapters)",
       "name": "NOCTURNE Encyclopedia — Game of Vampires: Twilight Sun, edition 1.0 (47 chapters)",
-      "url": null,
+      "url": "repo:nocturne/guides/community/ru_27-32_nocturne_encyclopedia_volumes",
       "language": "ru",
       "source_type": "editorial_synthesis",
       "type": "editorial_synthesis",
@@ -4271,7 +4271,7 @@
       "observed_at": "2026-12-18",
       "source_status": "community",
       "live_game_verified": false,
-      "retrieval_note": "Full text indexed in six Markdown guide volumes under nocturne/guides/community/ru_27–ru_32; inline citations preserved.",
+      "retrieval_note": "Full text indexed in six Markdown guide volumes under nocturne/guides/community/ru_27–ru_32; inline citations preserved. Local repository source; sync remains disabled.",
       "sync_enabled": false,
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"
