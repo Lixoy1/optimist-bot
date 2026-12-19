@@ -362,9 +362,9 @@ class DomainAuditTests(unittest.TestCase):
         )
         report = audit_package(package)
         self.assertEqual(report["summary"]["counts"], {
-            "sources": 139,
-            "entities": 496,
-            "facts": 847,
+            "sources": 148,
+            "entities": 505,
+            "facts": 877,
             "relations": 114,
         })
         self.assertEqual(report["summary"]["manifest_mismatches"], {})
