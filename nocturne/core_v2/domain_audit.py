@@ -45,7 +45,7 @@ DOMAIN_RULES: tuple[tuple[str, re.Pattern[str], int, str], ...] = (
         re.I), 7, "Dark Lake Temple umbrella system"),
     ("fishing", re.compile(
         r"\bfishing\b|рыбалк\w*|dark\s+lake\s+fishing|"
-        r"waterlogged\s+treasure|dark\s+chasm\s+titan|покл[её]вк|\\bулов\\w*",
+        r"waterlogged\s+treasure|dark\s+chasm\s+titan|покл[её]вк|\bулов\w*",
         re.I), 10, "explicit Fishing activity terminology"),
     ("bloodtide", re.compile(
         r"\bbloodtide\b|кровав\w*\s+прилив\w*|valiant\s+slate",
