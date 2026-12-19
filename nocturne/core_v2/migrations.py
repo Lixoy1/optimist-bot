@@ -17,6 +17,7 @@ MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 MIGRATION_FILES = (
     (1, SCHEMA_PATH),
     (2, MIGRATIONS_DIR / "002_event_evidence.sql"),
+    (3, MIGRATIONS_DIR / "003_game_domain_ontology.sql"),
 )
 SCHEMA_VERSION = MIGRATION_FILES[-1][0]
 MIGRATION_TABLE = "nocturne_core_schema_migrations"
