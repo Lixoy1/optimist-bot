@@ -19120,7 +19120,7 @@
     {
       "fact_id": "kb_codex_sinistria_ghoul_logistics",
       "subject": "game_system_sinistria",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_sinistria",
       "predicate": "logistics",
       "value": "Версия 1.050.019 описывает изменения карты Синистрии, нейтральных построек, одновременного лечения в лазарете, слияния Ковенов и логистики Гулей.",
       "value_ru": "Версия 1.050.019 описывает изменения карты Синистрии, нейтральных построек, одновременного лечения в лазарете, слияния Ковенов и логистики Гулей.",
