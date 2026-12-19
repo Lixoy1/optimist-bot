@@ -22,9 +22,9 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
 
     def test_domain_ontology_migration_is_registered_and_seeded(self):
         result = apply_core_schema(self.conn)
-        self.assertEqual(SCHEMA_VERSION, 6)
+        self.assertEqual(SCHEMA_VERSION, 7)
         self.assertTrue(result.applied)
-        self.assertEqual(installed_schema_version(self.conn), 6)
+        self.assertEqual(installed_schema_version(self.conn), 7)
 
         domains = {
             row["domain_id"]: dict(row)
@@ -40,9 +40,13 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertIn("heirs", domains)
         self.assertIn("account_progression", domains)
         self.assertIn("account_dominance", domains)
+        self.assertIn("warden_dominance", domains)
+        self.assertIn("intimacy_dominance", domains)
         self.assertIn("warden_power", domains)
         self.assertEqual(domains["account_progression"]["parent_domain_id"], "game_systems")
         self.assertEqual(domains["account_dominance"]["parent_domain_id"], "account_progression")
+        self.assertEqual(domains["warden_dominance"]["parent_domain_id"], "account_dominance")
+        self.assertEqual(domains["intimacy_dominance"]["parent_domain_id"], "account_dominance")
         self.assertEqual(domains["warden_power"]["parent_domain_id"], "warden_system")
         self.assertEqual(domains["rite_of_war"]["parent_domain_id"], "guild_system")
         self.assertEqual(domains["fishing"]["parent_domain_id"], "dark_lake_temple")
@@ -53,7 +57,7 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertEqual(domains["heirs"]["parent_domain_id"], "family_system")
         self.assertIn("Четыре базовых атрибута", domains["warden_attributes"]["description"])
         self.assertIn("Не путать", domains["warden_power"]["description"])
-        self.assertGreaterEqual(len(domains), 33)
+        self.assertGreaterEqual(len(domains), 35)
         self.assertEqual(set(domains), DOMAIN_IDS)
 
     def test_domain_aliases_are_language_aware(self):
@@ -110,6 +114,30 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertEqual(mapping[("dominance", "en")], "account_dominance")
         self.assertEqual(mapping[("господство", "ru")], "account_dominance")
         self.assertEqual(mapping[("боевая мощь", "ru")], "warden_power")
+
+    def test_dominance_aliases_separate_components_and_leave_generic_term_unresolved(self):
+        apply_core_schema(self.conn)
+        rows = self.conn.execute(
+            """SELECT domain_id,normalized_alias,language,resolution_status
+               FROM game_domain_aliases
+               WHERE normalized_alias IN (
+                 'dominance','господство','warden dominance','intimacy dominance',
+                 'profile dominance','господство смотрителя','господство близости'
+               )"""
+        ).fetchall()
+        mapping = {
+            (row["normalized_alias"], row["language"]): (
+                row["domain_id"], row["resolution_status"]
+            )
+            for row in rows
+        }
+        self.assertEqual(mapping[("warden dominance", "en")][0], "warden_dominance")
+        self.assertEqual(mapping[("intimacy dominance", "en")][0], "intimacy_dominance")
+        self.assertEqual(mapping[("profile dominance", "en")][0], "account_dominance")
+        self.assertEqual(mapping[("господство смотрителя", "ru")][0], "warden_dominance")
+        self.assertEqual(mapping[("господство близости", "ru")][0], "intimacy_dominance")
+        self.assertEqual(mapping[("dominance", "en")][1], "unresolved")
+        self.assertEqual(mapping[("господство", "ru")][1], "unresolved")
 
     def test_domain_links_are_additive_and_support_secondary_scope(self):
         apply_core_schema(self.conn)
