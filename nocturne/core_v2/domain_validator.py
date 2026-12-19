@@ -130,7 +130,13 @@ def validate_fact_claim(
     semantic fields extracted from the drafted claim. This function returns
     structured violations; it never edits the database.
     """
-    domains = tuple(dict.fromkeys(str(item).strip() for item in requested_domains if str(item).strip()))
+    if isinstance(requested_domains, str):
+        requested_domains = [requested_domains]
+    domains = tuple(dict.fromkeys(
+        str(item).strip()
+        for item in requested_domains
+        if item is not None and str(item).strip()
+    ))
     violations: list[dict[str, Any]] = []
     warnings: list[dict[str, Any]] = []
 
@@ -235,7 +241,12 @@ def validate_fact_claim(
                 target_game_version=str(target_game_version),
             ))
 
-    expected_types = {str(item) for item in (expected_subject_types or []) if str(item)}
+    if isinstance(expected_subject_types, str):
+        expected_subject_types = [expected_subject_types]
+    expected_types = {
+        str(item) for item in (expected_subject_types or [])
+        if item is not None and str(item).strip()
+    }
     actual_type = fact.get("subject_entity_type")
     if expected_types and actual_type not in expected_types:
         violations.append(_violation(
@@ -337,7 +348,9 @@ def validate_fact_claim(
         ))
 
     if claimed_stat_id:
-        recorded_stat_id = source_stat_id or _fact_stat_id(fact)
+        # Structured stat metadata stored with the fact is authoritative.
+        # A caller-supplied source label is only a fallback for legacy records.
+        recorded_stat_id = _fact_stat_id(fact) or source_stat_id
         claimed = normalize_stat_id(claimed_stat_id)
         recorded = normalize_stat_id(recorded_stat_id)
         if recorded and claimed and recorded != claimed:
