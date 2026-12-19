@@ -247,16 +247,20 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertIn("Infirmary", sinistria_infirmary["value"])
         self.assertIn("spawn/muster", sinistria_infirmary["value"])
 
-    def test_power_formula_is_retained_as_non_executable_candidate(self):
+    def test_power_formula_is_retained_as_usable_community_estimate(self):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
         manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
         facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
 
-        self.assertFalse(manifest["formulas_executable"])
+        self.assertEqual(manifest["formulas_executable"], False)
         candidate = next(x for x in facts if x["fact_id"] == "kb_56c8ea30d73e")
         self.assertEqual(candidate["category"], "candidate_formula")
         self.assertEqual(candidate["status"], "community")
         self.assertIn("src_worldofgeek_resources_guide", candidate["source_ids"])
+        self.assertIn("src_worldofgeek_best_warden_guide", candidate["source_ids"])
+        self.assertIn("множителей талантов Силы", candidate["value_ru"])
+        # The model is usable through its dedicated calculator; the global manifest
+        # flag remains false because not every formula-like fact is executable code.
 
     def test_warden_potential_facts_preserve_historical_scope_and_conflicts(self):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
