@@ -186,6 +186,7 @@ class DomainAuditTests(unittest.TestCase):
         rows = {row["fact_id"]: row for row in report["facts"]}
         row = rows["fact_relationship_buff"]
         self.assertNotIn("fishing", [item["domain_id"] for item in row["candidates"]])
+        self.assertNotIn("lover_relationships", [item["domain_id"] for item in row["candidates"]])
         self.assertEqual(row["assignment_status"], "unclassified")
 
     def test_dark_lake_bulk_redeem_is_not_misclassified_as_fishing(self):
