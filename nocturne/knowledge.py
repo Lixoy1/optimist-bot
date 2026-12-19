@@ -214,6 +214,26 @@ GUIDE_INTENT_TERMS = {
     "underworld": (
         "Нижний мир Underworld области узлы вылазка Смотрители Партнёр помощник"
     ),
+    "cursed_ruins": (
+        "Проклятые руины Cursed Ruins клетки этажи лестница выход сундуки летучие мыши "
+        "маршрут бюджет стоимость награда стратегия"
+    ),
+    "web_of_shadows": (
+        "Паутина теней Web of Shadows отправка диспетчеризация Смотрители таланты атрибуты "
+        "Strength Allure Intellect Spirit Auto Dispatch ресурс"
+    ),
+    "sinistria": (
+        "Синистрия Sinistria Ковен Коалиция Journey Путь межсерверная война карта мосты "
+        "Citadel Infirmary Ledger Altar"
+    ),
+    "treasury": (
+        "Сокровищница Музей Treasury System артефакты экспонаты витрины наборы "
+        "испытания благословения очки коллекции"
+    ),
+    "nightwings_race": (
+        "Гонка Ночных Крыльев Nightwings Race Nectar Guild Energy Stamina пожертвования "
+        "фазы очки личный рейтинг рейтинг гильдии"
+    ),
     "strategy": (
         "прогресс развитие аккаунта новичок приоритеты вложения распределение ресурсов "
         "основной состав долгосрочная прокачка progression account beginner priorities "
