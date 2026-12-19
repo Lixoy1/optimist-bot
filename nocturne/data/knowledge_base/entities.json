@@ -1513,10 +1513,11 @@
       "name": "Bats",
       "source_status": "community",
       "detail_status": "partial",
-      "name_ru": "Баты",
+      "name_ru": "Летучие мыши",
       "aliases": [
         "Баты",
-        "Bats"
+        "Bats",
+        "Летучие мыши"
       ]
     },
     {
