@@ -15,7 +15,7 @@ class DomainAuditTests(unittest.TestCase):
         self.root.mkdir()
         self._write("manifest.json", {
             "snapshot_date": "2026-12-18",
-            "sources": 2, "entities": 3, "facts": 4, "relations": 1,
+            "sources": 2, "entities": 3, "facts": 5, "relations": 1,
         })
         self._write("sources.json", {
             "schema_version": "nocturne-sources/2",
@@ -35,7 +35,7 @@ class DomainAuditTests(unittest.TestCase):
         self._write("facts.json", {
             "schema_version": "nocturne-facts/2",
             "snapshot_date": "2026-12-18",
-            "count": 4,
+            "count": 5,
             "items": [
                 {
                     "fact_id": "fact_rite", "subject": "Rite of War",
@@ -66,6 +66,12 @@ class DomainAuditTests(unittest.TestCase):
                     "predicate": "note", "value": "A general note with no mode.",
                     "status": "community", "category": "mechanics",
                     "source_ids": [],
+                },
+                {
+                    "fact_id": "fact_weak", "subject": "Combat",
+                    "predicate": "metric", "value": "Power",
+                    "status": "community", "category": "mechanics",
+                    "source_ids": ["src_rite"],
                 },
             ],
         })
@@ -107,6 +113,8 @@ class DomainAuditTests(unittest.TestCase):
         self.assertEqual(rows["fact_ambiguous"]["assignment_status"], "ambiguous")
         self.assertIsNone(rows["fact_ambiguous"]["primary_candidate"])
         self.assertEqual(rows["fact_unknown"]["assignment_status"], "unclassified")
+        self.assertEqual(rows["fact_weak"]["assignment_status"], "weak_signal")
+        self.assertIsNone(rows["fact_weak"]["primary_candidate"])
 
     def test_missing_source_and_stat_collision_are_flagged(self):
         report = audit_package(self.root)
@@ -114,6 +122,7 @@ class DomainAuditTests(unittest.TestCase):
         self.assertIn("UNKNOWN_SOURCE_ID", rows["fact_ambiguous"]["flags"])
         self.assertIn("MULTIPLE_STAT_TERMS_REVIEW", rows["fact_ambiguous"]["flags"])
         self.assertIn("NO_DOMAIN_SIGNAL", rows["fact_unknown"]["flags"])
+        self.assertIn("WEAK_DOMAIN_SIGNAL", rows["fact_weak"]["flags"])
 
     def test_audit_does_not_modify_source_package(self):
         before = {
@@ -174,7 +183,7 @@ class DomainAuditTests(unittest.TestCase):
         self.assertTrue((output / "fact_domain_audit.csv").is_file())
         self.assertEqual(
             len((output / "fact_domain_audit.jsonl").read_text(encoding="utf-8").splitlines()),
-            4,
+            5,
         )
 
 
