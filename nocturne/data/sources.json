@@ -732,5 +732,21 @@
       "notes": "Ссылка найдена в описании видео AlexSunrise о Наследии Вампиров. Содержание канала ещё не проверено; держать как discovery lead, не использовать для игровых утверждений до анализа конкретных публикаций.",
       "sync_enabled": false
     }
+     ,{
+      "id": "dampirology",
+      "title": "Дампирология — Telegram",
+      "url": "https://t.me/dampirology",
+      "source_type": "community_channel",
+      "trust": "medium_for_guides_low_for_forecasts",
+      "topics": [
+        "community_guides",
+        "event_forecasts",
+        "rankings",
+        "quizzes",
+        "player_discussions"
+      ],
+      "notes": "Игроковый русскоязычный канал. По открытой карточке каталога публикует новости, обсуждения и прогнозы рейтингов; найденного подробного гайда в этой проверке не было. Использовать для поиска тем и коротких ссылок, не считать прогнозы фактами и не копировать защищённые посты целиком.",
+      "sync_enabled": false
+    }
   ]
 }
