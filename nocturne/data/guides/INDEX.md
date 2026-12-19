@@ -12,6 +12,7 @@
 - [Свитки, таланты и Вдохновение](mechanics/talent-scrolls-inspiration-and-upgrades.md)
 - [Словарь RU ↔ EN](mechanics/game-terms-ru-en-glossary.md)
 - [Карта интерфейса](mechanics/interface-navigation-map.md)
+- [Наблюдения за интерфейсом MEmu: Смотрители, свитки, Сокровищница](mechanics/ingame-ui-observations-2026-12-19.md)
 - [Исследование: босс карты и восстановление](mechanics/explore-map-boss-recovery.md)
 - [Сторонние калькуляторы и их ограничения](mechanics/community-calculators-and-data-quality.md)
 
