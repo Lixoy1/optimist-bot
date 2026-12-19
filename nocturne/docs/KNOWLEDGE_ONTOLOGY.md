@@ -421,8 +421,11 @@ A claim is blocked unless all of these are true:
 3. The subject entity type matches the expected type, when a type is required.
 4. At least one supporting or qualifying evidence snapshot is reviewed and explicitly scoped to the requested domain.
 5. The evidence excerpt supports the numeric value and unit when the answer includes a number.
-6. The fact is not disputed, outdated or outside its validity period.
-7. No open conflict or reviewed contradictory evidence exists for that fact version.
+6. The evidence domain must match the specific reviewed domain assignment of this fact version. In a multi-domain comparison, evidence from another requested mode cannot validate this fact.
+7. The fact is not disputed, outdated, before its `valid_from` date or after its `valid_until` date.
+8. If the fact is server-scoped, the target server must be supplied and match. A server-specific observation is never silently generalized to every server.
+9. A stat-specific claim must match the fact's structured `stat_id`; a missing stat identifier is not treated as proof of the requested stat.
+10. No open conflict or reviewed contradictory evidence exists for that fact version.
 
 A source ID by itself is not sufficient. A reviewed evidence excerpt scoped only as `context_only` is not sufficient. A fact from Arena cannot support a Rite of War answer just because the same Warden appears in both modes.
 
@@ -430,7 +433,7 @@ A source ID by itself is not sufficient. A reviewed evidence excerpt scoped only
 
 Community, archive and observed-API facts may remain usable with explicit attribution; they are not silently promoted to official status. A game-version mismatch is a warning unless the fact is already explicitly expired/outdated. A future planner should preserve those qualifications in natural NOCTURNE speech rather than printing validation codes to the player.
 
-The implementation currently covers these hard failures and warnings: domain required/unknown, missing fact version, unclassified fact, domain mismatch, evidence-domain mismatch, missing reviewed evidence, context-only evidence, entity-type mismatch, stat substitution, unsupported number/unit, open conflict, disputed/outdated fact, expired validity, and differing game version.
+The implementation currently covers these hard failures and warnings: domain required/unknown, missing fact version, unclassified fact, domain mismatch, evidence-domain mismatch, missing reviewed evidence, context-only evidence, entity-type mismatch, stat substitution or missing stat metadata, unsupported number/unit, open conflict, disputed/outdated fact, future or expired validity windows, server-scope mismatch/missing target, and differing game version. Qualifying evidence is retained with a warning so its limitations are not dropped.
 
 ### Important limitations
 
