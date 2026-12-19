@@ -15852,24 +15852,25 @@
       "predicate": "strength_talent_vs_flat_attribute",
       "value": "The Reddit guide claims that Strength Talents are the strongest way to raise Warden Power, while Blood levels and flat Strength Books contribute less; it further claims that Strength gained from other sources may not affect Warden Power. This is a single-player historical observation and may be incomplete or version-specific.",
       "value_ru": "Гайд на Reddit утверждает, что таланты Силы сильнее всего повышают Power Смотрителя, тогда как уровни Крови и плоские Книги Силы дают меньший вклад; автор также утверждает, что Сила из других источников может не влиять на Power. Это наблюдение одного игрока, оно может быть неполным или зависеть от версии.",
-      "status": "disputed",
+      "status": "community",
       "source_ids": [
         "src_reddit_15m_dominance_guide",
         "fandom_arena",
         "src_gov_warden_guide"
       ],
-      "confidence": 0.52,
+      "confidence": 0.62,
       "comment": "Historical Reddit player guide. Treat as a specialized one-month Dominance sprint, not universal progression advice. The author's Anniversary boost and account conditions materially affect these results.",
-      "comment_ru": "Важное возможное различие между общим атрибутом Сила и боевой мощью Power. Источник не устанавливает формулу разработчика. Не смешивай с более широкой записью Wiki, где HP/ATK Арены зависят от суммарных атрибутов, навыков и баффов. Нужна проверка значений до/после в клиенте.",
+      "comment_ru": "Наблюдение игрока в рамках отдельного забега на Господство. Автор сообщает, что в его условиях Таланты Силы сильнее всего влияли на боевую мощь, а плоские книги и другие источники Силы вели себя иначе. Используй как практический ориентир для вложения опыта талантов в боевую мощь, но не превращай в универсальную формулу для всех версий.",
       "observed_at": "2026-12-18",
       "game_version": null,
-      "category": "disputed",
+      "category": "strategy",
       "import_state": "review",
       "subject_entity_id": "game_system_attributes",
       "subject_ru": "Специальный забег на Господство",
       "predicate_ru": "Возможное различие влияния талантов и плоских бонусов",
       "translation_language": "ru",
-      "translation_status": "editorial_adaptation_unverified"
+      "translation_status": "editorial_adaptation_unverified",
+      "comments": "Player-tested community observation from one specialized Dominance Sprint. The author reports that Strength Talents were the strongest observed Power input in that run, while flat Strength books/other attribute sources behaved differently. Use as a practical heuristic when choosing Power-focused Talent EXP, not as a universal formula or proof that all flat Strength sources are excluded in every version."
     },
     {
       "fact_id": "kb_71a9c2f01138",
