@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-source-registry/1",
   "generated_on": "2026-12-18",
-  "count": 177,
+  "count": 180,
   "legacy_source_count": 42,
   "wiki_source_count": 122,
   "duplicate_url_groups": 18,
@@ -4566,6 +4566,95 @@
       "source_status": "community",
       "live_game_verified": false,
       "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "wiki_william",
+      "source_id": "wiki_william",
+      "aliases": [
+        "wiki_william"
+      ],
+      "title": "Game of Vampires: Twilight Sun Wiki — William",
+      "name": "Game of Vampires: Twilight Sun Wiki — William",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/William",
+      "language": "en",
+      "source_type": "community_wiki",
+      "type": "community_wiki",
+      "trust": "medium",
+      "reliability": "medium",
+      "topics": [
+        "wardens",
+        "lovers",
+        "associated_partner",
+        "talents"
+      ],
+      "notes": "Community Warden profile: partner Ruby/Redd, talent stars and passive Aura. Verify in current client.",
+      "publisher": "Fandom community contributors",
+      "observed_at": "2026-12-17",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Manual review only.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "wiki_gilgamesh",
+      "source_id": "wiki_gilgamesh",
+      "aliases": [
+        "wiki_gilgamesh"
+      ],
+      "title": "Game of Vampires: Twilight Sun Wiki — Gilgamesh",
+      "name": "Game of Vampires: Twilight Sun Wiki — Gilgamesh",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Gilgamesh",
+      "language": "en",
+      "source_type": "community_wiki",
+      "type": "community_wiki",
+      "trust": "medium",
+      "reliability": "medium",
+      "topics": [
+        "wardens",
+        "lovers",
+        "associated_partner",
+        "talents"
+      ],
+      "notes": "Community Warden profile: Inanna/Enki association and early unlock. Talent counts differ across guides.",
+      "publisher": "Fandom community contributors",
+      "observed_at": "2026-12-17",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Manual review only.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_underworld_player_video_20250625",
+      "source_id": "src_underworld_player_video_20250625",
+      "aliases": [
+        "src_underworld_player_video_20250625"
+      ],
+      "title": "Игровое видео — зоны Нижнего мира (25.06.2025)",
+      "name": "Игровое видео — зоны Нижнего мира (25.06.2025)",
+      "url": "https://www.youtube.com/watch?v=JQEmgFjYEYA",
+      "language": "ru",
+      "source_type": "community_video",
+      "type": "community_video",
+      "trust": "low",
+      "reliability": "low",
+      "topics": [
+        "underworld",
+        "player_strategy",
+        "zone_names"
+      ],
+      "notes": "Single-player report. Murky Hollow/Cursed Crypt must not be automatically equated with Wiki names Festering Hollow/Accursed Vaults.",
+      "publisher": "Community player video",
+      "observed_at": "2026-12-17",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Manual review only.",
       "sync_enabled": false,
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"

@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-18",
-  "count": 508,
+  "count": 509,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -7125,6 +7125,18 @@
         "Синистрия"
       ],
       "status": "community"
+    },
+    {
+      "entity_id": "warden_lawrence",
+      "entity_type": "warden",
+      "name": "Lawrence",
+      "name_ru": "Лоуренс",
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Упоминается в старом руководстве Ranzo; профиль талантов и актуальное условие открытия отдельно не подтверждены."
     }
   ]
 }

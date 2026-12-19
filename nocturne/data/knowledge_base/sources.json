@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-18",
-  "count": 148,
+  "count": 151,
   "items": [
     {
       "source_id": "src_play_en",
@@ -2255,6 +2255,57 @@
         "screenshot_protocol"
       ],
       "notes": "Методика сбора наблюдений, паспортов фактов, связей, скриншотов, приватности, ежедневного цикла и стандарта ответа. Это методология проекта, а не игровая механика."
+    },
+    {
+      "source_id": "wiki_william",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — William",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/William",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Community Warden profile: partner Ruby/Redd, talent stars and passive Aura. Verify in current client.",
+      "aliases": [
+        "wiki_william"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Codex PC research; source checked 2026-12-17."
+    },
+    {
+      "source_id": "wiki_gilgamesh",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Gilgamesh",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Gilgamesh",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Community Warden profile: Inanna/Enki association and early unlock. Talent counts differ across guides.",
+      "aliases": [
+        "wiki_gilgamesh"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Codex PC research; source checked 2026-12-17."
+    },
+    {
+      "source_id": "src_underworld_player_video_20250625",
+      "type": "community_video",
+      "name": "Игровое видео — зоны Нижнего мира (25.06.2025)",
+      "url": "https://www.youtube.com/watch?v=JQEmgFjYEYA",
+      "language": "ru",
+      "reliability": "low",
+      "observed_at": "2026-12-17",
+      "publisher": "Community player video",
+      "notes": "Single-player report. Murky Hollow/Cursed Crypt must not be automatically equated with Wiki names Festering Hollow/Accursed Vaults.",
+      "aliases": [
+        "src_underworld_player_video_20250625"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Codex PC research; source checked 2026-12-17."
     }
   ]
 }

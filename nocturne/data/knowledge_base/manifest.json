@@ -1,10 +1,10 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
-  "snapshot_date": "2026-12-18",
-  "sources": 148,
-  "entities": 508,
-  "facts": 890,
-  "relations": 114,
+  "snapshot_date": "2026-12-19",
+  "sources": 151,
+  "entities": 509,
+  "facts": 903,
+  "relations": 122,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
@@ -85,13 +85,13 @@
       "src_worldofgeek_best_warden_guide"
     ]
   },
-  "canonical_sources": 177,
+  "canonical_sources": 180,
   "legacy_sources": 42,
   "wiki_source_records": 122,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 389,
+  "russian_fact_localizations": 402,
   "release_note_facts": 50,
-  "bundled_russian_guides": 29,
+  "bundled_russian_guides": 30,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
     "en": 125,
@@ -132,7 +132,7 @@
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only. Player-strategy expansion 2026-12-18: added a practical ranked-event preparation guide from community/player sources and archived Dampirology forecast examples. Forecast history is not treated as a live calendar. Ranking forecast update 2026-12-18: appended four dated community forecast snapshots from Academy of Vampires (2026-12-06, 09, 12 and 15); latest found post is a forecast, not proof of live event. Added official 1.053.006 Watchtower capture contribution to Guild Ranking as a version-specific release-note change. Encyclopedia ingestion 2026-12-18: added all 47 chapters as six searchable Markdown volumes and 47 community/editorial synopsis facts linked to 47 chapter entities; original citations retained; no claim promoted to official status. Encyclopedia source completion: added S17 (historical World of Geek Stuff Nightwings Race guide) as community provenance and one atomic historical claim; chapter 29 cites S17. Existing Fandom event claims remain separate and disputed where sources conflict. Codex structured extension 2026-12-19: registered 6 volumes, official patch-history index, and thematic guides as local source records; added 30 atomic fact rows, including resource loops, roster strategy, ranking semantics, mode boundaries, historical patch changes and Codex response/screenshot protocol. Local Codex files are not auto-synced externally; source records are manual-review and local. No Core v2 import or production write. Source-registry reconciliation 2026-12-19: all nine new local Codex source IDs are also represented in the canonical registry; all local files remain sync_enabled=false and require manual review. Codex strategy expansion 2026-12-19: added 13 atomic ranking and mode-strategy facts covering Blood/Nectar/Bats/Intimacy/Attraction/Talent/Guild rankings, Arena personal vs Guild ranking, Rite of War role specialization and roster depth, Nectar→Bats bottleneck diagnosis, Fishing Power vs Dominance, and resource spending by reward milestones. Reconciled Sinistria: pre-1.049.014 three-week Wiki description is retained as outdated historical context; 1.049.014 official 14-day duration is version-scoped. Updated Codex atomic import count after ranking deep dive: 43 total Codex facts, including 13 ranking/mode-specific strategy records.",
+  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only. Player-strategy expansion 2026-12-18: added a practical ranked-event preparation guide from community/player sources and archived Dampirology forecast examples. Forecast history is not treated as a live calendar. Ranking forecast update 2026-12-18: appended four dated community forecast snapshots from Academy of Vampires (2026-12-06, 09, 12 and 15); latest found post is a forecast, not proof of live event. Added official 1.053.006 Watchtower capture contribution to Guild Ranking as a version-specific release-note change. Encyclopedia ingestion 2026-12-18: added all 47 chapters as six searchable Markdown volumes and 47 community/editorial synopsis facts linked to 47 chapter entities; original citations retained; no claim promoted to official status. Encyclopedia source completion: added S17 (historical World of Geek Stuff Nightwings Race guide) as community provenance and one atomic historical claim; chapter 29 cites S17. Existing Fandom event claims remain separate and disputed where sources conflict. Codex structured extension 2026-12-19: registered 6 volumes, official patch-history index, and thematic guides as local source records; added 30 atomic fact rows, including resource loops, roster strategy, ranking semantics, mode boundaries, historical patch changes and Codex response/screenshot protocol. Local Codex files are not auto-synced externally; source records are manual-review and local. No Core v2 import or production write. Source-registry reconciliation 2026-12-19: all nine new local Codex source IDs are also represented in the canonical registry; all local files remain sync_enabled=false and require manual review. Codex strategy expansion 2026-12-19: added 13 atomic ranking and mode-strategy facts covering Blood/Nectar/Bats/Intimacy/Attraction/Talent/Guild rankings, Arena personal vs Guild ranking, Rite of War role specialization and roster depth, Nectar→Bats bottleneck diagnosis, Fishing Power vs Dominance, and resource spending by reward milestones. Reconciled Sinistria: pre-1.049.014 three-week Wiki description is retained as outdated historical context; 1.049.014 official 14-day duration is version-scoped. Updated Codex atomic import count after ranking deep dive: 43 total Codex facts, including 13 ranking/mode-specific strategy records. Unified integration 2026-12-19: imported 13 ID-unique Codex PC research facts, one entity, eight graph relations, three source records and the missing ru_33 guide. Existing ontology records were preserved on ID conflicts; no blanket replacement from older snapshots.",
   "integrity_revision": {
     "date": "2026-12-18",
     "changes": [
@@ -258,5 +258,5 @@
       "src_worldofgeek_nightwings_race_guide"
     ]
   },
-  "source_registry_canonical_sources": 168
+  "source_registry_canonical_sources": 180
 }
