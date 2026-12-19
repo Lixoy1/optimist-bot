@@ -1325,16 +1325,17 @@ class GameKnowledge:
                 str(source.get("name") or source.get("source_id") or "Wiki")
                 for source in sources[:3]
             ) or "источник не указан"
-            source_reliability = ", ".join(
-                sorted({str(source.get("reliability")) for source in sources if source.get("reliability")})
-            )
+            source_kinds = ", ".join(sorted({
+                str(source.get("type") or source.get("source_type") or "community")
+                for source in sources
+            }))
             metadata = [
                 f"status={fact.get('status', 'unknown')}",
                 f"observed_at={fact.get('observed_at') or 'не указана'}",
                 f"source={source_names}",
             ]
-            if source_reliability:
-                metadata.append(f"reliability={source_reliability}")
+            if source_kinds:
+                metadata.append(f"source_kind={source_kinds}")
             comment = str(fact.get("comment_ru") or fact.get("comment") or "").strip()
             display_subject = (
                 fact.get("subject_ru") or fact.get("subject")
@@ -1528,27 +1529,28 @@ class GameKnowledge:
                         }
                 source_type = str(source.get("source_type") or doc.get("category", "unknown"))
                 if source_type in {"developer", "official_store"}:
-                    officiality = "официальный источник разработчика или магазин приложений"
+                    source_nature = "официальная публикация разработчика или магазина приложений"
                 elif source_type == "official_community":
-                    officiality = (
-                        "официальная площадка сообщества; проверяй автора конкретной публикации: "
-                        "сообщение игрока не является заявлением разработчика"
+                    source_nature = "публикация на официальной площадке игрового сообщества; учитывай автора и контекст"
+                elif source_type in {
+                    "community_guide", "third_party_guide", "third_party_blog",
+                    "community_wiki", "reddit_guide", "third_party_editorial",
+                }:
+                    source_nature = (
+                        "руководство или разбор игрового сообщества; полноценный практический источник "
+                        "для механик и стратегий"
                     )
                 else:
-                    officiality = "сторонний/пользовательский источник; не является официальной документацией разработчика"
-                source_notes = str(source.get("notes") or "").strip()
-                notes_text = f"\nОговорка источника: {source_notes}" if source_notes else ""
+                    source_nature = "публичный игровой материал; оценивай конкретное содержание и условия"
                 translation_note = (
-                    "\nФормат: машинная русская адаптация одобренного оригинала; "
-                    "это производная копия, не независимое подтверждение."
+                    "\nФормат: русская адаптация оригинала; числа, имена и ссылки сохраняют связь с оригиналом."
                     if is_translation else ""
                 )
                 metadata = (
                     f"\nТип источника: {source_type}"
-                    f"\nУровень доверия: {source.get('trust', 'не оценён')}"
-                    f"\nОфициальность оригинала: {officiality}"
+                    f"\nРоль материала: {source_nature}"
                     f"\nURL оригинала: {source.get('url', '')}"
-                    f"{notes_text}{translation_note}"
+                    f"{translation_note}"
                 )
             score = doc.get("relevance_score")
             matched = doc.get("matched_terms") or []
