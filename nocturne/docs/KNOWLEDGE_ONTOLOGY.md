@@ -495,9 +495,12 @@ A reviewer fills **review_decisions.template.json**. The manifest must keep the 
 
 An approve or change requires at least one evidence item with:
 - a source_id already linked to that exact fact/relation;
+- a domain_id naming the exact primary or secondary domain supported by this evidence;
 - a precise locator such as a URL fragment, page, heading, section, or timestamp;
 - an excerpt or a specific quotation/paraphrase note;
-- a stance of supports, qualifies, or context_only, with at least one supports or qualifies item.
+- a stance of supports, qualifies, or context_only, with at least one supports or qualifies item for every assigned domain.
+
+Evidence for Arena cannot validate a League assignment on the same record. Every secondary domain needs its own domain-scoped supporting or qualifying evidence. The queue fingerprint covers all review-relevant record fields and is recomputed by the validator, so edits to facts or queue rows invalidate the review manifest.
 
 Qualifies evidence means the reviewer must preserve the evidence's conditions and limitations. Context-only evidence can provide context but cannot justify approval by itself. A bare source ID is not a locator.
 
