@@ -363,7 +363,7 @@ class DomainAuditTests(unittest.TestCase):
         report = audit_package(package)
         self.assertEqual(report["summary"]["counts"], {
             "sources": 148,
-            "entities": 505,
+            "entities": 508,
             "facts": 877,
             "relations": 114,
         })
