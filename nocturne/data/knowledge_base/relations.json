@@ -976,11 +976,13 @@
       ],
       "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
       "import_state": "review_candidate",
-      "from_entity_id": null,
+      "from_entity_id": "feature_conclave_seals",
       "to_entity_id": "metric_dominance",
       "from_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "feature_conclave_seals"
+        ]
       },
       "to_resolution": {
         "status": "resolved",
@@ -1000,11 +1002,13 @@
       ],
       "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
       "import_state": "review_candidate",
-      "from_entity_id": null,
+      "from_entity_id": "feature_conclave_seals",
       "to_entity_id": "metric_power",
       "from_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "feature_conclave_seals"
+        ]
       },
       "to_resolution": {
         "status": "resolved",
@@ -1025,7 +1029,7 @@
       "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
       "import_state": "review_candidate",
       "from_entity_id": "game_system_bloodtide",
-      "to_entity_id": null,
+      "to_entity_id": "game_system_guild",
       "from_resolution": {
         "status": "resolved",
         "candidate_entity_ids": [
@@ -1033,8 +1037,10 @@
         ]
       },
       "to_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_guild"
+        ]
       }
     },
     {
@@ -1127,14 +1133,16 @@
       "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
       "import_state": "review_candidate",
       "from_entity_id": null,
-      "to_entity_id": null,
+      "to_entity_id": "game_system_attributes",
       "from_resolution": {
         "status": "unresolved",
         "candidate_entity_ids": []
       },
       "to_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_attributes"
+        ]
       }
     },
     {
@@ -1928,11 +1936,13 @@
       ],
       "comment": "Does not imply contribution to Power.",
       "import_state": "review_candidate",
-      "from_entity_id": null,
+      "from_entity_id": "feature_conclave_seals",
       "to_entity_id": "metric_dominance",
       "from_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "feature_conclave_seals"
+        ]
       },
       "to_resolution": {
         "status": "resolved",
