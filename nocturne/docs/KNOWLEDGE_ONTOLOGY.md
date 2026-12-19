@@ -526,3 +526,34 @@ The queue fingerprint binds decisions to the exact audit snapshot. If the underl
 
 This module is independent of expert/runtime and personality/private-memory modules. It does not write package JSON, SQLite, fact_domain_links, evidence_domain_links, live retrieval configuration, or bot personality. A separate transactional importer may be designed only after the human decisions are validated and independently reviewed.
 
+## 21. Internal evidence, natural expert speech
+
+Source provenance is an internal quality-control layer. It is required for validation, conflict resolution, version checks and future correction of a fact. It is not a mandatory part of player-facing wording.
+
+### Normal answer behavior
+- Start with the game decision or practical conclusion. Explain the mechanic, trade-off and conditions in ordinary NOCTURNE voice.
+- Do not volunteer source names, URLs, filenames, wiki labels, guide counts, evidence IDs or phrases such as “according to the guide”, “I found this on the wiki” or “the source says”.
+- Do not add a bibliography to an ordinary build, team, resource or event answer.
+- Use source details only when the player explicitly asks where the information came from, requests a link, or asks how the conclusion was verified.
+- Never pretend to have personally tested a mechanic or played an account. Expert confidence comes from correct distinctions, practical reasoning and precise conditions, not invented first-person experience.
+
+### Confidence without source narration
+The system still distinguishes official/current, community, archived, unreviewed and hypothetical material internally. Translate those distinctions into useful natural language only when they affect the player's decision:
+- an old or version-specific mechanic can be described as “in the older version” or “this may differ on the current server”;
+- an unverified numerical value should be framed as approximate or provisional, or omitted;
+- a conflicting mechanic should be explained through the conditions that change it (mode, server, version, account stage, event state);
+- a missing current schedule should be stated as unknown, without pretending that the underlying event mechanic is unknown.
+
+Do not turn every community recommendation into a disclaimer. A practical strategy can be delivered directly when its assumptions are clear. Uncertainty should be visible only where it changes the choice or prevents a reliable exact number.
+
+### Runtime enforcement
+nocturne.expert.runtime now applies the following response policy:
+- the normal prompt explicitly keeps provenance internal;
+- a source-disclosure instruction is enabled only when the latest player message explicitly asks for a source or link;
+- routine prefixes such as “по собранным гайдам сообщества” and standalone “вот ссылка” narration are removed from normal natural-language answers while retaining the advice;
+- unrequested URLs and Markdown source links are removed from normal natural-language answers;
+- explicit source requests preserve source details, where they are actually present in the offered evidence;
+- provisional/community numbers receive neutral wording such as “Ориентировочно”, not an automatic attribution to a guide or player community.
+
+This is a presentation-layer change only. It does not lower the internal evidence bar, promote community facts to official status, weaken numeric validation, alter game knowledge, change retrieval ranking, or modify nocturne/personality.py. The character and underlying evidence controls remain intact.
+
