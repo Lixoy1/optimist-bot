@@ -1948,13 +1948,14 @@
       "name": "World of Geek Stuff — Game of Vampires Resources Guide",
       "url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
       "language": "en",
-      "reliability": "low",
+      "reliability": "medium",
       "observed_at": "2026-12-19",
       "publisher": "World of Geek Stuff",
-      "notes": "Older third-party resource guide (23 Aug 2024, updated 9 Apr 2025). It explicitly distinguishes Warden Power from Dominance and names two Dominance groups: Warden Dominance and Intimacy Dominance. Warden component list: Warden Level, Talents, Books, Aura, Scarlet Bond, Skill Tree, Skins; Intimacy component list: training and marrying children. The same page gives inconsistent wording for what Profile Total Dominance sums, so its aggregate formula is unresolved. The attributed Power formula and Scarlet Bond exclusion are historical community claims, not official/executable rules; verify against current client.",
+      "notes": "Detailed player-written resource guide (23 Aug 2024, updated 9 Apr 2025). Useful practical reference for resource economy, Warden Power and the two named Dominance components. Treat numerical caps/formulas as the guide's model for its version, not a timeless patch-independent value. The article has inconsistent wording about the exact profile-total aggregation; explain the two components confidently but do not invent a total equation.",
       "aliases": [
         "src_worldofgeek_resources_guide"
-      ]
+      ],
+      "source_status": "community"
     },
     {
       "source_id": "gvo_warden_overview_ru",
@@ -2046,13 +2047,14 @@
       "name": "World of Geek Stuff — Best Wardens to Level in Game of Vampires",
       "url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
       "language": "en",
-      "reliability": "low",
+      "reliability": "medium",
       "observed_at": "2026-12-18",
       "publisher": "World of Geek Stuff",
-      "notes": "Older community guide dated 2024. Discusses Warden Level/Talent/Arena Skill/Scarlet Bond/Aura caps, Talent-star multipliers, Strength stars as Power potential, specialty classes, Auras, and role-based rosters for Catacombs/Rite of War/Titan last hit. Treat all caps and numerical details as historical snapshots; some recommendations (e.g. avoiding all 2-star Wardens) are author opinion, not game rules.",
+      "notes": "Detailed player guide to Warden selection, talent stars, attributes, Power/Dominance, Auras, Scarlet Bond and mode-based rosters. Treat its recommendations as practical player strategy; old caps and numerical ranges belong to the guide's dated version and should be updated when a newer guide or in-client change exists.",
       "aliases": [
         "src_worldofgeek_best_warden_guide"
-      ]
+      ],
+      "source_status": "community"
     },
     {
       "source_id": "src_academy_vampires_tg",
