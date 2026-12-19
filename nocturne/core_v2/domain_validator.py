@@ -310,7 +310,10 @@ def validate_fact_claim(
     contradicting_evidence: set[str] = set()
     target_evidence_seen = False
     for row in evidence_rows:
-        if row["domain_id"] is None or str(row["domain_id"]) not in domains:
+        # In a multi-domain comparison, evidence must match the specific
+        # requested domain(s) to which this exact fact version is reviewed.
+        # Merely belonging to any domain in the comparison is insufficient.
+        if row["domain_id"] is None or str(row["domain_id"]) not in matched_domains:
             continue
         if row["evidence_review_status"] != "reviewed" or row["evidence_domain_review_status"] != "reviewed":
             continue
@@ -320,6 +323,13 @@ def validate_fact_claim(
         evidence_scope = str(row["evidence_scope_role"])
         if fact_stance in SUPPORTING_FACT_STANCES and evidence_scope in SUPPORTING_EVIDENCE_SCOPES:
             supporting_evidence[evidence_id] = str(row["excerpt"] or "")
+            if fact_stance == "qualifies" or evidence_scope == "qualifies":
+                warnings.append(_violation(
+                    "EVIDENCE_QUALIFIES",
+                    "The evidence qualifies or narrows the claim; the answer must preserve its conditions.",
+                    severity="warning",
+                    evidence_id=evidence_id,
+                ))
         if fact_stance == "contradicts" or evidence_scope == "contradicts":
             contradicting_evidence.add(evidence_id)
 
