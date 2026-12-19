@@ -18,6 +18,7 @@ MIGRATION_FILES = (
     (1, SCHEMA_PATH),
     (2, MIGRATIONS_DIR / "002_event_evidence.sql"),
     (3, MIGRATIONS_DIR / "003_game_domain_ontology.sql"),
+    (4, MIGRATIONS_DIR / "004_dark_lake_temple_hierarchy.sql"),
 )
 SCHEMA_VERSION = MIGRATION_FILES[-1][0]
 MIGRATION_TABLE = "nocturne_core_schema_migrations"
