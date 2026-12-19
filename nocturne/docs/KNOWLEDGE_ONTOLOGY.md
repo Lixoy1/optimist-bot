@@ -557,3 +557,31 @@ nocturne.expert.runtime now applies the following response policy:
 
 This is a presentation-layer change only. It does not lower the internal evidence bar, promote community facts to official status, weaken numeric validation, alter game knowledge, change retrieval ranking, or modify nocturne/personality.py. The character and underlying evidence controls remain intact.
 
+## 22. Separate Warden Power, Account Dominance and four attributes
+
+Migration 006 introduces separate ontology domains:
+- \`warden_attributes\`: only the four base attributes — Strength, Allure, Intellect and Spirit;
+- \`warden_power\`: the distinct Power / Combat Power metric of an individual Warden;
+- \`account_progression\`: parent category for profile-level progression metrics;
+- \`account_dominance\`: the aggregate Dominance metric of the Lord/account.
+
+This removes the previous broad grouping where Power, Dominance and attributes could all be routed to \`warden_attributes\`. The classifier now treats an isolated word “Power” as a weak signal; explicit “Warden Power”, “Power potential”, “combat power” or “Боевая мощь” can propose \`warden_power\`. Dominance terminology proposes \`account_dominance\`. Named base attributes propose \`warden_attributes\`.
+
+This is a taxonomy correction, not a bulk fact migration:
+- no existing fact or relation receives a new domain link automatically;
+- mixed-stat statements remain in manual review;
+- when a claim mentions more than one metric, the audit can flag multiple candidates rather than forcing one primary domain;
+- a fact's supporting evidence must still be scoped to the exact assigned domain under the strict claim validator.
+
+### P0 mechanics review
+
+See \`nocturne/docs/P0_STAT_MECHANICS_REVIEW.md\` for the detailed source review of the highest-risk stat claims. Its current findings:
+- the inspected Conclave overview supports the four Seal branches and their corresponding attribute/Book bonuses;
+- it does not, by itself, prove the separate claims that Conclave raises Dominance or has no effect on Power;
+- an older community guide distinguishes total Talent Stars for Dominance potential from Strength Talent Stars for Power potential, and describes Scarlet Bond/Aura effects as Dominance-only. This is historical community guidance, not an authoritative current formula;
+- the candidate Power equation remains non-executable;
+- multi-topic encyclopedia chapters must be split into atomic claims before review;
+- unresolved subject/entity and relation endpoints remain unreviewed until resolved.
+
+The memo records research locators and recommendations only. It does not create reviewed evidence snapshots or approve any package fact. P0 records remain unreviewed until exact, domain-scoped evidence is attached and a decision manifest passes validation.
+
