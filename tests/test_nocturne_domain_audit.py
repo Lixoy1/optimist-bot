@@ -149,7 +149,7 @@ class DomainAuditTests(unittest.TestCase):
                     "fact_id": "fact_dominance_metric",
                     "subject": "metric:Dominance",
                     "predicate": "profile_metric",
-                    "value": "Dominance is a Lord account progression metric.",
+                    "value": "Account Dominance is the Lord profile progression metric.",
                     "status": "community",
                     "category": "mechanics",
                     "source_ids": ["src_rite"],
@@ -361,7 +361,7 @@ class DomainAuditTests(unittest.TestCase):
         report = audit_package(package)
         self.assertEqual(report["summary"]["counts"], {
             "sources": 139,
-            "entities": 495,
+            "entities": 496,
             "facts": 847,
             "relations": 114,
         })
