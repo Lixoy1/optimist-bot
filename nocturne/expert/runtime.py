@@ -493,12 +493,31 @@ def build_expert_natural_language_context(
         lines.extend(["", "СВЯЗИ ИЗ БАЗЫ:"])
         for relation in list(offered_relations)[:12]:
             if isinstance(relation, Mapping):
-                lines.append(
-                    f"- [{relation.get('relation_id', 'relation')}] "
-                    f"{relation.get('relation_type', '')}: "
-                    f"{relation.get('from_entity_id', '')} -> {relation.get('to_entity_id', '')}; "
-                    f"status={relation.get('status', 'unknown')}"
+                source_name = str(
+                    relation.get("from_entity_name_ru")
+                    or relation.get("from_entity_id") or "неизвестно"
                 )
+                target_name = str(
+                    relation.get("to_entity_name_ru")
+                    or relation.get("to_entity_id") or "неизвестно"
+                )
+                relation_line = (
+                    f"- [{relation.get('relation_id', 'relation')}] "
+                    f"{source_name} --{relation.get('relation_type', '')}--> "
+                    f"{target_name}; status={relation.get('status', 'unknown')}"
+                )
+                comment = str(relation.get("comment_ru") or "").strip()
+                if comment:
+                    relation_line += f"; описание={comment[:280]}"
+                if show_sources:
+                    source_names = ", ".join(
+                        str(source.get("name") or source.get("source_id") or "")
+                        for source in (relation.get("source_records") or [])[:3]
+                        if isinstance(source, Mapping)
+                    )
+                    if source_names:
+                        relation_line += f"; источник={source_names}"
+                lines.append(relation_line)
     if offered_calculations:
         lines.extend(["", "РАСЧЁТЫ:"])
         for calculation in list(offered_calculations)[:8]:
