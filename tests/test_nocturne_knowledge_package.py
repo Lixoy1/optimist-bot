@@ -95,7 +95,7 @@ class KnowledgePackageTests(unittest.TestCase):
             "game_system_lover_s_lodge": "Ложа Любовников",
             "resource_blood": "Кровь",
             "resource_nectar": "Нектар",
-            "resource_bats": "Баты",
+            "resource_bats": "Летучие мыши",
             "resource_talent_exp": "Опыт талантов",
             "resource_guild_coins": "Гильдейские монеты",
             "resource_prestige": "Престиж",
