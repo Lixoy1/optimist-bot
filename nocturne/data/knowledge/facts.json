@@ -33243,5 +33243,176 @@
     "status": "community",
     "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-guide-daily-task-list/",
     "comment": "Historical routine advice; avoid spending scarce resources without comparing the event objectives."
+  },
+  {
+    "fact_id": "schedule_forecast_2026_12_20_main_1",
+    "subject": "event_forecast_2026_12_20",
+    "predicate": "main_ranking_1",
+    "value": "Talent growth (interserver ticket).",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Captured from the public Dampirology Telegram channel in AyuGram on 2026-12-19; announcement/forecast, time-sensitive, re-check current in-game calendar."
+  },
+  {
+    "fact_id": "schedule_forecast_2026_12_20_main_2",
+    "subject": "event_forecast_2026_12_20",
+    "predicate": "main_ranking_2",
+    "value": "Spend Bats.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Captured from the public Dampirology Telegram channel in AyuGram on 2026-12-19; announcement/forecast, time-sensitive, re-check current in-game calendar."
+  },
+  {
+    "fact_id": "schedule_forecast_2026_12_20_main_3",
+    "subject": "event_forecast_2026_12_20",
+    "predicate": "main_ranking_3",
+    "value": "Intimacy growth (interserver).",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Captured from the public Dampirology Telegram channel in AyuGram on 2026-12-19; announcement/forecast, time-sensitive, re-check current in-game calendar."
+  },
+  {
+    "fact_id": "schedule_forecast_2026_12_20_event_1",
+    "subject": "event_forecast_2026_12_20",
+    "predicate": "event_1",
+    "value": "Abyss Desire.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Captured from the public Dampirology Telegram channel in AyuGram on 2026-12-19; announcement/forecast, time-sensitive, re-check current in-game calendar."
+  },
+  {
+    "fact_id": "schedule_forecast_2026_12_20_event_2",
+    "subject": "event_forecast_2026_12_20",
+    "predicate": "event_2",
+    "value": "Night Museum (interserver).",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Captured from the public Dampirology Telegram channel in AyuGram on 2026-12-19; announcement/forecast, time-sensitive, re-check current in-game calendar."
+  },
+  {
+    "fact_id": "airlords_announcement_date",
+    "subject": "airlords_event",
+    "predicate": "start_date_announcement",
+    "value": "2026-12-21",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Channel post on 2026-12-19 announces the event start for 21 December 2026; schedule is historical/possibly changed."
+  },
+  {
+    "fact_id": "airlords_route_islands",
+    "subject": "airlords_event",
+    "predicate": "map_size",
+    "value": "16 islands are announced for choosing trade routes.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Channel overview captured 2026-12-19; event version may differ."
+  },
+  {
+    "fact_id": "airlords_trade_strategy",
+    "subject": "airlords_event",
+    "predicate": "basic_trade_loop",
+    "value": "Buy goods at lower city prices and sell them where prices are higher; prices update periodically.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Channel overview captured 2026-12-19; this is the announced basic event loop, not an optimized route algorithm."
+  },
+  {
+    "fact_id": "airlords_sailing_cost",
+    "subject": "airlords_event",
+    "predicate": "sailing_cost",
+    "value": "Each trip consumes Magic Coal; sailing grants Zeppeling/airship EXP and Aviator Coins.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Channel overview captured 2026-12-19; verify exact interface wording, costs, and rewards."
+  },
+  {
+    "fact_id": "airlords_upgrade",
+    "subject": "airlords_event",
+    "predicate": "upgrade",
+    "value": "Trade currency can be spent to level up the airship after sufficient EXP and profit are accumulated.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Channel overview captured 2026-12-19; exact requirements and upgrade effects unknown."
+  },
+  {
+    "fact_id": "airlords_negotiations",
+    "subject": "airlords_event",
+    "predicate": "negotiations",
+    "value": "A time-limited negotiation mode is announced; the channel says players can seize funds from target guilds and add rewards to their own guild treasury.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Channel overview captured 2026-12-19; exact unlock time, risks, and rules not established."
+  },
+  {
+    "fact_id": "airlords_event_currency",
+    "subject": "airlords_event",
+    "predicate": "aviator_coins",
+    "value": "Aviator Coins are announced as an exchange currency for event rewards.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Channel overview captured 2026-12-19; reward shop and exchange rates unknown."
+  },
+  {
+    "fact_id": "permanent_activity_treasury",
+    "subject": "treasury_activity",
+    "predicate": "availability",
+    "value": "A 2026-12-19 channel update announces Treasury as a permanent activity and says it was placed on the main screen for faster access.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Community channel update; inspect current client for exact location and mechanics."
+  },
+  {
+    "fact_id": "treasury_main_screen_shortcut",
+    "subject": "treasury_activity",
+    "predicate": "interface_navigation",
+    "value": "After the update announced 2026-12-19, Treasury can be opened from a main-screen shortcut.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "UI may change after later updates; verify current client."
+  },
+  {
+    "fact_id": "recent_update_pet_names",
+    "subject": "pet_roster",
+    "predicate": "newly_announced_pets",
+    "value": "The 2026-12-19 channel update names Грознокрыл and Бивник as newly added pets.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Localized names transcribed from Russian channel post; verify spelling/skills in current game."
+  },
+  {
+    "fact_id": "recent_update_noir_skins",
+    "subject": "warden_skins",
+    "predicate": "new_noir_skins",
+    "value": "The 2026-12-19 channel update announces new Monster Noir skins for Wardens.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Names, bonuses, eligibility, and acquisition methods not stated in this post."
+  },
+  {
+    "fact_id": "recent_update_banquet_shop",
+    "subject": "banquet_shop",
+    "predicate": "interface_change",
+    "value": "The 2026-12-19 channel update says the Banquet shop was optimized.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Exact UI/behavior changes unknown; inspect current interface."
+  },
+  {
+    "fact_id": "pet_pairing_event_announcement_2026_12",
+    "subject": "pet_pairing_event",
+    "predicate": "announcement",
+    "value": "The channel announced Interserver Pet Pairing returning on 2026-12-13.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Past schedule; stored as a dated historical announcement, not a future calendar claim."
+  },
+  {
+    "fact_id": "winter_solstice_featured_events_2026",
+    "subject": "winter_solstice_event",
+    "predicate": "announced_activities",
+    "value": "The channel's December 2026 preview lists Sky Lords, Winter Market, Festival of Fun, and Holiday Hunt as Winter Solstice activities.",
+    "status": "community",
+    "source_url": "https://t.me/dampirology",
+    "comment": "Historical preview captured in AyuGram 2026-12-19; exact event mechanics and dates require client confirmation."
   }
 ]
