@@ -50,7 +50,7 @@ class CalculatorTests(unittest.TestCase):
                 "Посчитай Боевую мощь level=100 strength_talents=20 strength_book_bonus=400"
             )
             self.assertIn("Итоговая оценка: 42 000", context)
-            self.assertIn("множители талантов Силы", context)
+            self.assertIn("Множители талантов Силы", context)
 
     def test_guild_donations_are_limited_by_days_and_large_first(self):
         result = calc_guild_exp(
