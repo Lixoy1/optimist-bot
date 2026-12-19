@@ -1,4 +1,5 @@
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -712,6 +713,68 @@ class BundledCodexGuideIngestionTests(unittest.TestCase):
                 ):
                     with self.subTest(path=relative_path):
                         self.assertIn(relative_path, indexed_sources)
+            finally:
+                store.close()
+
+
+class WikiRelationRetrievalTests(unittest.TestCase):
+    def test_resolved_family_graph_edges_are_searchable_without_core_v2(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            source_package = (
+                Path(__file__).resolve().parents[1]
+                / "nocturne" / "data" / "knowledge_base"
+            )
+            shutil.copytree(source_package, data / "knowledge_base")
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                relations = knowledge.search_wiki_relations("Как устроена Семья?")
+                relation_ids = {item["relation_id"] for item in relations}
+                self.assertTrue({
+                    "rel_family_contains_lovers",
+                    "rel_family_contains_nursery",
+                    "rel_family_contains_school",
+                    "rel_family_contains_lodge",
+                    "rel_family_contains_marriage",
+                }.issubset(relation_ids))
+                self.assertTrue(all(item["import_state"] == "resolved" for item in relations))
+                rendered = knowledge.format_wiki_relations_context(relations)
+                self.assertIn("Семья —[contains]→ Партнёры", rendered)
+                self.assertIn("Ясли", rendered)
+            finally:
+                store.close()
+
+    def test_unresolved_graph_candidates_never_enter_player_context(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            source_package = (
+                Path(__file__).resolve().parents[1]
+                / "nocturne" / "data" / "knowledge_base"
+            )
+            shutil.copytree(source_package, data / "knowledge_base")
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                relations = knowledge.search_wiki_relations(
+                    "Рыбалка и Смотрители, расскажи о связанных системах"
+                )
+                self.assertTrue(all(
+                    item.get("import_state") == "resolved"
+                    for item in relations
+                ))
+                self.assertFalse(any(
+                    item.get("relation_id") == "rel_1953d174716f"
+                    for item in relations
+                ))
             finally:
                 store.close()
 
