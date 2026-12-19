@@ -18711,7 +18711,7 @@
     {
       "fact_id": "kb_codex_event_forecast_not_schedule",
       "subject": "game_system_events",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_events",
       "predicate": "forecast_policy",
       "value": "Прогноз игрока или канала о будущей ротации является прогнозом, а не фактом открытия события. После старта фиксируется отдельное наблюдение по реальному окну игры.",
       "value_ru": "Прогноз игрока или канала о будущей ротации является прогнозом, а не фактом открытия события. После старта фиксируется отдельное наблюдение по реальному окну игры.",
@@ -18856,7 +18856,7 @@
     {
       "fact_id": "kb_codex_guild_war_watchtower_points",
       "subject": "game_mode_rite_of_war",
-      "subject_entity_id": null,
+      "subject_entity_id": "event_rite_of_war",
       "predicate": "guild_ranking_points",
       "value": "В версии 1.053.006 занятие Сторожевых башен в Ритуале войны стало приносить очки рейтинга Гильдии. Точный размер очков релизная заметка не указывает.",
       "value_ru": "В версии 1.053.006 занятие Сторожевых башен в Ритуале войны стало приносить очки рейтинга Гильдии. Точный размер очков релизная заметка не указывает.",
@@ -19000,7 +19000,7 @@
     {
       "fact_id": "kb_codex_sinistria_duration_v1049014",
       "subject": "game_mode_sinistria",
-      "subject_entity_id": null,
+      "subject_entity_id": "event_sinistria",
       "predicate": "historical_event_duration",
       "value": "В релизных заметках версии 1.049.014 длительность Синистрии указана как 14 дней.",
       "value_ru": "В релизных заметках версии 1.049.014 длительность Синистрии указана как 14 дней.",
