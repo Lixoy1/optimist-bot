@@ -15,7 +15,7 @@ class DomainAuditTests(unittest.TestCase):
         self.root.mkdir()
         self._write("manifest.json", {
             "snapshot_date": "2026-12-18",
-            "sources": 2, "entities": 3, "facts": 7, "relations": 1,
+            "sources": 2, "entities": 3, "facts": 8, "relations": 1,
         })
         self._write("sources.json", {
             "schema_version": "nocturne-sources/2",
@@ -35,7 +35,7 @@ class DomainAuditTests(unittest.TestCase):
         self._write("facts.json", {
             "schema_version": "nocturne-facts/2",
             "snapshot_date": "2026-12-18",
-            "count": 7,
+            "count": 8,
             "items": [
                 {
                     "fact_id": "fact_rite", "subject": "Rite of War",
@@ -87,6 +87,15 @@ class DomainAuditTests(unittest.TestCase):
                     "predicate": "system",
                     "value": "Dark Lake Temple contains multiple activities.",
                     "status": "community", "category": "game_system",
+                    "source_ids": ["src_fishing"],
+                },
+                {
+                    "fact_id": "fact_relationship_buff",
+                    "subject": "feature:Relationship Buff",
+                    "predicate": "level_and_title_slots",
+                    "value": "Version 1.052.015 added an optimization to Relationship Buff: players can raise its level and expand title slots.",
+                    "value_ru": "В версии 1.052.015 для Relationship Buff добавлена возможность повышать уровень и расширять слоты титулов.",
+                    "status": "official", "category": "release_notes",
                     "source_ids": ["src_fishing"],
                 },
             ],
@@ -142,6 +151,13 @@ class DomainAuditTests(unittest.TestCase):
         self.assertIn("NO_DOMAIN_SIGNAL", rows["fact_unknown"]["flags"])
         self.assertIn("WEAK_DOMAIN_SIGNAL", rows["fact_weak"]["flags"])
 
+
+    def test_title_word_suffix_does_not_trigger_fishing(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        row = rows["fact_relationship_buff"]
+        self.assertNotIn("fishing", [item["domain_id"] for item in row["candidates"]])
+        self.assertEqual(row["assignment_status"], "unclassified")
 
     def test_dark_lake_bulk_redeem_is_not_misclassified_as_fishing(self):
         report = audit_package(self.root)
@@ -210,7 +226,7 @@ class DomainAuditTests(unittest.TestCase):
         self.assertTrue((output / "fact_domain_audit.csv").is_file())
         self.assertEqual(
             len((output / "fact_domain_audit.jsonl").read_text(encoding="utf-8").splitlines()),
-            7,
+            8,
         )
 
 
