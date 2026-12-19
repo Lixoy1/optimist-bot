@@ -54,6 +54,12 @@ DOMAIN_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
             re.IGNORECASE,
         ),
     ),
+    "cursed_ruins": (re.compile(r"\bпроклят\w*\s+руин\w*|\bcursed\s+ruins\b", re.IGNORECASE),),
+    "web_of_shadows": (re.compile(r"\bпаутина\s+теней\b|\bweb\s+of\s+shadows\b", re.IGNORECASE),),
+    "sinistria": (re.compile(r"\bsinistria\b|\bсинистри\w*", re.IGNORECASE),),
+    "pet": (re.compile(r"\bфамильяр\w*|\bпитом\w*|\bfamiliar\w*", re.IGNORECASE),),
+    "treasury": (re.compile(r"\btreasury(?:\s+system)?\b|\bсокровищниц\w*|\bмузе\w*", re.IGNORECASE),),
+    "nightwings_race": (re.compile(r"\bnightwings\s+race\b|\bгонк\w*\s+ночн\w*\s+крыл\w*", re.IGNORECASE),),
 }
 
 DOMAIN_ORDER = (
@@ -63,6 +69,12 @@ DOMAIN_ORDER = (
     "league",
     "arena",
     "underworld",
+    "cursed_ruins",
+    "web_of_shadows",
+    "sinistria",
+    "pet",
+    "treasury",
+    "nightwings_race",
 )
 
 DOMAIN_LABELS_RU = {
@@ -72,6 +84,12 @@ DOMAIN_LABELS_RU = {
     "league": "Лига Смотрителей (Warden League)",
     "arena": "Арена (Arena)",
     "underworld": "Нижний мир (Underworld)",
+    "cursed_ruins": "Проклятые руины (Cursed Ruins)",
+    "web_of_shadows": "Паутина теней (Web of Shadows)",
+    "sinistria": "Синистрия (Sinistria)",
+    "pet": "Фамильяры и питомцы (Familiars)",
+    "treasury": "Сокровищница / Музей (Treasury System)",
+    "nightwings_race": "Гонка Ночных Крыльев (Nightwings Race)",
 }
 
 # Document matching is intentionally stricter than query matching. A guide that
@@ -106,6 +124,30 @@ DOCUMENT_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
         re.compile(r"(?im)^#{1,6}\s*.*(?:нижн\w*\s+мир|underworld)"),
         re.compile(r"\bнижн\w*\s+мир\b|\bunderworld\b", re.IGNORECASE),
     ),
+    "cursed_ruins": (
+        re.compile(r"(?im)^#{1,6}\s*.*(?:проклят\w*\s+руин\w*|cursed\s+ruins)"),
+        re.compile(r"\bпроклят\w*\s+руин\w*|\bcursed\s+ruins\b", re.IGNORECASE),
+    ),
+    "web_of_shadows": (
+        re.compile(r"(?im)^#{1,6}\s*.*(?:паутина\s+теней|web\s+of\s+shadows)"),
+        re.compile(r"\bпаутина\s+теней\b|\bweb\s+of\s+shadows\b", re.IGNORECASE),
+    ),
+    "sinistria": (
+        re.compile(r"(?im)^#{1,6}\s*.*(?:синистри\w*|sinistria)"),
+        re.compile(r"\bсинистри\w*|\bsinistria\b", re.IGNORECASE),
+    ),
+    "pet": (
+        re.compile(r"(?im)^#{1,6}\s*.*(?:фамильяр\w*|питом\w*|familiar\w*)"),
+        re.compile(r"\bфамильяр\w*|\bпитом\w*|\bfamiliar\w*", re.IGNORECASE),
+    ),
+    "treasury": (
+        re.compile(r"(?im)^#{1,6}\s*.*(?:сокровищниц\w*|музе\w*|treasury)"),
+        re.compile(r"\bсокровищниц\w*|\bмузе\w*|\btreasury\b", re.IGNORECASE),
+    ),
+    "nightwings_race": (
+        re.compile(r"(?im)^#{1,6}\s*.*(?:гонк\w*\s+ночн\w*\s+крыл\w*|nightwings\s+race)"),
+        re.compile(r"\bгонк\w*\s+ночн\w*\s+крыл\w*|\bnightwings\s+race\b", re.IGNORECASE),
+    ),
 }
 
 DOMAIN_SECTION_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
@@ -127,6 +169,12 @@ DOMAIN_SECTION_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
     "underworld": (
         re.compile(r"нижн\w*\s+мир|underworld", re.IGNORECASE),
     ),
+    "cursed_ruins": (re.compile(r"проклят\w*\s+руин|cursed\s+ruins", re.IGNORECASE),),
+    "web_of_shadows": (re.compile(r"паутина\s+теней|web\s+of\s+shadows", re.IGNORECASE),),
+    "sinistria": (re.compile(r"синистри|sinistria", re.IGNORECASE),),
+    "pet": (re.compile(r"фамильяр|питом|familiar|pet", re.IGNORECASE),),
+    "treasury": (re.compile(r"сокровищниц|музе|treasury", re.IGNORECASE),),
+    "nightwings_race": (re.compile(r"гонк\w*\s+ночн\w*\s+крыл|nightwings\s+race", re.IGNORECASE),),
 }
 
 
@@ -188,6 +236,24 @@ DOMAIN_RETRIEVAL_TERMS = {
     "underworld": (
         "Нижний мир Underworld области узлы Soul Crystals Wells of Tears Corpseshrooms "
         "Партнёр Смотрители помощник навыки рейд"
+    ),
+    "cursed_ruins": (
+        "Проклятые руины Cursed Ruins этаж клетки сундук лестница выход летучие мыши Bats маршрут бюджет стоимость награды"
+    ),
+    "web_of_shadows": (
+        "Паутина теней Web of Shadows отправка диспетчеризация Dispatch Смотрители Wardens Strength Allure Intellect Spirit Auto Dispatch"
+    ),
+    "sinistria": (
+        "Синистрия Sinistria Journey Путь Coven Ковен Coalition Коалиция Citadel Infirmary Ghoul Ledger Altar Rally мосты"
+    ),
+    "pet": (
+        "Фамильяры питомцы Familiars Conjunction яйцо инкубатор мутация наследование Узы эволюция Аркада Палата порталов Phoenix Феникс"
+    ),
+    "treasury": (
+        "Сокровищница Музей Treasury System артефакты экспонаты витрины наборы очки Treasury Points коллекция благословения испытания"
+    ),
+    "nightwings_race": (
+        "Гонка Ночных Крыльев Nightwings Race Nectar Guild Energy Stamina личные очки очки гильдии фазы пожертвования координация"
     ),
 }
 
@@ -257,6 +323,32 @@ DOMAIN_GUARDRAILS = {
         "правила перемещения из Rite of War как правила Нижнего мира.",
         "Подбор команды зависит от типа узла и нужной награды; не своди успешность "
         "вылазки к единственной сумме Dominance или Power, если источник этого не доказывает.",
+    ),
+    "cursed_ruins": (
+        "Проклятые руины — отдельная трата летучих мышей на клетки и продвижение по этажам. Не смешивай её с обычным Исследованием.",
+        "Маршрут к выходу и выбор сундуков — стратегия сообщества, не гарантированно лучший путь. Сравни цену шага, награду и шкалу события.",
+        "Не называй фиксированный бюджет Bats без данных аккаунта и текущего экрана.",
+    ),
+    "web_of_shadows": (
+        "Паутина теней — отдельная отправка Смотрителей под профильные задачи. Не путай её с перемещением гильдейских отрядов или захватом узлов Нижнего мира.",
+        "Подбирай Смотрителя по таланту нужного ресурса; сравнивай ручную расстановку с Auto Dispatch и смотри фактическую награду.",
+        "Лимиты и число отправок в старых гайдах относятся к их версии.",
+    ),
+    "sinistria": (
+        "Синистрия — отдельная межсерверная война со своей картой, Ковенами/Коалициями, логистикой и страницей Journey. Не переноси сюда правила Войны гильдий.",
+        "Числа мостов, лечения, уровней Ledger/Altar и длительности события должны иметь привязку к версии.",
+    ),
+    "pet": (
+        "Фамильяры/питомцы — отдельная система: обычное выведение, временное Conjunction, эволюция, Аркада, Двор, Палата порталов и события питомцев могут иметь разные правила.",
+        "Не смешивай наследование обычного яйца с эволюцией мутанта или наградами Палаты порталов. Проверяй тип Узы и свободные слоты.",
+    ),
+    "treasury": (
+        "Сокровищница/Музей — отдельная система коллекции экспонатов и благословений, не своди её автоматически к обычной прокачке Смотрителей.",
+        "Разделяй Экспонаты, Витрины, Наборы, Испытания и Очки сокровищницы. Не выводи точные бонусы из краткого описания обновления.",
+    ),
+    "nightwings_race": (
+        "Гонка Ночных Крыльев — отдельное исторически описанное гильдейское событие. Не используй даты и часы из старого гайда как текущее расписание.",
+        "Разделяй пожертвования Нектара, Энергию гильдии, Выносливость, личные очки и очки гильдии.",
     ),
 }
 
@@ -330,6 +422,13 @@ def fact_matches_domain(fact: dict, domain: str) -> bool:
         "league": ("event_warden_league", "event_league"),
         "arena": ("event_arena", "game_system_arena"),
         "underworld": ("event_underworld", "module_underworld"),
+        "cursed_ruins": ("game_mode_cursed_ruins",),
+        "web_of_shadows": ("game_mode_web_of_shadows",),
+        "sinistria": ("game_system_sinistria", "event_sinistria"),
+        "pet": ("game_system_familiars", "game_system_familiar_arcade", "game_system_familiar_evolution", "game_mode_familiar_derby", "familiar"),
+        "treasury": ("feature_treasury_system", "resource_treasury_points", "game_system_treasury_exhibits", "game_system_treasury_showcases", "game_system_treasury_sets", "game_system_treasury_challenges"),
+        "nightwings_race": ("event_nightwings_race",),
+
     }
     if any(subject_entity == item or subject_entity.startswith(item + "_") for item in mode_entity_ids.get(domain, ())):
         return True
@@ -369,7 +468,7 @@ def format_game_domain_context(
         return ""
     lines = [
         "МАРШРУТИЗАЦИЯ ИГРОВОГО ВОПРОСА:",
-        "Явно распознанные режимы: " + "; ".join(DOMAIN_LABELS_RU[item] for item in domains) + ".",
+        "Явно распознанные режимы и системы: " + "; ".join(DOMAIN_LABELS_RU[item] for item in domains) + ".",
         "Сначала отвечай по механике именно этих режимов. Не переноси параметры, роли, "
         "составы, стоимость действий или награды из соседней активности только из-за "
         "совпадения слов «Смотритель», «команда», «сила» или «гильдия».",
