@@ -317,9 +317,9 @@ class GameCalculator:
         if re.search(r"(боева\s*мощ|warden\s*power|\bpower\b)", lowered):
             params = {}
             for key, pattern in {
-                "level": r"(?:level|уровень)\\s*=\\s*(\\d+)",
-                "strength_talents": r"(?:strength_talents|strength_stars|талант(?:ы|ов)?_силы|множител(?:и|ей)_талантов_силы)\\s*=\\s*(\\d+(?:[.,]\\d+)?)",
-                "strength_book_bonus": r"(?:strength_book_bonus|book_bonus|бонус_книг_силы)\\s*=\\s*(\\d+(?:[.,]\\d+)?)",
+                "level": r"(?:level|уровень)\s*=\s*(\d+)",
+                "strength_talents": r"(?:strength_talents|strength_stars|талант(?:ы|ов)?_силы|множител(?:и|ей)_талантов_силы)\s*=\s*(\d+(?:[.,]\d+)?)",
+                "strength_book_bonus": r"(?:strength_book_bonus|book_bonus|бонус_книг_силы)\s*=\s*(\d+(?:[.,]\d+)?)",
             }.items():
                 match = re.search(pattern, lowered)
                 if match:
