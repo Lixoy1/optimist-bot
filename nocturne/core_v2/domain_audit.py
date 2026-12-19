@@ -15,12 +15,13 @@ from typing import Any, Iterable
 
 PACKAGE_FILES = ("manifest.json", "sources.json", "entities.json", "facts.json", "relations.json")
 
-# Keep this seed list aligned with migrations 003-006. Suggestions are never inserted
+# Keep this seed list aligned with migrations 003-007. Suggestions are never inserted
 # into game_domain_links automatically; the audit is a review queue only.
 DOMAIN_IDS = {
     "game_systems", "warden_system", "guild_system", "competitive_modes",
     "family_system", "warden_roster", "warden_talents", "warden_attributes",
-    "account_progression", "account_dominance", "warden_power",
+    "account_progression", "account_dominance", "warden_dominance",
+    "intimacy_dominance", "warden_power",
     "guild_management", "rite_of_war", "guild_economy", "arena", "league",
     "fishing", "bloodtide", "underworld", "exploration", "masquerade",
     "conclave", "courtyard", "familiars", "events_rankings",
@@ -128,10 +129,25 @@ DOMAIN_RULES: tuple[tuple[str, re.Pattern[str], int, str], ...] = (
         r"warden\s+talent|талант\w*\s+смотрител|talent\s+catalog|"
         r"зв[её]зд\w*\s+талант|talent\s+exp|talent\s+star",
         re.I), 8, "Warden talent and star terminology"),
+    ("warden_dominance", re.compile(
+        r"\b(?:individual\s+)?warden\s+dominance\b|"
+        r"\bdominance\s+of\s+(?:a\s+)?warden\b|"
+        r"господств\w*\s+смотрител\w*",
+        re.I), 10, "Warden Dominance component; distinct from Intimacy Dominance and Power"),
+    ("intimacy_dominance", re.compile(
+        r"\bintimacy\s+dominance\b|"
+        r"\bdominance\s+from\s+intimacy\b|"
+        r"господств\w*\s+близост\w*",
+        re.I), 10, "Intimacy Dominance component; distinct from Warden Dominance"),
     ("account_dominance", re.compile(
-        r"\bdominance\b|dominance\s+(?:score|metric|potential)|"
-        r"господств\w*|доминир\w*",
-        re.I), 10, "Account/Lord Dominance metric; do not substitute Warden Power"),
+        r"\b(?:account|profile|total|lord)\s+dominance\b|"
+        r"\bdominance\s+(?:total|of\s+(?:the\s+)?(?:account|profile|lord))\b|"
+        r"(?:общее|профильн\w*|суммарн\w*)\s+господств\w*|"
+        r"господств\w*\s+(?:профиля|аккаунта|лорда)",
+        re.I), 10, "Aggregate/profile Dominance; keep its components separate"),
+    ("account_dominance", re.compile(
+        r"\bdominance\b|господств\w*|доминир\w*",
+        re.I), 4, "Generic Dominance wording is ambiguous until its component or aggregate scope is identified"),
     ("warden_power", re.compile(
         r"\bwarden\s+power\b|metric\s*:\s*power|"
         r"\bpower\s+(?:metric|potential|score|rating|formula)\b|"
