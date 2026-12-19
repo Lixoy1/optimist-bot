@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-domain-review-decisions/1",
   "audit_snapshot_date": "2026-12-18",
-  "audit_snapshot_fingerprint": "bcddb3563ffcd62f2bb7c98b19db822946602c8829516171304bb4b8097fad9b",
+  "audit_snapshot_fingerprint": "f7c0d6cdf52e02687941199dcc81ef16ab5995e0db0de2317c10f2d30568724f",
   "reviewer": "NOCTURNE P1 cross-domain review (assistant)",
   "reviewed_at": "2026-12-19T13:55:00+03:00",
   "review_note": "P1 cross-domain pass 1: reviewed Warden Power/attributes, rankings/events, Familiar attributes, Lover relationship sources, Bloodtide Guild permissions, Masquerade, Rite of War and Underworld. Community Wiki and experienced-player guides are accepted as practical sources; each decision preserves the domain of the mechanic and adds only source-supported cross-domain links. No decisions applied to package or SQLite.",
