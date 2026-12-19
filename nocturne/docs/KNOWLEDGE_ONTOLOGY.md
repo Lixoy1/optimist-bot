@@ -458,3 +458,68 @@ Do not bulk-tag the 847 facts yet. Run the audit in a disposable workspace, insp
 After review, import only approved mappings transactionally, compare fact/source/evidence counts and hashes before and after, then add strict Core v2 retrieval. Until that work is complete, the new domain links must not be used as if the legacy facts were already classified.
 
 This keeps the current working bot stable while turning the knowledge package into a traceable, typed, version-aware game ontology.
+
+## 20. Deterministic human review queue
+
+The module **nocturne.core_v2.domain_review** converts the read-only audit output into a review queue. It does not import, approve, reject, or apply domain assignments.
+
+Build the queue from an existing audit artifact:
+
+    python -m nocturne.core_v2.domain_review build --audit-dir ./artifacts/domain-audit --output-dir ./artifacts/domain-review
+
+The output contains:
+- **review_queue.jsonl**: complete machine-readable queue, one fact or relation per line;
+- **review_queue.csv**: spreadsheet-friendly view with the same records;
+- **review_queue_summary.json**: counts, policy and audit fingerprint;
+- **review_decisions.template.json**: empty decision manifest bound to this exact audit snapshot.
+
+Every item preserves the audit candidate scores/reasons, proposed primary and secondary domains, flags, linked source IDs, source status, and the fact/relation fields needed for human inspection. The queue is sorted by review urgency:
+
+| Priority | Meaning | Typical cases |
+|---|---|---|
+| P0 | Integrity or identity risks | Power/Strength/Dominance collisions; unresolved subject or relation endpoint; broken source ID |
+| P1 | Domain-boundary risks | Ambiguous primary domain; strong signals from more than one gameplay system |
+| P2 | Clear heuristic proposal | A proposed primary domain that still needs a source-level decision |
+| P3 | Weak or missing signal | Weak candidate or unclassified/general mechanic; do not force a domain |
+
+The priority is a triage order, not a confidence score and not an approval. A fact can have a plausible domain and still remain unreviewed.
+
+### Decision manifest
+
+A reviewer fills **review_decisions.template.json**. The manifest must keep the audit snapshot date and SHA-256 fingerprint unchanged. Its decisions array accepts these actions:
+- **approve**: accepts the proposed primary domain;
+- **change**: selects another valid domain and explains the semantic reason if that domain was not among the heuristic candidates;
+- **reject**: rejects the current proposal with a reason;
+- **needs_evidence**: records the evidence gap and leaves the assignment unreviewed;
+- **defer**: leaves the item for later review.
+
+An approve or change requires at least one evidence item with:
+- a source_id already linked to that exact fact/relation;
+- a precise locator such as a URL fragment, page, heading, section, or timestamp;
+- an excerpt or a specific quotation/paraphrase note;
+- a stance of supports, qualifies, or context_only, with at least one supports or qualifies item.
+
+Qualifies evidence means the reviewer must preserve the evidence's conditions and limitations. Context-only evidence can provide context but cannot justify approval by itself. A bare source ID is not a locator.
+
+Validate a completed manifest:
+
+    python -m nocturne.core_v2.domain_review validate --queue-dir ./artifacts/domain-review --decisions ./artifacts/domain-review/review_decisions.json
+
+The validator rejects stale fingerprints, duplicate or unknown records, invalid/deprecated domains, missing reviewer/timestamp, unlinked sources, missing precise locators, empty excerpts, unsupported evidence stances, unsupported approvals, and unexplained domain changes. It emits a validation report only. There is deliberately no apply command in this module.
+
+### Current snapshot result
+
+For audit snapshot **2026-12-18**, the generated queue contains 961 records (847 facts and 114 relations):
+- P0: 33
+- P1: 253
+- P2: 466
+- P3: 209
+
+All 961 records currently have **source_reference_only** evidence state: the package has source IDs, but the audit does not yet include a precise excerpt locator. Therefore the generated queue is a worklist, not a set of approved classifications. No records are ready for a safe bulk import based on this artifact alone.
+
+The queue fingerprint binds decisions to the exact audit snapshot. If the underlying facts, candidates, source IDs, or audit snapshot change, the manifest must be regenerated and reviewed again.
+
+### Safety boundary
+
+This module is independent of expert/runtime and personality/private-memory modules. It does not write package JSON, SQLite, fact_domain_links, evidence_domain_links, live retrieval configuration, or bot personality. A separate transactional importer may be designed only after the human decisions are validated and independently reviewed.
+
