@@ -513,14 +513,22 @@ The validator rejects stale fingerprints, duplicate or unknown records, invalid/
 ### Current snapshot result
 
 For audit snapshot **2026-12-18**, the generated queue contains 961 records (847 facts and 114 relations):
-- P0: 33
-- P1: 253
-- P2: 466
-- P3: 209
+- P0: 22
+- P1: 347
+- P2: 446
+- P3: 146
 
-All 961 records currently have **source_reference_only** evidence state: the package has source IDs, but the audit does not yet include a precise excerpt locator. Therefore the generated queue is a worklist, not a set of approved classifications. No records are ready for a safe bulk import based on this artifact alone.
+All 961 records currently have **source_reference_only** evidence state in the general queue: the package contains source IDs, while precise per-domain excerpts are being recorded in the P0/P1 decision manifests. This does not block the legacy Wiki/guide retrieval path or ordinary player-facing answers. It means only that a bulk Core v2 domain-link import must wait for the required review records.
 
 The queue fingerprint binds decisions to the exact audit snapshot. If the underlying facts, candidates, source IDs, or audit snapshot change, the manifest must be regenerated and reviewed again.
+
+### Current review manifests
+
+- `nocturne/data/reviews/2026-12-19_p0_domain_decisions.json`: 22 P0 decisions, currently 8 approve, 2 change, 11 needs_evidence and 1 reject.
+- `nocturne/data/reviews/2026-12-19_p1_cross_domain_decisions.json`: first 45 cross-domain decisions, including Warden Power, four Attributes, rankings/events, Familiar Boons/Eggs, Lover relationships, Bloodtide/Guild permissions, Masquerade, Rite of War and Underworld.
+- CI validates both manifests against the exact queue fingerprint. Validation reports whether a proposed domain link has a source-backed locator; it does not apply the decision.
+
+**Important meaning of “reviewed”:** it means the source excerpt and its domain scope were checked by the project reviewer. It does not mean the developer confirmed the mechanic. A community guide, Fandom page, experienced-player test or Guild-leader guide can be reviewed and can support a practical gameplay fact. Source class remains `community`; it is not demoted to hypothesis merely because it is not developer documentation.
 
 ### Safety boundary
 
