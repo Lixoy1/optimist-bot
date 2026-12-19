@@ -1,4 +1,5 @@
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -223,7 +224,7 @@ class KnowledgeTests(unittest.TestCase):
             self.assertEqual(docs[0]["source"], "community/dampirology-rankings.md")
             store.close()
 
-    def test_external_guide_context_keeps_source_trust_labels(self):
+    def test_external_community_guide_context_treats_player_guides_as_practical_sources(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             data = root / "data"
@@ -250,8 +251,9 @@ class KnowledgeTests(unittest.TestCase):
             docs = store.search_documents("unverified strategy")
             context = knowledge.format_guide_context(docs)
             self.assertIn("community_wiki", context)
-            self.assertIn("medium_low", context)
-            self.assertIn("не является официальной документацией", context)
+            self.assertIn("полноценный практический источник", context)
+            self.assertNotIn("medium_low", context)
+            self.assertNotIn("не является официальной документацией", context)
             store.close()
 
 
@@ -285,7 +287,7 @@ class KnowledgeTests(unittest.TestCase):
 
             self.assertIn("официальная площадка сообщества", context)
             self.assertIn("сообщение игрока не является заявлением разработчика", context)
-            self.assertIn("Оговорка источника", context)
+            self.assertIn("Контекст публикации", context)
             self.assertIn("User posts inside the group", context)
             store.close()
 
@@ -663,6 +665,203 @@ class PracticalSlangRetrievalTests(unittest.TestCase):
                     "Соги, не забудьте сейвить ресы под рейт"
                 )
                 self.assertTrue({"guild", "guildmaster", "stockpile", "resource"} & guild_tokens)
+            finally:
+                store.close()
+
+
+class BundledCodexGuideIngestionTests(unittest.TestCase):
+    def test_all_codex_volumes_and_thematic_guides_are_indexed_from_bundled_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                guides_dir = Path(__file__).resolve().parents[1] / "nocturne" / "guides"
+                loaded = knowledge.ingest_guides(guides_dir)
+
+                rows = store.connection.execute(
+                    "SELECT title,source FROM knowledge_documents WHERE category='guide'"
+                ).fetchall()
+                indexed_sources = {row["source"] for row in rows}
+                self.assertEqual(len(rows), loaded)
+                self.assertGreaterEqual(loaded, 42)
+
+                expected_codex_volumes = (
+                    "community/ru_27_nocturne_encyclopedia_vol_01_ch01-10.md",
+                    "community/ru_28_nocturne_encyclopedia_vol_02_ch11-20.md",
+                    "community/ru_29_nocturne_encyclopedia_vol_03_ch21-30.md",
+                    "community/ru_30_nocturne_encyclopedia_vol_04_ch31-40.md",
+                    "community/ru_31_nocturne_encyclopedia_vol_05_ch41-43.md",
+                    "community/ru_32_nocturne_encyclopedia_vol_06_ch44-47.md",
+                )
+                for relative_path in expected_codex_volumes:
+                    with self.subTest(path=relative_path):
+                        self.assertIn(relative_path, indexed_sources)
+
+                for relative_path in (
+                    "community/ru_20_official_version_history_and_system_changes.md",
+                    "community/ru_21_resource_economy_prestige_power.md",
+                    "community/ru_22_warden_potential_caps_and_multi_mode_roster.md",
+                    "community/ru_23_player_rankings_and_resource_prep.md",
+                    "community/ru_24_fishing_rewards_and_tactics.md",
+                    "community/ru_25_arena_and_attack_strategy.md",
+                    "community/ru_26_player_slang_glossary.md",
+                ):
+                    with self.subTest(path=relative_path):
+                        self.assertIn(relative_path, indexed_sources)
+            finally:
+                store.close()
+
+
+class WikiRelationRetrievalTests(unittest.TestCase):
+    def test_resolved_family_graph_edges_are_searchable_without_core_v2(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            source_package = (
+                Path(__file__).resolve().parents[1]
+                / "nocturne" / "data" / "knowledge_base"
+            )
+            shutil.copytree(source_package, data / "knowledge_base")
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                relations = knowledge.search_wiki_relations("Как устроена Семья?")
+                relation_ids = {item["relation_id"] for item in relations}
+                self.assertTrue({
+                    "rel_family_contains_lovers",
+                    "rel_family_contains_nursery",
+                    "rel_family_contains_school",
+                    "rel_family_contains_lodge",
+                    "rel_family_contains_marriage",
+                }.issubset(relation_ids))
+                self.assertTrue(all(item["import_state"] == "resolved" for item in relations))
+                rendered = knowledge.format_wiki_relations_context(relations)
+                self.assertIn("Семья —[contains]→ Партнёры", rendered)
+                self.assertIn("Ясли", rendered)
+            finally:
+                store.close()
+
+    def test_unresolved_graph_candidates_never_enter_player_context(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            source_package = (
+                Path(__file__).resolve().parents[1]
+                / "nocturne" / "data" / "knowledge_base"
+            )
+            shutil.copytree(source_package, data / "knowledge_base")
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                relations = knowledge.search_wiki_relations(
+                    "Рыбалка и Смотрители, расскажи о связанных системах"
+                )
+                self.assertTrue(all(
+                    item.get("import_state") == "resolved"
+                    for item in relations
+                ))
+                self.assertFalse(any(
+                    item.get("relation_id") == "rel_1953d174716f"
+                    for item in relations
+                ))
+            finally:
+                store.close()
+
+
+class SupplementaryGameplayCorpusTests(unittest.TestCase):
+    def test_supplementary_player_guides_are_ingested_from_runtime_data_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                guides_dir = (
+                    Path(__file__).resolve().parents[1]
+                    / "nocturne" / "data" / "guides"
+                )
+                loaded = knowledge.ingest_guides(guides_dir)
+                rows = store.connection.execute(
+                    "SELECT source FROM knowledge_documents WHERE category='guide'"
+                ).fetchall()
+                indexed_sources = {row["source"] for row in rows}
+                self.assertEqual(len(rows), loaded)
+                self.assertGreaterEqual(loaded, 15)
+                for source in (
+                    "community/interface-navigation-map.md",
+                    "community/ingame-ui-observations-2026-12-19.md",
+                    "community/daily-task-optimization-reset.md",
+                    "community/event-task-systems.md",
+                    "community/web-of-shadows-warden-dispatch.md",
+                    "community/cursed-ruins-bat-budget-and-route.md",
+                    "community/pet-courtyard-portal-and-phoenix.md",
+                    "community/ru_44_player_strategy_matrix.md",
+                    "community/ru_45_fishing_chat_chests.md",
+                    "community/ru_46_arena_attack_rosters.md",
+                ):
+                    with self.subTest(source=source):
+                        self.assertIn(source, indexed_sources)
+            finally:
+                store.close()
+
+    def test_strategy_matrix_and_daily_task_queries_retrieve_supplemental_guides(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                guides_dir = (
+                    Path(__file__).resolve().parents[1]
+                    / "nocturne" / "data" / "guides"
+                )
+                knowledge.ingest_guides(guides_dir)
+                matrix = knowledge.search_guides(
+                    "тактические таблицы выбор Смотрителя по атрибутам", limit=2
+                )
+                self.assertTrue(any(
+                    "ru_44_player_strategy_matrix" in item.get("source", "")
+                    for item in matrix
+                ))
+                daily = knowledge.search_guides(
+                    "ежедневные задачи очки Reset условия зачёта", limit=2
+                )
+                self.assertTrue(any(
+                    "daily-task-optimization-reset" in item.get("source", "")
+                    for item in daily
+                ))
+
+                fishing = knowledge.search_guides(
+                    "Рыбалка сундук в чате Гильдии свитки Dark Lake Coins", limit=3
+                )
+                self.assertTrue(any(
+                    "ru_45_fishing_chat_chests" in item.get("source", "")
+                    for item in fishing
+                ))
+                arena = knowledge.search_guides(
+                    "Атака на Арене типы вызовов флаги Arena Skills", limit=3
+                )
+                self.assertTrue(any(
+                    "ru_46_arena_attack_rosters" in item.get("source", "")
+                    for item in arena
+                ))
             finally:
                 store.close()
 

@@ -69,6 +69,39 @@ class KnowledgePackageTests(unittest.TestCase):
         fact_items = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
         self.assertEqual(len(entity_items), manifest["entities"])
         self.assertEqual(len(fact_items), manifest["facts"])
+        entities_by_id = {item["entity_id"]: item for item in entity_items}
+        # Canonical game terms have Russian display labels for user-facing replies.
+        localized_names = {
+            "metric_power": "Боевая мощь",
+            "metric_dominance": "Господство",
+            "metric_warden_dominance": "Господство Смотрителя",
+            "metric_intimacy_dominance": "Вклад Близости в Господство",
+            "attribute_strength": "Сила",
+            "attribute_allure": "Харизма",
+            "attribute_intellect": "Интеллект",
+            "attribute_spirit": "Воля",
+            "game_mode_exploration": "Исследование",
+            "game_mode_fishing": "Рыбалка",
+            "game_system_masquerade": "Маскарад",
+            "game_system_arena": "Арена",
+            "game_mode_catacombs": "Катакомбы",
+            "game_mode_ghost_hunting": "Охота на призраков",
+            "game_mode_web_of_shadows": "Паутина теней",
+            "game_mode_cursed_ruins": "Проклятые руины",
+            "game_mode_league": "Лига",
+            "game_mode_banquet": "Банкет",
+            "game_system_bloodtide": "Кровавый прилив",
+            "game_system_the_castle": "Замок",
+            "game_system_lover_s_lodge": "Ложа Любовников",
+            "resource_blood": "Кровь",
+            "resource_nectar": "Нектар",
+            "resource_bats": "Летучие мыши",
+            "resource_talent_exp": "Опыт талантов",
+            "resource_guild_coins": "Гильдейские монеты",
+            "resource_prestige": "Престиж",
+        }
+        for entity_id, expected_name_ru in localized_names.items():
+            self.assertEqual(entities_by_id[entity_id].get("name_ru"), expected_name_ru)
         # Keep the canonical Treasury System entity singular: this caught an unused duplicate.
         self.assertEqual(
             sum(1 for item in entity_items if item.get("name") == "Treasury System"),
@@ -81,8 +114,16 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertEqual(dry_run["entities"], manifest["entities"])
         self.assertEqual(dry_run["facts"], manifest["facts"])
         self.assertEqual(dry_run["relations"], manifest["relations"])
-        self.assertEqual(dry_run["fact_candidates"], 5)
-        self.assertEqual(dry_run["relation_candidates"], 8)
+        # All 30 Codex facts now resolve to canonical subject entities and retain
+        # their source/status metadata. Only genuinely unresolved rows belong in
+        # candidate quarantine.
+        codex_facts = [item for item in fact_items if "codex_import" in item.get("tags", [])]
+        self.assertEqual(len(codex_facts), 43)
+        self.assertTrue(all(item.get("subject_entity_id") in entities_by_id for item in codex_facts))
+        self.assertEqual(dry_run["fact_candidates"], 0)
+        # Four relations now have both endpoints linked to existing canonical entities;
+        # the remaining four still require endpoint resolution.
+        self.assertEqual(dry_run["relation_candidates"], 4)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 0)
 
         applied = import_knowledge_package(self.conn, package, dry_run=False)
@@ -129,6 +170,19 @@ class KnowledgePackageTests(unittest.TestCase):
             item for item in registry
             if item.get("source_id") == "src_nocturne_encyclopedia_2026_12_18"
         )
+        facts_by_id = {item["fact_id"]: item for item in facts}
+        self.assertEqual(facts_by_id["kb_1461c18c55fd"]["status"], "community")
+        self.assertEqual(facts_by_id["kb_fb7f3cac61aa"]["status"], "community")
+        self.assertEqual(facts_by_id["kb_71a9c2f01137"]["status"], "community")
+        for fact_id in (
+            "kb_6bcd23404c7c", "kb_7938599816e8", "kb_71a9c2f01151",
+            "kb_71a9c2f01152", "kb_b2614cf126a3", "kb_cc4a87d14882",
+            "kb_fb7f3cac61aa",
+        ):
+            self.assertTrue(facts_by_id[fact_id].get("value_ru"), fact_id)
+            self.assertFalse(facts_by_id[fact_id]["value_ru"][0].isascii(), fact_id)
+        self.assertIn("Боевая мощь", facts_by_id["kb_6bcd23404c7c"]["value_ru"])
+        self.assertIn("Смотрителя", facts_by_id["kb_b2614cf126a3"]["value_ru"])
         self.assertEqual(source["source_status"], "community")
         self.assertFalse(source["live_game_verified"])
         self.assertFalse(source["sync_enabled"])
@@ -197,16 +251,20 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertIn("Infirmary", sinistria_infirmary["value"])
         self.assertIn("spawn/muster", sinistria_infirmary["value"])
 
-    def test_power_formula_is_retained_as_non_executable_candidate(self):
+    def test_power_formula_is_retained_as_usable_community_estimate(self):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
         manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
         facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
 
-        self.assertFalse(manifest["formulas_executable"])
+        self.assertEqual(manifest["formulas_executable"], False)
         candidate = next(x for x in facts if x["fact_id"] == "kb_56c8ea30d73e")
         self.assertEqual(candidate["category"], "candidate_formula")
         self.assertEqual(candidate["status"], "community")
         self.assertIn("src_worldofgeek_resources_guide", candidate["source_ids"])
+        self.assertIn("src_worldofgeek_best_warden_guide", candidate["source_ids"])
+        self.assertIn("множителей талантов Силы", candidate["value_ru"])
+        # The model is usable through its dedicated calculator; the global manifest
+        # flag remains false because not every formula-like fact is executable code.
 
     def test_warden_potential_facts_preserve_historical_scope_and_conflicts(self):
         package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
@@ -243,12 +301,32 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertEqual(source["source_status"], "community")
         self.assertFalse(source["live_game_verified"])
         self.assertFalse(canonical["sync_enabled"])
+        self.assertEqual(source["url"], "https://www.worldofgeekstuff.com/game-of-vampires-nightwings-race-guide/")
+        self.assertEqual(canonical["url"], source["url"])
         self.assertEqual(fact["status"], "community")
         self.assertEqual(fact["source_ids"], [source_id])
         self.assertEqual(fact["subject_entity_id"], "event_nightwings_race")
         self.assertIn("historical", fact["comment"].casefold())
         self.assertEqual(manifest["sources"], len(sources))
         self.assertEqual(manifest["facts"], len(facts))
+
+    def test_codex_local_sources_are_all_in_canonical_registry_and_not_auto_synced(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        sources = json.loads((package / "sources.json").read_text(encoding="utf-8"))["items"]
+        registry = json.loads((package / "source_registry.json").read_text(encoding="utf-8"))["items"]
+        codex_sources = [
+            item for item in sources
+            if str(item.get("source_id", "")).startswith("src_nocturne_")
+        ]
+        registry_by_id = {item["source_id"]: item for item in registry}
+        self.assertEqual(len(codex_sources), 10)
+        for source in codex_sources:
+            with self.subTest(source_id=source["source_id"]):
+                self.assertIn(source["source_id"], registry_by_id)
+                self.assertTrue(str(source.get("url") or "").startswith("repo:"))
+                canonical = registry_by_id[source["source_id"]]
+                self.assertEqual(canonical["url"], source["url"])
+                self.assertFalse(canonical["sync_enabled"])
 
     def test_validation_reports_unresolved_records_for_quarantine(self):
         report = validate_knowledge_package(self.package)

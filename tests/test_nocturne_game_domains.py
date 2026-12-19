@@ -318,5 +318,68 @@ class GameKnowledgeDomainRetrievalTests(unittest.TestCase):
         self.assertEqual([item["title"] for item in docs], ["Bloodtide tactics"])
 
 
+class SpecialistGameSystemRoutingTests(unittest.TestCase):
+    def test_specialist_system_queries_are_routed_independently(self):
+        cases = {
+            "Проклятые руины: куда идти за сундуком?": "cursed_ruins",
+            "Как лучше отправлять Смотрителей в Паутину теней?": "web_of_shadows",
+            "Что поменяли в Синистрии и где теперь Journey?": "sinistria",
+            "Как вывести фамильяра с нужной Узой?": "pet",
+            "Как работает Сокровищница и наборы экспонатов?": "treasury",
+            "Как пройти Гонку Ночных Крыльев?": "nightwings_race",
+        }
+        for query, expected in cases.items():
+            with self.subTest(query=query):
+                self.assertEqual(detect_game_domains(query), (expected,))
+
+    def test_cursed_ruins_and_web_of_shadows_do_not_cross_match(self):
+        ruins = (
+            "# Проклятые руины\n"
+            "Открывай клетки за летучих мышей, ищи выход и сравнивай сундуки."
+        )
+        shadows = (
+            "# Паутина теней\n"
+            "Отправляй Смотрителей на профильные задания по атрибутам."
+        )
+        self.assertTrue(document_matches_domain("cursed_ruins", title="Руины", body=ruins))
+        self.assertFalse(document_matches_domain("web_of_shadows", title="Руины", body=ruins))
+        self.assertTrue(document_matches_domain("web_of_shadows", title="Dispatch", body=shadows))
+        self.assertFalse(document_matches_domain("cursed_ruins", title="Dispatch", body=shadows))
+
+    def test_mixed_specialist_guide_is_scoped_to_the_requested_system(self):
+        body = (
+            "# Дополнительные режимы\n\n"
+            "## Проклятые руины\n"
+            "Сравни стоимость клетки и ценность сундука.\n\n"
+            "## Паутина теней\n"
+            "Подбирай Смотрителя по таланту нужного ресурса.\n\n"
+            "## Синистрия\n"
+            "Открой Journey для рейтингов и наград."
+        )
+        scoped = extract_domain_sections(("web_of_shadows",), body)
+        self.assertIn("Подбирай Смотрителя", scoped)
+        self.assertNotIn("стоимость клетки", scoped)
+        self.assertNotIn("Journey", scoped)
+
+    def test_specialist_facts_match_canonical_entities(self):
+        cases = (
+            ({"subject_entity_id": "game_mode_cursed_ruins"}, "cursed_ruins"),
+            ({"subject_entity_id": "game_mode_web_of_shadows"}, "web_of_shadows"),
+            ({"subject_entity_id": "game_system_sinistria"}, "sinistria"),
+            ({"subject_entity_id": "familiar_species_wyvern"}, "pet"),
+            ({"subject_entity_id": "feature_treasury_system"}, "treasury"),
+            ({"subject_entity_id": "event_nightwings_race"}, "nightwings_race"),
+        )
+        for fact, domain in cases:
+            with self.subTest(fact=fact, domain=domain):
+                self.assertTrue(fact_matches_domain(fact, domain))
+
+    def test_specialist_guardrails_are_added_to_expert_context(self):
+        context = format_game_domain_context("Расскажи про Сокровищницу")
+        self.assertIn("Сокровищница / Музей", context)
+        self.assertIn("Экспонаты", context)
+        self.assertIn("точные бонусы", context)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-sources/2",
   "snapshot_date": "2026-12-18",
-  "count": 139,
+  "count": 151,
   "items": [
     {
       "source_id": "src_play_en",
@@ -731,10 +731,10 @@
       "name": "Game of Vampires: Twilight Sun Wiki — Power",
       "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Power",
       "language": "en",
-      "reliability": "low-medium",
+      "reliability": "medium",
       "observed_at": "2026-12-17",
       "publisher": "Fandom community",
-      "notes": "Power distinction and candidate equation; stub; verify before computation",
+      "notes": "Community Wiki Power page is short and marked Stub, but its core distinction and candidate equation are corroborated by the detailed World of Geek Stuff Resources Guide (updated 9 Apr 2025). Use the detailed guide as the main practical reference; the equation is a community model, not a developer formula.",
       "aliases": [
         "wiki_power",
         "wiki_power_related"
@@ -1948,13 +1948,14 @@
       "name": "World of Geek Stuff — Game of Vampires Resources Guide",
       "url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
       "language": "en",
-      "reliability": "low",
-      "observed_at": "2026-12-18",
+      "reliability": "medium",
+      "observed_at": "2026-12-19",
       "publisher": "World of Geek Stuff",
-      "notes": "Older third-party resource guide (23 Aug 2024, updated 9 Apr 2025) covering Castle resource yields, Nectar/Bats spending, Prestige sources and level progression, Warden Power inputs/uses, Power-vs-Dominance and family contribution. The attributed Power formula and claim that Scarlet Bonds do not affect Power are historical community claims, not official/executable rules; verify against current client.",
+      "notes": "Detailed player-written resource guide (23 Aug 2024, updated 9 Apr 2025). Useful practical reference for resource economy, Warden Power and the two named Dominance components. Treat numerical caps/formulas as the guide's model for its version, not a timeless patch-independent value. The article has inconsistent wording about the exact profile-total aggregation; explain the two components confidently but do not invent a total equation.",
       "aliases": [
         "src_worldofgeek_resources_guide"
-      ]
+      ],
+      "source_status": "community"
     },
     {
       "source_id": "gvo_warden_overview_ru",
@@ -2046,13 +2047,14 @@
       "name": "World of Geek Stuff — Best Wardens to Level in Game of Vampires",
       "url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
       "language": "en",
-      "reliability": "low",
+      "reliability": "medium",
       "observed_at": "2026-12-18",
       "publisher": "World of Geek Stuff",
-      "notes": "Older community guide dated 2024. Discusses Warden Level/Talent/Arena Skill/Scarlet Bond/Aura caps, Talent-star multipliers, Strength stars as Power potential, specialty classes, Auras, and role-based rosters for Catacombs/Rite of War/Titan last hit. Treat all caps and numerical details as historical snapshots; some recommendations (e.g. avoiding all 2-star Wardens) are author opinion, not game rules.",
+      "notes": "Detailed player guide to Warden selection, talent stars, attributes, Power/Dominance, Auras, Scarlet Bond and mode-based rosters. Treat its recommendations as practical player strategy; old caps and numerical ranges belong to the guide's dated version and should be updated when a newer guide or in-client change exists.",
       "aliases": [
         "src_worldofgeek_best_warden_guide"
-      ]
+      ],
+      "source_status": "community"
     },
     {
       "source_id": "src_academy_vampires_tg",
@@ -2076,7 +2078,7 @@
       "source_id": "src_nocturne_encyclopedia_2026_12_18",
       "type": "curated_reference",
       "name": "NOCTURNE Encyclopedia — Game of Vampires: Twilight Sun, edition 1.0 (47 chapters)",
-      "url": null,
+      "url": "repo:nocturne/guides/community/ru_27-32_nocturne_encyclopedia_volumes",
       "language": "ru",
       "reliability": "editorial_synthesis",
       "observed_at": "2026-12-18",
@@ -2106,6 +2108,204 @@
       "source_status": "community",
       "live_game_verified": false,
       "retrieval_note": "Explicitly cited as S17 in NOCTURNE Encyclopedia 1.0; this is a historical third-party guide, not an official/live source."
+    },
+    {
+      "source_id": "src_nocturne_codex_2026_12_18",
+      "type": "community_guide",
+      "name": "NOCTURNE Codex — consolidated encyclopedia volumes I–VI",
+      "url": "repo:nocturne/guides/community/ru_27-32_nocturne_encyclopedia_volumes",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "published": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "aliases": [
+        "nocturne_codex",
+        "codex_volumes",
+        "кодекс"
+      ],
+      "notes": "Шеститомный структурированный корпус NOCTURNE, 47 глав, редакция 18.12.2026. Содержит системы, Смотрителей, Партнёров, Наследников, режимы, рейтинги, призыв, экономику и протокол сбора знаний. Это редакционная синтезация публичных источников, а не первоисточник разработчика. Используем как индекс и стратегическую связку, а для конкретных механик сохраняем underlying sources."
+    },
+    {
+      "source_id": "src_nocturne_power_economy_guide",
+      "type": "community_guide",
+      "name": "NOCTURNE — Ресурсная экономика, Престиж, Господство и Боевая мощь",
+      "url": "repo:nocturne/guides/community/ru_21_resource_economy_prestige_power.md",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "aliases": [
+        "ru_21_resource_economy",
+        "power_economy_guide"
+      ],
+      "notes": "Сводный практический гайд по четырём атрибутам, ресурсам Замка, сбору, Престижу, уровням Лорда, индивидуальной Боевой мощи и компонентам Господства."
+    },
+    {
+      "source_id": "src_nocturne_warden_roster_guide",
+      "type": "community_guide",
+      "name": "NOCTURNE — Потенциал Смотрителей и ростер для разных режимов",
+      "url": "repo:nocturne/guides/community/ru_22_warden_potential_caps_and_multi_mode_roster.md",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "aliases": [
+        "ru_22_warden_roster",
+        "warden_potential_guide"
+      ],
+      "notes": "Сравнение редкости, суммы звёзд Талантов, специализации и Боевой мощи; стратегии 4 основных, широкий ростер и одиночный ударник; режимные составы и исторические капы."
+    },
+    {
+      "source_id": "src_nocturne_player_rankings_guide",
+      "type": "community_guide",
+      "name": "NOCTURNE — Рейтинги и подготовка ресурсов",
+      "url": "repo:nocturne/guides/community/ru_23_player_rankings_and_resource_prep.md",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "aliases": [
+        "ru_23_rankings",
+        "rankings_resource_prep"
+      ],
+      "notes": "Практическая экономика рейтингов, отличие рейтингов роста/расхода/участия, хранение ресурсов, оценка порогов и исторические прогнозы русскоязычных каналов."
+    },
+    {
+      "source_id": "src_nocturne_fishing_guide",
+      "type": "community_guide",
+      "name": "NOCTURNE — Рыбалка: награды, сундуки и тактика",
+      "url": "repo:nocturne/guides/community/ru_24_fishing_rewards_and_tactics.md",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "aliases": [
+        "ru_24_fishing",
+        "fishing_rewards_tactics"
+      ],
+      "notes": "Рыбалка, последовательность попыток, награды, дополнительный сундук и тактическое распределение Смотрителей."
+    },
+    {
+      "source_id": "src_nocturne_arena_attack_guide",
+      "type": "community_guide",
+      "name": "NOCTURNE — Арена и атака: ростер, боец и режимы",
+      "url": "repo:nocturne/guides/community/ru_25_arena_and_attack_strategy.md",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "aliases": [
+        "ru_25_arena",
+        "arena_attack_strategy"
+      ],
+      "notes": "Практическая тактика Арены, различение атакующих режимов, выбор Смотрителя, навыки и флаги; разграничивает Арену, Ритуал войны, Нижний мир, Кровавый прилив, Тёмную пропасть и Исследование."
+    },
+    {
+      "source_id": "src_nocturne_player_slang_guide",
+      "type": "community_guide",
+      "name": "NOCTURNE — Сленг игроков: русско-английский словарь",
+      "url": "repo:nocturne/guides/community/ru_26_player_slang_glossary.md",
+      "language": "ru",
+      "reliability": "medium",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "aliases": [
+        "ru_26_slang",
+        "player_slang_glossary"
+      ],
+      "notes": "Словарь ГИ, рейтингов, предметов и прокачки. Сокращения контекстны и не должны выдаваться за официальные названия интерфейса."
+    },
+    {
+      "source_id": "src_nocturne_official_patch_history",
+      "type": "official_store",
+      "name": "NOCTURNE — индекс официальных изменений Game of Vampires 1.046–1.053",
+      "url": "repo:nocturne/guides/community/ru_20_official_version_history_and_system_changes.md",
+      "language": "ru",
+      "reliability": "high",
+      "observed_at": "2026-12-18",
+      "source_status": "official",
+      "live_game_verified": false,
+      "aliases": [
+        "ru_20_patch_history",
+        "official_version_history"
+      ],
+      "notes": "Русский индекс релизных заметок App Store издателя Dream Plus. Official только для факта, что названное изменение включено в конкретную версию; не подтверждает полную текущую механику, численные формулы, live-статус события или одинаковую доступность на всех серверах."
+    },
+    {
+      "source_id": "src_nocturne_codex_review_protocol",
+      "type": "community_reference",
+      "name": "NOCTURNE — протокол проверки фактов, скриншотов и ответов",
+      "url": "repo:nocturne/guides/community/ru_32_nocturne_encyclopedia_vol_06_ch44-47.md",
+      "language": "ru",
+      "reliability": "high",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "aliases": [
+        "ru_32_protocol",
+        "fact_passport",
+        "screenshot_protocol"
+      ],
+      "notes": "Методика сбора наблюдений, паспортов фактов, связей, скриншотов, приватности, ежедневного цикла и стандарта ответа. Это методология проекта, а не игровая механика."
+    },
+    {
+      "source_id": "wiki_william",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — William",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/William",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Community Warden profile: partner Ruby/Redd, talent stars and passive Aura. Verify in current client.",
+      "aliases": [
+        "wiki_william"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Codex PC research; source checked 2026-12-17."
+    },
+    {
+      "source_id": "wiki_gilgamesh",
+      "type": "community_wiki",
+      "name": "Game of Vampires: Twilight Sun Wiki — Gilgamesh",
+      "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Gilgamesh",
+      "language": "en",
+      "reliability": "medium",
+      "observed_at": "2026-12-17",
+      "publisher": "Fandom community contributors",
+      "notes": "Community Warden profile: Inanna/Enki association and early unlock. Talent counts differ across guides.",
+      "aliases": [
+        "wiki_gilgamesh"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Codex PC research; source checked 2026-12-17."
+    },
+    {
+      "source_id": "src_underworld_player_video_20250625",
+      "type": "community_video",
+      "name": "Игровое видео — зоны Нижнего мира (25.06.2025)",
+      "url": "https://www.youtube.com/watch?v=JQEmgFjYEYA",
+      "language": "ru",
+      "reliability": "low",
+      "observed_at": "2026-12-17",
+      "publisher": "Community player video",
+      "notes": "Single-player report. Murky Hollow/Cursed Crypt must not be automatically equated with Wiki names Festering Hollow/Accursed Vaults.",
+      "aliases": [
+        "src_underworld_player_video_20250625"
+      ],
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Codex PC research; source checked 2026-12-17."
     }
   ]
 }

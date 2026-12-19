@@ -73,12 +73,12 @@ class ExpertValidationTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertTrue(any(error["layer"] == "L2" for error in result.errors))
 
-    def test_weak_community_claim_without_inline_hedge_is_allowed_with_warning(self):
+    def test_community_strategy_is_usable_without_forced_qualification(self):
         text = "Это полезная стратегия развития."
         claim = self.claim(text, kind="recommendation", fact_ids=["f_other"])
         result = validate_reply(self.reply(text, [claim], mode="recommend"), offered_facts=self.facts)
         self.assertTrue(result.ok, result.errors)
-        self.assertTrue(any("weak_evidence_without_response_qualification" in warning for warning in result.warnings))
+        self.assertFalse(any("weak_evidence_without_response_qualification" in warning for warning in result.warnings))
 
     def test_claim_reference_mismatch_fails(self):
         text = "Проверенный текст без чисел."

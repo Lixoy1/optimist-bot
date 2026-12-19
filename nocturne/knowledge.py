@@ -82,6 +82,13 @@ GUIDE_SUFFIXES = (
 )
 
 GUIDE_QUERY_EXPANSIONS = (
+    # Common Russian Guild shorthand used in player chat.
+    (r"\bги(?:[- ]?(?:чат\w*|магаз\w*|монет\w*))?\b",
+     "ги гильдия гильдии гильдейский гильдейская гильдейские соги согильдийцы согильдиец чат гильдии магазин гильдии guild guilds guild chat guild store guild coins guild members"),
+    (r"\bсоги\b|\bсогильди\w*",
+     "соги согильдийцы согильдиец участники гильдии guild members guildmates"),
+    (r"\b(?:роw|р[оo]в)\b|guild\s*vs\s*guild|rite\s+of\s+war",
+     "роу ров роw рoв гвг гильдейская война rite of war guild versus guild guild battle towers watchtowers захват башни защита башни"),
     (r"\b(калькулятор\w*|репутаци\w*|симуляци\w*|расчет\w*|расчёт\w*)",
      "калькулятор репутация reputation simulation симуляция прогноз ручной автоматический прогноз распределение ресурсов смотрители талант опыт exp calculator manual forecast selected wardens") ,
     (r"\b(нович\w*|начинающ\w*|развити\w* аккаунт\w*|прогресс\w* аккаунт\w*)",
@@ -194,8 +201,10 @@ GUIDE_INTENT_TERMS = {
         "fishing Dark Lake Temple Waterlogged Treasure coins Aterrimus"
     ),
     "guild": (
-        "Гильдия ГИ согильдийцы чат взносы пожертвования Bloodtide Rite of War башни "
-        "Guild guild chat Guildmaster Officer Veteran donations guild wealth"
+        "гильдия гильдии гильдейский гильдейская соги согильдийцы гильдейский чат "
+        "гильдейский магазин гильдейские монеты вклад пожертвование "
+        "guild guilds guild chat guild store guild coins guild members guildmaster officer "
+        "rite of war guild versus guild watchtowers"
     ),
     "rite_of_war": (
         "Война гильдий Rite of War RoW две команды по пять Смотрителей Dominance "
@@ -209,10 +218,33 @@ GUIDE_INTENT_TERMS = {
         "Лига Смотрителей Warden League атрибут конкурс заявка Talent EXP Престиж"
     ),
     "arena": (
-        "Арена Arena вызовы PvP навыки баффы Arena Skills Arena Buffs"
+        "арена арене арены атакующий атакующие атака нападение вызовы реванш "
+        "состав связка ростер пачка смотрители атрибуты навыки баффы флаги power "
+        "arena attack attacker roster team challenge random direct revenge hunt "
+        "arena skills arena buffs flags"
     ),
     "underworld": (
         "Нижний мир Underworld области узлы вылазка Смотрители Партнёр помощник"
+    ),
+    "cursed_ruins": (
+        "Проклятые руины Cursed Ruins клетки этажи лестница выход сундуки летучие мыши "
+        "маршрут бюджет стоимость награда стратегия"
+    ),
+    "web_of_shadows": (
+        "Паутина теней Web of Shadows отправка диспетчеризация Смотрители таланты атрибуты "
+        "Strength Allure Intellect Spirit Auto Dispatch ресурс"
+    ),
+    "sinistria": (
+        "Синистрия Sinistria Ковен Коалиция Journey Путь межсерверная война карта мосты "
+        "Citadel Infirmary Ledger Altar"
+    ),
+    "treasury": (
+        "Сокровищница Музей Treasury System артефакты экспонаты витрины наборы "
+        "испытания благословения очки коллекции"
+    ),
+    "nightwings_race": (
+        "Гонка Ночных Крыльев Nightwings Race Nectar Guild Energy Stamina пожертвования "
+        "фазы очки личный рейтинг рейтинг гильдии"
     ),
     "strategy": (
         "прогресс развитие аккаунта новичок приоритеты вложения распределение ресурсов "
@@ -261,6 +293,7 @@ class GameKnowledge:
         self._wiki_manifest: dict[str, Any] = {}
         self._wiki_sources: dict[str, dict[str, Any]] = {}
         self._wiki_entities: list[dict[str, Any]] = []
+        self._wiki_entity_by_id: dict[str, dict[str, Any]] = {}
         self._wiki_facts: list[dict[str, Any]] = []
         self._wiki_relations: list[dict[str, Any]] = []
         self._load_wiki_package()
@@ -308,6 +341,11 @@ class GameKnowledge:
                 if key:
                     self._wiki_sources[str(key)] = item
         self._wiki_entities = read_items("entities.json")
+        self._wiki_entity_by_id = {
+            str(entity.get("entity_id")): entity
+            for entity in self._wiki_entities
+            if entity.get("entity_id")
+        }
         self._wiki_facts = read_items("facts.json")
         self._wiki_relations = read_items("relations.json")
         if self._wiki_facts:
@@ -709,6 +747,19 @@ class GameKnowledge:
                     candidate_tokens = self._word_tokens(candidate)
                     if not candidate_tokens or len(candidate_tokens) > len(haystack):
                         continue
+                    # Very short localized names may also be ordinary Russian
+                    # prepositions (e.g. Warden POE is rendered as "По").
+                    # Require an explicit entity label or an exact one-word query.
+                    if len(candidate_tokens) == 1 and len(candidate_tokens[0]) <= 2:
+                        short_name = self._normalise(candidate)
+                        exact_query = self._normalise(text) == short_name
+                        explicit_label = bool(re.search(
+                            r"(?:смотрител\w*|warden|геро\w*|персонаж\w*)\s+"
+                            + re.escape(short_name) + r"(?![a-zа-яё0-9])",
+                            raw_text,
+                        ))
+                        if not exact_query and not explicit_label:
+                            continue
                     width = len(candidate_tokens)
                     for offset in range(len(haystack) - width + 1):
                         if haystack[offset:offset + width] == candidate_tokens:
@@ -727,22 +778,23 @@ class GameKnowledge:
         matches = self.find_entities_in_text(text)
         if not matches:
             return ""
-        provenance = self._catalogue_source_link()
-        provenance_text = ""
-        if provenance:
-            repository, revision, imported_on = provenance
-            provenance_text = (
-                f" Источник: {repository}, ревизия {revision[:12]}, снимок {imported_on or 'дата не указана'}."
-            )
+        # This is model context, not a user-facing catalogue card. Keep useful
+        # entity fields but omit archive/provenance boilerplate: the model was
+        # repeating that footer in unrelated gameplay answers.
         blocks = [
-            "СОВПАДЕНИЯ В ЛОКАЛЬНОМ КАТАЛОГЕ ИГРЫ. Это статические записи архива, "
-            "а не текущее состояние аккаунта игрока:" + provenance_text
+            "КАТАЛОЖНЫЕ СОВПАДЕНИЯ ПО ИМЕНАМ. Используй их только если персонаж "
+            "или предмет явно относится к вопросу. Не выводи из карточки награды, "
+            "текущий баланс события или состояние аккаунта."
         ]
         for kind, entity in matches:
             card = self.character_card(kind, entity)
-            plain = re.sub(r"<[^>]+>", "", card)
-            plain = html.unescape(plain)
-            blocks.append(f"[{kind}]\n{plain}")
+            plain = html.unescape(re.sub(r"<[^>]+>", "", card))
+            plain_lines = [
+                line for line in plain.splitlines()
+                if not line.startswith("Справочник из архивного снимка калькулятора.")
+                and not line.startswith("Источник каталога")
+            ]
+            blocks.append(f"[{kind}]\n" + "\n".join(plain_lines))
         return "\n\n".join(blocks)
 
     @classmethod
@@ -845,6 +897,7 @@ class GameKnowledge:
         asks_about_build = bool(re.search(
             r"(как|стоит ли|кого|кого лучше|чем лучше|что лучше|кто сильнее|сильнее|"
             r"сравни|сравнение|прокач|развити|талант|приоритет|билд|стратег|"
+            r"связк|состав|ростер|пачк|атак|напад|"
             r"выгоднее|кого выбрать|кого развивать)",
             text,
         ))
@@ -861,9 +914,16 @@ class GameKnowledge:
                 "гильд", "соги", "согильди", "ги-чат", "ги чат",
                 "rite of war", "bloodtide", "кровавый прилив",
             ))
+            or re.search(r"\bги(?:[- ]?(?:чат\w*|магаз\w*|монет\w*))?\b", text)
+            or re.search(r"\b(?:роw|р[оo]в)\b|\bгвг\b", text)
             or text.strip() in {"ги", "гв", "гм"}
         ):
             return "guild"
+        if re.search(
+            r"(арен\w*|arena\b|атак\w*|напад\w*|вызов\w*|реванш\w*)",
+            text,
+        ):
+            return "arena"
         if re.search(
             r"(близост|влечени|кровн\w*\s+уз|партнер|партнёр|любовник|"
             r"lover|intimac|attract|bond)",
@@ -1178,8 +1238,16 @@ class GameKnowledge:
                 if str(source_id) in self._wiki_sources
             ]
             source_names = " ".join(str(source.get("name") or "") for source in source_records)
+            subject_entity = self._wiki_entity_by_id.get(
+                str(fact.get("subject_entity_id") or "")
+            ) or {}
+            localized_subject = (
+                fact.get("subject_ru")
+                or subject_entity.get("name_ru")
+                or ""
+            )
             subject_text = " ".join(filter(None, (
-                str(fact.get("subject_ru") or ""), str(fact.get("subject") or "")
+                str(localized_subject), str(fact.get("subject") or "")
             )))
             predicate_text = " ".join(filter(None, (
                 str(fact.get("predicate_ru") or ""), str(fact.get("predicate") or "")
@@ -1250,6 +1318,13 @@ class GameKnowledge:
             if score <= 0:
                 continue
             item = dict(fact)
+            # Resolve the canonical Russian display label for user-facing context.
+            # Keep the original subject and English entity ID intact for matching
+            # old guides, aliases and source references.
+            if localized_subject:
+                item["subject_ru"] = str(localized_subject)
+            item["entity_name_ru"] = str(subject_entity.get("name_ru") or "")
+            item["entity_name_en"] = str(subject_entity.get("name") or "")
             item["relevance_score"] = round(score, 2)
             item["source_records"] = source_records
             scored.append((score, item))
@@ -1285,9 +1360,10 @@ class GameKnowledge:
         lines = [
             "ЛОКАЛЬНЫЙ WIKI-ИНДЕКС NOCTURNE (структурированные факты):",
             f"Снимок пакета: {snapshot}. Это сохранённая энциклопедическая база, не live-календарь.",
-            "Факты со статусом community являются сведениями сообщества/Fandom Wiki, а не официальными заявлениями разработчика.",
-            "Описания механик, наград и типов рейтингов можно использовать как Wiki-справку; они не доказывают, что событие активно прямо сейчас.",
-            "Материалы category=strategy — практические подходы игроков и аналитические цепочки из гайдов. Их можно использовать для конкретных планов; не выдавай аналитический переход за официальное правило.",
+            "Community/Fandom и подробные руководства игроков — полноценная практическая база NOCTURNE. Используй их для объяснения механик, условий и стратегий уверенно; не обесценивай их из-за того, что автор не разработчик.",
+            "Не приписывай материалам сообщества официальный статус разработчика. Если разные руководства расходятся, отдели устойчивую механику от версии, условий сервера или стратегии конкретного автора.",
+            "Описания механик, наград и типов рейтингов можно использовать как сохранённую игровую справку; они не доказывают, что временное событие активно прямо сейчас.",
+            "Материалы category=strategy — практические подходы игроков с опытом и аналитические цепочки из гайдов. Используй их для конкретных планов, приоритетов и сравнений; не называй каждую рекомендацию гипотезой.",
         ]
         for fact in facts:
             display_value = (
@@ -1303,16 +1379,17 @@ class GameKnowledge:
                 str(source.get("name") or source.get("source_id") or "Wiki")
                 for source in sources[:3]
             ) or "источник не указан"
-            source_reliability = ", ".join(
-                sorted({str(source.get("reliability")) for source in sources if source.get("reliability")})
-            )
+            source_kinds = ", ".join(sorted({
+                str(source.get("type") or source.get("source_type") or "community")
+                for source in sources
+            }))
             metadata = [
                 f"status={fact.get('status', 'unknown')}",
                 f"observed_at={fact.get('observed_at') or 'не указана'}",
                 f"source={source_names}",
             ]
-            if source_reliability:
-                metadata.append(f"reliability={source_reliability}")
+            if source_kinds:
+                metadata.append(f"source_kind={source_kinds}")
             comment = str(fact.get("comment_ru") or fact.get("comment") or "").strip()
             display_subject = (
                 fact.get("subject_ru") or fact.get("subject")
@@ -1375,6 +1452,133 @@ class GameKnowledge:
                 ),
             })
         return offered
+
+    def search_wiki_relations(
+        self,
+        query: str,
+        facts: list[dict[str, Any]] | None = None,
+        *,
+        limit: int = 12,
+    ) -> list[dict[str, Any]]:
+        """Retrieve resolved ontology edges around entities named in the current query.
+
+        Only explicitly resolved graph edges are exposed. Review candidates stay in
+        the audit queue. Matching fact subjects also anchor the graph when a fact has
+        a canonical entity ID whose display wording differs from the player's query.
+        """
+        raw = str(query or "").strip().casefold().replace("ё", "е")
+        if not raw or not self._wiki_relations or not self._wiki_entity_by_id:
+            return []
+
+        anchor_scores: dict[str, float] = {}
+        for fact in facts or []:
+            entity_id = str(fact.get("subject_entity_id") or "").strip()
+            if entity_id in self._wiki_entity_by_id:
+                anchor_scores[entity_id] = max(anchor_scores.get(entity_id, 0.0), 2.0)
+
+        for entity in self._wiki_entities:
+            entity_id = str(entity.get("entity_id") or "").strip()
+            if not entity_id:
+                continue
+            candidates = [
+                entity.get("name_ru"),
+                entity.get("name"),
+                *(entity.get("aliases") or []),
+            ]
+            best_score = 0.0
+            seen_names: set[str] = set()
+            for candidate in candidates:
+                if not isinstance(candidate, str):
+                    continue
+                name = candidate.strip().casefold().replace("ё", "е")
+                if len(name) < 4 or name in seen_names:
+                    continue
+                seen_names.add(name)
+                pattern = r"(?<![\w])" + re.escape(name) + r"(?![\w])"
+                if re.search(pattern, raw, flags=re.UNICODE):
+                    best_score = max(best_score, 2.0 + min(len(name), 36) / 18.0)
+            if best_score:
+                anchor_scores[entity_id] = max(anchor_scores.get(entity_id, 0.0), best_score)
+
+        if not anchor_scores:
+            return []
+
+        ranked: list[tuple[float, dict[str, Any]]] = []
+        blocked = {"rejected", "false", "invalid", "superseded_rejected"}
+        for relation in self._wiki_relations:
+            if str(relation.get("import_state") or "").casefold() != "resolved":
+                continue
+            status = str(relation.get("status") or "unknown").casefold()
+            if status in blocked:
+                continue
+            from_id = str(relation.get("from_entity_id") or "").strip()
+            to_id = str(relation.get("to_entity_id") or "").strip()
+            if from_id not in self._wiki_entity_by_id or to_id not in self._wiki_entity_by_id:
+                continue
+            from_score = anchor_scores.get(from_id, 0.0)
+            to_score = anchor_scores.get(to_id, 0.0)
+            if not from_score and not to_score:
+                continue
+
+            from_entity = self._wiki_entity_by_id[from_id]
+            to_entity = self._wiki_entity_by_id[to_id]
+            source_ids = relation.get("source_ids") or []
+            if not isinstance(source_ids, list):
+                source_ids = []
+            source_records = [
+                self._wiki_sources[str(source_id)]
+                for source_id in source_ids
+                if str(source_id) in self._wiki_sources
+            ]
+            item = {
+                "relation_id": str(relation.get("relation_id") or ""),
+                "relation_type": str(relation.get("type") or relation.get("relation_type") or ""),
+                "from_entity_id": from_id,
+                "to_entity_id": to_id,
+                "from_entity_name_ru": str(from_entity.get("name_ru") or from_entity.get("name") or from_id),
+                "to_entity_name_ru": str(to_entity.get("name_ru") or to_entity.get("name") or to_id),
+                "status": status,
+                "comment_ru": str(relation.get("comment_ru") or relation.get("comment") or "").strip(),
+                "source_records": source_records,
+                "import_state": "resolved",
+            }
+            score = from_score + to_score + (3.0 if from_score and to_score else 0.0)
+            ranked.append((score, item))
+
+        ranked.sort(key=lambda pair: (
+            -pair[0],
+            str(pair[1].get("from_entity_name_ru") or "").casefold(),
+            str(pair[1].get("to_entity_name_ru") or "").casefold(),
+        ))
+        return [item for _, item in ranked[:max(1, min(int(limit), 20))]]
+
+    @staticmethod
+    def format_wiki_relations_context(
+        relations: list[dict[str, Any]],
+        *,
+        max_chars: int = 2_500,
+    ) -> str:
+        """Render resolved graph edges as compact reasoning context for the expert."""
+        if not relations:
+            return ""
+        lines = [
+            "СВЯЗИ ИЗ ЛОКАЛЬНОЙ ИГРОВОЙ ОНТОЛОГИИ:",
+            "Используй направленные связи как контекст между системами; не превращай одну связь в более сильное утверждение, чем её описание.",
+        ]
+        for relation in relations[:12]:
+            source = str(relation.get("from_entity_name_ru") or relation.get("from_entity_id") or "неизвестно")
+            target = str(relation.get("to_entity_name_ru") or relation.get("to_entity_id") or "неизвестно")
+            relation_type = str(relation.get("relation_type") or "связано с")
+            status = str(relation.get("status") or "unknown")
+            comment = str(relation.get("comment_ru") or "").strip()
+            line = f"- {source} —[{relation_type}]→ {target} [уровень данных: {status}]"
+            if comment:
+                line += f". {comment[:280]}"
+            lines.append(line)
+            if len("\n".join(lines)) >= max_chars:
+                break
+        rendered = "\n".join(lines)
+        return rendered if len(rendered) <= max_chars else rendered[:max_chars - 20].rstrip() + "\n[Связи обрезаны]"
 
     def _catalogue_source_link(self) -> tuple[str, str, str] | None:
         source = self._catalogue_source
@@ -1506,25 +1710,31 @@ class GameKnowledge:
                         }
                 source_type = str(source.get("source_type") or doc.get("category", "unknown"))
                 if source_type in {"developer", "official_store"}:
-                    officiality = "официальный источник разработчика или магазин приложений"
+                    source_nature = "официальная публикация разработчика или магазина приложений"
                 elif source_type == "official_community":
-                    officiality = (
-                        "официальная площадка сообщества; проверяй автора конкретной публикации: "
-                        "сообщение игрока не является заявлением разработчика"
+                    source_nature = "официальная площадка сообщества; учитывай автора и контекст, сообщение игрока не является заявлением разработчика"
+                elif source_type in {
+                    "community_guide", "third_party_guide", "third_party_blog",
+                    "community_wiki", "reddit_guide", "third_party_editorial",
+                }:
+                    source_nature = (
+                        "руководство или разбор игрового сообщества; полноценный практический источник "
+                        "для механик и стратегий"
                     )
                 else:
-                    officiality = "сторонний/пользовательский источник; не является официальной документацией разработчика"
-                source_notes = str(source.get("notes") or "").strip()
-                notes_text = f"\nОговорка источника: {source_notes}" if source_notes else ""
+                    source_nature = "публичный игровой материал; оценивай конкретное содержание и условия"
                 translation_note = (
-                    "\nФормат: машинная русская адаптация одобренного оригинала; "
-                    "это производная копия, не независимое подтверждение."
+                    "\nФормат: машинная русская адаптация оригинала; производная копия, а не независимый источник."
                     if is_translation else ""
+                )
+                source_notes = str(source.get("notes") or "").strip()
+                notes_text = (
+                    f"\nКонтекст публикации: {source_notes}"
+                    if source_type == "official_community" and source_notes else ""
                 )
                 metadata = (
                     f"\nТип источника: {source_type}"
-                    f"\nУровень доверия: {source.get('trust', 'не оценён')}"
-                    f"\nОфициальность оригинала: {officiality}"
+                    f"\nРоль материала: {source_nature}"
                     f"\nURL оригинала: {source.get('url', '')}"
                     f"{notes_text}{translation_note}"
                 )

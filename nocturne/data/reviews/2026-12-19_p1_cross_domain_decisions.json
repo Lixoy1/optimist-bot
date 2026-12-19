@@ -1,0 +1,1384 @@
+{
+  "schema_version": "nocturne-domain-review-decisions/1",
+  "audit_snapshot_date": "2026-12-19",
+  "audit_snapshot_fingerprint": "092696e38f5d9641106627376cf3333bf99992dea53ec3388476b67b7a9372e4",
+  "reviewer": "NOCTURNE P1 cross-domain review (assistant)",
+  "reviewed_at": "2026-12-19T14:10:00+03:00",
+  "review_note": "P1 cross-domain pass 2: added Heir/Family consequences of Lover Intimacy and Levels of Love. Community Wiki pages are accepted as practical sources; each link is scoped to the mechanic and downstream system it actually describes. Metadata refreshed to the 2026-12-19 package snapshot. Existing item-level review decisions are unchanged; this does not approve any additional facts or relations.",
+  "decisions": [
+    {
+      "record_type": "fact",
+      "record_id": "kb_08be0c9fbaf6",
+      "decision": "approve",
+      "primary_domain": "warden_dominance",
+      "secondary_domains": [
+        "warden_attributes",
+        "lover_relationships"
+      ],
+      "note": "Primary is Warden Dominance. Attribute total is a direct component/context; associated Lover Scarlet Bonds are a genuine relationship input. The generic profile-Dominance candidate is not assigned because the source explicitly defines an individual Warden metric. The source page is a short community Wiki page, so this is domain placement only and the fact remains community.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_dominance",
+          "domain_id": "warden_dominance",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Dominance — section 'Warden Dominance', definition paragraph.",
+          "stance": "qualifies",
+          "excerpt": "The page describes an individual Warden's Dominance as a separate value based on that Warden's Attribute total and additional Warden-related bonuses."
+        },
+        {
+          "source_id": "src_fandom_dominance",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Dominance — section 'Warden Dominance', sentence defining the Attribute total.",
+          "stance": "qualifies",
+          "excerpt": "The definition explicitly identifies the Warden's Attribute total as part of this metric."
+        },
+        {
+          "source_id": "src_fandom_dominance",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Dominance — section 'Warden Dominance', sentence mentioning the associated Lover's Scarlet Bond.",
+          "stance": "qualifies",
+          "excerpt": "The described individual Warden metric includes a contribution associated with that Warden's Lover and Scarlet Bond."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_50047b197f40",
+      "decision": "approve",
+      "primary_domain": "conclave",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "note": "Conclave is the mechanic source; the four Seal branches and Book-derived attribute bonuses are explicitly Attribute effects. This record was already narrowed to exclude the separate disputed Dominance/Power claim.",
+      "evidence": [
+        {
+          "source_id": "gvo_conclave_tree",
+          "domain_id": "conclave",
+          "locator": "https://gameofvampires.com/en/conclave-tree-overview/ — section 'The four Seal branches'.",
+          "stance": "supports",
+          "excerpt": "The Conclave has four Seal branches, each tied to one of the four player attributes."
+        },
+        {
+          "source_id": "gvo_conclave_tree",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampires.com/en/conclave-tree-overview/ — section 'Attribute and Book bonuses' under the Seal branches.",
+          "stance": "supports",
+          "excerpt": "The four branches correspond to Strength, Allure, Intellect and Spirit; matching Seal nodes also improve the corresponding Book-derived Attribute."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_596d589efd28",
+      "decision": "approve",
+      "primary_domain": "bloodtide",
+      "secondary_domains": [
+        "guild_economy"
+      ],
+      "note": "Bloodtide is primary. Guild Donation Points and Guild Coins are actual reward/economy outputs, not merely a guild member appearing in the mode.",
+      "evidence": [
+        {
+          "source_id": "fandom_bloodtide",
+          "domain_id": "bloodtide",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide — opening section describing the activity and monster maps.",
+          "stance": "qualifies",
+          "excerpt": "Bloodtide is described as a daily Guild activity in which Wardens clear monster maps."
+        },
+        {
+          "source_id": "fandom_bloodtide",
+          "domain_id": "guild_economy",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide — section 'Rewards', paragraph listing Guild Donation Points and Guild Coins.",
+          "stance": "qualifies",
+          "excerpt": "The activity awards Guild Donation Points, Guild Coins and other rewards; these are Guild-economy outputs."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_69806d84a06f",
+      "decision": "approve",
+      "primary_domain": "underworld",
+      "secondary_domains": [],
+      "note": "The claim is only the Underworld team's slot composition. A Partner and Wardens are participant slots in this mode; the statement does not describe Partner relationships or the global Warden roster system, so no secondary domain is assigned.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_underworld",
+          "domain_id": "underworld",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Underworld — section 'Team composition'.",
+          "stance": "qualifies",
+          "excerpt": "The Underworld team is described as one Lover, one to three Wardens with at least one Warden required, and an optional invited Helper."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_6b7e5f12bc79",
+      "decision": "approve",
+      "primary_domain": "arena",
+      "secondary_domains": [
+        "familiars"
+      ],
+      "note": "Arena is primary; Familiar Arena Bond is a named Familiar subsystem affecting Arena-card rewards. This is a genuine cross-system dependency.",
+      "evidence": [
+        {
+          "source_id": "fandom_arena",
+          "domain_id": "arena",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Arena — section 'Arena Familiar Bond', paragraph describing Arena Card rewards.",
+          "stance": "qualifies",
+          "excerpt": "The Arena page ties Familiar Bond levels to the number of Wardens whose daily Arena Card rewards are doubled."
+        },
+        {
+          "source_id": "fandom_arena",
+          "domain_id": "familiars",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Arena — subsection 'Familiar Bond' and its level progression.",
+          "stance": "qualifies",
+          "excerpt": "The bonus is specifically provided by the Familiar Arena Bond, with higher Bond levels extending the reward effect to more Wardens."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_6fde16e7066b",
+      "decision": "approve",
+      "primary_domain": "bloodtide",
+      "secondary_domains": [],
+      "note": "The fact is a Bloodtide map-unlock rule gated by Guild Level. Guild level is a condition in this Bloodtide rule, not a separate Guild Management mechanic; the generic resources-economy candidate is not supported by this statement.",
+      "evidence": [
+        {
+          "source_id": "fandom_bloodtide",
+          "domain_id": "bloodtide",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide — section 'Map unlocks' / Guild Level progression.",
+          "stance": "qualifies",
+          "excerpt": "The Bloodtide page states that higher Guild Levels unlock higher-level and more complex Bloodtide maps."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_7078be815af0",
+      "decision": "approve",
+      "primary_domain": "conclave",
+      "secondary_domains": [
+        "familiars"
+      ],
+      "note": "Conclave is the mode where Assembly Points are earned; the source of the additional points is a Conclave Familiar Bond. The Familiar system is therefore a real secondary dependency.",
+      "evidence": [
+        {
+          "source_id": "fandom_conclave",
+          "domain_id": "conclave",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave — section 'Familiar Bond', paragraph on Assembly Points.",
+          "stance": "qualifies",
+          "excerpt": "The Conclave page describes a Familiar Bond bonus that adds Assembly Points at Bond levels 2 through 6."
+        },
+        {
+          "source_id": "fandom_conclave",
+          "domain_id": "familiars",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave — section 'Familiar Bond', level-based Bond bonus.",
+          "stance": "qualifies",
+          "excerpt": "The Assembly Point increase is tied to the Familiar Bond level, making the Familiar subsystem a distinct input to Conclave rewards."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01101",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "heirs"
+      ],
+      "note": "The input is the Partner's Intimacy; the affected outcome is the Heir's birth talent, starting Attributes and training growth. Partner relationships are primary, Heirs are a genuine downstream system. No numeric conversion formula is implied.",
+      "evidence": [
+        {
+          "source_id": "gvo_lovers_overview",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampires.com/en/lovers-overview/ — section 'Intimacy', description of the Partner statistic.",
+          "stance": "qualifies",
+          "excerpt": "The Partner's Intimacy is a relationship-development statistic and is associated with the quality of children from that Partner."
+        },
+        {
+          "source_id": "src_ldplayer_family_guide",
+          "domain_id": "heirs",
+          "locator": "https://www.ldplayer.net/blog/game-of-vampires-twilight-sun-with-best-tips-and-tricks.html — section 'Children' / child talent and training.",
+          "stance": "qualifies",
+          "excerpt": "The guide connects higher Intimacy with higher Child Talent at birth, better initial Attributes and stronger growth during training."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01103",
+      "decision": "approve",
+      "primary_domain": "heirs",
+      "secondary_domains": [],
+      "note": "School placement, training EXP, adulthood and final Heir Attributes are all parts of the Heir progression lifecycle. Mention of Attributes here refers to Heirs, not to the separate Warden Attributes domain.",
+      "evidence": [
+        {
+          "source_id": "src_ldplayer_family_guide",
+          "domain_id": "heirs",
+          "locator": "https://www.ldplayer.net/blog/game-of-vampires-twilight-sun-with-best-tips-and-tricks.html — sections 'School', 'Training children' and 'Growing up'.",
+          "stance": "qualifies",
+          "excerpt": "The guide describes children and teenagers attending School, gaining EXP through direct training, maturing after reaching their maximum level and being evaluated by total Attributes."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01104",
+      "decision": "change",
+      "primary_domain": "marriage",
+      "secondary_domains": [
+        "heirs"
+      ],
+      "note": "Use Marriage as primary because proposal eligibility, class compatibility and spouse matching are marriage mechanics. Heirs are the participants and the object of the optimization. Higher-Attribute spouse matching is a community strategy, not an automatic formula; the source record itself already preserves that condition.",
+      "evidence": [
+        {
+          "source_id": "src_worldofgeek_dominance_guide",
+          "domain_id": "marriage",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-dominance-walkthrough/ — section 'Marriage' / adult Heir matching and spouse selection.",
+          "stance": "qualifies",
+          "excerpt": "The guide describes marrying adult Heirs, class-compatible matching and the strategy of seeking an eligible spouse with higher Attributes."
+        },
+        {
+          "source_id": "src_fandom_rings",
+          "domain_id": "marriage",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Rings — section 'Proposal Rings' and class/rank compatibility.",
+          "stance": "qualifies",
+          "excerpt": "The Rings page associates Proposal Ring tiers with eligible Heir classes/ranks, establishing the class-compatible proposal mechanic."
+        },
+        {
+          "source_id": "src_worldofgeek_dominance_guide",
+          "domain_id": "heirs",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-dominance-walkthrough/ — section on adult children / Heirs and their Attributes before marriage.",
+          "stance": "qualifies",
+          "excerpt": "The guide treats adult Heirs as the characters being compared before marriage and discusses their Attribute values as the basis for choosing a spouse."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01105",
+      "decision": "change",
+      "primary_domain": "marriage",
+      "secondary_domains": [],
+      "note": "The record is a versioned release-note statement about the Marriage feature. Cross-server is the scope of the Marriage feature, not a separate Heir progression effect.",
+      "evidence": [
+        {
+          "source_id": "src_appstore_release_1053006",
+          "domain_id": "marriage",
+          "locator": "https://apps.apple.com/us/app/game-of-vampires-twilight-sun/id6469515429 — publisher version history, entry 1.046.008, Cross-server Marriage change.",
+          "stance": "supports",
+          "excerpt": "The publisher's version 1.046.008 notes state that Marriage was expanded to allow cross-server marriage."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01107",
+      "decision": "change",
+      "primary_domain": "marriage",
+      "secondary_domains": [],
+      "note": "The record describes a filter/requirement added to the Cross-server Marriage proposal flow. Attribute is the matching condition within that feature; this is not evidence that the rule belongs to Warden Attributes.",
+      "evidence": [
+        {
+          "source_id": "src_appstore_release_1053006",
+          "domain_id": "marriage",
+          "locator": "https://apps.apple.com/us/app/game-of-vampires-twilight-sun/id6469515429 — publisher version history, entry 1.047.015, Cross-server Marriage proposer Attribute requirement.",
+          "stance": "supports",
+          "excerpt": "The publisher's version 1.047.015 notes state that an Attribute requirement can be set for proposers in Cross-server Marriage."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01108",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "heirs",
+        "masquerade"
+      ],
+      "note": "The subject is Partner gender/presentation and the relationship/child eligibility rule. Heir eligibility is the outcome; Masquerade is the interface location where gender selection is described. These are three real parts of the single claim, but the guide's wording remains community guidance.",
+      "evidence": [
+        {
+          "source_id": "src_bluestacks_family_guide",
+          "domain_id": "lover_relationships",
+          "locator": "https://www.bluestacks.com/blog/game-guides/game-of-vampires-twilight-sun/gov-romance-and-family-system-guide-en.html — section 'Partner gender' / gender presentation.",
+          "stance": "qualifies",
+          "excerpt": "The guide describes the Partner's gender as cosmetic rather than a relationship mechanic that changes the Partner's core stats."
+        },
+        {
+          "source_id": "src_bluestacks_family_guide",
+          "domain_id": "heirs",
+          "locator": "https://www.bluestacks.com/blog/game-guides/game-of-vampires-twilight-sun/gov-romance-and-family-system-guide-en.html — section 'Children' / gender and child eligibility.",
+          "stance": "qualifies",
+          "excerpt": "The guide says Partner gender does not prevent the Partner from having a child."
+        },
+        {
+          "source_id": "src_bluestacks_family_guide",
+          "domain_id": "masquerade",
+          "locator": "https://www.bluestacks.com/blog/game-guides/game-of-vampires-twilight-sun/gov-romance-and-family-system-guide-en.html — section 'Masquerade' / selecting gender before first meeting.",
+          "stance": "qualifies",
+          "excerpt": "The gender choice is described as available through the Lovers control in Masquerade before first meeting; changing it after introduction is harder."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01129",
+      "decision": "approve",
+      "primary_domain": "fishing",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "note": "The mechanic is the Fishing minigame. The relevant stat explicitly named for the reeling/pulling part in this fact is Strength, so the secondary domain is Warden Attributes, not Warden Power. Do not substitute Power merely because other Fishing checks may use a displayed Power value.",
+      "evidence": [
+        {
+          "source_id": "src_fatwallet_game_guide",
+          "domain_id": "fishing",
+          "locator": "https://fatwalletrefugee.com/game-of-vampires-wiki/ — section 'Dark Lake Temple' / 'Fishing', description of the timing minigame and fish-pulling stage.",
+          "stance": "qualifies",
+          "excerpt": "The guide describes the bite/timing minigame followed by Warden turns to pull the catch, with the player able to switch the Warden before a pull."
+        },
+        {
+          "source_id": "src_fatwallet_game_guide",
+          "domain_id": "warden_attributes",
+          "locator": "https://fatwalletrefugee.com/game-of-vampires-wiki/ — section 'Dark Lake Temple' / 'Fishing', paragraph on the Strength stat for reeling.",
+          "stance": "qualifies",
+          "excerpt": "The guide specifically names Strength as the Warden characteristic used for pulling the fish."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01140",
+      "decision": "approve",
+      "primary_domain": "underworld",
+      "secondary_domains": [
+        "warden_talents"
+      ],
+      "note": "The practical claim is about allocating the Underworld team to control where Talent EXP goes. Keep it as a specialized historical sprint tactic from one player's run, not universal account progression advice.",
+      "evidence": [
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "underworld",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — section 'Underworld', paragraph on team composition and EXP distribution.",
+          "stance": "qualifies",
+          "excerpt": "The player guide describes how including other Wardens in an Underworld team can affect the distribution of earned Talent EXP across the team."
+        },
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "warden_talents",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — section 'Talent EXP' / Underworld team advice.",
+          "stance": "qualifies",
+          "excerpt": "The author recommends separating the main Talent EXP target from other teams used for lower-tier Talent EXP or Prestige as part of a one-month Dominance sprint."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01141",
+      "decision": "approve",
+      "primary_domain": "arena",
+      "secondary_domains": [
+        "warden_talents"
+      ],
+      "note": "Arena is the source activity; Talent EXP is the Warden progression outcome. Preserve the author's random-selection/account-size conditions and the historical ~50 EXP observation as a single-account example only.",
+      "evidence": [
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "arena",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — section 'Arena', discussion of random Warden selection and Challenge Flags.",
+          "stance": "qualifies",
+          "excerpt": "The author discusses Arena as a Talent EXP source and notes that random Warden selection can dilute the EXP directed to a main target."
+        },
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "warden_talents",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — section 'Arena', paragraph estimating daily Talent EXP for the author's account.",
+          "stance": "qualifies",
+          "excerpt": "The guide reports an account-specific estimate of about 50 Talent EXP per day and notes that Challenge Flags may direct more experience to the intended Warden; it is not a universal current rate."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_8786896c329b",
+      "decision": "approve",
+      "primary_domain": "wild_hunt",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "note": "The set composition belongs to Wild Hunt; the member specialties are four Warden Attributes. Character names remain as stored in the knowledge base.",
+      "evidence": [
+        {
+          "source_id": "fandom_summon_wildhunt",
+          "domain_id": "wild_hunt",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Category%3AWild_Hunt — Wild Hunt set/category member list.",
+          "stance": "qualifies",
+          "excerpt": "The category page groups Artemis, Finn, Rudra and Woden as Wild Hunt members."
+        },
+        {
+          "source_id": "fandom_summon_wildhunt",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Category%3AWild_Hunt — member specialty/attribute descriptions.",
+          "stance": "qualifies",
+          "excerpt": "The listed members map to Intellect, Spirit, Strength and Allure specialties respectively."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_8a904f01821c",
+      "decision": "approve",
+      "primary_domain": "bloodtide",
+      "secondary_domains": [],
+      "note": "The one-strike-per-day rule and Valiant Slate exception are Bloodtide participation rules. Wardens are the acting units, not a separate domain dependency in this statement.",
+      "evidence": [
+        {
+          "source_id": "fandom_bloodtide",
+          "domain_id": "bloodtide",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide — section 'Warden attacks' / daily strike limit and Valiant Slate.",
+          "stance": "qualifies",
+          "excerpt": "The Bloodtide page says each Warden normally strikes once per day, with Valiant Slate allowing an additional assigned strike."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_8ae71ef7cf13",
+      "decision": "approve",
+      "primary_domain": "arena",
+      "secondary_domains": [
+        "warden_attributes",
+        "familiars"
+      ],
+      "note": "Arena is primary. Total Attributes are one set of Arena combat inputs, and Familiar Arena Bond is a separate Familiar-system input. Arena Skills and Arena Buffs remain Arena-local and do not need separate domains.",
+      "evidence": [
+        {
+          "source_id": "fandom_arena",
+          "domain_id": "arena",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Arena — section 'Warden stats' / HP and ATK calculation inputs.",
+          "stance": "qualifies",
+          "excerpt": "The Arena page lists Total Attributes, Arena Skills and Arena Buffs as inputs to Warden HP and ATK in Arena."
+        },
+        {
+          "source_id": "fandom_arena",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Arena — section 'Warden stats', sentence naming Total Attributes.",
+          "stance": "qualifies",
+          "excerpt": "Total Attributes are an input to Arena HP and ATK, establishing the attribute-system link."
+        },
+        {
+          "source_id": "fandom_arena",
+          "domain_id": "familiars",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Arena — section 'Familiar Arena Bond', paragraph on effect above Bond level 2.",
+          "stance": "qualifies",
+          "excerpt": "The page says Familiar Arena Bond above level 2 can affect Arena outcomes."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_8b00b11f3160",
+      "decision": "approve",
+      "primary_domain": "wild_hunt",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "note": "The Wild Hunt Aura/set bonus is the primary mechanic. Its effect is a bonus to the specialty Attribute across all Wardens, so Warden Attributes is a genuine secondary domain.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_wild_hunt",
+          "domain_id": "wild_hunt",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Category:Wild_Hunt — section 'Most Dangerous Game' / Wild Hunt bonus.",
+          "stance": "qualifies",
+          "excerpt": "The Wild Hunt source describes the Most Dangerous Game bonus and its scaling as additional group members are unlocked."
+        },
+        {
+          "source_id": "src_fandom_wild_hunt",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Category:Wild_Hunt — section 'Most Dangerous Game', specialty Attribute effect.",
+          "stance": "qualifies",
+          "excerpt": "The bonus is applied to the members' specialty Attribute across Wardens, up to the listed cap."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_9345cb720fd4",
+      "decision": "approve",
+      "primary_domain": "bloodtide",
+      "secondary_domains": [],
+      "note": "The chest icon and extra item are reward mechanics inside Bloodtide. The fact does not specify a separate Guild-management rule or an economy currency, so no secondary domain is assigned.",
+      "evidence": [
+        {
+          "source_id": "fandom_bloodtide",
+          "domain_id": "bloodtide",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide — section 'Monster chests' / chest icons and post-defeat rewards.",
+          "stance": "qualifies",
+          "excerpt": "The Bloodtide page describes chest-marked monsters that provide an extra item to Guild members who open the chest after the monster is defeated."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_b2614cf126a3",
+      "decision": "approve",
+      "primary_domain": "warden_dominance",
+      "secondary_domains": [
+        "warden_talents",
+        "lover_relationships"
+      ],
+      "note": "Warden Dominance is primary. Warden Talents and Scarlet Bond are direct contributor systems named in the guide; the profile aggregate remains a separate parent metric.",
+      "evidence": [
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "warden_dominance",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section 'Dominance / You Get Warden Dominance From'.",
+          "stance": "qualifies",
+          "excerpt": "The guide lists Warden Level, Warden Talents, Books, Aura, Scarlet Bond, Skill Tree and Skins as contributors to Warden Dominance."
+        },
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "warden_talents",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section 'You Get Warden Dominance From'.",
+          "stance": "qualifies",
+          "excerpt": "Warden Talents are explicitly named as one of the Warden Dominance inputs."
+        },
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "lover_relationships",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section 'You Get Warden Dominance From', Scarlet Bond bullet.",
+          "stance": "qualifies",
+          "excerpt": "Scarlet Bond is explicitly named as a contributor; it is the relationship link between a Warden and their Lover."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01151",
+      "decision": "approve",
+      "primary_domain": "warden_power",
+      "secondary_domains": [
+        "ghost_hunting"
+      ],
+      "note": "The profile total is still a Warden Power metric. Ghost Hunting is a consuming mode for the combined total; keep this distinct from a single Warden's Power used in other modes.",
+      "evidence": [
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "warden_power",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section 'Power / Total Power is shown on your profile'.",
+          "stance": "qualifies",
+          "excerpt": "The guide states that profile Total Power is the sum of each individual Warden's Power."
+        },
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "ghost_hunting",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section 'Power / Total Power is shown on your profile'.",
+          "stance": "qualifies",
+          "excerpt": "The guide explicitly says the summed profile Power is used in Ghost Hunting."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_1bc448e4e6f6",
+      "decision": "approve",
+      "primary_domain": "rankings",
+      "secondary_domains": [
+        "exploration",
+        "lover_relationships"
+      ],
+      "note": "Rankings is the primary system. Exploration and Intimacy are named ranking categories, so their mechanics remain linked without moving the fact out of Rankings.",
+      "evidence": [
+        {
+          "source_id": "fandom_rankings",
+          "domain_id": "rankings",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Rankings — sections 'Server Rankings' and 'Cross-Server Rankings'.",
+          "stance": "qualifies",
+          "excerpt": "The page lists separate server and cross-server ranking categories."
+        },
+        {
+          "source_id": "fandom_rankings",
+          "domain_id": "exploration",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Rankings — 'Server Rankings' category list.",
+          "stance": "qualifies",
+          "excerpt": "Exploration is one of the named Server Rankings categories."
+        },
+        {
+          "source_id": "fandom_rankings",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Rankings — 'Server Rankings' category list.",
+          "stance": "qualifies",
+          "excerpt": "Intimacy is one of the named Server Rankings categories."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_8634ee1b253e",
+      "decision": "approve",
+      "primary_domain": "rankings",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "note": "This is a ranking rule whose comparison key is a Warden's Total Attributes. The ranking system remains primary; the selected attribute total is a valid secondary scope.",
+      "evidence": [
+        {
+          "source_id": "fandom_rankings",
+          "domain_id": "rankings",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Rankings — section 'Cross-Server Rankings / Warden'.",
+          "stance": "qualifies",
+          "excerpt": "The entry describes a specific Cross-server Warden ranking."
+        },
+        {
+          "source_id": "fandom_rankings",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Rankings — section 'Cross-Server Rankings / Warden'.",
+          "stance": "qualifies",
+          "excerpt": "The ranking is based on the player's Warden with the highest Total Attributes."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_9681f06cc5a6",
+      "decision": "approve",
+      "primary_domain": "events",
+      "secondary_domains": [
+        "rankings"
+      ],
+      "note": "Nightwings Race is an event first; personal rankings and Guild/MVP rewards are part of its competition structure.",
+      "evidence": [
+        {
+          "source_id": "fandom_nightwings",
+          "domain_id": "events",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Nightwings_Race — opening section describing the cross-server Guild race.",
+          "stance": "qualifies",
+          "excerpt": "The page describes Nightwings Race as a cross-server Guild event."
+        },
+        {
+          "source_id": "fandom_nightwings",
+          "domain_id": "rankings",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Nightwings_Race — section 'Personal Rankings / Guild and MVP rewards'.",
+          "stance": "qualifies",
+          "excerpt": "The event includes personal rankings and Guild/MVP reward positions."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_bfbfebb72237",
+      "decision": "approve",
+      "primary_domain": "events",
+      "secondary_domains": [
+        "rankings",
+        "guild_management"
+      ],
+      "note": "The reward thresholds belong to the Nightwings Race event; personal points are ranking data and MVP/high-ranking Guild member eligibility is a Guild competition rule.",
+      "evidence": [
+        {
+          "source_id": "fandom_nightwings",
+          "domain_id": "events",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Nightwings_Race — section 'Rewards'.",
+          "stance": "qualifies",
+          "excerpt": "The reward conditions are defined within the Nightwings Race event."
+        },
+        {
+          "source_id": "fandom_nightwings",
+          "domain_id": "rankings",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Nightwings_Race — section 'Personal Points'.",
+          "stance": "qualifies",
+          "excerpt": "The entry specifies a Top 1000 Personal Points threshold."
+        },
+        {
+          "source_id": "fandom_nightwings",
+          "domain_id": "guild_management",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Nightwings_Race — section 'MVPs and high-ranking Guild members'.",
+          "stance": "qualifies",
+          "excerpt": "The page identifies MVPs and high-ranking Guild members as reward recipients."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_5192c6de0841",
+      "decision": "approve",
+      "primary_domain": "familiars",
+      "secondary_domains": [
+        "courtyard",
+        "warden_attributes"
+      ],
+      "note": "The source of the Boon is the Familiar/Courtyard system; its target is a specialized Warden Attribute.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "familiars",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Courtyard Boons'.",
+          "stance": "qualifies",
+          "excerpt": "The page describes Courtyard Boons as a Familiar-related enhancement source."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "courtyard",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Courtyard Boons'.",
+          "stance": "qualifies",
+          "excerpt": "The effect is explicitly attached to Courtyard Boons."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Courtyard Boons'.",
+          "stance": "qualifies",
+          "excerpt": "The Boons enhance specialized Attributes of Wardens."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_56a1046bebcb",
+      "decision": "approve",
+      "primary_domain": "familiars",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "note": "Familiar Egg potential and maturity are Familiar mechanics; the base Attribute ranges are the measured stat output.",
+      "evidence": [
+        {
+          "source_id": "fandom_familiar_egg",
+          "domain_id": "familiars",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Familiar_Egg — sections 'Potential Ranks' and 'Maturity'.",
+          "stance": "qualifies",
+          "excerpt": "The page lists Egg Potential ranks, maturity levels, Knacks, Vigor and Doll Vessel requirements."
+        },
+        {
+          "source_id": "fandom_familiar_egg",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Familiar_Egg — section 'Base Attributes by Potential'.",
+          "stance": "qualifies",
+          "excerpt": "The potential ranks are defined by Base Attribute ranges."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_56c8ea30d73e",
+      "decision": "approve",
+      "primary_domain": "warden_power",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "note": "The formula candidate belongs to Warden Power and uses Strength Talent multipliers and Strength Book Bonus as separate inputs. The Best Wardens guide defines the talent input as the sum of the Strength Talent multipliers. The model is usable; /calc power implements the estimate with explicit inputs.",
+      "evidence": [
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "warden_power",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section 'Power / The Exact math for the math folks'.",
+          "stance": "qualifies",
+          "excerpt": "The guide prints the candidate Warden Power expression: Warden Level × 20 × Total Strength Talents + 100 × (Strength Book Bonus)^0.5."
+        },
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "warden_attributes",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section 'Power / You Get Power From'.",
+          "stance": "qualifies",
+          "excerpt": "Strength Talents and Strength Book Bonus are the named attribute inputs in the candidate expression."
+        },
+        {
+          "source_id": "src_worldofgeek_best_warden_guide",
+          "domain_id": "warden_attributes",
+          "locator": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/ — section 'Total Strength Stars – Power Potential'.",
+          "stance": "supports",
+          "excerpt": "Total Strength Talent Stars are calculated by adding the multipliers under the Strength Talent icons; the guide gives a historical 1–35 range."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_7938599816e8",
+      "decision": "approve",
+      "primary_domain": "warden_power",
+      "secondary_domains": [
+        "bloodtide",
+        "fishing",
+        "ghost_hunting"
+      ],
+      "note": "Warden Power is the metric; Fishing, Bloodtide and Ghost Hunting are application contexts. Dark Chasm and unspecified events are retained in the fact text but not forced into an unverified domain.",
+      "evidence": [
+        {
+          "source_id": "wiki_power",
+          "domain_id": "warden_power",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — section 'What Power Does'.",
+          "stance": "qualifies",
+          "excerpt": "The page describes Power as a per-Warden combat metric."
+        },
+        {
+          "source_id": "wiki_power",
+          "domain_id": "fishing",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — section 'What Power Does'.",
+          "stance": "qualifies",
+          "excerpt": "Power is listed as affecting Fishing effectiveness."
+        },
+        {
+          "source_id": "wiki_power",
+          "domain_id": "bloodtide",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — section 'What Power Does'.",
+          "stance": "qualifies",
+          "excerpt": "Power is listed as affecting Bloodtide effectiveness."
+        },
+        {
+          "source_id": "wiki_power",
+          "domain_id": "ghost_hunting",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — section 'Total Power'.",
+          "stance": "qualifies",
+          "excerpt": "The combined profile Power is listed as the value used in Ghost Hunting."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_cc4a87d14882",
+      "decision": "approve",
+      "primary_domain": "warden_power",
+      "secondary_domains": [
+        "bloodtide",
+        "catacombs",
+        "fishing",
+        "ghost_hunting",
+        "warden_attributes"
+      ],
+      "note": "Power remains primary. The fact explicitly names four mode contexts and says Catacombs use the Power of Wardens with matching Attributes; keep the Attribute dependency visible.",
+      "evidence": [
+        {
+          "source_id": "wiki_power",
+          "domain_id": "warden_power",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — sections 'What Power Does' and 'Total Power'.",
+          "stance": "qualifies",
+          "excerpt": "The page distinguishes individual Warden Power from combined profile Power."
+        },
+        {
+          "source_id": "wiki_power",
+          "domain_id": "fishing",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — section 'What Power Does'.",
+          "stance": "qualifies",
+          "excerpt": "Fishing is listed as a Power-dependent activity."
+        },
+        {
+          "source_id": "wiki_power",
+          "domain_id": "bloodtide",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — section 'What Power Does'.",
+          "stance": "qualifies",
+          "excerpt": "Bloodtide is listed as a Power-dependent activity."
+        },
+        {
+          "source_id": "wiki_power",
+          "domain_id": "ghost_hunting",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — section 'Total Power'.",
+          "stance": "qualifies",
+          "excerpt": "The combined Power of all Wardens is used in Ghost Hunting."
+        },
+        {
+          "source_id": "wiki_power",
+          "domain_id": "catacombs",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — section describing Catacombs and relevant Attributes.",
+          "stance": "qualifies",
+          "excerpt": "The page states Catacombs use Power from Wardens with relevant Attributes."
+        },
+        {
+          "source_id": "wiki_power",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Power — same Catacombs passage.",
+          "stance": "qualifies",
+          "excerpt": "The mode-specific Power use is conditioned on the Warden's relevant Attributes."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_300b171d93b3",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "masquerade"
+      ],
+      "note": "Intimacy is a relationship metric. Masquerade is one of the named ways to gain it after the relevant encounter state.",
+      "evidence": [
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Intimacy'.",
+          "stance": "qualifies",
+          "excerpt": "The page lists Intimacy Items, Gifts and Masquerade encounters as Intimacy sources."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "masquerade",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Intimacy / Masquerade encounters'.",
+          "stance": "qualifies",
+          "excerpt": "Masquerade encounters with the Lover are a listed source of Intimacy."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_31a1c9e49140",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "masquerade"
+      ],
+      "note": "Intimacy and Attraction are separate Lover relationship metrics; Masquerade encounters affect Intimacy, not the general definition of Attraction.",
+      "evidence": [
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — sections 'Intimacy' and 'Attraction'.",
+          "stance": "qualifies",
+          "excerpt": "The page describes Intimacy and Attraction as separate metrics with different item/gift sources."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "masquerade",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Intimacy'.",
+          "stance": "qualifies",
+          "excerpt": "Masquerade encounters are listed as an Intimacy source."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_30946b284556",
+      "decision": "approve",
+      "primary_domain": "warden_attributes",
+      "secondary_domains": [
+        "conclave",
+        "lover_relationships"
+      ],
+      "note": "Allure is the primary stat. The fact lists Conclave Seals and Scarlet Bonds as sources, so both source systems remain linked.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Allure'.",
+          "stance": "qualifies",
+          "excerpt": "The page lists Allure as one of the four Warden Attributes and enumerates its improvement sources."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "conclave",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Allure / Conclave Seals'.",
+          "stance": "qualifies",
+          "excerpt": "Conclave Seals are listed among the sources that can improve Allure."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Allure / Scarlet Bonds'.",
+          "stance": "qualifies",
+          "excerpt": "Scarlet Bonds are listed among the sources that can improve Allure."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_717373061c40",
+      "decision": "approve",
+      "primary_domain": "warden_attributes",
+      "secondary_domains": [
+        "conclave",
+        "familiars",
+        "lover_relationships"
+      ],
+      "note": "Strength is the primary stat. The fact lists Conclave Seals, Familiar Boons and Scarlet Bonds as separate improvement sources.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Strength'.",
+          "stance": "qualifies",
+          "excerpt": "The page lists Strength as a Warden Attribute and enumerates its improvement sources."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "conclave",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Strength / Conclave Seals'.",
+          "stance": "qualifies",
+          "excerpt": "Conclave Seals are listed as a Strength improvement source."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "familiars",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Strength / Familiar Boons'.",
+          "stance": "qualifies",
+          "excerpt": "Selected Familiar Boons are listed as a Strength improvement source."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Strength / Scarlet Bonds'.",
+          "stance": "qualifies",
+          "excerpt": "Scarlet Bonds are listed as a Strength improvement source."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_3ad06ed9af17",
+      "decision": "approve",
+      "primary_domain": "warden_attributes",
+      "secondary_domains": [
+        "conclave",
+        "lover_relationships"
+      ],
+      "note": "Spirit is the primary stat. Conclave Seals and Scarlet Bonds are explicit contributing systems.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Spirit'.",
+          "stance": "qualifies",
+          "excerpt": "The page lists Spirit as one of the four Warden Attributes."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "conclave",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Spirit / Conclave Seals'.",
+          "stance": "qualifies",
+          "excerpt": "Conclave Seals are listed as a Spirit improvement source."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Spirit / Scarlet Bonds'.",
+          "stance": "qualifies",
+          "excerpt": "Scarlet Bonds are listed as a Spirit improvement source."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_e43868a08779",
+      "decision": "approve",
+      "primary_domain": "warden_attributes",
+      "secondary_domains": [
+        "conclave",
+        "lover_relationships"
+      ],
+      "note": "Intellect is the primary stat. Conclave Seals and Scarlet Bonds are explicit contributing systems.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Intellect'.",
+          "stance": "qualifies",
+          "excerpt": "The page lists Intellect as one of the four Warden Attributes."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "conclave",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Intellect / Conclave Seals'.",
+          "stance": "qualifies",
+          "excerpt": "Conclave Seals are listed as an Intellect improvement source."
+        },
+        {
+          "source_id": "src_fandom_attributes",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Attributes — section 'Intellect / Scarlet Bonds'.",
+          "stance": "qualifies",
+          "excerpt": "Scarlet Bonds are listed as an Intellect improvement source."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_f1f4c63642d5",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "note": "Affinity is spent in the Lover relationship system to level Scarlet Bonds; the resulting bonuses affect the associated Warden's Attributes.",
+      "evidence": [
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Scarlet Bonds'.",
+          "stance": "qualifies",
+          "excerpt": "Affinity is listed as the resource used to level a Lover's Scarlet Bonds."
+        },
+        {
+          "source_id": "gvo_lovers_overview",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampires.com/en/lovers-overview/ — section 'Scarlet Bonds'.",
+          "stance": "qualifies",
+          "excerpt": "Scarlet Bonds are described as providing attribute bonuses to the associated Warden."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_099f70e0f6cb",
+      "decision": "approve",
+      "primary_domain": "bloodtide",
+      "secondary_domains": [
+        "guild_economy",
+        "guild_management"
+      ],
+      "note": "Bloodtide is primary. Unlock permissions belong to Guild management, while Guild Wealth and Diamonds are payment/economy inputs.",
+      "evidence": [
+        {
+          "source_id": "fandom_bloodtide",
+          "domain_id": "bloodtide",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide — section 'Map Unlocks'.",
+          "stance": "qualifies",
+          "excerpt": "The page describes unlocking Bloodtide maps as part of the Bloodtide activity."
+        },
+        {
+          "source_id": "fandom_bloodtide",
+          "domain_id": "guild_management",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide — section 'Map Unlock Roles'.",
+          "stance": "qualifies",
+          "excerpt": "Guildmaster, Officer and Veteran roles are listed as having map-unlock permissions."
+        },
+        {
+          "source_id": "fandom_bloodtide",
+          "domain_id": "guild_economy",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Bloodtide — section 'Unlock Costs'.",
+          "stance": "qualifies",
+          "excerpt": "Guild Wealth and Diamonds are listed as resources used by eligible Guild roles to unlock maps."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_0c5803c98dd5",
+      "decision": "approve",
+      "primary_domain": "masquerade",
+      "secondary_domains": [
+        "lover_relationships"
+      ],
+      "note": "Masquerade is the encounter system; the resulting Intimacy gain is a Lover relationship effect.",
+      "evidence": [
+        {
+          "source_id": "wiki_masquerade",
+          "domain_id": "masquerade",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Masquerade — section 'Lover Encounters'.",
+          "stance": "qualifies",
+          "excerpt": "The page describes meeting a Lover in Masquerade after seduction."
+        },
+        {
+          "source_id": "wiki_masquerade",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Masquerade — section 'Intimacy from Encounters'.",
+          "stance": "qualifies",
+          "excerpt": "A post-seduction encounter can grant Intimacy."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_0dbaf99241a2",
+      "decision": "approve",
+      "primary_domain": "rite_of_war",
+      "secondary_domains": [
+        "events"
+      ],
+      "note": "Rite of War is the primary system. The Battle Stage window is its event schedule, expressed relative to in-game Reset rather than local time.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_row",
+          "domain_id": "rite_of_war",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Rite_of_War — section 'Battle Stage'.",
+          "stance": "qualifies",
+          "excerpt": "The Battle Stage opens relative to Saturday Reset and has a defined duration."
+        },
+        {
+          "source_id": "src_fandom_row",
+          "domain_id": "events",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Rite_of_War — section 'Battle Stage'.",
+          "stance": "qualifies",
+          "excerpt": "The entry is a scheduled stage within the wider event calendar."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_101fefb1bb77",
+      "decision": "approve",
+      "primary_domain": "underworld",
+      "secondary_domains": [],
+      "note": "The cooldown belongs to the Underworld team/raid system. Mentioning a Lover as a team member does not make this a Lover-relationship mechanic.",
+      "evidence": [
+        {
+          "source_id": "src_fandom_underworld",
+          "domain_id": "underworld",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Underworld — section 'Team Cooldowns'.",
+          "stance": "qualifies",
+          "excerpt": "After harvesting, losing a raid or failing a raid, the team members remain on cooldown until the next day."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_5c08720a65a4",
+      "decision": "change",
+      "primary_domain": "lover_lodge",
+      "secondary_domains": [
+        "lover_relationships"
+      ],
+      "note": "Use Lover's Lodge as the primary domain rather than the broad Lover-relationship parent: this record describes the Lodge Party queue and its selection rule. Attraction remains a secondary Lover relationship metric.",
+      "evidence": [
+        {
+          "source_id": "fandom_lodge",
+          "domain_id": "lover_lodge",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lover%27s_Lodge — section 'Party Selection'.",
+          "stance": "qualifies",
+          "excerpt": "The five Lovers with the highest Attraction are automatically queued for Lover's Lodge."
+        },
+        {
+          "source_id": "fandom_lodge",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lover%27s_Lodge — section 'Party Selection'.",
+          "stance": "qualifies",
+          "excerpt": "Attraction is the metric used to select the Lodge Party."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_0d37aae29de7",
+      "decision": "approve",
+      "primary_domain": "wild_hunt",
+      "secondary_domains": [
+        "warden_attributes"
+      ],
+      "note": "Wild Hunt is the primary collection/set. The listed Warden-to-Attribute mapping is the set's stat classification.",
+      "evidence": [
+        {
+          "source_id": "fandom_summon_wildhunt",
+          "domain_id": "wild_hunt",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Wild_Hunt — section 'Summon Set'.",
+          "stance": "qualifies",
+          "excerpt": "The page lists the Wild Hunt set and its four Wardens."
+        },
+        {
+          "source_id": "fandom_summon_wildhunt",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Wild_Hunt — section 'Warden Attribute Specialties'.",
+          "stance": "qualifies",
+          "excerpt": "The listed Wardens are mapped to Intellect, Spirit, Strength and Allure respectively."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_8f5abad19520",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "heirs",
+        "warden_attributes"
+      ],
+      "note": "The mechanic is a Lover relationship progression rule: Intimacy unlocks Scarlet Bonds. Its downstream effects reach Heirs' starting Attributes and growth, so preserve both linked systems.",
+      "evidence": [
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Intimacy / Scarlet Bonds'.",
+          "stance": "supports",
+          "excerpt": "Increasing Intimacy unlocks Scarlet Bonds."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "heirs",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Scarlet Bonds / Children'.",
+          "stance": "supports",
+          "excerpt": "The page describes the effect of Intimacy and Scarlet Bonds on Children."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Scarlet Bonds / Children'.",
+          "stance": "supports",
+          "excerpt": "The page states that the linked Child's initial Attributes and Attribute growth can improve."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_be2ecb526d39",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "heirs",
+        "warden_attributes"
+      ],
+      "note": "The ten Levels of Love are a Lover relationship progression system. Child Attribute buffs and the reduced number of upper-level slots are downstream family effects; keep them linked to Heirs.",
+      "evidence": [
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Relationships / Levels of Love'.",
+          "stance": "supports",
+          "excerpt": "The Relationships system has ten Levels of Love, with slot availability changing at upper levels."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "heirs",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Levels of Love / Children'.",
+          "stance": "supports",
+          "excerpt": "Higher Levels of Love provide Attribute buffs to the Lover's Children."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Levels of Love / Children'.",
+          "stance": "supports",
+          "excerpt": "The described child buffs affect Attributes."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_7741291e1444",
+      "decision": "approve",
+      "primary_domain": "lover_relationships",
+      "secondary_domains": [
+        "masquerade",
+        "heirs",
+        "warden_attributes"
+      ],
+      "note": "The fact is primarily about Lover Intimacy and Scarlet Bond progression. Masquerade is one Intimacy source; the effect on Children is a separate Heir/Attribute consequence.",
+      "evidence": [
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "lover_relationships",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — sections 'Intimacy' and 'Scarlet Bonds'.",
+          "stance": "supports",
+          "excerpt": "Intimacy rises from items/gifts and unlocks Scarlet Bonds."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "masquerade",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Intimacy / Masquerade encounters'.",
+          "stance": "supports",
+          "excerpt": "Masquerade encounters are listed as one source of Intimacy."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "heirs",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Scarlet Bonds / Children'.",
+          "stance": "supports",
+          "excerpt": "The page describes effects on Children's initial Attributes and later growth."
+        },
+        {
+          "source_id": "fandom_lovers",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampirestwilightsun.fandom.com/wiki/Lovers — section 'Scarlet Bonds / Children'.",
+          "stance": "supports",
+          "excerpt": "The described downstream bonuses apply to the Child's Attributes."
+        }
+      ]
+    }
+  ]
+}

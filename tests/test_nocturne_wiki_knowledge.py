@@ -23,9 +23,19 @@ class WikiKnowledgeTests(unittest.TestCase):
         (package / "sources.json").write_text(json.dumps({"items": [
             {"source_id": "wiki_banquet", "name": "Game Wiki — Banquet", "reliability": "community"},
             {"source_id": "wiki_event", "name": "Game Wiki — Event", "reliability": "community"},
+            {"source_id": "wiki_power", "name": "Game Wiki — Power", "reliability": "community"},
         ]}, ensure_ascii=False), encoding="utf-8")
-        for filename in ("entities.json", "relations.json"):
-            (package / filename).write_text(json.dumps({"items": []}), encoding="utf-8")
+        (package / "entities.json").write_text(json.dumps({"items": [
+            {
+                "entity_id": "metric_power",
+                "entity_type": "metric",
+                "name": "Power",
+                "name_ru": "Боевая мощь",
+                "aliases": ["Warden Power", "Боевая мощь"],
+                "source_status": "community",
+            },
+        ]}, ensure_ascii=False), encoding="utf-8")
+        (package / "relations.json").write_text(json.dumps({"items": []}), encoding="utf-8")
         (package / "facts.json").write_text(json.dumps({"items": [
             {
                 "fact_id": "kb_banquet_unlock", "subject": "mode:Banquet",
@@ -55,12 +65,36 @@ class WikiKnowledgeTests(unittest.TestCase):
                 "status": "rejected", "source_ids": ["wiki_banquet"],
                 "observed_at": "2026-12-17", "category": "mechanics",
             },
+            {
+                "fact_id": "kb_power_definition",
+                "subject": "metric:Power",
+                "subject_entity_id": "metric_power",
+                "predicate": "definition",
+                "value": "Warden Power is a separate combat metric.",
+                "value_ru": "Боевая мощь — отдельный боевой показатель Смотрителя.",
+                "status": "community",
+                "source_ids": ["wiki_power"],
+                "observed_at": "2026-12-17",
+                "category": "progress_metric",
+            },
         ]}, ensure_ascii=False), encoding="utf-8")
         self.knowledge = GameKnowledge(self.data, self.assets, self.store)
 
     def tearDown(self):
         self.store.close()
         self.temp.cleanup()
+
+    def test_entity_name_ru_is_attached_to_retrieved_wiki_fact(self):
+        facts = self.knowledge.search_wiki_facts("Боевая мощь", limit=10)
+        fact = next(item for item in facts if item["fact_id"] == "kb_power_definition")
+        self.assertEqual(fact["subject"], "metric:Power")
+        self.assertEqual(fact["subject_ru"], "Боевая мощь")
+        self.assertEqual(fact["entity_name_en"], "Power")
+        context = self.knowledge.format_wiki_context([fact])
+        self.assertIn("Боевая мощь / definition", context)
+        self.assertIn("Community/Fandom и подробные руководства игроков", context)
+        offered = self.knowledge.wiki_facts_for_expert([fact])
+        self.assertIn("Боевая мощь / definition", offered[0]["predicate"])
 
     def test_banquet_query_retrieves_wiki_mechanics_not_unrelated_events(self):
         facts = self.knowledge.search_wiki_facts(
@@ -243,6 +277,28 @@ class WikiKnowledgeTests(unittest.TestCase):
         self.assertEqual(len(docs), 1)
         self.assertEqual(docs[0]["language"], "en")
         self.assertEqual(docs[0]["source"], "community/en-warden-progression.md")
+
+    def test_community_guide_context_does_not_frame_player_guides_as_weak_sources(self):
+        knowledge = self.knowledge
+        knowledge._sources = [{
+            "id": "guide_source",
+            "source_id": "guide_source",
+            "title": "Experienced Player Guide",
+            "url": "https://example.com/guide",
+            "source_type": "community_guide",
+            "trust": "medium",
+            "notes": "Detailed strategy guide.",
+        }]
+        docs = [{
+            "title": "Experienced Player Guide",
+            "source": "external:guide_source",
+            "category": "guide",
+            "excerpt": "A practical strategy for the game.",
+        }]
+        context = knowledge.format_guide_context(docs)
+        self.assertIn("полноценный практический источник", context)
+        self.assertNotIn("не является официальной документацией разработчика", context)
+        self.assertNotIn("Уровень доверия: medium", context)
 
     def test_russian_translation_citation_points_to_original_source(self):
         knowledge = self.knowledge

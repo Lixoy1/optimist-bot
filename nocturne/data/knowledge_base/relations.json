@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-relations/2",
   "snapshot_date": "2026-12-18",
-  "count": 114,
+  "count": 132,
   "items": [
     {
       "relation_id": "rel_1953d174716f",
@@ -976,11 +976,13 @@
       ],
       "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
       "import_state": "review_candidate",
-      "from_entity_id": null,
+      "from_entity_id": "feature_conclave_seals",
       "to_entity_id": "metric_dominance",
       "from_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "feature_conclave_seals"
+        ]
       },
       "to_resolution": {
         "status": "resolved",
@@ -1000,11 +1002,13 @@
       ],
       "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
       "import_state": "review_candidate",
-      "from_entity_id": null,
+      "from_entity_id": "feature_conclave_seals",
       "to_entity_id": "metric_power",
       "from_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "feature_conclave_seals"
+        ]
       },
       "to_resolution": {
         "status": "resolved",
@@ -1025,7 +1029,7 @@
       "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
       "import_state": "review_candidate",
       "from_entity_id": "game_system_bloodtide",
-      "to_entity_id": null,
+      "to_entity_id": "game_system_guild",
       "from_resolution": {
         "status": "resolved",
         "candidate_entity_ids": [
@@ -1033,8 +1037,10 @@
         ]
       },
       "to_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_guild"
+        ]
       }
     },
     {
@@ -1127,14 +1133,16 @@
       "comment": "Кандидат связи из Fandom; перед импортом разрешить entity_id/aliases в Core v2 и проверить отсутствие дубля.",
       "import_state": "review_candidate",
       "from_entity_id": null,
-      "to_entity_id": null,
+      "to_entity_id": "game_system_attributes",
       "from_resolution": {
         "status": "unresolved",
         "candidate_entity_ids": []
       },
       "to_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_attributes"
+        ]
       }
     },
     {
@@ -1928,11 +1936,13 @@
       ],
       "comment": "Does not imply contribution to Power.",
       "import_state": "review_candidate",
-      "from_entity_id": null,
+      "from_entity_id": "feature_conclave_seals",
       "to_entity_id": "metric_dominance",
       "from_resolution": {
-        "status": "unresolved",
-        "candidate_entity_ids": []
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "feature_conclave_seals"
+        ]
       },
       "to_resolution": {
         "status": "resolved",
@@ -2944,6 +2954,481 @@
         "status": "resolved",
         "candidate_entity_ids": [
           "event_sinistria"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_harker_alexis_20261219",
+      "from_entity": "Alexis",
+      "to_entity": "Harker",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "wiki_harker"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_alexis",
+      "to_entity_id": "warden_harker",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_alexis"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_harker"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_aurelia_estella_20261219",
+      "from_entity": "Estella/Nick",
+      "to_entity": "Aurelia",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "wiki_aurelia"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_estella",
+      "to_entity_id": "warden_aurelia",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_estella"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_aurelia"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_william_ruby_20261219",
+      "from_entity": "Ruby/Redd",
+      "to_entity": "William",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "wiki_william"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_ruby",
+      "to_entity_id": "warden_william",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_ruby"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_william"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_gilgamesh_inanna_20261219",
+      "from_entity": "Inanna/Enki",
+      "to_entity": "Gilgamesh",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "wiki_gilgamesh"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_inanna",
+      "to_entity_id": "warden_gilgamesh",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_inanna"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_gilgamesh"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_alastair_ava_20261219",
+      "from_entity": "Ava/Ace",
+      "to_entity": "Alastair",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_ava",
+      "to_entity_id": "warden_alastair",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_ava"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_alastair"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_victor_mary_20261219",
+      "from_entity": "Mary/Martin",
+      "to_entity": "Victor",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_mary",
+      "to_entity_id": "warden_victor",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_mary"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_victor"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_tomas_isabella_20261219",
+      "from_entity": "Isabella/Izan",
+      "to_entity": "Tomas",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_isabella",
+      "to_entity_id": "warden_tomas",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_isabella"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_tomas"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_lawrence_michelle_20261219",
+      "from_entity": "Michelle/Michael",
+      "to_entity": "Lawrence",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_michelle",
+      "to_entity_id": "warden_lawrence",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_michelle"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_lawrence"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_family_contains_lovers",
+      "from_entity": "Family",
+      "to_entity": "Lovers",
+      "type": "contains",
+      "status": "community",
+      "source_ids": [
+        "wiki_family",
+        "src_bluestacks_family_guide"
+      ],
+      "comment": "Family содержит раздел партнёров.",
+      "import_state": "resolved",
+      "from_entity_id": "game_system_family",
+      "to_entity_id": "game_system_lovers",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_family"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_lovers"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_family_contains_nursery",
+      "from_entity": "Family",
+      "to_entity": "Nursery",
+      "type": "contains",
+      "status": "community",
+      "source_ids": [
+        "wiki_family",
+        "src_ldplayer_family_guide"
+      ],
+      "comment": "Family содержит Ясли для новорождённых Наследников.",
+      "import_state": "resolved",
+      "from_entity_id": "game_system_family",
+      "to_entity_id": "game_system_nursery",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_family"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_nursery"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_family_contains_school",
+      "from_entity": "Family",
+      "to_entity": "School",
+      "type": "contains",
+      "status": "community",
+      "source_ids": [
+        "wiki_family",
+        "src_ldplayer_family_guide"
+      ],
+      "comment": "Family содержит Школу для обучения Наследников.",
+      "import_state": "resolved",
+      "from_entity_id": "game_system_family",
+      "to_entity_id": "game_system_school",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_family"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_school"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_family_contains_lodge",
+      "from_entity": "Family",
+      "to_entity": "Lover's Lodge",
+      "type": "contains",
+      "status": "community",
+      "source_ids": [
+        "wiki_family",
+        "src_ldplayer_family_guide"
+      ],
+      "comment": "Family содержит Домик партнёров.",
+      "import_state": "resolved",
+      "from_entity_id": "game_system_family",
+      "to_entity_id": "game_system_lover_s_lodge",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_family"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_lover_s_lodge"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_family_contains_marriage",
+      "from_entity": "Family",
+      "to_entity": "Marriage",
+      "type": "contains",
+      "status": "community",
+      "source_ids": [
+        "wiki_family",
+        "src_bluestacks_family_guide"
+      ],
+      "comment": "Family содержит систему браков взрослых Наследников.",
+      "import_state": "resolved",
+      "from_entity_id": "game_system_family",
+      "to_entity_id": "game_system_marriage",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_family"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_marriage"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_nursery_progresses_to_school",
+      "from_entity": "Nursery",
+      "to_entity": "School",
+      "type": "progresses_to",
+      "status": "community",
+      "source_ids": [
+        "src_ldplayer_family_guide"
+      ],
+      "comment": "После начального этапа Наследники переходят из Яслей к обучению в Школе; последовательность описана старым сторонним руководством.",
+      "import_state": "resolved",
+      "from_entity_id": "game_system_nursery",
+      "to_entity_id": "game_system_school",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_nursery"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_school"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_school_heirs_enter_marriage",
+      "from_entity": "School",
+      "to_entity": "Marriage",
+      "type": "adult_heirs_eligible_for",
+      "status": "community",
+      "source_ids": [
+        "src_ldplayer_family_guide",
+        "src_worldofgeek_dominance_guide"
+      ],
+      "comment": "Взрослые Наследники после обучения могут участвовать в браках; точные текущие критерии проверять в клиенте.",
+      "import_state": "resolved",
+      "from_entity_id": "game_system_school",
+      "to_entity_id": "game_system_marriage",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_school"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_marriage"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_proposal_rings_used_for_marriage",
+      "from_entity": "Proposal Rings",
+      "to_entity": "Marriage",
+      "type": "used_for_proposal",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_rings"
+      ],
+      "comment": "Брачные кольца используются в предложениях брака; ранги и совместимость приведены в Wiki сообщества.",
+      "import_state": "resolved",
+      "from_entity_id": "item_proposal_rings",
+      "to_entity_id": "game_system_marriage",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "item_proposal_rings"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_marriage"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_ring_crafting_upgrades_proposal_rings",
+      "from_entity": "Ring Synthesis",
+      "to_entity": "Proposal Rings",
+      "type": "upgrades",
+      "status": "community",
+      "source_ids": [
+        "src_fandom_rings"
+      ],
+      "comment": "Официальные заметки подтверждают синтез колец в целом; отнесение его именно к Proposal Rings опирается на Wiki сообщества, не на прямую спецификацию разработчика.",
+      "import_state": "resolved",
+      "from_entity_id": "game_system_ring_crafting",
+      "to_entity_id": "item_proposal_rings",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_ring_crafting"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "item_proposal_rings"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_lovers_can_produce_heirs",
+      "from_entity": "Lovers",
+      "to_entity": "Nursery",
+      "type": "may_produce_heirs",
+      "status": "community",
+      "source_ids": [
+        "src_gov_partner_overview",
+        "src_bluestacks_family_guide"
+      ],
+      "comment": "Обычные Свидания могут с некоторой вероятностью привести к рождению Наследника; прямая Романтика в источниках описывается как более предсказуемый способ, если есть свободное место.",
+      "import_state": "resolved",
+      "from_entity_id": "game_system_lovers",
+      "to_entity_id": "game_system_nursery",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_lovers"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "game_system_nursery"
         ]
       }
     }

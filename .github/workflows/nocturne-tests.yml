@@ -12,6 +12,7 @@ on:
       - main
       - feature/nocturne-core-v2-foundation
       - feature/nocturne-master-v2-integration
+      - feature/nocturne-domain-routing
       - 'deploy/nocturne-*'
 
 jobs:
@@ -33,3 +34,50 @@ jobs:
         run: bash -n deploy/install-nocturne-vps.sh
       - name: Run NOCTURNE tests
         run: python -m unittest discover -s tests -p "test_nocturne_*.py" -v
+      - name: Generate read-only knowledge domain audit
+        env:
+          AUDIT_DIR: ${{ runner.temp }}/nocturne-domain-audit
+        run: |
+          python -m nocturne.core_v2.domain_audit \
+            --package ./nocturne/data/knowledge_base \
+            --output-dir "$AUDIT_DIR"
+          cat "$AUDIT_DIR/audit_summary.json"
+      - name: Upload knowledge domain audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: nocturne-domain-audit
+          path: ${{ runner.temp }}/nocturne-domain-audit/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Generate prioritized read-only domain review queue
+        env:
+          AUDIT_DIR: ${{ runner.temp }}/nocturne-domain-audit
+          REVIEW_DIR: ${{ runner.temp }}/nocturne-domain-review
+        run: |
+          python -m nocturne.core_v2.domain_review build \
+            --audit-dir "$AUDIT_DIR" \
+            --output-dir "$REVIEW_DIR"
+          cat "$REVIEW_DIR/review_queue_summary.json"
+      - name: Validate partial P0 domain review decisions (validation only)
+        env:
+          REVIEW_DIR: ${{ runner.temp }}/nocturne-domain-review
+        run: |
+          python -m nocturne.core_v2.domain_review validate \
+            --queue-dir "$REVIEW_DIR" \
+            --decisions ./nocturne/data/reviews/2026-12-19_p0_domain_decisions.json \
+            --report "$REVIEW_DIR/review_decisions_validation.json"
+      - name: Validate P1 cross-domain decisions (validation only)
+        env:
+          REVIEW_DIR: ${{ runner.temp }}/nocturne-domain-review
+        run: |
+          python -m nocturne.core_v2.domain_review validate \
+            --queue-dir "$REVIEW_DIR" \
+            --decisions ./nocturne/data/reviews/2026-12-19_p1_cross_domain_decisions.json \
+            --report "$REVIEW_DIR/p1_review_decisions_validation.json"
+      - name: Upload prioritized domain review queue
+        uses: actions/upload-artifact@v4
+        with:
+          name: nocturne-domain-review-queue
+          path: ${{ runner.temp }}/nocturne-domain-review/
+          if-no-files-found: error
+          retention-days: 7

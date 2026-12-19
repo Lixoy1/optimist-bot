@@ -2673,8 +2673,10 @@ class NocturneApplication:
         )
         docs = knowledge_result["guides"]
         wiki_facts = knowledge_result["wiki_facts"]
+        wiki_relations = self.knowledge.search_wiki_relations(guide_query, wiki_facts, limit=12)
         guide_context = self.knowledge.format_guide_context(docs)
         wiki_context = self.knowledge.format_wiki_context(wiki_facts)
+        wiki_relation_context = self.knowledge.format_wiki_relations_context(wiki_relations)
         recent_context = "\n".join(
             [user_text, *(item["content"] for item in history[-6:])]
         )
@@ -2742,7 +2744,7 @@ class NocturneApplication:
                 format_game_domain_context(
                     user_text, docs, contextual_query=contextual_domain_query
                 ),
-                guide_context, wiki_context, entity_context, calculator_context, core_context
+                guide_context, wiki_context, wiki_relation_context, entity_context, calculator_context, core_context
             ) if part
         ]
         knowledge_context = "\n\n---\n\n".join(context_parts)
@@ -2973,7 +2975,13 @@ class NocturneApplication:
                     offered_facts.extend(
                         self.core_knowledge.event_evidence_bundle(guide_query)
                     )
-                offered_relations = core_relations
+                offered_relations = []
+                seen_relation_ids: set[str] = set()
+                for relation in [*wiki_relations, *core_relations]:
+                    relation_id = str(relation.get("relation_id") or "")
+                    if relation_id and relation_id not in seen_relation_ids:
+                        offered_relations.append(relation)
+                        seen_relation_ids.add(relation_id)
                 offered_calculations = (
                     [{"calculation_id": "calculator:current", "result": calculator_context}]
                     if calculator_context else []

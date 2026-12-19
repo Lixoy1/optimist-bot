@@ -116,7 +116,7 @@ class NocturneCoreV2Tests(unittest.TestCase):
         self.assertFalse(second.applied)
         self.assertEqual(first.schema_sha256,second.schema_sha256)
         self.assertEqual(
-            self.conn.execute("SELECT COUNT(*) FROM nocturne_core_schema_migrations").fetchone()[0],2
+            self.conn.execute("SELECT COUNT(*) FROM nocturne_core_schema_migrations").fetchone()[0],7
         )
 
     def test_local_catalogue_import_is_archive_only_and_idempotent(self):
@@ -229,7 +229,7 @@ class NocturneCoreV2Tests(unittest.TestCase):
         context = adapter.format_context("Расскажи про Лоренцо и его таланты")
         self.assertIn("ОТКЛОНЕНО", context)
 
-    def test_existing_version_one_database_upgrades_to_v2_additively(self):
+    def test_existing_version_one_database_upgrades_to_latest_schema_additively(self):
         from nocturne.core_v2.migrations import MIGRATION_TABLE, SCHEMA_PATH
 
         schema_text = SCHEMA_PATH.read_text(encoding="utf-8")
@@ -255,13 +255,13 @@ class NocturneCoreV2Tests(unittest.TestCase):
         backup = self.root / "version-one-before-events.bak"
         result = apply_core_schema(self.conn, backup_path=backup)
         self.assertTrue(result.applied)
-        self.assertEqual(result.version, 2)
+        self.assertEqual(result.version, 7)
         self.assertTrue(backup.is_file())
         self.assertEqual(
             self.conn.execute(
                 f"SELECT MAX(version) FROM {MIGRATION_TABLE}"
             ).fetchone()[0],
-            2,
+            7,
         )
         self.assertEqual(
             self.conn.execute(
@@ -276,6 +276,19 @@ class NocturneCoreV2Tests(unittest.TestCase):
         }
         self.assertIn("event_aliases", tables)
         self.assertIn("event_template_evidence", tables)
+        self.assertIn("game_domains", tables)
+        self.assertIn("fact_domain_links", tables)
+        seeded_domains = {
+            row[0] for row in self.conn.execute("SELECT domain_id FROM game_domains")
+        }
+        self.assertIn("dark_lake_temple", seeded_domains)
+        self.assertIn("events", seeded_domains)
+        self.assertIn("rankings", seeded_domains)
+        self.assertIn("account_progression", seeded_domains)
+        self.assertIn("account_dominance", seeded_domains)
+        self.assertIn("warden_dominance", seeded_domains)
+        self.assertIn("intimacy_dominance", seeded_domains)
+        self.assertIn("warden_power", seeded_domains)
         self.assertEqual(self.conn.execute("PRAGMA foreign_key_check").fetchall(), [])
 
         backup_conn = sqlite3.connect(backup)

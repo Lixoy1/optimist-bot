@@ -8,10 +8,50 @@ from nocturne.game.calculator import (
     calc_achievable_exp_talent_points,
     calc_bag_points,
     calc_guild_exp,
+    calc_warden_power_estimate,
 )
 
 
 class CalculatorTests(unittest.TestCase):
+    def test_warden_power_estimate_uses_separate_talent_and_book_inputs(self):
+        result = calc_warden_power_estimate(
+            warden_level=100,
+            total_strength_talents=20,
+            strength_book_bonus=400,
+        )
+        self.assertEqual(result["talent_component"], 40000)
+        self.assertEqual(result["book_component"], 2000)
+        self.assertEqual(result["estimated_power"], 42000)
+        self.assertEqual(result["rounded_power"], 42000)
+        self.assertEqual(result["model"], "community_guide_estimate")
+
+    def test_warden_power_estimate_rejects_negative_inputs(self):
+        with self.assertRaises(ValueError):
+            calc_warden_power_estimate(100, -1, 400)
+        with self.assertRaises(ValueError):
+            calc_warden_power_estimate(100, 20, -1)
+
+    def test_power_calculator_command_returns_a_community_estimate(self):
+        with tempfile.TemporaryDirectory() as temp:
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            answer = calculator.execute([
+                "мощь", "уровень=100", "множители_талантов_силы=20",
+                "бонус_книг_силы=400",
+            ])
+            self.assertIn("Оценка Боевой мощи Смотрителя", answer)
+            self.assertIn("Итоговая оценка: 42 000", answer)
+            self.assertIn("рабочей модели сообщества", answer)
+            self.assertNotIn("не подтверждено разработчиком", answer)
+
+    def test_natural_power_question_uses_named_formula_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            context = calculator.context_for_question(
+                "Посчитай Боевую мощь: уровень 100, сумма множителей талантов Силы 20, бонус книг Силы 400"
+            )
+            self.assertIn("Итоговая оценка: 42 000", context)
+            self.assertIn("Множители талантов Силы", context)
+
     def test_guild_donations_are_limited_by_days_and_large_first(self):
         result = calc_guild_exp(
             {4005: 1, 4002: 3, 4821: 5},

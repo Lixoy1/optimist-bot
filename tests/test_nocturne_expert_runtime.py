@@ -2,8 +2,10 @@ import json
 import unittest
 
 from nocturne.expert.runtime import (
+    _numeric_evidence_sets,
     _safe_fallback,
     build_expert_contract,
+    build_expert_natural_language_context,
     complete_expert_reply,
     should_use_expert_contract,
 )
@@ -130,6 +132,58 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("ev_1", prompt)
         self.assertIn("Отклонённое или ограниченное evidence никогда не подтверждает claim", prompt)
         self.assertIn("executable=false", prompt)
+        self.assertIn("никаких «по гайдам»", prompt)
+        self.assertIn("происхождение фактов остаются внутренними", prompt)
+        self.assertIn("Сила (Strength)", prompt)
+        self.assertIn("Смотритель (Warden)", prompt)
+        self.assertIn("Партнёр (Lover)", prompt)
+        self.assertIn("Наследник (Heir)", prompt)
+        self.assertIn("Боевая мощь (Power)", prompt)
+        self.assertIn("Господство (Dominance)", prompt)
+        self.assertIn("Не требуй подтверждения от разработчика", prompt)
+        self.assertIn("Не выводи рост Power автоматически", prompt)
+
+    def test_natural_language_context_uses_russian_localized_terms_first(self):
+        prompt = build_expert_natural_language_context(
+            offered_facts=[{
+                "fact_id": "f_warden",
+                "status": "community",
+                "predicate": "Warden overview",
+                "value": "A Warden has Strength and Power.",
+            }],
+        )
+        self.assertIn("Смотритель (Warden)", prompt)
+        self.assertIn("Партнёр (Lover)", prompt)
+        self.assertIn("Наследник (Heir)", prompt)
+        self.assertIn("Боевая мощь (Power)", prompt)
+        self.assertIn("Господство (Dominance)", prompt)
+        self.assertIn("Арена (Arena)", prompt)
+        self.assertIn("Кровавый прилив (Bloodtide)", prompt)
+        self.assertIn("Летучие мыши (Bats)", prompt)
+        self.assertIn("Английское название давай в скобках", prompt)
+
+    def test_community_guide_numbers_are_working_evidence_not_auto_provisional(self):
+        facts = [{
+            "fact_id": "guide:ranking",
+            "status": "community",
+            "predicate": "event guide",
+            "value": "The player guide states the event normally opens after 7 days.",
+        }]
+        grounded, provisional, hypotheses = _numeric_evidence_sets(facts, [])
+        self.assertIn("7", grounded)
+        self.assertNotIn("7", provisional)
+        self.assertNotIn("7", hypotheses)
+
+    def test_contract_exposes_sources_only_after_explicit_request(self):
+        default_prompt = build_expert_contract(
+            offered_facts=self.facts, offered_relations=[], offered_calculations=[]
+        )
+        requested_prompt = build_expert_contract(
+            offered_facts=self.facts, offered_relations=[], offered_calculations=[],
+            show_sources=True,
+        )
+        self.assertIn("не называй их и не показывай ссылки без прямого запроса", default_prompt)
+        self.assertIn("Пользователь прямо запросил происхождение сведений", requested_prompt)
 
     async def test_valid_answer_is_unwrapped_to_natural_text(self):
         text = "Для перехода понадобится 120000 единиц крови."
@@ -329,9 +383,8 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
             "value": "Do not split rare resources across many wardens. Focus on one main team and match partners to the target attribute.",
         }
         answer = (
-            "По собранным гайдам сообщества лучше сначала определить основной состав "
-            "и не распылять редкие ресурсы между всеми Смотрителями. Партнёров подбирай "
-            "под профильные атрибуты команды."
+            "Сначала определи основной состав и не распыляй редкие ресурсы между всеми "
+            "Смотрителями. Партнёров подбирай под профильные атрибуты команды."
         )
         llm = FakeLLM([answer])
         result = await complete_expert_reply(
@@ -342,9 +395,54 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
             natural_language=True,
         )
         self.assertTrue(result.validated)
-        self.assertIn("не распылять редкие ресурсы", result.text)
+        self.assertIn("не распыляй редкие ресурсы", result.text)
+        self.assertNotIn("по собранным гайдам", result.text.casefold())
+        self.assertNotIn("источник", result.text.casefold())
         self.assertEqual(len(llm.calls), 1)
         self.assertIn("сначала используй найденные", llm.calls[0]["messages"][0]["content"])
+        self.assertIn("Не произноси названия файлов", llm.calls[0]["messages"][0]["content"])
+
+    async def test_natural_language_mode_strips_unsolicited_source_narration_but_keeps_advice(self):
+        answer = (
+            "По собранным гайдам сообщества сначала выбери основного Смотрителя. "
+            "Не распыляй редкие ресурсы между всеми. "
+            "Вот ссылка на гайд: https://example.com/guide"
+        )
+        llm = FakeLLM([answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Кого развивать?"}],
+            offered_facts=[{
+                "fact_id": "guide:1", "status": "community",
+                "predicate": "progression", "value": "Focus on one main Warden.",
+            }],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("основного Смотрителя", result.text)
+        self.assertIn("Не распыляй редкие ресурсы", result.text)
+        self.assertNotIn("гайдам", result.text.casefold())
+        self.assertNotIn("ссылка", result.text.casefold())
+        self.assertNotIn("example.com", result.text)
+        self.assertIn("unsolicited_source_narration_removed", result.warnings)
+
+    async def test_explicit_source_request_allows_source_details(self):
+        answer = "Этот разбор опирается на конкретный материал."
+        llm = FakeLLM([answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Откуда ты это взял? Покажи ссылку."}],
+            offered_facts=[{
+                "fact_id": "guide:1", "status": "community",
+                "predicate": "progression", "value": "Focus on one main Warden.",
+            }],
+            natural_language=True,
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("Пользователь запросил происхождение сведений", llm.calls[0]["messages"][0]["content"])
+        self.assertIn("разбор опирается", result.text)
 
     async def test_natural_language_mode_keeps_numbers_present_in_community_guide(self):
         guide = {
@@ -353,7 +451,7 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
             "predicate": "event guide",
             "value": "Players observed that the ranked event usually opens after 7 days.",
         }
-        answer = "По наблюдениям игроков, рейтинговое событие обычно открывается после 7 дней."
+        answer = "Рейтинговое событие обычно открывается примерно через 7 дней; точный срок зависит от расписания сервера."
         llm = FakeLLM([answer])
         result = await complete_expert_reply(
             llm,
@@ -364,6 +462,9 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(result.validated)
         self.assertIn("7 дней", result.text)
+        self.assertFalse(result.text.casefold().startswith("ориентировочно"))
+        self.assertNotIn("по наблюдениям игроков", result.text.casefold())
+        self.assertNotIn("по гайдам", result.text.casefold())
         self.assertNotIn("точное игровое значение", result.text)
 
     async def test_natural_language_mode_removes_only_unsupported_numeric_sentence(self):
@@ -449,6 +550,9 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertLess(context.index("[wiki:event]"), context.index("[catalogue:wardens:1]"))
         self.assertLess(context.index("[catalogue:wardens:1]"), context.index("[user_input:current]"))
         self.assertIn("Если игрок прямо поправляет тебя", context)
+        self.assertIn("не рассказывай, сколько материалов использовал", context)
+        self.assertIn("Не произноси названия файлов", context)
+        self.assertNotIn("например «по собранным гайдам сообщества»", context)
 
     async def test_exact_numeric_refusal_boilerplate_is_replaced_with_practical_advice(self):
         refusal = (
