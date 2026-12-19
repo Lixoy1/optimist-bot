@@ -1488,21 +1488,36 @@
       "entity_type": "resource",
       "name": "Blood",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Кровь",
+      "aliases": [
+        "Кровь",
+        "Blood"
+      ]
     },
     {
       "entity_id": "resource_nectar",
       "entity_type": "resource",
       "name": "Nectar",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Нектар",
+      "aliases": [
+        "Нектар",
+        "Nectar"
+      ]
     },
     {
       "entity_id": "resource_bats",
       "entity_type": "resource",
       "name": "Bats",
       "source_status": "community",
-      "detail_status": "partial"
+      "detail_status": "partial",
+      "name_ru": "Баты",
+      "aliases": [
+        "Баты",
+        "Bats"
+      ]
     },
     {
       "entity_id": "stat_dominance",
@@ -1701,8 +1716,11 @@
       "entity_id": "resource_talent_exp",
       "entity_type": "resource",
       "name": "Talent EXP",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Опыт талантов",
+      "aliases": [
+        "Опыт талантов",
+        "Talent EXP"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1717,8 +1735,11 @@
       "entity_id": "resource_prestige",
       "entity_type": "resource",
       "name": "Prestige",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Престиж",
+      "aliases": [
+        "Престиж",
+        "Prestige"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1733,8 +1754,11 @@
       "entity_id": "resource_guild_coins",
       "entity_type": "resource",
       "name": "Guild Coins",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Гильдейские монеты",
+      "aliases": [
+        "Гильдейские монеты",
+        "Guild Coins"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1749,8 +1773,11 @@
       "entity_id": "resource_guild_exp",
       "entity_type": "resource",
       "name": "Guild EXP",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Опыт гильдии",
+      "aliases": [
+        "Опыт гильдии",
+        "Guild EXP"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1765,8 +1792,11 @@
       "entity_id": "resource_guild_wealth",
       "entity_type": "resource",
       "name": "Guild Wealth",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Богатство гильдии",
+      "aliases": [
+        "Богатство гильдии",
+        "Guild Wealth"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1781,8 +1811,11 @@
       "entity_id": "resource_affinity",
       "entity_type": "resource",
       "name": "Affinity",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Доверие",
+      "aliases": [
+        "Доверие",
+        "Affinity"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1797,8 +1830,11 @@
       "entity_id": "resource_intimacy",
       "entity_type": "resource",
       "name": "Intimacy",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Близость",
+      "aliases": [
+        "Близость",
+        "Intimacy"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1813,8 +1849,11 @@
       "entity_id": "resource_attraction",
       "entity_type": "resource",
       "name": "Attraction",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Влечение",
+      "aliases": [
+        "Влечение",
+        "Attraction"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1829,8 +1868,11 @@
       "entity_id": "game_system_the_castle",
       "entity_type": "game_system",
       "name": "The Castle",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Замок",
+      "aliases": [
+        "Замок",
+        "The Castle"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1843,8 +1885,11 @@
       "entity_id": "game_system_family",
       "entity_type": "game_system",
       "name": "Family",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Семья",
+      "aliases": [
+        "Семья",
+        "Family"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1888,8 +1933,11 @@
       "entity_id": "game_system_workshop",
       "entity_type": "game_system",
       "name": "Workshop",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Мастерская",
+      "aliases": [
+        "Мастерская",
+        "Workshop"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1954,8 +2002,11 @@
       "entity_id": "game_system_arena",
       "entity_type": "game_system",
       "name": "Arena",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Арена",
+      "aliases": [
+        "Арена",
+        "Arena"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -1982,8 +2033,11 @@
       "entity_id": "game_system_lover_s_lodge",
       "entity_type": "game_system",
       "name": "Lover's Lodge",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Ложа Любовников",
+      "aliases": [
+        "Ложа Любовников",
+        "Lover's Lodge"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2010,8 +2064,11 @@
       "entity_id": "game_system_daily_tasks",
       "entity_type": "game_system",
       "name": "Daily Tasks",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Ежедневные задания",
+      "aliases": [
+        "Ежедневные задания",
+        "Daily Tasks"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2024,8 +2081,11 @@
       "entity_id": "game_system_timed_tasks",
       "entity_type": "game_system",
       "name": "Timed Tasks",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Временные задания",
+      "aliases": [
+        "Временные задания",
+        "Timed Tasks"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2104,8 +2164,11 @@
       "entity_id": "game_mode_cursed_ruins",
       "entity_type": "game_mode",
       "name": "Cursed Ruins",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Проклятые руины",
+      "aliases": [
+        "Проклятые руины",
+        "Cursed Ruins"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2118,8 +2181,11 @@
       "entity_id": "game_mode_ghost_hunting",
       "entity_type": "game_mode",
       "name": "Ghost Hunting",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Охота на призраков",
+      "aliases": [
+        "Охота на призраков",
+        "Ghost Hunting"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2132,8 +2198,11 @@
       "entity_id": "game_mode_web_of_shadows",
       "entity_type": "game_mode",
       "name": "Web of Shadows",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Паутина теней",
+      "aliases": [
+        "Паутина теней",
+        "Web of Shadows"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2146,8 +2215,11 @@
       "entity_id": "game_mode_catacombs",
       "entity_type": "game_mode",
       "name": "Catacombs",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Катакомбы",
+      "aliases": [
+        "Катакомбы",
+        "Catacombs"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2160,8 +2232,11 @@
       "entity_id": "game_mode_league",
       "entity_type": "game_mode",
       "name": "League",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Лига",
+      "aliases": [
+        "Лига",
+        "League"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2845,8 +2920,11 @@
       "entity_id": "metric_lord_level",
       "entity_type": "metric",
       "name": "Lord Level",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Уровень лорда",
+      "aliases": [
+        "Уровень лорда",
+        "Lord Level"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -2859,8 +2937,11 @@
       "entity_id": "metric_vip_level",
       "entity_type": "metric",
       "name": "VIP Level",
-      "name_ru": null,
-      "aliases": [],
+      "name_ru": "Уровень VIP",
+      "aliases": [
+        "Уровень VIP",
+        "VIP Level"
+      ],
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -4403,32 +4484,44 @@
       "entity_id": "game_system_minigames",
       "entity_type": "game_system",
       "name": "Minigames",
-      "name_ru": null,
+      "name_ru": "Мини-игры",
       "rarity": null,
       "specialty": null,
       "source_status": "community",
-      "detail_status": "profile_partial"
+      "detail_status": "profile_partial",
+      "aliases": [
+        "Мини-игры",
+        "Minigames"
+      ]
     },
     {
       "entity_id": "game_system_nightclub",
       "entity_type": "game_system",
       "name": "Nightclub",
-      "name_ru": null,
+      "name_ru": "Ночной клуб",
       "rarity": null,
       "specialty": null,
       "source_status": "community",
       "detail_status": "profile_partial",
-      "notes": "Source page has an inconsistent game-title reference; low confidence."
+      "notes": "Source page has an inconsistent game-title reference; low confidence.",
+      "aliases": [
+        "Ночной клуб",
+        "Nightclub"
+      ]
     },
     {
       "entity_id": "resource_stygian_coins",
       "entity_type": "resource",
       "name": "Stygian Coins",
-      "name_ru": null,
+      "name_ru": "Стигийские монеты",
       "rarity": null,
       "specialty": null,
       "source_status": "community",
-      "detail_status": "profile_partial"
+      "detail_status": "profile_partial",
+      "aliases": [
+        "Стигийские монеты",
+        "Stygian Coins"
+      ]
     },
     {
       "entity_id": "item_alchemy_formula",
@@ -4522,13 +4615,17 @@
       "entity_id": "game_system_summoning",
       "entity_type": "game_system",
       "name": "Summoning",
-      "name_ru": null,
+      "name_ru": "Призыв",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Summoning and character-set acquisition system."
+      "notes": "Summoning and character-set acquisition system.",
+      "aliases": [
+        "Призыв",
+        "Summoning"
+      ]
     },
     {
       "entity_id": "game_feature_castle_resource_collection",
@@ -4558,13 +4655,17 @@
       "entity_id": "game_system_titles",
       "entity_type": "game_system",
       "name": "Titles",
-      "name_ru": null,
+      "name_ru": "Титулы",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Title acquisition, activation and title effects."
+      "notes": "Title acquisition, activation and title effects.",
+      "aliases": [
+        "Титулы",
+        "Titles"
+      ]
     },
     {
       "entity_id": "concept_combat",
@@ -4606,25 +4707,33 @@
       "entity_id": "game_system_familiars",
       "entity_type": "game_system",
       "name": "Familiars",
-      "name_ru": null,
+      "name_ru": "Фамильяры",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Familiar species, nests, Conjunction, breeding and chores."
+      "notes": "Familiar species, nests, Conjunction, breeding and chores.",
+      "aliases": [
+        "Фамильяры",
+        "Familiars"
+      ]
     },
     {
       "entity_id": "game_system_lovers",
       "entity_type": "game_system",
       "name": "Lovers",
-      "name_ru": null,
+      "name_ru": "Партнёры",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Lover collection, Intimacy, Attraction, Affinity and dating."
+      "notes": "Lover collection, Intimacy, Attraction, Affinity and dating.",
+      "aliases": [
+        "Партнёры",
+        "Lovers"
+      ]
     },
     {
       "entity_id": "game_system_gym",
@@ -4666,25 +4775,33 @@
       "entity_id": "game_system_daily_reset",
       "entity_type": "game_system",
       "name": "Daily Reset",
-      "name_ru": null,
+      "name_ru": "Ежедневный сброс",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Daily refresh and activity window system."
+      "notes": "Daily refresh and activity window system.",
+      "aliases": [
+        "Ежедневный сброс",
+        "Daily Reset"
+      ]
     },
     {
       "entity_id": "game_system_resources",
       "entity_type": "game_system",
       "name": "Resources",
-      "name_ru": null,
+      "name_ru": "Ресурсы",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Resource collection and expenditure system."
+      "notes": "Resource collection and expenditure system.",
+      "aliases": [
+        "Ресурсы",
+        "Resources"
+      ]
     },
     {
       "entity_id": "game_system_guild",
@@ -4706,85 +4823,113 @@
       "entity_id": "game_mode_banquet",
       "entity_type": "game_mode",
       "name": "Banquet",
-      "name_ru": null,
+      "name_ru": "Банкет",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Banquet participation and scoring mode."
+      "notes": "Banquet participation and scoring mode.",
+      "aliases": [
+        "Банкет",
+        "Banquet"
+      ]
     },
     {
       "entity_id": "game_mode_the_league",
       "entity_type": "game_mode",
       "name": "The League",
-      "name_ru": null,
+      "name_ru": "Лига",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "League competition mode."
+      "notes": "League competition mode.",
+      "aliases": [
+        "Лига",
+        "The League"
+      ]
     },
     {
       "entity_id": "game_system_stores",
       "entity_type": "game_system",
       "name": "Stores",
-      "name_ru": null,
+      "name_ru": "Магазины",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "In-game store family and refresh mechanics."
+      "notes": "In-game store family and refresh mechanics.",
+      "aliases": [
+        "Магазины",
+        "Stores"
+      ]
     },
     {
       "entity_id": "game_system_warden_equipment",
       "entity_type": "game_system",
       "name": "Warden Equipment",
-      "name_ru": null,
+      "name_ru": "Снаряжение Смотрителей",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Equipment-related Warden progression."
+      "notes": "Equipment-related Warden progression.",
+      "aliases": [
+        "Снаряжение Смотрителей",
+        "Warden Equipment"
+      ]
     },
     {
       "entity_id": "game_system_talent_items",
       "entity_type": "game_system",
       "name": "Talent Items",
-      "name_ru": null,
+      "name_ru": "Предметы талантов",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Talent consumable category and use."
+      "notes": "Talent consumable category and use.",
+      "aliases": [
+        "Предметы талантов",
+        "Talent Items"
+      ]
     },
     {
       "entity_id": "metric_prestige",
       "entity_type": "metric",
       "name": "Prestige",
-      "name_ru": null,
+      "name_ru": "Престиж",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Lord Protector experience/progression metric."
+      "notes": "Lord Protector experience/progression metric.",
+      "aliases": [
+        "Престиж",
+        "Prestige"
+      ]
     },
     {
       "entity_id": "game_system_rankings",
       "entity_type": "game_system",
       "name": "Rankings",
-      "name_ru": null,
+      "name_ru": "Рейтинги",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Ranking and leaderboard system."
+      "notes": "Ranking and leaderboard system.",
+      "aliases": [
+        "Рейтинги",
+        "Rankings"
+      ]
     },
     {
       "entity_id": "feature_bag",
@@ -4958,37 +5103,49 @@
       "entity_id": "system_attribute_items",
       "entity_type": "game_system",
       "name": "Attribute Items",
-      "name_ru": null,
+      "name_ru": "Предметы атрибутов",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'system:Attribute Items'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'system:Attribute Items'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Предметы атрибутов",
+        "Attribute Items"
+      ]
     },
     {
       "entity_id": "system_bag",
       "entity_type": "game_system",
       "name": "Bag",
-      "name_ru": null,
+      "name_ru": "Сумка",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'system:Bag'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'system:Bag'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Сумка",
+        "Bag"
+      ]
     },
     {
       "entity_id": "system_books",
       "entity_type": "game_system",
       "name": "Books",
-      "name_ru": null,
+      "name_ru": "Книги",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'system:Books'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'system:Books'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Книги",
+        "Books"
+      ]
     },
     {
       "entity_id": "system_conclave",
@@ -5026,25 +5183,33 @@
       "entity_id": "system_power",
       "entity_type": "game_system",
       "name": "Power",
-      "name_ru": null,
+      "name_ru": "Боевая мощь",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'system:Power'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'system:Power'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Боевая мощь",
+        "Power"
+      ]
     },
     {
       "entity_id": "system_prestige",
       "entity_type": "game_system",
       "name": "Prestige",
-      "name_ru": null,
+      "name_ru": "Престиж",
       "rarity": null,
       "specialty": null,
       "talents": null,
       "source_status": "community",
       "detail_status": "concept_only",
-      "notes": "Canonical concept created from explicit fact subject label 'system:Prestige'; imported facts still retain original source provenance."
+      "notes": "Canonical concept created from explicit fact subject label 'system:Prestige'; imported facts still retain original source provenance.",
+      "aliases": [
+        "Престиж",
+        "Prestige"
+      ]
     },
     {
       "entity_id": "game_activity_behemoth",
