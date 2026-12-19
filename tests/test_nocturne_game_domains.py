@@ -334,11 +334,11 @@ class SpecialistGameSystemRoutingTests(unittest.TestCase):
 
     def test_cursed_ruins_and_web_of_shadows_do_not_cross_match(self):
         ruins = (
-            "# Проклятые руины\\n"
+            "# Проклятые руины\n"
             "Открывай клетки за летучих мышей, ищи выход и сравнивай сундуки."
         )
         shadows = (
-            "# Паутина теней\\n"
+            "# Паутина теней\n"
             "Отправляй Смотрителей на профильные задания по атрибутам."
         )
         self.assertTrue(document_matches_domain("cursed_ruins", title="Руины", body=ruins))
@@ -348,12 +348,12 @@ class SpecialistGameSystemRoutingTests(unittest.TestCase):
 
     def test_mixed_specialist_guide_is_scoped_to_the_requested_system(self):
         body = (
-            "# Дополнительные режимы\\n\\n"
-            "## Проклятые руины\\n"
-            "Сравни стоимость клетки и ценность сундука.\\n\\n"
-            "## Паутина теней\\n"
-            "Подбирай Смотрителя по таланту нужного ресурса.\\n\\n"
-            "## Синистрия\\n"
+            "# Дополнительные режимы\n\n"
+            "## Проклятые руины\n"
+            "Сравни стоимость клетки и ценность сундука.\n\n"
+            "## Паутина теней\n"
+            "Подбирай Смотрителя по таланту нужного ресурса.\n\n"
+            "## Синистрия\n"
             "Открой Journey для рейтингов и наград."
         )
         scoped = extract_domain_sections(("web_of_shadows",), body)
