@@ -943,6 +943,22 @@
       ],
       "notes": "Published 2024, updated 2025. Useful cross-reference for which kinds of items have historically counted in event ratings; item names, score conditions and event rotations require in-game confirmation.",
       "sync_enabled": false
+    },
+    {
+      "id": "aayyy_cursed_ruins",
+      "title": "AAYYY — Cursed Ruins Bat Guide",
+      "url": "https://www.aayyy.com/game-of-vampires-twilight-sun/vampires-cursed-ruins-bat-guide",
+      "source_type": "third_party_editorial",
+      "trust": "low_single_article_historical_hypothesis",
+      "topics": [
+        "cursed_ruins",
+        "bats",
+        "floor_navigation",
+        "chests",
+        "event_strategy"
+      ],
+      "notes": "Third-party article dated 13 October 2026; advises exit-first route and selective high-value chests. Not official documentation; route priorities and scoring must be validated in the current client.",
+      "sync_enabled": false
     }
   ]
 }
