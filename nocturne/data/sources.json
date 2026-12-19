@@ -909,6 +909,22 @@
       ],
       "notes": "Community guide updated 2025. Useful to discover that the event can expose several ranking/score layers; numeric targets and season structure are historical and must be checked in game.",
       "sync_enabled": false
+    },
+    {
+      "id": "wog_nightwings_race",
+      "title": "World of Geek Stuff — Nightwings Race Guide",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-nightwings-race-guide/",
+      "source_type": "third_party_editorial",
+      "trust": "low_historical_walkthrough",
+      "topics": [
+        "nightwings_race",
+        "guild",
+        "nectar",
+        "stamina",
+        "cross_server"
+      ],
+      "notes": "Published 2024, updated 2025. Provides historical four-phase interface and mechanics; all event hours, donation thresholds, formulas and expiration behavior must be checked in current client.",
+      "sync_enabled": false
     }
   ]
 }
