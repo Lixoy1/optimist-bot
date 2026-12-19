@@ -118,7 +118,7 @@ class KnowledgePackageTests(unittest.TestCase):
         # their source/status metadata. Only genuinely unresolved rows belong in
         # candidate quarantine.
         codex_facts = [item for item in fact_items if "codex_import" in item.get("tags", [])]
-        self.assertEqual(len(codex_facts), 30)
+        self.assertEqual(len(codex_facts), 43)
         self.assertTrue(all(item.get("subject_entity_id") in entities_by_id for item in codex_facts))
         self.assertEqual(dry_run["fact_candidates"], 0)
         # Four relations now have both endpoints linked to existing canonical entities;
