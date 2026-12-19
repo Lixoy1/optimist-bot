@@ -1192,7 +1192,8 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "lover_ember"
     },
     {
       "fact_id": "kb_55d0c84b4b38",
@@ -3815,19 +3816,21 @@
     },
     {
       "fact_id": "kb_b2614cf126a3",
-      "subject": "warden:individual",
-      "predicate": "dominance_components",
-      "value": "Individual Warden Dominance is based on Attribute total plus skins, certain Auras, Talents and associated Lover Scarlet Bonds.",
+      "subject": "metric:Warden Dominance",
+      "predicate": "historical_contributing_sources",
+      "value": "An older third-party guide lists Warden Level, Warden Talents, Books, Aura, Scarlet Bond, Skill Tree and Skins as sources of Warden Dominance. The guide provides no contribution coefficients or complete current formula.",
       "status": "community",
       "source_ids": [
-        "src_fandom_dominance"
+        "src_worldofgeek_resources_guide"
       ],
       "confidence": null,
       "comment": "No equation or contribution coefficients supplied.",
-      "observed_at": "2026-12-17",
+      "observed_at": "2026-12-19",
       "game_version": null,
       "category": "progress_metric",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "metric_warden_dominance",
+      "comments": "Historical community model from World of Geek Stuff Resources Guide (published 2024-08-23; updated 2025-04-09), section 'You Get Warden Dominance From'. Not developer documentation or a current live-game verification. Preserve as a dated component-level source list; do not infer coefficients or a complete formula."
     },
     {
       "fact_id": "kb_6bcd23404c7c",
@@ -3891,7 +3894,8 @@
       "game_version": null,
       "category": "formula_candidate",
       "import_state": "review",
-      "subject_entity_id": "metric_power"
+      "subject_entity_id": "metric_power",
+      "comments": "Candidate formula quoted by a third-party community source and a Fandom Power stub. The page labels the equation as a community attribution; parentheses/semantics and current-client examples are not independently verified. Keep non-executable and do not calculate with it."
     },
     {
       "fact_id": "kb_3e97d35ee91c",
@@ -6255,19 +6259,20 @@
       "fact_id": "kb_377dd9ece4c9",
       "subject": "feature:Conclave Seals",
       "predicate": "attribute_mapping",
-      "value": "Four Conclave Seal trees correspond to Strength, Allure, Intellect and Spirit; Seal progression contributes to Dominance but not Power.",
+      "value": "The four Conclave Seal trees correspond to Strength, Allure, Intellect and Spirit. Certain nodes also improve the matching Book-derived attribute.",
       "status": "community",
       "source_ids": [
-        "fandom_conclave",
         "gvo_conclave_tree"
       ],
       "confidence": 0.72,
       "comment": "No conversion coefficient is documented.",
-      "observed_at": "2026-12-17",
+      "observed_at": "2026-12-19",
       "game_version": null,
       "category": "progression",
       "import_state": "review",
-      "subject_entity_id": "feature_conclave_seals"
+      "subject_entity_id": "feature_conclave_seals",
+      "value_ru": "Четыре дерева Печатей Конклава соответствуют Силе, Харизме, Интеллекту и Воле. Отдельные узлы также усиливают прирост соответствующего атрибута от подходящих Книг.",
+      "comments": "Narrowed to the claims supported by the inspected Conclave Tree Overview: four Seal-to-Attribute branches and matching Book bonuses. This third-party editorial guide does not establish a Dominance conversion or a Power exclusion."
     },
     {
       "fact_id": "kb_b63080fd44b4",
@@ -8181,7 +8186,8 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "mechanics",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "lover_ember"
     },
     {
       "fact_id": "kb_a684d216019e",
@@ -11666,7 +11672,8 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "warden_profile",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "lover_nefertiti"
     },
     {
       "fact_id": "kb_d4a04994f3ef",
@@ -11691,7 +11698,8 @@
       "observed_at": "2026-12-17",
       "game_version": null,
       "category": "warden_profile",
-      "import_state": "review"
+      "import_state": "review",
+      "subject_entity_id": "lover_nefertiti"
     },
     {
       "fact_id": "kb_581f05da867d",
@@ -15540,13 +15548,13 @@
       "subject": "system:Attributes",
       "predicate": "four_attribute_resource_and_combat_roles",
       "value": {
-        "Strength": "Primarily associated with combat effectiveness in Exploration and Bloodtide/Power-related modes; not a direct Castle resource-yield attribute.",
+        "Strength": "Primarily associated with combat effectiveness. Exact mode requirements and Power contribution must be checked separately.",
         "Allure": "Increases Blood collected from the Castle.",
         "Intellect": "Increases Nectar collected from the Castle.",
         "Spirit": "Increases Bats collected from the Castle."
       },
       "value_ru": {
-        "Сила": "В первую очередь связана с боевой эффективностью в Исследовании и режимах, зависящих от Power; не является прямым атрибутом сбора ресурсов в Замке.",
+        "Сила": "В первую очередь связана с боевой эффективностью. Требования конкретного режима и вклад в Power нужно проверять отдельно.",
         "Харизма": "Увеличивает количество Крови при сборе в Замке.",
         "Интеллект": "Увеличивает количество Нектара при сборе в Замке.",
         "Воля": "Увеличивает количество Летучих мышей при сборе в Замке."
@@ -15569,7 +15577,8 @@
       "subject_ru": "Четыре атрибута",
       "predicate_ru": "Роль атрибутов в бою и сборе ресурсов",
       "translation_language": "ru",
-      "translation_status": "editorial_adaptation_unverified"
+      "translation_status": "editorial_adaptation_unverified",
+      "comments": "Качественное описание четырёх атрибутов по двум языковым версиям стороннего Warden Overview. Сила связана с боевой эффективностью, но этот факт не устанавливает точную формулу Power и не переносит требования одного режима на другой. Fandom Attributes marked Stub and is not used as sole support."
     },
     {
       "fact_id": "kb_71a9c2f01127",
@@ -16865,7 +16874,7 @@
       "game_version": null,
       "category": "combat",
       "import_state": "review",
-      "subject_entity_id": "system_power",
+      "subject_entity_id": "metric_power",
       "subject_ru": "Боевая мощь (Power)",
       "predicate_ru": "legacy power inputs and scarlet bond exclusion",
       "value_ru": "Старый сторонний гайд перечисляет источники Power Смотрителя: его уровень, Таланты Силы, облики Силы, некоторые случайные бонусы Силы из Энциклопедий и Книги Военного дела. В том же гайде утверждается, что Кровные узы не повышают Power, даже если увеличивают атрибуты или Господство.",
