@@ -15,7 +15,7 @@ class DomainAuditTests(unittest.TestCase):
         self.root.mkdir()
         self._write("manifest.json", {
             "snapshot_date": "2026-12-18",
-            "sources": 2, "entities": 3, "facts": 8, "relations": 1,
+            "sources": 2, "entities": 4, "facts": 10, "relations": 1,
         })
         self._write("sources.json", {
             "schema_version": "nocturne-sources/2",
@@ -30,12 +30,13 @@ class DomainAuditTests(unittest.TestCase):
                 {"entity_id": "event_rite_of_war", "entity_type": "game_mode", "name": "Rite of War"},
                 {"entity_id": "event_fishing", "entity_type": "game_mode", "name": "Fishing"},
                 {"entity_id": "warden_carmilla", "entity_type": "warden", "name": "Carmilla"},
+                {"entity_id": "event_soulfire_cemetery", "entity_type": "event", "name": "Soulfire Cemetery"},
             ],
         })
         self._write("facts.json", {
             "schema_version": "nocturne-facts/2",
             "snapshot_date": "2026-12-18",
-            "count": 8,
+            "count": 10,
             "items": [
                 {
                     "fact_id": "fact_rite", "subject": "Rite of War",
@@ -98,6 +99,23 @@ class DomainAuditTests(unittest.TestCase):
                     "status": "official", "category": "release_notes",
                     "source_ids": ["src_fishing"],
                 },
+                {
+                    "fact_id": "fact_event_soulfire",
+                    "subject": "event:Soulfire Cemetery",
+                    "predicate": "event_type",
+                    "value": "Recurring cross-server minigame with perimeter board and dice movement.",
+                    "status": "community", "category": "events",
+                    "subject_entity_id": "event_soulfire_cemetery",
+                    "source_ids": ["src_rite"],
+                },
+                {
+                    "fact_id": "fact_rankings",
+                    "subject": "system:Rankings",
+                    "predicate": "server_categories",
+                    "value": "Server rankings and leaderboard categories.",
+                    "status": "community", "category": "rankings",
+                    "source_ids": ["src_rite"],
+                },
             ],
         })
         self._write("relations.json", {
@@ -151,6 +169,17 @@ class DomainAuditTests(unittest.TestCase):
         self.assertIn("NO_DOMAIN_SIGNAL", rows["fact_unknown"]["flags"])
         self.assertIn("WEAK_DOMAIN_SIGNAL", rows["fact_weak"]["flags"])
 
+
+    def test_event_entity_is_classified_under_events(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        self.assertEqual(rows["fact_event_soulfire"]["primary_candidate"], "events")
+
+    def test_ranking_category_is_not_mixed_with_events(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        self.assertEqual(rows["fact_rankings"]["primary_candidate"], "rankings")
+        self.assertNotEqual(rows["fact_rankings"]["primary_candidate"], "events")
 
     def test_title_word_suffix_does_not_trigger_fishing(self):
         report = audit_package(self.root)
@@ -226,7 +255,7 @@ class DomainAuditTests(unittest.TestCase):
         self.assertTrue((output / "fact_domain_audit.csv").is_file())
         self.assertEqual(
             len((output / "fact_domain_audit.jsonl").read_text(encoding="utf-8").splitlines()),
-            8,
+            10,
         )
 
 
