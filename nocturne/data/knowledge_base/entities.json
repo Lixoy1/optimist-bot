@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-18",
-  "count": 496,
+  "count": 504,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -6993,6 +6993,94 @@
         "глава 47",
         "chapter 47"
       ]
+    },
+    {
+      "entity_id": "game_system_relationship_buff",
+      "entity_type": "game_system",
+      "name": "Relationship Buff",
+      "name_ru": "Бафф отношений",
+      "aliases": [
+        "Relationship Buff",
+        "Бафф отношений"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_mode_familiar_derby",
+      "entity_type": "game_mode",
+      "name": "Familiar Derby",
+      "name_ru": "Дерби Фамильяров",
+      "aliases": [
+        "Familiar Derby",
+        "Дерби Фамильяров"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_mode_yacht_party",
+      "entity_type": "game_mode",
+      "name": "Yacht Party",
+      "name_ru": "Яхтенная вечеринка",
+      "aliases": [
+        "Yacht Party",
+        "Яхтенная вечеринка"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_system_arena_rank",
+      "entity_type": "game_system",
+      "name": "Arena Rank",
+      "name_ru": "Рейтинг Арены",
+      "aliases": [
+        "Arena Rank",
+        "Рейтинг Арены"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_system_warden_roster",
+      "entity_type": "game_system",
+      "name": "Warden Roster",
+      "name_ru": "Ростер Смотрителей",
+      "aliases": [
+        "Warden Roster",
+        "Ростер Смотрителей"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_system_player_terminology",
+      "entity_type": "game_system",
+      "name": "Player Terminology",
+      "name_ru": "Игровой сленг",
+      "aliases": [
+        "Player Terminology",
+        "Игровой сленг"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_system_familiar_evolution",
+      "entity_type": "game_system",
+      "name": "Familiar Evolution",
+      "name_ru": "Эволюция Фамильяров",
+      "aliases": [
+        "Familiar Evolution",
+        "Эволюция Фамильяров"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_system_abyssus",
+      "entity_type": "game_mode",
+      "name": "Abyssus",
+      "name_ru": "Абисс",
+      "aliases": [
+        "Abyssus",
+        "Абисс"
+      ],
+      "status": "community"
     }
   ]
 }
