@@ -602,7 +602,7 @@ These package corrections do not create reviewed Core v2 evidence snapshots or a
 
 ### Partial P0 review outcome (2026-12-19)
 
-The current P0 decision manifest is \`nocturne/data/reviews/2026-12-19_p0_domain_decisions.json\`. It is pinned to audit snapshot \`2026-12-18\` and queue fingerprint \`f790748b72d7e86d43f39185110125f53d7bbd987ff64a5e3f4aa178ce39011a\`.
+The current P0 decision manifest is \`nocturne/data/reviews/2026-12-19_p0_domain_decisions.json\`. It is pinned to audit snapshot \`2026-12-18\` and queue fingerprint \`cf65be466de71c7663e195069db2e9c6edd54400c4f4e4d401d40d9ce3974adb\`.
 
 CI validates all 22 P0 decisions with the production review validator: 7 domain-placement approve/change decisions, 14 explicit \`needs_evidence\` decisions, and 1 rejected gameplay-domain classification for an editorial protocol chapter. Result: \`valid=true\`, 0 errors, 14 warnings, \`applied=false\`.
 
