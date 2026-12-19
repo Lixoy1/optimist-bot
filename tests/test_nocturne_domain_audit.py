@@ -15,7 +15,7 @@ class DomainAuditTests(unittest.TestCase):
         self.root.mkdir()
         self._write("manifest.json", {
             "snapshot_date": "2026-12-18",
-            "sources": 2, "entities": 5, "facts": 11, "relations": 1,
+            "sources": 2, "entities": 6, "facts": 12, "relations": 1,
         })
         self._write("sources.json", {
             "schema_version": "nocturne-sources/2",
@@ -32,12 +32,13 @@ class DomainAuditTests(unittest.TestCase):
                 {"entity_id": "warden_carmilla", "entity_type": "warden", "name": "Carmilla"},
                 {"entity_id": "event_soulfire_cemetery", "entity_type": "event", "name": "Soulfire Cemetery"},
                 {"entity_id": "opaque_system_01", "entity_type": "game_system", "aliases": ["Arena"]},
+                {"entity_id": "game_system_arena", "entity_type": "game_system"},
             ],
         })
         self._write("facts.json", {
             "schema_version": "nocturne-facts/2",
             "snapshot_date": "2026-12-18",
-            "count": 11,
+            "count": 12,
             "items": [
                 {
                     "fact_id": "fact_rite", "subject": "Rite of War",
@@ -126,6 +127,15 @@ class DomainAuditTests(unittest.TestCase):
                     "subject_entity_id": "opaque_system_01",
                     "source_ids": ["src_rite"],
                 },
+                {
+                    "fact_id": "fact_entity_slug",
+                    "subject": "system:Combat",
+                    "predicate": "flag",
+                    "value": "Guardian Flag",
+                    "status": "community", "category": "mechanics",
+                    "subject_entity_id": "game_system_arena",
+                    "source_ids": ["src_rite"],
+                },
             ],
         })
         self._write("relations.json", {
@@ -195,6 +205,14 @@ class DomainAuditTests(unittest.TestCase):
         report = audit_package(self.root)
         rows = {row["fact_id"]: row for row in report["facts"]}
         row = rows["fact_entity_alias"]
+        self.assertIn("arena", [item["domain_id"] for item in row["candidates"]])
+        self.assertEqual(row["assignment_status"], "weak_signal")
+        self.assertIsNone(row["primary_candidate"])
+
+    def test_underscored_entity_id_is_normalized_for_domain_matching(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        row = rows["fact_entity_slug"]
         self.assertIn("arena", [item["domain_id"] for item in row["candidates"]])
         self.assertEqual(row["assignment_status"], "weak_signal")
         self.assertIsNone(row["primary_candidate"])
@@ -274,7 +292,7 @@ class DomainAuditTests(unittest.TestCase):
         self.assertTrue((output / "fact_domain_audit.csv").is_file())
         self.assertEqual(
             len((output / "fact_domain_audit.jsonl").read_text(encoding="utf-8").splitlines()),
-            11,
+            12,
         )
 
 
