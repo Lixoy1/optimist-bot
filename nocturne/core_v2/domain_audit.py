@@ -271,8 +271,12 @@ def _classify(scores: dict[str, dict[str, Any]]) -> dict[str, Any]:
             item["domain_id"] for item in ranked[1:]
             if item["score"] >= 7 and item["domain_id"] != primary
         ]
-    else:
+    elif len(ranked) > 1 and top["score"] - second_score < 2:
         status = "ambiguous"
+        primary = None
+        secondary = []
+    else:
+        status = "weak_signal"
         primary = None
         secondary = []
 
@@ -328,6 +332,8 @@ def _fact_audit_row(
         flags.append("AMBIGUOUS_DOMAIN")
     if classification["assignment_status"] == "unclassified":
         flags.append("NO_DOMAIN_SIGNAL")
+    if classification["assignment_status"] == "weak_signal":
+        flags.append("WEAK_DOMAIN_SIGNAL")
     if len(classification["candidates"]) >= 2:
         strong = [x for x in classification["candidates"] if x["score"] >= 8]
         if len(strong) >= 2:
@@ -482,6 +488,7 @@ def audit_package(package_path: str | Path) -> dict[str, Any]:
         "facts_with_missing_source_ids": sum(bool(row["missing_source_ids"]) for row in fact_rows),
         "facts_without_resolved_subject": sum("UNRESOLVED_SUBJECT_ENTITY" in row["flags"] for row in fact_rows),
         "facts_with_no_domain_signal": sum(row["assignment_status"] == "unclassified" for row in fact_rows),
+        "facts_with_weak_domain_signal": sum(row["assignment_status"] == "weak_signal" for row in fact_rows),
         "facts_ambiguous": sum(row["assignment_status"] == "ambiguous" for row in fact_rows),
         "relations_without_domain_signal": sum(row["assignment_status"] == "unclassified" for row in relation_rows),
         "policy": (
