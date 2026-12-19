@@ -668,5 +668,53 @@ class PracticalSlangRetrievalTests(unittest.TestCase):
                 store.close()
 
 
+class BundledCodexGuideIngestionTests(unittest.TestCase):
+    def test_all_codex_volumes_and_thematic_guides_are_indexed_from_bundled_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                guides_dir = Path(__file__).resolve().parents[1] / "nocturne" / "guides"
+                loaded = knowledge.ingest_guides(guides_dir)
+
+                rows = store.connection.execute(
+                    "SELECT title,source FROM knowledge_documents WHERE category='guide'"
+                ).fetchall()
+                indexed_sources = {row["source"] for row in rows}
+                self.assertEqual(len(rows), loaded)
+                self.assertGreaterEqual(loaded, 42)
+
+                expected_codex_volumes = (
+                    "community/ru_27_nocturne_encyclopedia_vol_01_ch01-10.md",
+                    "community/ru_28_nocturne_encyclopedia_vol_02_ch11-20.md",
+                    "community/ru_29_nocturne_encyclopedia_vol_03_ch21-30.md",
+                    "community/ru_30_nocturne_encyclopedia_vol_04_ch31-40.md",
+                    "community/ru_31_nocturne_encyclopedia_vol_05_ch41-43.md",
+                    "community/ru_32_nocturne_encyclopedia_vol_06_ch44-47.md",
+                )
+                for relative_path in expected_codex_volumes:
+                    with self.subTest(path=relative_path):
+                        self.assertIn(relative_path, indexed_sources)
+
+                for relative_path in (
+                    "community/ru_20_official_version_history_and_system_changes.md",
+                    "community/ru_21_resource_economy_prestige_power.md",
+                    "community/ru_22_warden_potential_caps_and_multi_mode_roster.md",
+                    "community/ru_23_player_rankings_and_resource_prep.md",
+                    "community/ru_24_fishing_rewards_and_tactics.md",
+                    "community/ru_25_arena_and_attack_strategy.md",
+                    "community/ru_26_player_slang_glossary.md",
+                ):
+                    with self.subTest(path=relative_path):
+                        self.assertIn(relative_path, indexed_sources)
+            finally:
+                store.close()
+
+
 if __name__ == "__main__":
     unittest.main()
