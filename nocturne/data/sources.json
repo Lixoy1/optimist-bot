@@ -861,6 +861,22 @@
       ],
       "notes": "Third-party explanatory guide; useful for terminology and interface orientation. Verify costs, thresholds, and current system behavior in game.",
       "sync_enabled": false
+    },
+    {
+      "id": "wog_web_of_shadows",
+      "title": "World of Geek Stuff — Web of Shadows Tips",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-web-of-shadows-tips/",
+      "source_type": "third_party_editorial",
+      "trust": "low_historical_walkthrough",
+      "topics": [
+        "web_of_shadows",
+        "guild",
+        "warden_talents",
+        "resource_dispatch",
+        "daily_routine"
+      ],
+      "notes": "Published 2024, updated April 2025. Useful for matching resource targets to the corresponding Warden talents and cautioning against blind auto-dispatch. Dispatch limits and rewards must be checked in current client.",
+      "sync_enabled": false
     }
   ]
 }
