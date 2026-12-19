@@ -323,7 +323,7 @@ def _fact_audit_row(
         _flatten(fact.get(key))
         for key in (
             "subject", "subject_ru", "predicate", "predicate_ru",
-            "value", "value_ru", "comment", "comment_ru", "category",
+            "value", "value_ru", "category",
         )
     )
     scores = _candidate_scores(body, category=str(fact.get("category") or ""), entity=entity)
@@ -388,7 +388,7 @@ def _relation_audit_row(
     left, right = entities.get(left_id), entities.get(right_id)
     body = " ".join(
         str(relation.get(key) or "")
-        for key in ("from_entity", "to_entity", "type", "comment")
+        for key in ("from_entity", "to_entity", "type")
     )
     endpoint_text = " ".join(
         " ".join(str(entity.get(key) or "") for key in ("entity_id", "entity_type", "name", "name_ru"))
