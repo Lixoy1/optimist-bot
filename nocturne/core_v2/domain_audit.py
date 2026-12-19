@@ -26,6 +26,7 @@ DOMAIN_IDS = {
     "resources_economy", "heirs", "marriage", "lover_relationships",
     "lover_lodge", "treasury_museum", "sinistria", "wild_hunt",
     "catacombs", "ghost_hunting", "dark_lake_temple", "dark_lake_bulk_redeem",
+    "events", "rankings",
 }
 
 # Strong, mode-specific terms score more than broad category labels. A match is
@@ -134,10 +135,16 @@ DOMAIN_RULES: tuple[tuple[str, re.Pattern[str], int, str], ...] = (
         r"warden\s+roster|warden\s+team|состав\w*\s+смотрител|"
         r"команд\w*\s+смотрител|starting\s+five|defense\s+roster",
         re.I), 7, "Warden roster / team terminology"),
-    ("events_rankings", re.compile(
-        r"leaderboard|ranking|рейтин\w*|ранг\w*|"
-        r"event\s+forecast|прогноз\w*\s+событ|расписан\w*\s+событ",
-        re.I), 5, "event / ranking terminology"),
+    ("events", re.compile(
+        r"soulfire\s+cemetery|hunter['’ ]s\s+rest|nightwings?\s+race|"
+        r"shrouded\s+seas|fortune\s+roulette|dracula['’ ]s\s+vault|"
+        r"banquets?|timed\s+event|event\s+forecast|"
+        r"прогноз\w*\s+событ|расписан\w*\s+событ",
+        re.I), 9, "explicit event or event-calendar terminology"),
+    ("rankings", re.compile(
+        r"leaderboards?|rankings?|ranked\s+event|"
+        r"рейтин\w*|таблиц\w*\s+лидер|ранг\w*",
+        re.I), 9, "explicit ranking / leaderboard terminology"),
     ("resources_economy", re.compile(
         r"resource\s+economy|экономик\w*\s+ресурс|"
         r"кров\w*|нектар\w*|летуч\w*\s+мыш|diamonds?|алмаз\w*|"
@@ -152,10 +159,10 @@ CATEGORY_RULES = {
     "characters_and_family": ("family_system", 4),
     "warden_profile": ("warden_roster", 4),
     "attributes": ("warden_attributes", 4),
-    "rankings": ("events_rankings", 4),
-    "schedule": ("events_rankings", 3),
-    "events": ("events_rankings", 3),
-    "event_mechanics": ("events_rankings", 2),
+    "rankings": ("rankings", 8),
+    "schedule": ("events", 5),
+    "events": ("events", 8),
+    "event_mechanics": ("events", 7),
     "economy": ("resources_economy", 3),
     "resource_economy": ("resources_economy", 4),
     "game_system": ("game_systems", 1),
@@ -245,8 +252,10 @@ def _candidate_scores(
             add("lover_relationships", 2, "subject entity type is lover")
         elif entity_type in {"familiar_species", "familiar_nest"}:
             add("familiars", 4, f"subject entity type is {entity_type}")
+        elif entity_type == "event":
+            add("events", 8, "subject entity type is a game event")
         elif entity_type == "ranking":
-            add("events_rankings", 3, "subject entity type is ranking")
+            add("rankings", 8, "subject entity type is a ranking")
 
     return scores
 
