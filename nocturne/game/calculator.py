@@ -6,6 +6,7 @@ kept separate and are always labelled estimates. No cost interpolation is perfor
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -50,6 +51,43 @@ GUILD_EXP_ITEMS: dict[int, dict[str, Any]] = {
     30023: {"exp": 100, "donation": False},
     30024: {"exp": 500, "donation": False},
 }
+
+
+def calc_warden_power_estimate(
+    warden_level: int,
+    total_strength_talents: float,
+    strength_book_bonus: float,
+) -> dict[str, float | int | str]:
+    """Estimate individual Warden Power with the community guide equation.
+
+    Model: level * 20 * Total Strength Talents + 100 * sqrt(Strength Book Bonus).
+    Source: World of Geek Stuff Resources Guide (updated 2025-04-09), credited to
+    EUs56 Khena / a Discord contributor. Inputs are intentionally explicit:
+    talent multipliers are not the same as the Warden's total Strength attribute.
+    """
+    level = int(warden_level)
+    talent_multipliers = float(total_strength_talents)
+    book_bonus = float(strength_book_bonus)
+    if level < 1:
+        raise ValueError("Уровень Смотрителя должен быть не меньше 1.")
+    if not math.isfinite(talent_multipliers) or talent_multipliers < 0:
+        raise ValueError("Сумма множителей талантов Силы не может быть отрицательной.")
+    if not math.isfinite(book_bonus) or book_bonus < 0:
+        raise ValueError("Бонус книг Силы не может быть отрицательным.")
+
+    talent_component = level * 20 * talent_multipliers
+    book_component = 100 * math.sqrt(book_bonus)
+    total = talent_component + book_component
+    return {
+        "warden_level": level,
+        "total_strength_talents": talent_multipliers,
+        "strength_book_bonus": book_bonus,
+        "talent_component": talent_component,
+        "book_component": book_component,
+        "estimated_power": total,
+        "rounded_power": round(total),
+        "model": "community_guide_estimate",
+    }
 
 
 def calc_bag_points(
@@ -276,6 +314,18 @@ class GameCalculator:
     def context_for_question(self, text: str) -> str:
         """Attach deterministic single-level or complete-range blood calculations."""
         lowered = (text or "").casefold()
+        if re.search(r"(боева\s*мощ|warden\s*power|\bpower\b)", lowered):
+            params = {}
+            for key, pattern in {
+                "level": r"(?:level|уровень)\\s*=\\s*(\\d+)",
+                "strength_talents": r"(?:strength_talents|strength_stars|талант(?:ы|ов)?_силы|множител(?:и|ей)_талантов_силы)\\s*=\\s*(\\d+(?:[.,]\\d+)?)",
+                "strength_book_bonus": r"(?:strength_book_bonus|book_bonus|бонус_книг_силы)\\s*=\\s*(\\d+(?:[.,]\\d+)?)",
+            }.items():
+                match = re.search(pattern, lowered)
+                if match:
+                    params[key] = match.group(1).replace(",", ".")
+            if len(params) == 3:
+                return self.execute(["power", *(f"{key}={value}" for key, value in params.items())])
         if not re.search(r"(кров|blood)", lowered):
             return ""
         if not re.search(r"(стоим|цен|сколько|уров|прокач|переход|до\s+\d|cost)", lowered):
@@ -358,7 +408,7 @@ class GameCalculator:
         )
 
     def execute(self, args: list[str]) -> str:
-        """Supported: guild, intimacy, attraction, blood, talent."""
+        """Supported: guild, intimacy, attraction, blood, talent, power."""
         if not args:
             return (
                 "Использование:\\n"
@@ -367,7 +417,8 @@ class GameCalculator:
                 "/calc attraction 4221=5 4235=1\\n"
                 "/calc blood level=350\\n"
                 "/calc blood from=143 to=150\\n"
-                "/calc talent warden=10010 cap=40 exp=20000"
+                "/calc talent warden=10010 cap=40 exp=20000\\n"
+                "/calc power level=450 strength_talents=35 strength_book_bonus=900"
             )
         mode = args[0].casefold()
         values: dict[str, int] = {}
@@ -382,6 +433,39 @@ class GameCalculator:
 
         def fmt(value: float | int) -> str:
             return f"{value:,.2f}".replace(",", " ") if isinstance(value, float) and not value.is_integer() else f"{int(value):,}".replace(",", " ")
+
+        if mode == "power":
+            level = values.get("level")
+            strength_talents = values.get(
+                "strength_talents",
+                values.get("strength_stars", values.get("talents")),
+            )
+            book_bonus = values.get(
+                "strength_book_bonus",
+                values.get("book_bonus", values.get("books")),
+            )
+            if level is None or strength_talents is None or book_bonus is None:
+                return (
+                    "Укажи три входных значения: уровень Смотрителя, сумму множителей "
+                    "талантов Силы и бонус книг Силы.\\n"
+                    "<code>/calc power level=450 strength_talents=35 strength_book_bonus=900</code>"
+                )
+            try:
+                result = calc_warden_power_estimate(level, strength_talents, book_bonus)
+            except (TypeError, ValueError) as exc:
+                return f"Не могу рассчитать: {html.escape(str(exc))}"
+            return (
+                "⚔️ <b>Оценка Боевой мощи Смотрителя</b>\\n"
+                f"Уровень: <b>{fmt(result['warden_level'])}</b>\\n"
+                f"Множители талантов Силы: <b>{fmt(result['total_strength_talents'])}</b>\\n"
+                f"Бонус книг Силы: <b>{fmt(result['strength_book_bonus'])}</b>\\n"
+                f"Вклад уровня и талантов: <b>{fmt(result['talent_component'])}</b>\\n"
+                f"Вклад книг: <b>{fmt(result['book_component'])}</b>\\n"
+                f"<b>Итоговая оценка: {fmt(result['rounded_power'])}</b>\\n"
+                "<i>Расчёт по рабочей модели сообщества. Множители талантов Силы "
+                "и бонус книг Силы — разные входные значения; не подменяй их общим "
+                "атрибутом Сила.</i>"
+            )
 
         if mode == "guild":
             days = max(0, min(30, values.get("days", 3)))
