@@ -209,6 +209,45 @@ class DomainEvidenceValidatorTests(unittest.TestCase):
         self.assertTrue(result["allowed"])
         self.assertIn("EVIDENCE_QUALIFIES", {item["code"] for item in result["warnings"]})
 
+
+    def test_future_valid_from_date_blocks_a_fact(self):
+        self._assign_fact_domain()
+        self._assign_evidence_domain()
+        self.conn.execute(
+            "UPDATE facts SET valid_from='2026-12-20' WHERE fact_id=? AND version=?",
+            ("fact_rite_team_hp", 1),
+        )
+        self.conn.commit()
+        result = self._validate(as_of="2026-12-19")
+        self.assertIn("VERSION_NOT_YET_VALID", {item["code"] for item in result["violations"]})
+
+    def test_server_scoped_fact_requires_matching_target_server(self):
+        self._assign_fact_domain()
+        self._assign_evidence_domain()
+        self.conn.execute(
+            "UPDATE facts SET server_scope='server-42' WHERE fact_id=? AND version=?",
+            ("fact_rite_team_hp", 1),
+        )
+        self.conn.commit()
+        missing = self._validate()
+        self.assertIn("SERVER_SCOPE_REQUIRED", {item["code"] for item in missing["violations"]})
+        mismatch = self._validate(target_server_scope="server-17")
+        self.assertIn("SERVER_SCOPE_MISMATCH", {item["code"] for item in mismatch["violations"]})
+        match = self._validate(target_server_scope="server-42")
+        self.assertNotIn("SERVER_SCOPE_REQUIRED", {item["code"] for item in match["violations"]})
+        self.assertNotIn("SERVER_SCOPE_MISMATCH", {item["code"] for item in match["violations"]})
+
+    def test_stat_specific_claim_without_fact_stat_metadata_is_blocked(self):
+        self._assign_fact_domain()
+        self._assign_evidence_domain()
+        self.conn.execute(
+            "UPDATE facts SET value_json=? WHERE fact_id=? AND version=?",
+            (json.dumps({"value": 125}), "fact_rite_team_hp", 1),
+        )
+        self.conn.commit()
+        result = self._validate(claimed_stat_id="Dominance")
+        self.assertIn("STAT_UNVERIFIED", {item["code"] for item in result["violations"]})
+
     def test_fact_status_community_warns_but_does_not_inflate_authority(self):
         self._assign_fact_domain()
         self._assign_evidence_domain()
