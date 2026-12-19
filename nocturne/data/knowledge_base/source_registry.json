@@ -4307,5 +4307,11 @@
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"
     }
-  ]
+  ],
+  "canonical_sources": 168,
+  "source_registry_language_counts": {
+    "en": 125,
+    "ru": 27,
+    "unknown": 16
+  }
 }
