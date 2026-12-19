@@ -18563,7 +18563,7 @@
     {
       "fact_id": "kb_codex_protocol_cross_layer",
       "subject": "game_system_knowledge_model",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_knowledge_model",
       "predicate": "knowledge_architecture",
       "value": "Игровые факты, сущности, отношения, источники и игровые обновления хранятся раздельно, а связи между ними имеют собственные основания.",
       "value_ru": "Игровые факты, сущности, отношения, источники и игровые обновления хранятся раздельно, а связи между ними имеют собственные основания.",
@@ -18588,7 +18588,7 @@
     {
       "fact_id": "kb_codex_power_vs_dominance",
       "subject": "metric:Power",
-      "subject_entity_id": null,
+      "subject_entity_id": "metric_power",
       "predicate": "distinction",
       "value": "Боевая мощь отдельного Смотрителя, Господство профиля, Господство Смотрителя, вклад Близости в Господство, Престиж и обычные Атрибуты являются разными показателями и не могут подменять друг друга.",
       "value_ru": "Боевая мощь отдельного Смотрителя, Господство профиля, Господство Смотрителя, вклад Близости в Господство, Престиж и обычные Атрибуты являются разными показателями и не могут подменять друг друга.",
@@ -18613,7 +18613,7 @@
     {
       "fact_id": "kb_codex_resource_loop_intellect_will",
       "subject": "resource_nectar",
-      "subject_entity_id": null,
+      "subject_entity_id": "resource_nectar",
       "predicate": "resource_conversion",
       "value": "Интеллект определяет потенциал сбора Нектара; Нектар расходуется на получение Летучих мышей, а Воля влияет на потенциал сбора Летучих мышей. В цепочке учитывай ограничения конверсии, а не только высокий показатель Воли.",
       "value_ru": "Интеллект определяет потенциал сбора Нектара; Нектар расходуется на получение Летучих мышей, а Воля влияет на потенциал сбора Летучих мышей. В цепочке учитывай ограничения конверсии, а не только высокий показатель Воли.",
@@ -18637,7 +18637,7 @@
     {
       "fact_id": "kb_codex_resource_loop_allure",
       "subject": "resource_blood",
-      "subject_entity_id": null,
+      "subject_entity_id": "resource_blood",
       "predicate": "resource_generation",
       "value": "Харизма повышает потенциал добычи Крови; Кровь расходуется на развитие Смотрителей и ряд других систем.",
       "value_ru": "Харизма повышает потенциал добычи Крови; Кровь расходуется на развитие Смотрителей и ряд других систем.",
@@ -18661,7 +18661,7 @@
     {
       "fact_id": "kb_codex_roster_models",
       "subject": "game_system_warden_roster",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_warden_roster",
       "predicate": "strategy_models",
       "value": "Для построения ростера используются три модели: четыре основных Смотрителя по специализациям, широкий ростер для режимов с несколькими составами и один сильно развитый ударник для задач с индивидуальным Смотрителем. Выбор зависит от стадии аккаунта, доступности персонажей и режима.",
       "value_ru": "Для построения ростера используются три модели: четыре основных Смотрителя по специализациям, широкий ростер для режимов с несколькими составами и один сильно развитый ударник для задач с индивидуальным Смотрителем. Выбор зависит от стадии аккаунта, доступности персонажей и режима.",
@@ -18686,7 +18686,7 @@
     {
       "fact_id": "kb_codex_rankings_action_type",
       "subject": "game_system_rankings",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_rankings",
       "predicate": "scoring_semantics",
       "value": "Рейтинги роста, рейтинги траты ресурсов и рейтинги участия оценивают разные действия. Нельзя считать, что хранение предмета, его получение и использование дают одинаковые очки.",
       "value_ru": "Рейтинги роста, рейтинги траты ресурсов и рейтинги участия оценивают разные действия. Нельзя считать, что хранение предмета, его получение и использование дают одинаковые очки.",
@@ -18736,7 +18736,7 @@
     {
       "fact_id": "kb_codex_fishing_weakest_sufficient_first",
       "subject": "game_mode_fishing",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_mode_fishing",
       "predicate": "strategy",
       "value": "На Рыбалке рационально использовать минимально достаточного Смотрителя на простой этап и сохранять сильных Смотрителей для более сложных вытягиваний, если текущая механика позволяет переключение между попытками.",
       "value_ru": "На Рыбалке рационально использовать минимально достаточного Смотрителя на простой этап и сохранять сильных Смотрителей для более сложных вытягиваний, если текущая механика позволяет переключение между попытками.",
@@ -18760,7 +18760,7 @@
     {
       "fact_id": "kb_codex_fishing_rewards",
       "subject": "game_mode_fishing",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_mode_fishing",
       "predicate": "reward_pool",
       "value": "Возможные награды Рыбалки включают монеты Тёмного озера, очки Aterrimus, Кровь, Алмазы и другие случайные предметы; список не является гарантированным набором наград одной попытки.",
       "value_ru": "Возможные награды Рыбалки включают монеты Тёмного озера, очки Aterrimus, Кровь, Алмазы и другие случайные предметы; список не является гарантированным набором наград одной попытки.",
@@ -18784,7 +18784,7 @@
     {
       "fact_id": "kb_codex_arena_solo_vs_guild",
       "subject": "game_mode_arena",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_arena",
       "predicate": "mode_scope",
       "value": "В Арене обычно выбирается один атакующий Смотритель для последовательных дуэлей, тогда как Ритуал войны — командный режим Гильдии с ролями и перемещением по карте. Нельзя использовать универсальную схему состава без уточнения режима.",
       "value_ru": "В Арене обычно выбирается один атакующий Смотритель для последовательных дуэлей, тогда как Ритуал войны — командный режим Гильдии с ролями и перемещением по карте. Нельзя использовать универсальную схему состава без уточнения режима.",
@@ -18808,7 +18808,7 @@
     {
       "fact_id": "kb_codex_summoning_pity_unknown",
       "subject": "game_system_summoning",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_summoning",
       "predicate": "pity_status",
       "value": "По доступным источникам редакции Кодекса точная система гарантированного призыва, количество попыток до гарантии и перенос счётчика между баннерами не установлены.",
       "value_ru": "По доступным источникам редакции Кодекса точная система гарантированного призыва, количество попыток до гарантии и перенос счётчика между баннерами не установлены.",
@@ -18832,7 +18832,7 @@
     {
       "fact_id": "kb_codex_familiar_squad_power",
       "subject": "game_system_familiars",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_familiars",
       "predicate": "squad_power_contribution",
       "value": "В версии 1.051.007 суммарные атрибуты Фамильяров стали учитываться в Squad Power. Это не доказывает, что они автоматически повышают индивидуальную Боевую мощь Смотрителя или Господство профиля.",
       "value_ru": "В версии 1.051.007 суммарные атрибуты Фамильяров стали учитываться в Squad Power. Это не доказывает, что они автоматически повышают индивидуальную Боевую мощь Смотрителя или Господство профиля.",
@@ -18880,7 +18880,7 @@
     {
       "fact_id": "kb_codex_guild_level_12_abyssus_15",
       "subject": "game_system_guild",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_guild",
       "predicate": "historical_caps",
       "value": "Версия 1.050.009 подняла максимальный уровень Гильдии до 12 и расширила Abyssus до 15 уровней.",
       "value_ru": "Версия 1.050.009 подняла максимальный уровень Гильдии до 12 и расширила Abyssus до 15 уровней.",
@@ -18904,7 +18904,7 @@
     {
       "fact_id": "kb_codex_guildmaster_vote",
       "subject": "game_system_guild",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_guild",
       "predicate": "governance",
       "value": "В версии 1.050.009 добавлено голосование за замену главы Гильдии (Guildmaster).",
       "value_ru": "В версии 1.050.009 добавлено голосование за замену главы Гильдии (Guildmaster).",
@@ -18928,7 +18928,7 @@
     {
       "fact_id": "kb_codex_relationship_buff_distinct",
       "subject": "game_system_relationship_buff",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_relationship_buff",
       "predicate": "distinct_system",
       "value": "В версии 1.052.015 добавлены повышение уровня Relationship Buff и расширение слотов титулов. Релизная заметка не даёт оснований приравнивать Relationship Buff к десяти уровням любви Партнёра или Кровным узам.",
       "value_ru": "В версии 1.052.015 добавлены повышение уровня Relationship Buff и расширение слотов титулов. Релизная заметка не даёт оснований приравнивать Relationship Buff к десяти уровням любви Партнёра или Кровным узам.",
@@ -18952,7 +18952,7 @@
     {
       "fact_id": "kb_codex_familiar_evolution",
       "subject": "game_system_familiar_evolution",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_familiar_evolution",
       "predicate": "evolution",
       "value": "В версии 1.052.004 описана Эволюция Фамильяров (Familiar Evolution): мутировавшие Фамильяры получают новые формы и улучшенные Черты (Traits).",
       "value_ru": "В версии 1.052.004 описана Эволюция Фамильяров (Familiar Evolution): мутировавшие Фамильяры получают новые формы и улучшенные Черты (Traits).",
@@ -18976,7 +18976,7 @@
     {
       "fact_id": "kb_codex_familiar_derby",
       "subject": "game_mode_familiar_derby",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_mode_familiar_derby",
       "predicate": "event_mechanic",
       "value": "В версии 1.052.004 добавлено Дерби Фамильяров (Familiar Derby), в котором игроки выбирают участников и получают награды за результат.",
       "value_ru": "В версии 1.052.004 добавлено Дерби Фамильяров (Familiar Derby), в котором игроки выбирают участников и получают награды за результат.",
@@ -19024,7 +19024,7 @@
     {
       "fact_id": "kb_codex_yacht_party_duration",
       "subject": "game_mode_yacht_party",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_mode_yacht_party",
       "predicate": "historical_event_duration",
       "value": "В релизных заметках версии 1.049.014 длительность Яхтенной вечеринки (Yacht Party) указана как 24 часа.",
       "value_ru": "В релизных заметках версии 1.049.014 длительность Яхтенной вечеринки (Yacht Party) указана как 24 часа.",
@@ -19048,7 +19048,7 @@
     {
       "fact_id": "kb_codex_arena_rank_cross_server",
       "subject": "game_system_arena_rank",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_arena_rank",
       "predicate": "cross_server_competition",
       "value": "Версия 1.047.012 представила межсерверную Арену (Cross-server Arena) и Рейтинг Арены (Arena Rank).",
       "value_ru": "Версия 1.047.012 представила межсерверную Арену (Cross-server Arena) и Рейтинг Арены (Arena Rank).",
@@ -19072,7 +19072,7 @@
     {
       "fact_id": "kb_codex_catacombs_auto_formation",
       "subject": "game_mode_catacombs",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_mode_catacombs",
       "predicate": "battle_formation",
       "value": "В версии 1.047.015 для Катакомб описана автоматическая корректировка строя Хранителей (Keeper formation) по Боевой мощи во время боёв.",
       "value_ru": "В версии 1.047.015 для Катакомб описана автоматическая корректировка строя Хранителей (Keeper formation) по Боевой мощи во время боёв.",
@@ -19096,7 +19096,7 @@
     {
       "fact_id": "kb_codex_underworld_presets_vip",
       "subject": "game_system_underworld",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_underworld",
       "predicate": "preset_capacity",
       "value": "Версия 1.049.014 указывает, что лимит пресетов Нижнего мира увеличивается вместе с уровнем VIP.",
       "value_ru": "Версия 1.049.014 указывает, что лимит пресетов Нижнего мира увеличивается вместе с уровнем VIP.",
@@ -19144,7 +19144,7 @@
     {
       "fact_id": "kb_codex_slang_contextual",
       "subject": "game_system_player_terminology",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_player_terminology",
       "predicate": "language_policy",
       "value": "Игровой сленг и сокращения нужно трактовать контекстно: одно сокращение может означать разные вещи на разных серверах или в разных гильдиях; неофициальные слова нельзя выдавать за названия интерфейса.",
       "value_ru": "Игровой сленг и сокращения нужно трактовать контекстно: одно сокращение может означать разные вещи на разных серверах или в разных гильдиях; неофициальные слова нельзя выдавать за названия интерфейса.",
@@ -19168,7 +19168,7 @@
     {
       "fact_id": "kb_codex_daily_tasks_prestige",
       "subject": "game_system_daily_tasks",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_daily_tasks",
       "predicate": "daily_rewards",
       "value": "Community Wiki описывает ежедневные задания как источник Престижа и очков заданий; примеры активностей не являются гарантированным списком сегодняшних задач.",
       "value_ru": "Community Wiki описывает ежедневные задания как источник Престижа и очков заданий; примеры активностей не являются гарантированным списком сегодняшних задач.",
@@ -19192,7 +19192,7 @@
     {
       "fact_id": "kb_codex_power_formula_community_referenced",
       "subject": "metric_power",
-      "subject_entity_id": null,
+      "subject_entity_id": "metric_power",
       "predicate": "candidate_formula",
       "value": "Уровень Смотрителя × 20 × сумма множителей талантов Силы + 100 × квадратный корень из бонуса книг Силы.",
       "value_ru": "Уровень Смотрителя × 20 × сумма множителей талантов Силы + 100 × квадратный корень из бонуса книг Силы.",
@@ -19217,7 +19217,7 @@
     {
       "fact_id": "kb_codex_arena_hunt_risk",
       "subject": "game_mode_arena",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_arena",
       "predicate": "challenge_risk",
       "value": "Community Wiki описывает режим Hunt как более рискованный вызов: проигравший теряет больше очков Арены, чем в обычном матче.",
       "value_ru": "Community Wiki описывает режим Hunt как более рискованный вызов: проигравший теряет больше очков Арены, чем в обычном матче.",
@@ -19242,7 +19242,7 @@
     {
       "fact_id": "kb_codex_arena_skills_buffs",
       "subject": "game_mode_arena",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_system_arena",
       "predicate": "combat_factors",
       "value": "В Арене на исход боя могут влиять атрибуты Смотрителя, его навыки Арены, баффы Арены и отдельные бонусы Фамильяров.",
       "value_ru": "В Арене на исход боя могут влиять атрибуты Смотрителя, его навыки Арены, баффы Арены и отдельные бонусы Фамильяров.",
@@ -19267,7 +19267,7 @@
     {
       "fact_id": "kb_codex_fishing_weakest_first_exception",
       "subject": "game_mode_fishing",
-      "subject_entity_id": null,
+      "subject_entity_id": "game_mode_fishing",
       "predicate": "roster_rotation",
       "value": "В Рыбалке при подходящих условиях можно сохранять сильных Смотрителей для сложных этапов, используя минимально достаточного героя на простых вытягиваниях.",
       "value_ru": "В Рыбалке при подходящих условиях можно сохранять сильных Смотрителей для сложных этапов, используя минимально достаточного героя на простых вытягиваниях.",
