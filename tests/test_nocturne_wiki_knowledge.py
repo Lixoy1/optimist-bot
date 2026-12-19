@@ -279,7 +279,7 @@ class WikiKnowledgeTests(unittest.TestCase):
         self.assertEqual(docs[0]["source"], "community/en-warden-progression.md")
 
     def test_community_guide_context_does_not_frame_player_guides_as_weak_sources(self):
-        knowledge = self.make_knowledge()
+        knowledge = self.knowledge
         knowledge._sources = [{
             "id": "guide_source",
             "source_id": "guide_source",
