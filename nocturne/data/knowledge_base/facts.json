@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-18",
-  "count": 847,
+  "count": 877,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -18558,6 +18558,734 @@
       "import_state": "review",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_codex_protocol_cross_layer",
+      "subject": "game_system_knowledge_model",
+      "subject_entity_id": null,
+      "predicate": "knowledge_architecture",
+      "value": "Игровые факты, сущности, отношения, источники и игровые обновления хранятся раздельно, а связи между ними имеют собственные основания.",
+      "value_ru": "Игровые факты, сущности, отношения, источники и игровые обновления хранятся раздельно, а связи между ними имеют собственные основания.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_codex_2026_12_18",
+        "src_nocturne_codex_review_protocol"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Архитектурное правило базы знаний NOCTURNE, не игровая механика.",
+      "comment_ru": "Архитектурное правило базы знаний NOCTURNE, не игровая механика.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_power_vs_dominance",
+      "subject": "metric:Power",
+      "subject_entity_id": null,
+      "predicate": "distinction",
+      "value": "Боевая мощь отдельного Смотрителя, Господство профиля, Господство Смотрителя, вклад Близости в Господство, Престиж и обычные Атрибуты являются разными показателями и не могут подменять друг друга.",
+      "value_ru": "Боевая мощь отдельного Смотрителя, Господство профиля, Господство Смотрителя, вклад Близости в Господство, Престиж и обычные Атрибуты являются разными показателями и не могут подменять друг друга.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_power_economy_guide",
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Не путать показатель боевой эффективности с метриками развития аккаунта.",
+      "comment_ru": "Не путать показатель боевой эффективности с метриками развития аккаунта.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_resource_loop_intellect_will",
+      "subject": "resource_nectar",
+      "subject_entity_id": null,
+      "predicate": "resource_conversion",
+      "value": "Интеллект определяет потенциал сбора Нектара; Нектар расходуется на получение Летучих мышей, а Воля влияет на потенциал сбора Летучих мышей. В цепочке учитывай ограничения конверсии, а не только высокий показатель Воли.",
+      "value_ru": "Интеллект определяет потенциал сбора Нектара; Нектар расходуется на получение Летучих мышей, а Воля влияет на потенциал сбора Летучих мышей. В цепочке учитывай ограничения конверсии, а не только высокий показатель Воли.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_power_economy_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Практическая ресурсная связка из гайда экономики. Сравнивать предельный прирост обоих звеньев, а не качать один атрибут изолированно.",
+      "comment_ru": "Практическая ресурсная связка из гайда экономики. Сравнивать предельный прирост обоих звеньев, а не качать один атрибут изолированно.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_resource_loop_allure",
+      "subject": "resource_blood",
+      "subject_entity_id": null,
+      "predicate": "resource_generation",
+      "value": "Харизма повышает потенциал добычи Крови; Кровь расходуется на развитие Смотрителей и ряд других систем.",
+      "value_ru": "Харизма повышает потенциал добычи Крови; Кровь расходуется на развитие Смотрителей и ряд других систем.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_power_economy_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Связь атрибута и ресурсного цикла. Не подменять прирост добычи универсальным коэффициентом без исходных данных.",
+      "comment_ru": "Связь атрибута и ресурсного цикла. Не подменять прирост добычи универсальным коэффициентом без исходных данных.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_roster_models",
+      "subject": "game_system_warden_roster",
+      "subject_entity_id": null,
+      "predicate": "strategy_models",
+      "value": "Для построения ростера используются три модели: четыре основных Смотрителя по специализациям, широкий ростер для режимов с несколькими составами и один сильно развитый ударник для задач с индивидуальным Смотрителем. Выбор зависит от стадии аккаунта, доступности персонажей и режима.",
+      "value_ru": "Для построения ростера используются три модели: четыре основных Смотрителя по специализациям, широкий ростер для режимов с несколькими составами и один сильно развитый ударник для задач с индивидуальным Смотрителем. Выбор зависит от стадии аккаунта, доступности персонажей и режима.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_warden_roster_guide",
+        "src_nocturne_arena_attack_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Модели развития не взаимоисключающие игровые правила. Сравнивать стоимость переключения и текущие вложения аккаунта.",
+      "comment_ru": "Модели развития не взаимоисключающие игровые правила. Сравнивать стоимость переключения и текущие вложения аккаунта.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_rankings_action_type",
+      "subject": "game_system_rankings",
+      "subject_entity_id": null,
+      "predicate": "scoring_semantics",
+      "value": "Рейтинги роста, рейтинги траты ресурсов и рейтинги участия оценивают разные действия. Нельзя считать, что хранение предмета, его получение и использование дают одинаковые очки.",
+      "value_ru": "Рейтинги роста, рейтинги траты ресурсов и рейтинги участия оценивают разные действия. Нельзя считать, что хранение предмета, его получение и использование дают одинаковые очки.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide",
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Перед расходом предметов сначала читать условие очков активного рейтинга.",
+      "comment_ru": "Перед расходом предметов сначала читать условие очков активного рейтинга.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_event_forecast_not_schedule",
+      "subject": "game_system_events",
+      "subject_entity_id": null,
+      "predicate": "forecast_policy",
+      "value": "Прогноз игрока или канала о будущей ротации является прогнозом, а не фактом открытия события. После старта фиксируется отдельное наблюдение по реальному окну игры.",
+      "value_ru": "Прогноз игрока или канала о будущей ротации является прогнозом, а не фактом открытия события. После старта фиксируется отдельное наблюдение по реальному окну игры.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_player_rankings_guide",
+        "src_nocturne_codex_review_protocol"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Исторические прогнозы сохраняются для оценки точности источника. Нельзя задним числом превращать прогноз в подтверждённое расписание.",
+      "comment_ru": "Исторические прогнозы сохраняются для оценки точности источника. Нельзя задним числом превращать прогноз в подтверждённое расписание.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_fishing_weakest_sufficient_first",
+      "subject": "game_mode_fishing",
+      "subject_entity_id": null,
+      "predicate": "strategy",
+      "value": "На Рыбалке рационально использовать минимально достаточного Смотрителя на простой этап и сохранять сильных Смотрителей для более сложных вытягиваний, если текущая механика позволяет переключение между попытками.",
+      "value_ru": "На Рыбалке рационально использовать минимально достаточного Смотрителя на простой этап и сохранять сильных Смотрителей для более сложных вытягиваний, если текущая механика позволяет переключение между попытками.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_fishing_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Практическая стратегия из гайдов и видеодемонстраций. Не универсальное правило, если условия этапа/состав не позволяют смену.",
+      "comment_ru": "Практическая стратегия из гайдов и видеодемонстраций. Не универсальное правило, если условия этапа/состав не позволяют смену.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_fishing_rewards",
+      "subject": "game_mode_fishing",
+      "subject_entity_id": null,
+      "predicate": "reward_pool",
+      "value": "Возможные награды Рыбалки включают монеты Тёмного озера, очки Aterrimus, Кровь, Алмазы и другие случайные предметы; список не является гарантированным набором наград одной попытки.",
+      "value_ru": "Возможные награды Рыбалки включают монеты Тёмного озера, очки Aterrimus, Кровь, Алмазы и другие случайные предметы; список не является гарантированным набором наград одной попытки.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_fishing_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Разные источники перечисляют разные награды; обещать каждую награду за каждую попытку нельзя.",
+      "comment_ru": "Разные источники перечисляют разные награды; обещать каждую награду за каждую попытку нельзя.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_arena_solo_vs_guild",
+      "subject": "game_mode_arena",
+      "subject_entity_id": null,
+      "predicate": "mode_scope",
+      "value": "В Арене обычно выбирается один атакующий Смотритель для последовательных дуэлей, тогда как Ритуал войны — командный режим Гильдии с ролями и перемещением по карте. Нельзя использовать универсальную схему состава без уточнения режима.",
+      "value_ru": "В Арене обычно выбирается один атакующий Смотритель для последовательных дуэлей, тогда как Ритуал войны — командный режим Гильдии с ролями и перемещением по карте. Нельзя использовать универсальную схему состава без уточнения режима.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_arena_attack_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Если игрок говорит «атака» без названия режима, дать короткое пояснение и уточнить тип боя.",
+      "comment_ru": "Если игрок говорит «атака» без названия режима, дать короткое пояснение и уточнить тип боя.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_summoning_pity_unknown",
+      "subject": "game_system_summoning",
+      "subject_entity_id": null,
+      "predicate": "pity_status",
+      "value": "По доступным источникам редакции Кодекса точная система гарантированного призыва, количество попыток до гарантии и перенос счётчика между баннерами не установлены.",
+      "value_ru": "По доступным источникам редакции Кодекса точная система гарантированного призыва, количество попыток до гарантии и перенос счётчика между баннерами не установлены.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_codex_2026_12_18"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Не переносить стандартные правила гача из других игр.",
+      "comment_ru": "Не переносить стандартные правила гача из других игр.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_familiar_squad_power",
+      "subject": "game_system_familiars",
+      "subject_entity_id": null,
+      "predicate": "squad_power_contribution",
+      "value": "В версии 1.051.007 суммарные атрибуты Фамильяров стали учитываться в Squad Power. Это не доказывает, что они автоматически повышают индивидуальную Боевую мощь Смотрителя или Господство профиля.",
+      "value_ru": "В версии 1.051.007 суммарные атрибуты Фамильяров стали учитываться в Squad Power. Это не доказывает, что они автоматически повышают индивидуальную Боевую мощь Смотрителя или Господство профиля.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Релизная заметка подтверждает только вклад в Squad Power в указанном контексте.",
+      "comment_ru": "Релизная заметка подтверждает только вклад в Squad Power в указанном контексте.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_guild_war_watchtower_points",
+      "subject": "game_mode_rite_of_war",
+      "subject_entity_id": null,
+      "predicate": "guild_ranking_points",
+      "value": "В версии 1.053.006 занятие Сторожевых башен в Ритуале войны стало приносить очки рейтинга Гильдии. Точный размер очков релизная заметка не указывает.",
+      "value_ru": "В версии 1.053.006 занятие Сторожевых башен в Ритуале войны стало приносить очки рейтинга Гильдии. Точный размер очков релизная заметка не указывает.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Официальное изменение из релизных заметок. Для текущей стратегии проверить экран текущего рейтинга.",
+      "comment_ru": "Официальное изменение из релизных заметок. Для текущей стратегии проверить экран текущего рейтинга.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_guild_level_12_abyssus_15",
+      "subject": "game_system_guild",
+      "subject_entity_id": null,
+      "predicate": "historical_caps",
+      "value": "Версия 1.050.009 подняла максимальный уровень Гильдии до 12 и расширила Abyssus до 15 уровней.",
+      "value_ru": "Версия 1.050.009 подняла максимальный уровень Гильдии до 12 и расширила Abyssus до 15 уровней.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Исторические caps действуют для указанной версии заметок, текущий предел сверять после последующих обновлений.",
+      "comment_ru": "Исторические caps действуют для указанной версии заметок, текущий предел сверять после последующих обновлений.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_guildmaster_vote",
+      "subject": "game_system_guild",
+      "subject_entity_id": null,
+      "predicate": "governance",
+      "value": "В версии 1.050.009 добавлено голосование за замену главы Гильдии (Guildmaster).",
+      "value_ru": "В версии 1.050.009 добавлено голосование за замену главы Гильдии (Guildmaster).",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Наличие функции подтверждено релизной заметкой. Текущие условия голосования и порог голосов не указаны.",
+      "comment_ru": "Наличие функции подтверждено релизной заметкой. Текущие условия голосования и порог голосов не указаны.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_relationship_buff_distinct",
+      "subject": "game_system_relationship_buff",
+      "subject_entity_id": null,
+      "predicate": "distinct_system",
+      "value": "В версии 1.052.015 добавлены повышение уровня Relationship Buff и расширение слотов титулов. Релизная заметка не даёт оснований приравнивать Relationship Buff к десяти уровням любви Партнёра или Кровным узам.",
+      "value_ru": "В версии 1.052.015 добавлены повышение уровня Relationship Buff и расширение слотов титулов. Релизная заметка не даёт оснований приравнивать Relationship Buff к десяти уровням любви Партнёра или Кровным узам.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Не сливать с системой отношений Партнёров по сходству названия.",
+      "comment_ru": "Не сливать с системой отношений Партнёров по сходству названия.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_familiar_evolution",
+      "subject": "game_system_familiar_evolution",
+      "subject_entity_id": null,
+      "predicate": "evolution",
+      "value": "В версии 1.052.004 описана Эволюция Фамильяров (Familiar Evolution): мутировавшие Фамильяры получают новые формы и улучшенные Черты (Traits).",
+      "value_ru": "В версии 1.052.004 описана Эволюция Фамильяров (Familiar Evolution): мутировавшие Фамильяры получают новые формы и улучшенные Черты (Traits).",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Подтверждён сам факт изменения функции. Условия эволюции, предметы и точные бонусы Traits требуют отдельных источников.",
+      "comment_ru": "Подтверждён сам факт изменения функции. Условия эволюции, предметы и точные бонусы Traits требуют отдельных источников.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_familiar_derby",
+      "subject": "game_mode_familiar_derby",
+      "subject_entity_id": null,
+      "predicate": "event_mechanic",
+      "value": "В версии 1.052.004 добавлено Дерби Фамильяров (Familiar Derby), в котором игроки выбирают участников и получают награды за результат.",
+      "value_ru": "В версии 1.052.004 добавлено Дерби Фамильяров (Familiar Derby), в котором игроки выбирают участников и получают награды за результат.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Подробные правила подсчёта очков и награды релизная заметка не раскрывает.",
+      "comment_ru": "Подробные правила подсчёта очков и награды релизная заметка не раскрывает.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_sinistria_duration_v1049014",
+      "subject": "game_mode_sinistria",
+      "subject_entity_id": null,
+      "predicate": "historical_event_duration",
+      "value": "В релизных заметках версии 1.049.014 длительность Синистрии указана как 14 дней.",
+      "value_ru": "В релизных заметках версии 1.049.014 длительность Синистрии указана как 14 дней.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Историческая длительность для версии, не live-календарь текущего события.",
+      "comment_ru": "Историческая длительность для версии, не live-календарь текущего события.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_yacht_party_duration",
+      "subject": "game_mode_yacht_party",
+      "subject_entity_id": null,
+      "predicate": "historical_event_duration",
+      "value": "В релизных заметках версии 1.049.014 длительность Яхтенной вечеринки (Yacht Party) указана как 24 часа.",
+      "value_ru": "В релизных заметках версии 1.049.014 длительность Яхтенной вечеринки (Yacht Party) указана как 24 часа.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Историческая длительность для версии, не подтверждение текущего запуска или одинаковых условий на всех серверах.",
+      "comment_ru": "Историческая длительность для версии, не подтверждение текущего запуска или одинаковых условий на всех серверах.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_arena_rank_cross_server",
+      "subject": "game_system_arena_rank",
+      "subject_entity_id": null,
+      "predicate": "cross_server_competition",
+      "value": "Версия 1.047.012 представила межсерверную Арену (Cross-server Arena) и Рейтинг Арены (Arena Rank).",
+      "value_ru": "Версия 1.047.012 представила межсерверную Арену (Cross-server Arena) и Рейтинг Арены (Arena Rank).",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Релизная заметка подтверждает появление/обновление системы. Сезонные правила, дивизионы, продвижение и награды не указаны.",
+      "comment_ru": "Релизная заметка подтверждает появление/обновление системы. Сезонные правила, дивизионы, продвижение и награды не указаны.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_catacombs_auto_formation",
+      "subject": "game_mode_catacombs",
+      "subject_entity_id": null,
+      "predicate": "battle_formation",
+      "value": "В версии 1.047.015 для Катакомб описана автоматическая корректировка строя Хранителей (Keeper formation) по Боевой мощи во время боёв.",
+      "value_ru": "В версии 1.047.015 для Катакомб описана автоматическая корректировка строя Хранителей (Keeper formation) по Боевой мощи во время боёв.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Подтверждено назначение автостроя в конкретной версии, но точный алгоритм расстановки не раскрыт.",
+      "comment_ru": "Подтверждено назначение автостроя в конкретной версии, но точный алгоритм расстановки не раскрыт.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_underworld_presets_vip",
+      "subject": "game_system_underworld",
+      "subject_entity_id": null,
+      "predicate": "preset_capacity",
+      "value": "Версия 1.049.014 указывает, что лимит пресетов Нижнего мира увеличивается вместе с уровнем VIP.",
+      "value_ru": "Версия 1.049.014 указывает, что лимит пресетов Нижнего мира увеличивается вместе с уровнем VIP.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Связь VIP и лимита пресетов подтверждена; таблица количества слотов не приведена.",
+      "comment_ru": "Связь VIP и лимита пресетов подтверждена; таблица количества слотов не приведена.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_sinistria_ghoul_logistics",
+      "subject": "game_system_sinistria",
+      "subject_entity_id": null,
+      "predicate": "logistics",
+      "value": "Версия 1.050.019 описывает изменения карты Синистрии, нейтральных построек, одновременного лечения в лазарете, слияния Ковенов и логистики Гулей.",
+      "value_ru": "Версия 1.050.019 описывает изменения карты Синистрии, нейтральных построек, одновременного лечения в лазарете, слияния Ковенов и логистики Гулей.",
+      "status": "official",
+      "confidence": 0.95,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_official_patch_history"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Не выводить из релизной заметки неуказанные точные параметры урона, времени лечения, защиты или перемещения.",
+      "comment_ru": "Не выводить из релизной заметки неуказанные точные параметры урона, времени лечения, защиты или перемещения.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_slang_contextual",
+      "subject": "game_system_player_terminology",
+      "subject_entity_id": null,
+      "predicate": "language_policy",
+      "value": "Игровой сленг и сокращения нужно трактовать контекстно: одно сокращение может означать разные вещи на разных серверах или в разных гильдиях; неофициальные слова нельзя выдавать за названия интерфейса.",
+      "value_ru": "Игровой сленг и сокращения нужно трактовать контекстно: одно сокращение может означать разные вещи на разных серверах или в разных гильдиях; неофициальные слова нельзя выдавать за названия интерфейса.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_player_slang_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "При неоднозначности определить домен по словам рядом и задать один короткий уточняющий вопрос, если иначе высок риск неверного совета.",
+      "comment_ru": "При неоднозначности определить домен по словам рядом и задать один короткий уточняющий вопрос, если иначе высок риск неверного совета.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_daily_tasks_prestige",
+      "subject": "game_system_daily_tasks",
+      "subject_entity_id": null,
+      "predicate": "daily_rewards",
+      "value": "Community Wiki описывает ежедневные задания как источник Престижа и очков заданий; примеры активностей не являются гарантированным списком сегодняшних задач.",
+      "value_ru": "Community Wiki описывает ежедневные задания как источник Престижа и очков заданий; примеры активностей не являются гарантированным списком сегодняшних задач.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "fandom_tasks"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Для текущих задач и порогов использовать текущий игровой экран.",
+      "comment_ru": "Для текущих задач и порогов использовать текущий игровой экран.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_power_formula_community_referenced",
+      "subject": "metric_power",
+      "subject_entity_id": null,
+      "predicate": "candidate_formula",
+      "value": "Уровень Смотрителя × 20 × сумма множителей талантов Силы + 100 × квадратный корень из бонуса книг Силы.",
+      "value_ru": "Уровень Смотрителя × 20 × сумма множителей талантов Силы + 100 × квадратный корень из бонуса книг Силы.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_power_economy_guide",
+        "src_nocturne_warden_roster_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Оценочная формула сообщества. Не подменять сумму множителей талантов общим атрибутом Сила. Формула уже реализована как отдельный калькулятор; результат не объявлять формулой разработчика.",
+      "comment_ru": "Оценочная формула сообщества. Не подменять сумму множителей талантов общим атрибутом Сила. Формула уже реализована как отдельный калькулятор; результат не объявлять формулой разработчика.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_arena_hunt_risk",
+      "subject": "game_mode_arena",
+      "subject_entity_id": null,
+      "predicate": "challenge_risk",
+      "value": "Community Wiki описывает режим Hunt как более рискованный вызов: проигравший теряет больше очков Арены, чем в обычном матче.",
+      "value_ru": "Community Wiki описывает режим Hunt как более рискованный вызов: проигравший теряет больше очков Арены, чем в обычном матче.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "fandom_arena",
+        "src_nocturne_arena_attack_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Относительное сравнение риска; не утверждать точный множитель потери без актуальной таблицы.",
+      "comment_ru": "Относительное сравнение риска; не утверждать точный множитель потери без актуальной таблицы.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_arena_skills_buffs",
+      "subject": "game_mode_arena",
+      "subject_entity_id": null,
+      "predicate": "combat_factors",
+      "value": "В Арене на исход боя могут влиять атрибуты Смотрителя, его навыки Арены, баффы Арены и отдельные бонусы Фамильяров.",
+      "value_ru": "В Арене на исход боя могут влиять атрибуты Смотрителя, его навыки Арены, баффы Арены и отдельные бонусы Фамильяров.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "fandom_arena",
+        "src_nocturne_arena_attack_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Это перечень факторов, а не формула HP/ATK или готовая универсальная сборка.",
+      "comment_ru": "Это перечень факторов, а не формула HP/ATK или готовая универсальная сборка.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
+    },
+    {
+      "fact_id": "kb_codex_fishing_weakest_first_exception",
+      "subject": "game_mode_fishing",
+      "subject_entity_id": null,
+      "predicate": "roster_rotation",
+      "value": "В Рыбалке при подходящих условиях можно сохранять сильных Смотрителей для сложных этапов, используя минимально достаточного героя на простых вытягиваниях.",
+      "value_ru": "В Рыбалке при подходящих условиях можно сохранять сильных Смотрителей для сложных этапов, используя минимально достаточного героя на простых вытягиваниях.",
+      "status": "community",
+      "confidence": 0.72,
+      "category": "mechanic",
+      "source_ids": [
+        "src_nocturne_fishing_guide"
+      ],
+      "observed_at": "2026-12-18",
+      "game_version": null,
+      "server_scope": "global",
+      "comment": "Уточнять, позволяет ли текущая механика переключить Смотрителя между вытягиваниями.",
+      "comment_ru": "Уточнять, позволяет ли текущая механика переключить Смотрителя между вытягиваниями.",
+      "aliases": [],
+      "tags": [
+        "codex_import",
+        "structured_knowledge"
+      ]
     }
   ]
 }
