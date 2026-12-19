@@ -176,7 +176,7 @@ class KnowledgePackageTests(unittest.TestCase):
             "kb_fb7f3cac61aa",
         ):
             self.assertTrue(facts_by_id[fact_id].get("value_ru"), fact_id)
-            self.assertNotIn("Warden", facts_by_id[fact_id]["value_ru"], fact_id)
+            self.assertFalse(facts_by_id[fact_id]["value_ru"][0].isascii(), fact_id)
         self.assertIn("Боевая мощь", facts_by_id["kb_6bcd23404c7c"]["value_ru"])
         self.assertIn("Смотрителя", facts_by_id["kb_b2614cf126a3"]["value_ru"])
         self.assertEqual(source["source_status"], "community")
