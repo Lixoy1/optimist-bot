@@ -149,11 +149,11 @@ DOMAIN_RULES: tuple[tuple[str, re.Pattern[str], int, str], ...] = (
         r"\bdominance\b|господств\w*|доминир\w*",
         re.I), 4, "Generic Dominance wording is ambiguous until its component or aggregate scope is identified"),
     ("warden_power", re.compile(
-        r"\bwarden\s+power\b|\bmetric\s+power\b|metric\s*:\s*power|"
+        r"\bwarden\s+power\b|"
         r"\bpower\s+(?:metric|potential|score|rating|formula)\b|"
         r"\bcombat\s+power\b|боева\w*\s+мощ\w*|"
         r"мощ\w*\s+смотрител\w*",
-        re.I), 10, "Warden Power metric; do not infer it from Dominance or Strength alone"),
+        re.I), 10, "Explicit Warden Power metric; do not infer it from Dominance or Strength alone"),
     ("warden_power", re.compile(
         r"\bpower\b|\bмощь\b",
         re.I), 4, "Generic Power wording is a weak signal until the metric is identified"),
@@ -276,13 +276,33 @@ def _candidate_scores(
     if entity:
         entity_id = str(entity.get("entity_id") or "")
         entity_type = str(entity.get("entity_type") or "")
+        entity_name = _normal(str(entity.get("name") or entity.get("name_ru") or ""))
         entity_text = " ".join(
             str(entity.get(key) or "")
             for key in ("entity_id", "name", "name_ru", "canonical_name", "display_name", "entity_type")
         ) + " " + _flatten(entity.get("aliases"))
-        for domain_id, pattern, score, reason in DOMAIN_RULES:
-            if pattern.search(_normal(entity_text)):
-                add(domain_id, min(score, 7), f"subject entity resolves to {entity_id}")
+
+        # Generic metric entities such as "Dominance" are deliberately not
+        # treated as proof of a component. Only canonical, scoped metric IDs
+        # may provide a strong identity signal.
+        generic_metric_alias = (
+            entity_type in {"metric", "progress_marker"}
+            and entity_name in {"dominance", "power"}
+        )
+        if not generic_metric_alias:
+            for domain_id, pattern, score, reason in DOMAIN_RULES:
+                if pattern.search(_normal(entity_text)):
+                    add(domain_id, min(score, 7), f"subject entity resolves to {entity_id}")
+
+        if entity_type == "metric":
+            canonical_metric_domains = {
+                "metric_power": ("warden_power", "canonical subject entity is Warden Power"),
+                "metric_warden_dominance": ("warden_dominance", "canonical subject entity is Warden Dominance"),
+                "metric_intimacy_dominance": ("intimacy_dominance", "canonical subject entity is Intimacy Dominance"),
+            }
+            metric_mapping = canonical_metric_domains.get(entity_id)
+            if metric_mapping:
+                add(metric_mapping[0], 9, metric_mapping[1])
         if entity_type == "warden":
             add("warden_roster", 2, "subject entity type is warden")
         elif entity_type == "lover":
