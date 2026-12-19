@@ -411,13 +411,13 @@ class GameCalculator:
         """Supported: guild, intimacy, attraction, blood, talent, power."""
         if not args:
             return (
-                "Использование:\\n"
-                "/calc guild days=3 4005=1 4002=2 4821=5\\n"
-                "/calc intimacy 4211=5 4230=2\\n"
-                "/calc attraction 4221=5 4235=1\\n"
-                "/calc blood level=350\\n"
-                "/calc blood from=143 to=150\\n"
-                "/calc talent warden=10010 cap=40 exp=20000\\n"
+                "Использование:\n"
+                "/calc guild days=3 4005=1 4002=2 4821=5\n"
+                "/calc intimacy 4211=5 4230=2\n"
+                "/calc attraction 4221=5 4235=1\n"
+                "/calc blood level=350\n"
+                "/calc blood from=143 to=150\n"
+                "/calc talent warden=10010 cap=40 exp=20000\n"
                 "/calc power level=450 strength_talents=35 strength_book_bonus=900"
             )
         mode = args[0].casefold()
@@ -447,7 +447,7 @@ class GameCalculator:
             if level is None or strength_talents is None or book_bonus is None:
                 return (
                     "Укажи три входных значения: уровень Смотрителя, сумму множителей "
-                    "талантов Силы и бонус книг Силы.\\n"
+                    "талантов Силы и бонус книг Силы.\n"
                     "<code>/calc power level=450 strength_talents=35 strength_book_bonus=900</code>"
                 )
             try:
@@ -455,13 +455,13 @@ class GameCalculator:
             except (TypeError, ValueError) as exc:
                 return f"Не могу рассчитать: {html.escape(str(exc))}"
             return (
-                "⚔️ <b>Оценка Боевой мощи Смотрителя</b>\\n"
-                f"Уровень: <b>{fmt(result['warden_level'])}</b>\\n"
-                f"Множители талантов Силы: <b>{fmt(result['total_strength_talents'])}</b>\\n"
-                f"Бонус книг Силы: <b>{fmt(result['strength_book_bonus'])}</b>\\n"
-                f"Вклад уровня и талантов: <b>{fmt(result['talent_component'])}</b>\\n"
-                f"Вклад книг: <b>{fmt(result['book_component'])}</b>\\n"
-                f"<b>Итоговая оценка: {fmt(result['rounded_power'])}</b>\\n"
+                "⚔️ <b>Оценка Боевой мощи Смотрителя</b>\n"
+                f"Уровень: <b>{fmt(result['warden_level'])}</b>\n"
+                f"Множители талантов Силы: <b>{fmt(result['total_strength_talents'])}</b>\n"
+                f"Бонус книг Силы: <b>{fmt(result['strength_book_bonus'])}</b>\n"
+                f"Вклад уровня и талантов: <b>{fmt(result['talent_component'])}</b>\n"
+                f"Вклад книг: <b>{fmt(result['book_component'])}</b>\n"
+                f"<b>Итоговая оценка: {fmt(result['rounded_power'])}</b>\n"
                 "<i>Расчёт по рабочей модели сообщества. Множители талантов Силы "
                 "и бонус книг Силы — разные входные значения; не подменяй их общим "
                 "атрибутом Сила.</i>"
