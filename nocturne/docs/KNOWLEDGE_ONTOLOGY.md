@@ -601,7 +601,7 @@ See \`nocturne/docs/P0_STAT_MECHANICS_REVIEW.md\` for source-by-source findings.
 - corrected the old generic Warden-Dominance fact to the canonical \`metric_warden_dominance\` entity and attached the old third-party source as historical evidence;
 - canonicalized Ember/Ash, Nefertiti/Ramses and Warden Power fact subjects where exact entities already exist;
 - added a canonical \`metric_intimacy_dominance\` catalogue entity;
-- retained the community Power equation as a usable estimate model; automated calculation remains a separate implementation task;
+- retained the community Power equation as a usable estimate model and added `/calc power` with explicit inputs;
 - left composite encyclopedia chapters and unresolved relation endpoints in manual review.
 
 These package corrections do not create reviewed Core v2 evidence snapshots or approve domain assignments. P0 records remain unreviewed until exact locators/excerpts are attached and a decision manifest passes validation.
