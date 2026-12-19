@@ -132,6 +132,10 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("executable=false", prompt)
         self.assertIn("никаких «по гайдам»", prompt)
         self.assertIn("происхождение фактов остаются внутренними", prompt)
+        self.assertIn("Сила (Strength)", prompt)
+        self.assertIn("Power / Боевая мощь", prompt)
+        self.assertIn("Dominance / Господство", prompt)
+        self.assertIn("Не выводи рост Power автоматически", prompt)
 
     def test_contract_exposes_sources_only_after_explicit_request(self):
         default_prompt = build_expert_contract(
