@@ -21,9 +21,9 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
 
     def test_domain_ontology_migration_is_registered_and_seeded(self):
         result = apply_core_schema(self.conn)
-        self.assertEqual(SCHEMA_VERSION, 3)
+        self.assertEqual(SCHEMA_VERSION, 4)
         self.assertTrue(result.applied)
-        self.assertEqual(installed_schema_version(self.conn), 3)
+        self.assertEqual(installed_schema_version(self.conn), 4)
 
         domains = {
             row["domain_id"]: dict(row)
@@ -31,8 +31,12 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         }
         self.assertIn("rite_of_war", domains)
         self.assertIn("fishing", domains)
+        self.assertIn("dark_lake_temple", domains)
+        self.assertIn("dark_lake_bulk_redeem", domains)
         self.assertIn("heirs", domains)
         self.assertEqual(domains["rite_of_war"]["parent_domain_id"], "guild_system")
+        self.assertEqual(domains["fishing"]["parent_domain_id"], "dark_lake_temple")
+        self.assertEqual(domains["dark_lake_bulk_redeem"]["parent_domain_id"], "dark_lake_temple")
         self.assertEqual(domains["heirs"]["parent_domain_id"], "family_system")
         self.assertGreaterEqual(len(domains), 30)
 
@@ -47,6 +51,19 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertEqual(len(rows), 2)
         self.assertEqual({row["domain_id"] for row in rows}, {"rite_of_war"})
         self.assertEqual({row["language"] for row in rows}, {"en", "ru"})
+
+
+    def test_dark_lake_temple_is_umbrella_not_fishing_alias(self):
+        apply_core_schema(self.conn)
+        aliases = self.conn.execute(
+            """SELECT domain_id, resolution_status
+               FROM game_domain_aliases
+               WHERE normalized_alias='dark lake temple'
+               ORDER BY domain_id"""
+        ).fetchall()
+        mapping = {row["domain_id"]: row["resolution_status"] for row in aliases}
+        self.assertEqual(mapping["dark_lake_temple"], "confirmed")
+        self.assertEqual(mapping["fishing"], "deprecated")
 
     def test_domain_links_are_additive_and_support_secondary_scope(self):
         apply_core_schema(self.conn)
