@@ -3835,7 +3835,9 @@
       "category": "progress_metric",
       "import_state": "review",
       "subject_entity_id": "metric_warden_dominance",
-      "comments": "Historical community model from World of Geek Stuff Resources Guide (published 2024-08-23; updated 2025-04-09), section 'You Get Warden Dominance From'. Not developer documentation or a current live-game verification. Preserve as a dated component-level source list; do not infer coefficients or a complete formula."
+      "comments": "Historical community model from World of Geek Stuff Resources Guide (published 2024-08-23; updated 2025-04-09), section 'You Get Warden Dominance From'. Not developer documentation or a current live-game verification. Preserve as a dated component-level source list; do not infer coefficients or a complete formula.",
+      "value_ru": "Старый подробный гайд перечисляет источники Господства Смотрителя (Warden Dominance): уровень Смотрителя, его Таланты, Книги, Ауры, Кровные узы, Дерево навыков и Облики. Коэффициенты вклада и полная текущая формула в гайде не приводятся.",
+      "comments_ru": "Это отдельный компонент Господства, связанный с развитием Смотрителей. Не смешивать с вкладом Близости и общим Господством профиля."
     },
     {
       "fact_id": "kb_6bcd23404c7c",
@@ -3856,11 +3858,12 @@
       "subject_entity_id": "metric_power",
       "subject_ru": "Боевая мощь Смотрителя (Power)",
       "predicate_ru": "Определение",
-      "value_ru": "По описанию Wiki, Power Смотрителя зависит от его уровня, суммарных талантов Силы и бонуса Книг Силы. Это отдельный показатель, не равный Господству профиля.",
+      "value_ru": "Боевая мощь отдельного Смотрителя (Power) зависит от его уровня, суммы множителей талантов Силы и бонуса книг Силы. Это отдельный показатель, не равный Господству профиля.",
       "comment_ru": "Страница Power помечена как краткая/неполная. Не считать формулу проверенной.",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified",
-      "comments": "Historical community description corroborated at a broad level by World of Geek Stuff Resources Guide (2024-08-23; updated 2025-04-09), section 'Power'. Fandom Power page is a Stub. Do not treat old inputs or equation as official/current; exact formula remains non-executable."
+      "comments": "Historical community description corroborated at a broad level by World of Geek Stuff Resources Guide (2024-08-23; updated 2025-04-09), section 'Power'. Fandom Power page is a Stub. Do not treat old inputs or equation as official/current; exact formula remains non-executable.",
+      "comments_ru": "Подробный ресурсный гайд сообщества и Wiki приводят эти источники как рабочую модель Боевой мощи. Формулу используем как оценочную модель, не смешивая её с общим атрибутом Сила."
     },
     {
       "fact_id": "kb_7938599816e8",
@@ -3880,10 +3883,11 @@
       "subject_entity_id": "metric_power",
       "subject_ru": "Боевая мощь Смотрителя (Power)",
       "predicate_ru": "Режимы применения",
-      "value_ru": "Wiki связывает Power Смотрителя с эффективностью в Рыбалке, Тёмной пропасти, Кровавом приливе и некоторых событиях. Суммарная Power Смотрителей используется в Охоте за призраками.",
+      "value_ru": "Боевая мощь Смотрителя (Power) влияет на эффективность в Рыбалке, Тёмной пропасти, Кровавом приливе и некоторых событиях. Суммарная боевая мощь всех Смотрителей используется в Охоте за призраками.",
       "comment_ru": "Страница является краткой community-статьёй; не выводить из неё формулу урона или боевых характеристик.",
       "translation_language": "ru",
-      "translation_status": "editorial_adaptation_unverified"
+      "translation_status": "editorial_adaptation_unverified",
+      "comments_ru": "Это карта применений из community Wiki. Не выводить из неё формулу урона или одинаковые требования для всех режимов."
     },
     {
       "fact_id": "kb_25b92e8d83a7",
@@ -6229,7 +6233,9 @@
       "game_version": null,
       "category": "combat",
       "import_state": "review",
-      "subject_entity_id": "metric_power"
+      "subject_entity_id": "metric_power",
+      "value_ru": "Боевая мощь Смотрителя (Power) используется в Рыбалке, Кровавом приливе, некоторых событиях и Катакомбах; в Катакомбах учитываются Смотрители с подходящими атрибутами. Суммарная Боевая мощь всех Смотрителей используется в Охоте за призраками.",
+      "comments_ru": "Это карта применений из community Wiki. Для каждого режима сохраняй отдельное условие: индивидуальная или суммарная Боевая мощь, а также нужные атрибуты Смотрителя."
     },
     {
       "fact_id": "kb_c54f7df6fc7a",
@@ -10647,7 +10653,9 @@
       "category": "mechanics",
       "import_state": "review",
       "subject_entity_id": "game_system_the_conclave",
-      "comments": "Community-Wiki mechanic claim: Conclave Seal upgrades are described as increasing Dominance without increasing Warden Power. Use as the working rule in ordinary strategic answers. Keep the two effects separate from the directly documented Attribute/Book bonuses; if the user asks for an exact current numerical change, use the relevant client values or a newer focused player guide."
+      "comments": "Community-Wiki mechanic claim: Conclave Seal upgrades are described as increasing Dominance without increasing Warden Power. Use as the working rule in ordinary strategic answers. Keep the two effects separate from the directly documented Attribute/Book bonuses; if the user asks for an exact current numerical change, use the relevant client values or a newer focused player guide.",
+      "value_ru": "Улучшения Печатей Конклава (Conclave Seals) повышают соответствующие атрибуты и Господство, но не увеличивают Боевую мощь (Power).",
+      "comments_ru": "Рабочее правило из community Wiki: не смешивать бонусы Печатей к атрибутам и Господству с Боевой мощью. Источник не задаёт точный числовой прирост."
     },
     {
       "fact_id": "kb_d6874a135287",
@@ -16869,10 +16877,11 @@
       "subject_entity_id": "system_power",
       "subject_ru": "Боевая мощь (Power)",
       "predicate_ru": "profile power is sum of wardens",
-      "value_ru": "Старый ресурсный гайд описывает суммарную Power профиля как сумму индивидуальной Power всех Смотрителей и указывает, что этот общий показатель используется в Охоте за призраками. При этом отдельные режимы могут использовать Power конкретного выбранного Смотрителя.",
+      "value_ru": "Суммарная боевая мощь профиля (Total Power) описывается как сумма индивидуальной Боевой мощи всех Смотрителей и используется в Охоте за призраками. Отдельные режимы могут проверять показатель конкретного выбранного Смотрителя.",
       "comment_ru": "Community guide, not a full Ghost Hunting damage formula. Check whether the current mode uses the profile total or an individual Warden stat.",
       "translation_language": "ru",
-      "translation_status": "editorial_adaptation_unverified"
+      "translation_status": "editorial_adaptation_unverified",
+      "comments_ru": "Гайд сообщества разделяет индивидуальную Боевую мощь и суммарный показатель профиля. При ответе о конкретном режиме используй именно тот тип показателя, который указан для этого режима."
     },
     {
       "fact_id": "kb_71a9c2f01152",
@@ -16893,10 +16902,11 @@
       "subject_entity_id": "metric_power",
       "subject_ru": "Боевая мощь (Power)",
       "predicate_ru": "legacy power inputs and scarlet bond exclusion",
-      "value_ru": "Старый сторонний гайд перечисляет источники Power Смотрителя: его уровень, Таланты Силы, облики Силы, некоторые случайные бонусы Силы из Энциклопедий и Книги Военного дела. В том же гайде утверждается, что Кровные узы не повышают Power, даже если увеличивают атрибуты или Господство.",
+      "value_ru": "Старый подробный гайд перечисляет источники Боевой мощи Смотрителя (Power): уровень, Таланты Силы, облики Силы, отдельные случайные бонусы Силы из Энциклопедий и Книги Военного дела. В гайде также указано, что Кровные узы не повышают Боевую мощь, хотя могут повышать атрибуты и Господство.",
       "comment_ru": "Historical community claim from 2024–2025. Keep as an explanation of the old model, not an official or guaranteed current rule. Validate by comparing the displayed Power before/after a change in the current client.",
       "translation_language": "ru",
-      "translation_status": "editorial_adaptation_unverified"
+      "translation_status": "editorial_adaptation_unverified",
+      "comments_ru": "Это практическая модель из гайда сообщества 2024–2025 годов. Используй её для объяснения различий между Боевою мощью, атрибутами и Господством; не смешивай индивидуальную Боевую мощь с общим показателем профиля."
     },
     {
       "fact_id": "kb_71a9c2f01160",
