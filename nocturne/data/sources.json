@@ -974,6 +974,23 @@
       ],
       "notes": "Third-party public archive of player-run channel posts. Useful to identify historic Russian event names; distinguish archive reposts from official developer announcements and preserve post dates.",
       "sync_enabled": false
+    },
+    {
+      "id": "saka_gov_toolkit",
+      "title": "Game of Vampires Toolkit — community calculator",
+      "url": "https://game-of-vampires-calculator.vercel.app/",
+      "source_type": "local_archive",
+      "trust": "medium_for_tool_features_low_for_live_schedule",
+      "topics": [
+        "dominion_calculator",
+        "attribute_calculator",
+        "familiar_tracker",
+        "sinistria",
+        "event_tracker",
+        "event_schedule"
+      ],
+      "notes": "Fan-made calculator by SakaKishiyami. The pages describe calculators, familiar tracking, Sinistria tools and community event tracking; some calculations/historical data are marked coming soon. Use as secondary tool, not official source or live API.",
+      "sync_enabled": false
     }
   ]
 }
