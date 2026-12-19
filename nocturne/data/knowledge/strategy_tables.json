@@ -1,0 +1,244 @@
+[
+  {
+    "table_id": "team_wild_hunt_global_bonus",
+    "title": "Дикая Охота — набор бонуса",
+    "purpose": "Собрать групповую ауру к талантам; сам по себе этот список не является универсальной боевой пачкой.",
+    "status": "community",
+    "rows": [
+      {
+        "role": "Strength",
+        "warden": "Rudra",
+        "lover": "Agneyi"
+      },
+      {
+        "role": "Allure",
+        "warden": "Woden",
+        "lover": "Hela"
+      },
+      {
+        "role": "Intellect",
+        "warden": "Artemis",
+        "lover": "Dionysus"
+      },
+      {
+        "role": "Spirit",
+        "warden": "Finn",
+        "lover": "Culann"
+      }
+    ],
+    "source_urls": [
+      "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+      "https://gameofvampirestwilightsun.fandom.com/wiki/Category:Wild_Hunt"
+    ],
+    "comment": "Community guides describe Wild Hunt bonus; exact current percentages and Russian localized Lover spellings should be checked in client."
+  },
+  {
+    "table_id": "team_monster_noir_global_bonus",
+    "title": "Монстры Нуара — набор бонуса",
+    "purpose": "Собрать групповую ауру к книгам.",
+    "status": "community",
+    "rows": [
+      {
+        "role": "member",
+        "warden": "Eddie"
+      },
+      {
+        "role": "member",
+        "warden": "Scarlet"
+      },
+      {
+        "role": "member",
+        "warden": "Sam"
+      },
+      {
+        "role": "member",
+        "warden": "Grendel"
+      }
+    ],
+    "source_urls": [
+      "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/"
+    ],
+    "comment": "Участников группы можно развивать ради глобального бонуса; состав не является метой режима."
+  },
+  {
+    "table_id": "team_balanced_four_attributes",
+    "title": "Стартовая сбалансированная четвёрка",
+    "purpose": "Закрыть четыре атрибута и получить Wild Hunt; применяется как стартовый каркас, далее подстраивать под режим.",
+    "status": "community",
+    "rows": [
+      {
+        "attribute": "Strength",
+        "warden": "Rudra"
+      },
+      {
+        "attribute": "Allure",
+        "warden": "Woden"
+      },
+      {
+        "attribute": "Intellect",
+        "warden": "Artemis"
+      },
+      {
+        "attribute": "Spirit",
+        "warden": "Finn"
+      }
+    ],
+    "source_urls": [
+      "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+      "https://gameofvampires.com/en/wardens-in-game-of-vampires-who-should-beginners-develop/"
+    ],
+    "comment": "Рекомендация стороннего автора. Не универсальный оптимальный состав: учитывать уже вложенные ресурсы, доступность и требования текущего режима."
+  },
+  {
+    "table_id": "tactic_fishing_warden",
+    "title": "Рыбалка — выбор Смотрителя",
+    "purpose": "Выбрать героя для очередной попытки.",
+    "status": "community",
+    "rows": [
+      {
+        "step": 1,
+        "action": "Сверить правило текущей волны и показатель Power выбранного Смотрителя."
+      },
+      {
+        "step": 2,
+        "action": "Начинать с сильного героя, если его Power даёт больше прогресса; менять героя только если экран разрешает это и смена помогает преодолеть оставшуюся полосу."
+      },
+      {
+        "step": 3,
+        "action": "Не считать бонус +5% за улов универсальным, пока он не подтверждён экраном текущей версии."
+      }
+    ],
+    "source_urls": [
+      "https://gameofvampirestwilightsun.fandom.com/wiki/Fishing",
+      "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/"
+    ],
+    "comment": "Точное расписание, Stamina рыбы, сундуки и VIP auto-fishing не проверены в этом проходе. Не выдавать их за факт."
+  },
+  {
+    "table_id": "tactic_web_of_shadows_dispatch",
+    "title": "Паутина Теней — отправка",
+    "purpose": "Максимизировать профильный вклад Смотрителей в каждую ресурсную задачу.",
+    "status": "community",
+    "rows": [
+      {
+        "resource": "Strength",
+        "choose": "Смотритель с наибольшим развитым Strength Talent."
+      },
+      {
+        "resource": "Allure",
+        "choose": "Смотритель с наибольшим развитым Allure Talent."
+      },
+      {
+        "resource": "Intellect",
+        "choose": "Смотритель с наибольшим развитым Intellect Talent."
+      },
+      {
+        "resource": "Spirit",
+        "choose": "Смотритель с наибольшим развитым Spirit Talent."
+      }
+    ],
+    "source_urls": [
+      "https://www.worldofgeekstuff.com/game-of-vampires-web-of-shadows-tips/"
+    ],
+    "comment": "Сравнить Auto Dispatch с ручной расстановкой. Одноразовые лимиты из гайдов 2024–2025 проверить в клиенте."
+  },
+  {
+    "table_id": "tactic_underworld_team",
+    "title": "Нижний мир — распределение команд",
+    "purpose": "Получать ресурсы со своих доступных узлов, не направляя всех героев на одну и ту же цель.",
+    "status": "community",
+    "rows": [
+      {
+        "role": "основная команда",
+        "action": "Использовать сильнейший доступный состав для наиболее ценного узла, который реально удержать."
+      },
+      {
+        "role": "вторичная команда",
+        "action": "Отправлять на более безопасные/низкоуровневые узлы, если правила режима дают самостоятельный доход."
+      },
+      {
+        "role": "перед рейдом",
+        "action": "Проверить тип зоны, риск потери сбора, награды и активность соперников; точный процент потери не подтверждён."
+      }
+    ],
+    "source_urls": [
+      "https://fatwalletrefugee.com/2024/03/27/game-of-vampires/",
+      "https://gameofvampirestwilightsun.fandom.com/wiki/Underworld"
+    ],
+    "comment": "Уровни нод, 50% кража и рейдовые правила оставлены неизвестными до проверки свежего источника."
+  },
+  {
+    "table_id": "tactic_league_roster",
+    "title": "Лига — состав и ротация",
+    "purpose": "Назначать подходящих Смотрителей под разные атрибутные состязания.",
+    "status": "community",
+    "rows": [
+      {
+        "step": 1,
+        "action": "Сначала просмотреть все доступные требования/атрибуты."
+      },
+      {
+        "step": 2,
+        "action": "Распределить не более пяти героев в одной категории согласно экрану."
+      },
+      {
+        "step": 3,
+        "action": "Сохранить сильных героев для важной категории и помнить о недельной блокировке участия, если она действует."
+      }
+    ],
+    "source_urls": [
+      "https://gameofvampirestwilightsun.fandom.com/wiki/The_League"
+    ],
+    "comment": "Лимит, окна и блокировку перепроверять в актуальной версии."
+  },
+  {
+    "table_id": "tactic_arena_meta",
+    "title": "Арена — актуальная мета",
+    "purpose": "Не подменять отсутствие проверенной статистики выдуманным tier list.",
+    "status": "hypothesis",
+    "rows": [
+      {
+        "role": "attack",
+        "recommendation": "unknown — нужен снимок текущих навыков, уровней, доступных баффов и оппонентов."
+      },
+      {
+        "role": "defense",
+        "recommendation": "unknown — нужна выборка результатов на том же сервере и версии."
+      },
+      {
+        "role": "skills",
+        "recommendation": "Skill names in historical community guides: Blood Bond (HP), Savage Acolyte (Attack), Surgical Strike (Critical Chance), Unleashed Power (Critical Damage); exact effects and priority must be verified."
+      }
+    ],
+    "source_urls": [
+      "https://www.worldofgeekstuff.com/game-of-vampires-arena-guide-how-to-win-in-arena/",
+      "https://gameofvampirestwilightsun.fandom.com/wiki/Arena"
+    ],
+    "comment": "Старые формулы и рекомендации помечены как исторические. Не называть их текущей метой без боевых логов."
+  },
+  {
+    "table_id": "tactic_conclave_seals",
+    "title": "Конклав — выбор ветки печатей",
+    "purpose": "Распределять Council Points по дефицитному атрибуту и цели аккаунта.",
+    "status": "hypothesis",
+    "rows": [
+      {
+        "goal": "Fishing/Dark Chasm/Bloodtide",
+        "principle": "Проверить, усиливает ли выбранная ветка нужный показатель режима; сравнить стоимость на странице ветки."
+      },
+      {
+        "goal": "Общее Господство",
+        "principle": "Сравнить прямой прирост атрибута/бонуса и стоимость следующего уровня."
+      },
+      {
+        "goal": "Сбалансированный прогресс",
+        "principle": "Если одна ветка заметно отстаёт и нужна для открываемого режима, приоритетно закрывать дефицит."
+      }
+    ],
+    "source_urls": [
+      "https://gameofvampires.com/en/conclave-tree-overview/",
+      "https://gameofvampirestwilightsun.fandom.com/wiki/The_Conclave"
+    ],
+    "comment": "Это эвристика, а не официальная единственная оптимальная последовательность."
+  }
+]
