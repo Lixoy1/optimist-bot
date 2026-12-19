@@ -3,7 +3,7 @@
   "audit_snapshot_date": "2026-12-18",
   "audit_snapshot_fingerprint": "cf65be466de71c7663e195069db2e9c6edd54400c4f4e4d401d40d9ce3974adb",
   "reviewer": "NOCTURNE P0 source review (assistant)",
-  "reviewed_at": "2026-12-19T07:53:25+01:00",
+  "reviewed_at": "2026-12-19T08:13:00+01:00",
   "decisions": [
     {
       "record_type": "fact",
@@ -232,5 +232,6 @@
       "decision": "needs_evidence",
       "note": "Bad Blood event is resolved but Alexei endpoint is not. Resolve the exact Warden/entity and inspect the linked source section before confirming the culmination relation."
     }
-  ]
+  ],
+  "review_note": "P0 record IDs and approved primary-domain candidates rechecked against the localized-name audit. All 22 P0 record IDs are unchanged; only the audit fingerprint and non-P0 priority counts changed."
 }
