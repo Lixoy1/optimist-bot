@@ -36,10 +36,17 @@ DOMAIN_RULES: tuple[tuple[str, re.Pattern[str], int, str], ...] = (
         r"войн\w*\s+гильд|гильд\w*\s+войн\w*|\bгвг\b|"
         r"watchtowers?|watch\s*towers?|outposts?|dominator|sentinel|striker|reaper",
         re.I), 10, "explicit Rite of War / guild-war terminology"),
+    ("dark_lake_bulk_redeem", re.compile(
+        r"dark\\s+lake\\s+temple.{0,60}bulk\\s+redeem|bulk\\s+redeem|"
+        r"массов\\w*.{0,30}(?:получен|обмен)\\w*",
+        re.I), 10, "explicit Dark Lake Temple bulk-redeem feature"),
+    ("dark_lake_temple", re.compile(
+        r"dark\\s+lake\\s+temple|храм\\s+т[её]мн\\w*\\s+озер\\w*",
+        re.I), 7, "Dark Lake Temple umbrella system"),
     ("fishing", re.compile(
-        r"\bfishing\b|рыбалк\w*|dark\s+lake(?:\s+temple)?|"
-        r"waterlogged\s+treasure|dark\s+chasm\s+titan|покл[её]вк|улов",
-        re.I), 10, "explicit Fishing / Dark Lake terminology"),
+        r"\\bfishing\\b|рыбалк\\w*|dark\\s+lake\\s+fishing|"
+        r"waterlogged\\s+treasure|dark\\s+chasm\\s+titan|покл[её]вк|улов",
+        re.I), 10, "explicit Fishing activity terminology"),
     ("bloodtide", re.compile(
         r"\bbloodtide\b|кровав\w*\s+прилив\w*|valiant\s+slate",
         re.I), 10, "explicit Bloodtide terminology"),
