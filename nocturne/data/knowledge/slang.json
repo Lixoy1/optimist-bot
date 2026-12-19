@@ -1,0 +1,521 @@
+[
+  {
+    "fact_id": "slang_gi",
+    "term": "ГИ",
+    "category": "аббревиатура",
+    "meaning": "В переписке об игре может означать гильдию; сокращение неоднозначно и требует контекста.",
+    "example": "«Ищу ГИ, где активно ходят в Войну гильдий».",
+    "alternatives": [
+      "глобальный интерфейс",
+      "иная игровая аббревиатура"
+    ],
+    "status": "hypothesis",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Значение не подтверждено как единая официальная аббревиатура."
+  },
+  {
+    "fact_id": "slang_sogildiec",
+    "term": "согильдиец",
+    "category": "существительное",
+    "meaning": "Участник той же гильдии.",
+    "example": "«Согильдийцы уже открыли карту Bloodtide».",
+    "alternatives": [],
+    "status": "community",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Пример составлен для базы, не цитата."
+  },
+  {
+    "fact_id": "slang_glava",
+    "term": "глава",
+    "category": "существительное",
+    "meaning": "Лидер/глава гильдии.",
+    "example": "«Спроси у главы, когда регистрация в RoW».",
+    "alternatives": [
+      "глава истории/главы кампании"
+    ],
+    "status": "community",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Значение зависит от контекста."
+  },
+  {
+    "fact_id": "slang_zam",
+    "term": "зам",
+    "category": "существительное",
+    "meaning": "Заместитель главы гильдии.",
+    "example": "«Зам поставил сбор на Bloodtide».",
+    "alternatives": [
+      "сокращение слова «замок» вне контекста"
+    ],
+    "status": "hypothesis",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Общее игровое сокращение; должность в игре может называться иначе."
+  },
+  {
+    "fact_id": "slang_gv",
+    "term": "ГВ",
+    "category": "аббревиатура",
+    "meaning": "В контексте гильдий обычно «война гильдий» / Rite of War.",
+    "example": "«В ГВ башни дают очки рейтинга гильдии».",
+    "alternatives": [
+      "гильдейская война в другом режиме"
+    ],
+    "status": "community",
+    "source_url": "https://apps.apple.com/us/app/game-of-vampires-twilight-sun/id6469515429",
+    "comment": "Сверять, какой именно гильдейский режим имеет в виду собеседник."
+  },
+  {
+    "fact_id": "slang_reit",
+    "term": "рейт",
+    "category": "существительное",
+    "meaning": "Рейтинговое событие или место/позиция в рейтинге.",
+    "example": "«Коплю свитки к рейту талантов».",
+    "alternatives": [
+      "рейтинг аккаунта вообще"
+    ],
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-what-to-save-for-the-next-event/",
+    "comment": "В игре бывает несколько одновременных рейтингов."
+  },
+  {
+    "fact_id": "slang_farm",
+    "term": "фарм",
+    "category": "существительное/глагол",
+    "meaning": "Повторяемое прохождение режима ради ресурса или награды.",
+    "example": "«Фармлю Prestige в доступном режиме».",
+    "alternatives": [
+      "сельское хозяйство вне игры"
+    ],
+    "status": "community",
+    "source_url": "https://journals.rcsi.science/2073-6681/article/view/285700/ru_RU",
+    "comment": "Общее игровое значение."
+  },
+  {
+    "fact_id": "slang_prokachka",
+    "term": "прокачка",
+    "category": "существительное",
+    "meaning": "Повышение уровня, талантов, атрибутов или иных параметров персонажа/аккаунта.",
+    "example": "«Сначала прокачай профильный талант основного Смотрителя».",
+    "alternatives": [
+      "прохождение кампании без улучшений"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-obzor/",
+    "comment": "В уточнении желательно называть, что именно прокачивается."
+  },
+  {
+    "fact_id": "slang_sliv",
+    "term": "слив",
+    "category": "существительное",
+    "meaning": "Намеренная или ожидаемая потеря боя/ресурса/позиции; точный смысл зависит от контекста.",
+    "example": "«Не делай слив попыток на слабую цель».",
+    "alternatives": [
+      "утечка информации; распродажа"
+    ],
+    "status": "hypothesis",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-how-to-play-rite-of-war/",
+    "comment": "Не найдено унифицированного игрового определения; уточнять значение."
+  },
+  {
+    "fact_id": "slang_pack",
+    "term": "пачка",
+    "category": "существительное",
+    "meaning": "Состав команды/группы Смотрителей для конкретного режима.",
+    "example": "«Собери пачку под Силу для проверки».",
+    "alternatives": [
+      "пакет предметов/набор"
+    ],
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-web-of-shadows-tips/",
+    "comment": "Предлагаемый ботом состав должен учитывать правила режима."
+  },
+  {
+    "fact_id": "slang_setup",
+    "term": "сетап",
+    "category": "существительное",
+    "meaning": "Подбор состава или расстановки персонажей под задачу.",
+    "example": "«Такой сетап удобен для Рыбалки».",
+    "alternatives": [
+      "начальная часть шутки в стендапе"
+    ],
+    "status": "community",
+    "source_url": "https://www.slang.su/words/setap",
+    "comment": "Общее значение подтверждено игровым словарём; пример авторский."
+  },
+  {
+    "fact_id": "slang_donate",
+    "term": "донат",
+    "category": "существительное/глагол",
+    "meaning": "Платная покупка внутриигрового контента или добровольная оплата игры.",
+    "example": "«Играю фри, донат не планирую».",
+    "alternatives": [
+      "пожертвование в гильдейском интерфейсе"
+    ],
+    "status": "community",
+    "source_url": "https://play.google.com/store/apps/details?id=com.mechanist.vampire.aos&hl=ru",
+    "comment": "В контексте гильдии «донат» может означать Donation, а не реальные деньги."
+  },
+  {
+    "fact_id": "slang_free",
+    "term": "фри",
+    "category": "прилагательное/наречие",
+    "meaning": "Бесплатный стиль игры или игрок без покупок (F2P).",
+    "example": "«Фри-аккаунту лучше заранее ограничить траты».",
+    "alternatives": [
+      "свободный слот/время"
+    ],
+    "status": "community",
+    "source_url": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/",
+    "comment": "Термин F2P в сообществе; стратегия Reddit историческая."
+  },
+  {
+    "fact_id": "slang_dailies",
+    "term": "дейлики",
+    "category": "существительное мн. число",
+    "meaning": "Ежедневные задания и активности.",
+    "example": "«Закрой дейлики до сброса сервера».",
+    "alternatives": [
+      "ежедневные награды входа"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/Tasks",
+    "comment": "Включает разные ежедневные списки; уточнять конкретный экран."
+  },
+  {
+    "fact_id": "slang_boost",
+    "term": "буст",
+    "category": "существительное/глагол",
+    "meaning": "Временное или постоянное усиление показателя/персонажа; «бустить» — усиливать.",
+    "example": "«Проверь, действует ли буст на весь отряд».",
+    "alternatives": [
+      "покупка ускоренного продвижения"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/Power",
+    "comment": "Источник общего понятия механики; конкретный бафф проверять по tooltip."
+  },
+  {
+    "fact_id": "slang_resources",
+    "term": "ресы",
+    "category": "сокращение",
+    "meaning": "Ресурсы и расходуемые материалы.",
+    "example": "«Не трать ресы до старта рейтинга».",
+    "alternatives": [
+      "остатки материалов в сумке"
+    ],
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Общее игровое сокращение."
+  },
+  {
+    "fact_id": "slang_crystals",
+    "term": "кристаллы",
+    "category": "существительное",
+    "meaning": "Неофициальное обобщение валюты-гемов/алмазов; в клиенте ищи точное название валюты.",
+    "example": "«Сколько кристаллов стоит дополнительная попытка?»",
+    "alternatives": [
+      "Soul Crystals в Underworld; отдельный ресурс"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/Resources",
+    "comment": "Важно уточнять Diamonds vs Soul Crystals."
+  },
+  {
+    "fact_id": "slang_scrolls",
+    "term": "свитки",
+    "category": "существительное мн. число",
+    "meaning": "Предметы Talent Scroll/Scripts; вид и действие зависят от конкретного предмета.",
+    "example": "«Сначала проверь, целевой ли это свиток».",
+    "alternatives": [
+      "Conclave Standards в отдельных переводах не являются свитками"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/Talent_Items",
+    "comment": "Не смешивать Talent EXP, Scripts и Attribute Books."
+  },
+  {
+    "fact_id": "slang_books",
+    "term": "книги",
+    "category": "существительное мн. число",
+    "meaning": "Предметы прямого повышения атрибутов Смотрителей или специальные книги других систем.",
+    "example": "«Книгу Силы примени на подходящем Смотрителе».",
+    "alternatives": [
+      "книги талантов/ресурсные книги"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/Books",
+    "comment": "Сверяй атрибут и величину в карточке предмета."
+  },
+  {
+    "fact_id": "slang_blood",
+    "term": "кровь",
+    "category": "ресурс",
+    "meaning": "Основная валюта прокачки; траты и источники зависят от режима.",
+    "example": "«Крови хватает на один апгрейд».",
+    "alternatives": [
+      "сюжетная кровь/наборы Blood"
+    ],
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Проверять текущую цену перед массовой прокачкой."
+  },
+  {
+    "fact_id": "slang_bats",
+    "term": "баты",
+    "category": "ресурс/жаргон",
+    "meaning": "Летучие мыши (Bats), ресурс Exploration и ряда событий.",
+    "example": "«Баты коплю к рейтингу их трат».",
+    "alternatives": [
+      "персонаж/существо вне игрового контекста"
+    ],
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-what-to-save-for-the-next-event/",
+    "comment": "Сверять, какие режимы засчитываются в данном событии."
+  },
+  {
+    "fact_id": "slang_nectar",
+    "term": "нектар",
+    "category": "ресурс",
+    "meaning": "Nectar: используется в нескольких активностях, включая получение Bats/маскарад по старым гайдам.",
+    "example": "«Нектар придержу, если будет рейт его трат».",
+    "alternatives": [
+      "событийная валюта с таким названием"
+    ],
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-what-to-save-for-the-next-event/",
+    "comment": "Применения и события могли измениться."
+  },
+  {
+    "fact_id": "slang_aura",
+    "term": "аура",
+    "category": "механика",
+    "meaning": "Групповой/персонажный бонус характеристик; условия зависят от коллекции и прокачки.",
+    "example": "«У этой группы аура даёт бонус к талантам».",
+    "alternatives": [
+      "визуальный эффект без бонуса"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Проверяй группу, уровень и точный процент."
+  },
+  {
+    "fact_id": "slang_bond",
+    "term": "бонд",
+    "category": "механика/сокращение",
+    "meaning": "Уза/связь. Может означать Scarlet Bond у Партнёра или Familiar Bond у питомца.",
+    "example": "«Подними Familiar Bond перед режимом».",
+    "alternatives": [
+      "любой уровень отношений"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampires.com/en/lovers-overview/",
+    "comment": "Нужно уточнять тип связи."
+  },
+  {
+    "fact_id": "slang_heir",
+    "term": "наследник",
+    "category": "существительное",
+    "meaning": "Ребёнок/взрослый ребёнок в семейной системе; его тренируют и могут выдавать замуж/женить.",
+    "example": "«Сначала потренируй наследника, потом проверь условия брака».",
+    "alternatives": [
+      "наследник трона в сюжете"
+    ],
+    "status": "community",
+    "source_url": "https://www.bluestacks.com/blog/game-guides/game-of-vampires-twilight-sun/gov-romance-and-family-system-guide-en.html",
+    "comment": "Семейная механика; точные бонусы смотреть в игре."
+  },
+  {
+    "fact_id": "slang_intimacy",
+    "term": "близость",
+    "category": "параметр отношений",
+    "meaning": "Intimacy у Партнёра; связан с детьми и открытием Scarlet Bonds.",
+    "example": "«Близость нужна для условия уз».",
+    "alternatives": [
+      "общая близость между игроками"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampires.com/en/lovers-overview/",
+    "comment": "Не путать с Attraction или Affinity."
+  },
+  {
+    "fact_id": "slang_attraction",
+    "term": "влечение",
+    "category": "параметр отношений",
+    "meaning": "Attraction у Партнёра; влияет на Affinity за свидания по гайдам.",
+    "example": "«Подняла Влечение, чтобы получать больше Affinity».",
+    "alternatives": [
+      "влечение игрока в обычном смысле"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampires.com/en/lovers-overview/",
+    "comment": "Не то же самое, что Intimacy."
+  },
+  {
+    "fact_id": "slang_league",
+    "term": "лига",
+    "category": "режим",
+    "meaning": "The League — соревнования Смотрителей; требования/награды зависят от уровня состязания.",
+    "example": "«Выставь подходящих героев в Лигу».",
+    "alternatives": [
+      "ранг/лига в ином турнире"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/The_League",
+    "comment": "Проверяй правила текущей недели."
+  },
+  {
+    "fact_id": "slang_arena",
+    "term": "арена",
+    "category": "режим",
+    "meaning": "Arena — PvP-режим боёв Смотрителей и отдельные рейтинги.",
+    "example": "«Подбери защиту Арены под текущие правила».",
+    "alternatives": [
+      "физическая арена"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/Arena",
+    "comment": "Точные формулы боя из сообщества могут быть историческими."
+  },
+  {
+    "fact_id": "slang_rofl",
+    "term": "роф",
+    "category": "междометие/сокращение",
+    "meaning": "Шуточная реакция; от ROFL, «катаюсь по полу от смеха».",
+    "example": "«Роф, босс снова выпал не той наградой».",
+    "alternatives": [
+      "может быть именем/никнеймом"
+    ],
+    "status": "community",
+    "source_url": "https://nickforge.ru/blog/igrovoy-sleng-slovar-terminov-geymera",
+    "comment": "Общий интернет-сленг, не термин механики."
+  },
+  {
+    "fact_id": "slang_imba",
+    "term": "имба",
+    "category": "оценка баланса",
+    "meaning": "Слишком сильный персонаж/предмет/тактика относительно остальных; также в обычной речи «очень круто».",
+    "example": "«Этот билд сейчас имба на этом режиме».",
+    "alternatives": [
+      "просто «отлично» в разговорной речи"
+    ],
+    "status": "community",
+    "source_url": "https://steamdb.com/ru/home/chto-znachit-imba",
+    "comment": "Оценка игрока, не официальный рейтинг."
+  },
+  {
+    "fact_id": "slang_nerf",
+    "term": "нерф",
+    "category": "изменение баланса",
+    "meaning": "Ослабление персонажа, предмета или механики обновлением.",
+    "example": "«После нерфа урона сменился приоритет героев».",
+    "alternatives": [
+      "неофициальное ожидание ослабления"
+    ],
+    "status": "community",
+    "source_url": "https://nickforge.ru/blog/igrovoy-sleng-slovar-terminov-geymera",
+    "comment": "Проверять патчноут, прежде чем утверждать, что нерф был."
+  },
+  {
+    "fact_id": "slang_buff_ap",
+    "term": "ап",
+    "category": "глагол/сущ.",
+    "meaning": "Может означать усиление (апнули) либо повышение уровня/ранга.",
+    "example": "«В патче апнули бонус; потом апни уровень героя».",
+    "alternatives": [
+      "прокачать уровень"
+    ],
+    "status": "hypothesis",
+    "source_url": "https://nickforge.ru/blog/igrovoy-sleng-slovar-terminov-geymera",
+    "comment": "Сленговое значение неоднозначно; спросить контекст."
+  },
+  {
+    "fact_id": "slang_meta",
+    "term": "мета",
+    "category": "существительное",
+    "meaning": "Наиболее эффективные на текущем патче тактики/составы по мнению сообщества.",
+    "example": "«Какой сетап сейчас в мете для Arena?»",
+    "alternatives": [
+      "метаданные"
+    ],
+    "status": "community",
+    "source_url": "https://nickforge.ru/blog/igrovoy-sleng-slovar-terminov-geymera",
+    "comment": "Для этой игры требуется серверная/патчевая статистика; не выдавать мнение за факт."
+  },
+  {
+    "fact_id": "slang_tier",
+    "term": "тир",
+    "category": "существительное",
+    "meaning": "Уровень/категория силы в рейтинге или tier list.",
+    "example": "«Этот Смотритель в высоком тире по версии гайда».",
+    "alternatives": [
+      "уровень/ступень режима"
+    ],
+    "status": "community",
+    "source_url": "https://nickforge.ru/blog/igrovoy-sleng-slovar-terminov-geymera",
+    "comment": "Нужны автор, дата, режим и критерий."
+  },
+  {
+    "fact_id": "slang_pick",
+    "term": "пик",
+    "category": "существительное/глагол",
+    "meaning": "Выбор Смотрителя/состава для режима или рейтинга.",
+    "example": "«Пикни героя с сильным профилем Интеллекта».",
+    "alternatives": [
+      "пик награды/пиковое значение"
+    ],
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-web-of-shadows-tips/",
+    "comment": "В игре нет общего режима драфта, если экран его не показывает."
+  },
+  {
+    "fact_id": "slang_build",
+    "term": "билд",
+    "category": "существительное",
+    "meaning": "Набор вложений: таланты, книги, навыки, экипировка/бонусы под роль.",
+    "example": "«Сохрани билд для Underworld».",
+    "alternatives": [
+      "сборка/развитие персонажа в широком смысле"
+    ],
+    "status": "community",
+    "source_url": "https://nickforge.ru/blog/igrovoy-sleng-slovar-terminov-geymera",
+    "comment": "Пример авторский."
+  },
+  {
+    "fact_id": "slang_rotation",
+    "term": "ротация",
+    "category": "существительное",
+    "meaning": "Порядок смены активностей/ресурсов или расписание повторяющихся событий.",
+    "example": "«Проверь ротацию рейтингов перед тем, как тратить свитки».",
+    "alternatives": [
+      "порядок применения навыков в бою"
+    ],
+    "status": "community",
+    "source_url": "https://game-of-vampires-calculator.vercel.app/events/",
+    "comment": "Фанатский Event Tracker не гарантирует точное актуальное расписание."
+  },
+  {
+    "fact_id": "slang_bag",
+    "term": "сумка",
+    "category": "существительное",
+    "meaning": "Bag/инвентарь — экран и место хранения расходуемых предметов; полный перечень вкладок/лимитов надо подтверждать по UI.",
+    "example": "«Открой сумку и посмотри описание свитка».",
+    "alternatives": [
+      "сумка как предмет/косметика"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/Items",
+    "comment": "Текущая навигация и лимиты неизвестны без скриншота."
+  },
+  {
+    "fact_id": "slang_inventory",
+    "term": "инвентарь",
+    "category": "существительное",
+    "meaning": "Общее название хранения предметов игрока; в клиенте может называться Bag/Сумка.",
+    "example": "«В инвентаре лежит подарок для Партнёра».",
+    "alternatives": [
+      "список уже использованных предметов"
+    ],
+    "status": "community",
+    "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/Items",
+    "comment": "Синоним в разговоре, не обязательно текст кнопки."
+  }
+]
