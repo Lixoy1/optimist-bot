@@ -601,7 +601,7 @@ See \`nocturne/docs/P0_STAT_MECHANICS_REVIEW.md\` for source-by-source findings.
 - corrected the old generic Warden-Dominance fact to the canonical \`metric_warden_dominance\` entity and attached the old third-party source as historical evidence;
 - canonicalized Ember/Ash, Nefertiti/Ramses and Warden Power fact subjects where exact entities already exist;
 - added a canonical \`metric_intimacy_dominance\` catalogue entity;
-- retained the community Power equation as a usable estimate model and added `/calc мощь (power)` with explicit inputs;
+- retained the community Power equation as a usable estimate model and added `/calc мощь` with explicit Russian inputs for level, Strength Talent multipliers and Strength Book Bonus;
 - left composite encyclopedia chapters and unresolved relation endpoints in manual review.
 
 These package corrections do not create reviewed Core v2 evidence snapshots or approve domain assignments. P0 records remain unreviewed until exact locators/excerpts are attached and a decision manifest passes validation.
@@ -615,3 +615,14 @@ The current P0 decision manifest is \`nocturne/data/reviews/2026-12-19_p0_domain
 CI validates all 22 P0 decisions with the production review validator: 7 domain-placement approve/change decisions, 14 explicit \`needs_evidence\` decisions, and 1 rejected gameplay-domain classification for an editorial protocol chapter. Result: \`valid=true\`, 0 errors, 14 warnings, \`applied=false\`.
 
 The warnings are intentional: the corresponding records remain unreviewed. Validation does not create fact/relation domain links, modify package truth-status, apply SQLite writes, approve a current Power formula, or change live runtime retrieval. Domain classification, claim truth, source authority and current-version validity remain separate review questions.
+
+
+## 23. Codex ingestion (2026-12-19)
+
+The six-volume Russian NOCTURNE Codex (47 chapters, edition 1.0, snapshot 2026-12-18) and the dedicated practical guides are registered as local knowledge-package sources. They are curated community references, not developer-origin documentation. The version-history index is registered separately as an official release-note digest and only supports facts explicitly named in the cited version.
+
+The package gained 9 Codex-oriented source records (six-volume Codex, economy, Warden roster, rankings, Fishing, Arena/attack, player slang, official patch index and review/screenshot protocol) and 30 atomic facts. These include resource conversion loops, roster progression models, ranking action semantics, forecast versus live event state, Fishing and Arena tactics, mode boundaries, selected patch-version changes, Familiar/Squad Power distinction, relationship-buff separation and screenshot/fact-passport rules.
+
+Package snapshot after expansion: 148 source rows, 505 entities, 877 facts, 114 relations. All 30 new facts resolve their source IDs; their core entity identities are present. Local Codex files are not enabled for external auto-sync. The new source rows remain in the local repository and are available through the existing knowledge retrieval paths.
+
+This was a package update only. No Core v2 bulk import, runtime migration, production DB, VPS, systemd or Telegram service operation was performed. The live personality and private-memory modules remain untouched.
