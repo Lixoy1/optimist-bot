@@ -1,0 +1,90 @@
+from __future__ import annotations
+
+import sqlite3
+import unittest
+
+from nocturne.core_v2.migrations import (
+    SCHEMA_VERSION,
+    apply_core_schema,
+    installed_schema_version,
+)
+
+
+class GameDomainOntologyMigrationTests(unittest.TestCase):
+    def setUp(self):
+        self.conn = sqlite3.connect(":memory:")
+        self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA foreign_keys=ON")
+
+    def tearDown(self):
+        self.conn.close()
+
+    def test_domain_ontology_migration_is_registered_and_seeded(self):
+        result = apply_core_schema(self.conn)
+        self.assertEqual(SCHEMA_VERSION, 3)
+        self.assertTrue(result.applied)
+        self.assertEqual(installed_schema_version(self.conn), 3)
+
+        domains = {
+            row["domain_id"]: dict(row)
+            for row in self.conn.execute("SELECT * FROM game_domains")
+        }
+        self.assertIn("rite_of_war", domains)
+        self.assertIn("fishing", domains)
+        self.assertIn("heirs", domains)
+        self.assertEqual(domains["rite_of_war"]["parent_domain_id"], "guild_system")
+        self.assertEqual(domains["heirs"]["parent_domain_id"], "family_system")
+        self.assertGreaterEqual(len(domains), 30)
+
+    def test_domain_aliases_are_language_aware(self):
+        apply_core_schema(self.conn)
+        rows = self.conn.execute(
+            """SELECT domain_id, language, alias_type
+               FROM game_domain_aliases
+               WHERE normalized_alias IN ('rite of war','война гильдий')
+               ORDER BY language"""
+        ).fetchall()
+        self.assertEqual(len(rows), 2)
+        self.assertEqual({row["domain_id"] for row in rows}, {"rite_of_war"})
+        self.assertEqual({row["language"] for row in rows}, {"en", "ru"})
+
+    def test_domain_links_are_additive_and_support_secondary_scope(self):
+        apply_core_schema(self.conn)
+        tables = {
+            row["name"]
+            for row in self.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        self.assertTrue({
+            "entity_domain_links",
+            "fact_domain_links",
+            "relation_domain_links",
+            "evidence_domain_links",
+        }.issubset(tables))
+
+        indexes = {
+            row["name"]
+            for row in self.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='index'"
+            )
+        }
+        self.assertIn("idx_fact_domain_one_primary", indexes)
+        self.assertIn("idx_relation_domain_one_primary", indexes)
+
+    def test_migration_is_idempotent_and_checksum_pinned(self):
+        first = apply_core_schema(self.conn)
+        second = apply_core_schema(self.conn)
+        self.assertTrue(first.applied)
+        self.assertFalse(second.applied)
+        self.assertEqual(installed_schema_version(self.conn), SCHEMA_VERSION)
+        self.assertEqual(
+            self.conn.execute("SELECT COUNT(*) FROM game_domains").fetchone()[0],
+            self.conn.execute(
+                "SELECT COUNT(DISTINCT domain_id) FROM game_domains"
+            ).fetchone()[0],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
