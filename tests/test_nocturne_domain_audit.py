@@ -73,7 +73,7 @@ class DomainAuditTests(unittest.TestCase):
                 {
                     "fact_id": "fact_weak", "subject": "Combat",
                     "predicate": "metric", "value": "Power",
-                    "status": "community", "category": "mechanics",
+                    "status": "community", "category": "power",
                     "source_ids": ["src_rite"],
                 },
                 {
@@ -196,7 +196,7 @@ class DomainAuditTests(unittest.TestCase):
                     "predicate": "metric",
                     "value": "Dominance",
                     "status": "community",
-                    "category": "mechanics",
+                    "category": "dominance",
                     "source_ids": ["src_rite"],
                 },
             ],
