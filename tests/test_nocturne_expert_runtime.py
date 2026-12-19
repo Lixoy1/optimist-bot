@@ -133,8 +133,12 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("никаких «по гайдам»", prompt)
         self.assertIn("происхождение фактов остаются внутренними", prompt)
         self.assertIn("Сила (Strength)", prompt)
-        self.assertIn("Power / Боевая мощь", prompt)
-        self.assertIn("Dominance / Господство", prompt)
+        self.assertIn("Смотритель (Warden)", prompt)
+        self.assertIn("Партнёр (Lover)", prompt)
+        self.assertIn("Наследник (Heir)", prompt)
+        self.assertIn("Боевая мощь (Power)", prompt)
+        self.assertIn("Господство (Dominance)", prompt)
+        self.assertIn("Не требуй подтверждения от разработчика", prompt)
         self.assertIn("Не выводи рост Power автоматически", prompt)
 
     def test_contract_exposes_sources_only_after_explicit_request(self):
@@ -425,6 +429,7 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(result.validated)
         self.assertIn("7 дней", result.text)
+        self.assertFalse(result.text.casefold().startswith("ориентировочно"))
         self.assertNotIn("по наблюдениям игроков", result.text.casefold())
         self.assertNotIn("по гайдам", result.text.casefold())
         self.assertNotIn("точное игровое значение", result.text)
