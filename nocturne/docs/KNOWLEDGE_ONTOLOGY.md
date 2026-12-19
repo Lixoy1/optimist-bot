@@ -2,7 +2,7 @@
 
 Status: implementation contract / phase 2 design  
 Base: `feature/nocturne-domain-routing`  
-Core v2 schema: version 3  
+Core v2 schema: version 4  
 Knowledge package snapshot inspected: 2026-12-18 (847 facts, 495 entities, 139 source-registry records, 114 relations)
 
 ## 1. Purpose and non-goals
@@ -277,14 +277,16 @@ Hard errors block the claim. Warnings require explicit qualification. A model-ge
 
 ## 12. Migration and rollout policy
 
-Migration 003 is additive and seeds the canonical domain registry and a small set of unambiguous aliases. It does not tag the 847 existing facts. This is intentional: bulk keyword assignment would create a false sense of completeness.
+Migrations 003 and 004 are additive. Migration 003 seeds the canonical domain registry and a small set of unambiguous aliases. Migration 004 separates the Dark Lake Temple umbrella system from the Fishing child activity and the Bulk Redeem feature. The former Fishing alias for the umbrella name is retained as deprecated rather than deleted.
+
+Neither migration tags the 847 existing facts. This is intentional: bulk keyword assignment would create a false sense of completeness.
 
 Recommended rollout:
 
 **Phase A — Schema (this branch)**
-- install migration 003 in a disposable database;
-- verify foreign keys, indexes, seed rows and checksum behavior;
-- verify migration 1 and 2 checksums remain unchanged;
+- install migrations 003 and 004 in a disposable database;
+- verify foreign keys, indexes, seed rows, alias deprecation and checksum behavior;
+- verify migration 1, 2 and 3 checksums remain unchanged;
 - keep automatic production migration disabled.
 
 **Phase B — Package contract**
@@ -322,9 +324,10 @@ Recommended rollout:
 
 The ontology stage is complete only when:
 
-- migration 003 is repeatable and checksum-pinned;
+- migrations 003 and 004 are repeatable and checksum-pinned;
 - all seeded domains have valid parent links;
-- domain aliases are language-aware and ambiguity-safe;
+- the audit's canonical domain ID set matches the SQL-seeded registry;
+- domain aliases are language-aware, ambiguity-safe and can be deprecated without deleting history;
 - one entity can participate in multiple domains without duplication;
 - fact/relation domain links reference exact versions;
 - one fact version cannot have two primary domains;
@@ -334,7 +337,19 @@ The ontology stage is complete only when:
 - importer dry-run reports every unclassified fact and every evidence gap;
 - no cross-domain claim can pass the semantic validator without an explicit bridge.
 
-## 14. Read-only domain audit prototype
+## 14. Dark Lake Temple: umbrella system and child activities
+
+Dark Lake Temple is not synonymous with Fishing. The package contains an explicit bulk-redeem feature in the same system, so the ontology models:
+
+- `dark_lake_temple`: umbrella category.
+- `fishing`: child activity under Dark Lake Temple.
+- `dark_lake_bulk_redeem`: separate child feature.
+
+Migration 004 retires the old `Dark Lake Temple -> fishing` alias mapping and creates the canonical umbrella alias. The audit has corresponding rules: a Bulk Redeem claim may be primarily assigned to the feature and secondarily scoped to the umbrella; a generic Dark Lake Temple mention alone is only a weak signal and cannot be auto-assigned to Fishing.
+
+This is an example of a general modelling rule: when one game screen or named system contains multiple activities, model the parent system separately from each activity and feature.
+
+## 15. Read-only domain audit prototype
 
 The first audit utility is implemented at `nocturne/core_v2/domain_audit.py`.
 
@@ -360,13 +375,13 @@ The audit flags unresolved subject entities, missing/unknown source IDs, multi-s
 
 The command reads the package only. It does not change any JSON file, SQLite database, Core v2 schema, bot prompt or runtime behavior. It also audits relations as a companion queue so entity links can be reviewed alongside facts.
 
-## 15. Personality preservation
+## 16. Personality preservation
 
 Knowledge and retrieval changes must preserve the established NOCTURNE character. The protected voice, fictional public legend, private-memory boundary and conversational behavior are specified in `nocturne/docs/PERSONALITY_PRESERVATION.md`.
 
 The audit is a standalone developer utility. It does not import the personality module, runtime or Polina memory components. The canonical personality and Polina privacy files remain unchanged in this branch.
 
-## 16. Next implementation step
+## 17. Next implementation step
 
 Do not bulk-tag the 847 facts yet. Run the audit in a disposable workspace, inspect the proposed classifications and manually review high-impact mechanics first. The review queue must be corrected and accepted before a separate importer writes any domain links.
 
