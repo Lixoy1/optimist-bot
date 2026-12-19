@@ -19171,7 +19171,7 @@
       "subject_entity_id": "game_system_daily_tasks",
       "predicate": "daily_rewards",
       "value": "Community Wiki описывает ежедневные задания как источник Престижа и очков заданий; примеры активностей не являются гарантированным списком сегодняшних задач.",
-      "value_ru": "Community Wiki описывает ежедневные задания как источник Престижа и очков заданий; примеры активностей не являются гарантированным списком сегодняшних задач.",
+      "value_ru": "Ежедневные задания (Daily Tasks) дают Престиж и очки заданий. Приведённые в Wiki активности служат примерами и не являются гарантированным списком сегодняшних задач.",
       "status": "community",
       "confidence": 0.72,
       "category": "mechanic",
@@ -19187,7 +19187,8 @@
       "tags": [
         "codex_import",
         "structured_knowledge"
-      ]
+      ],
+      "comments_ru": "Для текущих задач и порогов использовать текущий игровой экран."
     },
     {
       "fact_id": "kb_codex_power_formula_community_referenced",
@@ -19220,7 +19221,7 @@
       "subject_entity_id": "game_system_arena",
       "predicate": "challenge_risk",
       "value": "Community Wiki описывает режим Hunt как более рискованный вызов: проигравший теряет больше очков Арены, чем в обычном матче.",
-      "value_ru": "Community Wiki описывает режим Hunt как более рискованный вызов: проигравший теряет больше очков Арены, чем в обычном матче.",
+      "value_ru": "Охота (Hunt) на Арене (Arena) — более рискованный вызов: по описанию community Wiki, проигравший теряет больше очков Арены, чем в обычном матче.",
       "status": "community",
       "confidence": 0.72,
       "category": "mechanic",
@@ -19237,7 +19238,8 @@
       "tags": [
         "codex_import",
         "structured_knowledge"
-      ]
+      ],
+      "comments_ru": "Относительное сравнение риска; не утверждать точный множитель потери без актуальной таблицы."
     },
     {
       "fact_id": "kb_codex_arena_skills_buffs",
