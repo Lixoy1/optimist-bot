@@ -167,7 +167,7 @@ class DomainAuditTests(unittest.TestCase):
                     "fact_id": "fact_warden_dominance",
                     "subject": "metric:Warden Dominance",
                     "predicate": "component",
-                    "value": "Warden Dominance is one component of total Dominance.",
+                    "value": "Warden Dominance is the Warden-specific contribution metric.",
                     "status": "community",
                     "category": "progress_metric",
                     "source_ids": ["src_rite"],
