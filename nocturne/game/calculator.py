@@ -317,9 +317,9 @@ class GameCalculator:
         if re.search(r"(боев\w*\s*мощ\w*|warden\s*power|\bpower\b)", lowered):
             params = {}
             for key, pattern in {
-                "level": r"(?:level|уровень)\s*=\s*(\d+)",
-                "strength_talents": r"(?:strength_talents|strength_stars|талант(?:ы|ов)?_силы|множител(?:и|ей)_талантов_силы)\s*=\s*(\d+(?:[.,]\d+)?)",
-                "strength_book_bonus": r"(?:strength_book_bonus|book_bonus|бонус_книг_силы)\s*=\s*(\d+(?:[.,]\d+)?)",
+                "level": r"(?:level|уровень)\s*(?:=|:)?\s*(\d+)",
+                "strength_talents": r"(?:strength_talents|strength_stars|множители_талантов_силы|таланты_силы|сумма\s+множителей\s+талантов\s+силы|множители\s+талантов\s+силы|таланты\s+силы)\s*(?:=|:)?\s*(\d+(?:[.,]\d+)?)",
+                "strength_book_bonus": r"(?:strength_book_bonus|book_bonus|бонус_книг_силы|бонус\s+книг\s+силы)\s*(?:=|:)?\s*(\d+(?:[.,]\d+)?)",
             }.items():
                 match = re.search(pattern, lowered)
                 if match:
@@ -418,7 +418,7 @@ class GameCalculator:
                 "/calc blood level=350\n"
                 "/calc blood from=143 to=150\n"
                 "/calc talent warden=10010 cap=40 exp=20000\n"
-                "/calc power level=450 strength_talents=35 strength_book_bonus=900"
+                "/calc power уровень=450 множители_талантов_силы=35 бонус_книг_силы=900"
             )
         mode = args[0].casefold()
         values: dict[str, int] = {}
@@ -438,11 +438,20 @@ class GameCalculator:
             level = values.get("level")
             strength_talents = values.get(
                 "strength_talents",
-                values.get("strength_stars", values.get("talents")),
+                values.get(
+                    "strength_stars",
+                    values.get(
+                        "множители_талантов_силы",
+                        values.get("таланты_силы", values.get("talents")),
+                    ),
+                ),
             )
             book_bonus = values.get(
                 "strength_book_bonus",
-                values.get("book_bonus", values.get("books")),
+                values.get(
+                    "book_bonus",
+                    values.get("бонус_книг_силы", values.get("books")),
+                ),
             )
             if level is None or strength_talents is None or book_bonus is None:
                 return (
