@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-relations/2",
-  "snapshot_date": "2026-12-18",
-  "count": 114,
+  "snapshot_date": "2026-12-19",
+  "count": 122,
   "items": [
     {
       "relation_id": "rel_1953d174716f",
@@ -2944,6 +2944,214 @@
         "status": "resolved",
         "candidate_entity_ids": [
           "event_sinistria"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_harker_alexis_20261219",
+      "from_entity": "Alexis",
+      "to_entity": "Harker",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "wiki_harker"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_alexis",
+      "to_entity_id": "warden_harker",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_alexis"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_harker"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_aurelia_estella_20261219",
+      "from_entity": "Estella/Nick",
+      "to_entity": "Aurelia",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "wiki_aurelia"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_estella",
+      "to_entity_id": "warden_aurelia",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_estella"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_aurelia"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_william_ruby_20261219",
+      "from_entity": "Ruby/Redd",
+      "to_entity": "William",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "wiki_william"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_ruby",
+      "to_entity_id": "warden_william",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_ruby"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_william"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_gilgamesh_inanna_20261219",
+      "from_entity": "Inanna/Enki",
+      "to_entity": "Gilgamesh",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "wiki_gilgamesh"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_inanna",
+      "to_entity_id": "warden_gilgamesh",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_inanna"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_gilgamesh"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_alastair_ava_20261219",
+      "from_entity": "Ava/Ace",
+      "to_entity": "Alastair",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_ava",
+      "to_entity_id": "warden_alastair",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_ava"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_alastair"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_victor_mary_20261219",
+      "from_entity": "Mary/Martin",
+      "to_entity": "Victor",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_mary",
+      "to_entity_id": "warden_victor",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_mary"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_victor"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_tomas_isabella_20261219",
+      "from_entity": "Isabella/Izan",
+      "to_entity": "Tomas",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_isabella",
+      "to_entity_id": "warden_tomas",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_isabella"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_tomas"
+        ]
+      }
+    },
+    {
+      "relation_id": "rel_codex_lawrence_michelle_20261219",
+      "from_entity": "Michelle/Michael",
+      "to_entity": "Lawrence",
+      "type": "associated_with",
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment": "Associated Partner link; use the source's date/status and do not infer combat synergy.",
+      "import_state": "review",
+      "from_entity_id": "lover_michelle",
+      "to_entity_id": "warden_lawrence",
+      "from_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "lover_michelle"
+        ]
+      },
+      "to_resolution": {
+        "status": "resolved",
+        "candidate_entity_ids": [
+          "warden_lawrence"
         ]
       }
     }
