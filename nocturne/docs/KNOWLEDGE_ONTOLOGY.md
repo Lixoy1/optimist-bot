@@ -334,8 +334,42 @@ The ontology stage is complete only when:
 - importer dry-run reports every unclassified fact and every evidence gap;
 - no cross-domain claim can pass the semantic validator without an explicit bridge.
 
-## 14. Immediate next implementation step
+## 14. Read-only domain audit prototype
 
-Do not bulk-tag the 847 facts yet. First implement package schema v2 and a read-only audit command that emits a CSV/JSONL review queue. The audit should propose classifications but never write them. After reviewing the queue, import only approved mappings.
+The first audit utility is implemented at `nocturne/core_v2/domain_audit.py`.
+
+Run it from the repository root:
+
+```bash
+python -m nocturne.core_v2.domain_audit \
+  --package ./nocturne/data/knowledge_base \
+  --output-dir ./artifacts/domain-audit
+```
+
+It creates:
+
+- `audit_summary.json`: package counts, manifest mismatches, assignment distribution and review flags.
+- `fact_domain_audit.jsonl` and `fact_domain_audit.csv`: one review row per fact.
+- `relation_domain_audit.jsonl` and `relation_domain_audit.csv`: one review row per relation.
+
+The CSV files use UTF-8 with BOM for spreadsheet compatibility. JSONL preserves nested values and is the machine-readable review source.
+
+Every proposed assignment has `classification_method=heuristic` and `review_status=unreviewed`. The classifier uses explicit domain phrases, fact category, resolved subject entity/type and narrow terminology rules. Its score is an ordering signal, not a probability. A candidate is never proof and never becomes a reviewed domain link automatically.
+
+The audit flags unresolved subject entities, missing/unknown source IDs, multi-stat terminology, ambiguous domain candidates, possible cross-domain claims and records with no usable domain signal. Facts currently store source IDs but do not provide precise section locators for every source; the report therefore records `evidence_locator_available=false` rather than pretending that a source-level citation is a claim-level excerpt.
+
+The command reads the package only. It does not change any JSON file, SQLite database, Core v2 schema, bot prompt or runtime behavior. It also audits relations as a companion queue so entity links can be reviewed alongside facts.
+
+## 15. Personality preservation
+
+Knowledge and retrieval changes must preserve the established NOCTURNE character. The protected voice, fictional public legend, private-memory boundary and conversational behavior are specified in `nocturne/docs/PERSONALITY_PRESERVATION.md`.
+
+The audit is a standalone developer utility. It does not import the personality module, runtime or Polina memory components. The canonical personality and Polina privacy files remain unchanged in this branch.
+
+## 16. Next implementation step
+
+Do not bulk-tag the 847 facts yet. Run the audit in a disposable workspace, inspect the proposed classifications and manually review high-impact mechanics first. The review queue must be corrected and accepted before a separate importer writes any domain links.
+
+After review, import only approved mappings transactionally, compare fact/source/evidence counts and hashes before and after, then add strict Core v2 retrieval. Until that work is complete, the new domain links must not be used as if the legacy facts were already classified.
 
 This keeps the current working bot stable while turning the knowledge package into a traceable, typed, version-aware game ontology.
