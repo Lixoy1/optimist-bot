@@ -598,3 +598,12 @@ See \`nocturne/docs/P0_STAT_MECHANICS_REVIEW.md\` for source-by-source findings.
 
 These package corrections do not create reviewed Core v2 evidence snapshots or approve domain assignments. P0 records remain unreviewed until exact locators/excerpts are attached and a decision manifest passes validation.
 
+
+
+### Partial P0 review outcome (2026-12-19)
+
+The current P0 decision manifest is \`nocturne/data/reviews/2026-12-19_p0_domain_decisions.json\`. It is pinned to audit snapshot \`2026-12-18\` and queue fingerprint \`f790748b72d7e86d43f39185110125f53d7bbd987ff64a5e3f4aa178ce39011a\`.
+
+CI validates all 22 P0 decisions with the production review validator: 7 domain-placement approve/change decisions, 14 explicit \`needs_evidence\` decisions, and 1 rejected gameplay-domain classification for an editorial protocol chapter. Result: \`valid=true\`, 0 errors, 14 warnings, \`applied=false\`.
+
+The warnings are intentional: the corresponding records remain unreviewed. Validation does not create fact/relation domain links, modify package truth-status, apply SQLite writes, approve a current Power formula, or change live runtime retrieval. Domain classification, claim truth, source authority and current-version validity remain separate review questions.
