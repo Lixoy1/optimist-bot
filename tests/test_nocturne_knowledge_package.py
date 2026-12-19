@@ -69,6 +69,23 @@ class KnowledgePackageTests(unittest.TestCase):
         fact_items = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
         self.assertEqual(len(entity_items), manifest["entities"])
         self.assertEqual(len(fact_items), manifest["facts"])
+        entities_by_id = {item["entity_id"]: item for item in entity_items}
+        # Canonical game terms have Russian display labels for user-facing replies.
+        localized_names = {
+            "metric_power": "Боевая мощь",
+            "metric_dominance": "Господство",
+            "metric_warden_dominance": "Господство Смотрителя",
+            "metric_intimacy_dominance": "Вклад Близости в Господство",
+            "attribute_strength": "Сила",
+            "attribute_allure": "Харизма",
+            "attribute_intellect": "Интеллект",
+            "attribute_spirit": "Воля",
+            "game_mode_exploration": "Исследование",
+            "game_mode_fishing": "Рыбалка",
+            "game_system_masquerade": "Маскарад",
+        }
+        for entity_id, expected_name_ru in localized_names.items():
+            self.assertEqual(entities_by_id[entity_id].get("name_ru"), expected_name_ru)
         # Keep the canonical Treasury System entity singular: this caught an unused duplicate.
         self.assertEqual(
             sum(1 for item in entity_items if item.get("name") == "Treasury System"),
