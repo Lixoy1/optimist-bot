@@ -27,7 +27,7 @@ FORBIDDEN_IMPORT_PREFIXES = (
 
 
 def git_blob_sha1(content: bytes) -> str:
-    header = f"blob {len(content)}\\0".encode("ascii")
+    header = f"blob {len(content)}\0".encode("ascii")
     return hashlib.sha1(header + content).hexdigest()
 
 
