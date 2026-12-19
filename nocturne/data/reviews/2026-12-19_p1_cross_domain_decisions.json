@@ -1,10 +1,10 @@
 {
   "schema_version": "nocturne-domain-review-decisions/1",
   "audit_snapshot_date": "2026-12-18",
-  "audit_snapshot_fingerprint": "cf65be466de71c7663e195069db2e9c6edd54400c4f4e4d401d40d9ce3974adb",
+  "audit_snapshot_fingerprint": "bcddb3563ffcd62f2bb7c98b19db822946602c8829516171304bb4b8097fad9b",
   "reviewer": "NOCTURNE P1 cross-domain review (assistant)",
   "reviewed_at": "2026-12-19T08:40:00+01:00",
-  "review_note": "Focused P1 pass for cross-system mechanics: approve only real domain dependencies; do not create secondary links merely because another system's character or resource is mentioned.",
+  "review_note": "Focused P1 pass for cross-system mechanics: approve only real domain dependencies; do not create secondary links merely because another system's character or resource is mentioned. Updated to the current read-only audit fingerprint; approvals remain domain-scope decisions based on community and guide evidence.",
   "decisions": [
     {
       "record_type": "fact",
