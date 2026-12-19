@@ -34047,5 +34047,41 @@
     "status": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list.",
     "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
     "comment": "The guide's table lists theoretical attribute talent totals; actual unlock/access and current version need verification."
+  },
+  {
+    "fact_id": "map_boss_strategy_small_gap",
+    "subject": "explore_map_boss",
+    "predicate": "strategy_if_small_power_gap",
+    "value": "If the power difference is small, first consider improving Warden battle power before spending a recovery item.",
+    "status": "community",
+    "source_url": "https://www.youtube.com/watch?v=U707Dc6j_9g",
+    "comment": "Community creator video published 2025-06-11; map UI/reset rules are version-sensitive. Confirm tablet name and reset behavior in the current client."
+  },
+  {
+    "fact_id": "map_boss_recovery_tile_ui",
+    "subject": "explore_map_boss",
+    "predicate": "recovery_tile_navigation",
+    "value": "The video describes hitting the boss, returning to the map, then selecting the tile's Restore/Recover action to use a tablet.",
+    "status": "community",
+    "source_url": "https://www.youtube.com/watch?v=U707Dc6j_9g",
+    "comment": "The Russian client label may differ; verify item cost and confirm the exact button before use."
+  },
+  {
+    "fact_id": "map_boss_reset_strategy",
+    "subject": "explore_map_boss",
+    "predicate": "wait_for_reset",
+    "value": "If strengthening and recovery items are too costly, the video recommends dealing available damage, waiting until the 00:00 reset, then finishing the remaining HP after Wardens reset.",
+    "status": "community",
+    "source_url": "https://www.youtube.com/watch?v=U707Dc6j_9g",
+    "comment": "Community creator video published 2025-06-11; map UI/reset rules are version-sensitive. Confirm tablet name and reset behavior in the current client."
+  },
+  {
+    "fact_id": "map_boss_remaining_hp",
+    "subject": "explore_map_boss",
+    "predicate": "persistence_report",
+    "value": "The video reports that after reset the boss keeps its remaining HP while Wardens reset, allowing the player to finish the fight later.",
+    "status": "community",
+    "source_url": "https://www.youtube.com/watch?v=U707Dc6j_9g",
+    "comment": "Historical player report; verify reset behavior on the current server before planning around it."
   }
 ]
