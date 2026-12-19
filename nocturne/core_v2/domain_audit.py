@@ -158,13 +158,20 @@ CATEGORY_RULES = {
 STAT_PATTERN = re.compile(r"\bdominance\b|\bpower\b|\bstrength\b|доминир\w*|господств\w*|сил\w*", re.I)
 
 
-def _load_items(root: Path, filename: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def _load_object(root: Path, filename: str) -> dict[str, Any]:
     path = root / filename
     if not path.is_file():
         raise ValueError(f"Missing package file: {path}")
     payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
-        raise ValueError(f"{filename} must contain an object with an items array")
+    if not isinstance(payload, dict):
+        raise ValueError(f"{filename} must contain a JSON object")
+    return payload
+
+
+def _load_items(root: Path, filename: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    payload = _load_object(root, filename)
+    if not isinstance(payload.get("items"), list):
+        raise ValueError(f"{filename} must contain an items array")
     items = payload["items"]
     if any(not isinstance(item, dict) for item in items):
         raise ValueError(f"{filename} items must all be objects")
@@ -403,7 +410,7 @@ def _relation_audit_row(
 
 def audit_package(package_path: str | Path) -> dict[str, Any]:
     root = Path(package_path).expanduser().resolve()
-    manifest_doc, _ = _load_items(root, "manifest.json")
+    manifest_doc = _load_object(root, "manifest.json")
     _, sources = _load_items(root, "sources.json")
     _, entity_rows = _load_items(root, "entities.json")
     facts_doc, facts = _load_items(root, "facts.json")
@@ -437,6 +444,16 @@ def audit_package(package_path: str | Path) -> dict[str, Any]:
         key: {"declared": declared[key], "actual": actual[key]}
         for key in actual if declared[key] != actual[key]
     }
+    package_declared_facts = facts_doc.get("count")
+    if package_declared_facts != len(facts):
+        manifest_mismatches["facts_file_count"] = {
+            "declared": package_declared_facts, "actual": len(facts)
+        }
+    package_declared_relations = relations_doc.get("count")
+    if package_declared_relations != len(relations):
+        manifest_mismatches["relations_file_count"] = {
+            "declared": package_declared_relations, "actual": len(relations)
+        }
     domain_counts = Counter(
         row["primary_candidate"] or row["assignment_status"]
         for row in fact_rows
