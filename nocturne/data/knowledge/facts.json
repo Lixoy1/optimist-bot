@@ -32883,5 +32883,230 @@
     "status": "community",
     "source_url": "https://gameofvampirestwilightsun.fandom.com/wiki/Resources",
     "comment": "Rates are screen/event dependent; no consolidated current exchange table verified."
+  },
+  {
+    "fact_id": "warden_growth_four_attribute_strategy",
+    "subject": "warden_growth",
+    "predicate": "strategy",
+    "value": "Community guide recommends early game focus on four available Wardens, one aligned to each core attribute, as a balance between broad mode coverage and gear use.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
+    "comment": "Guide published 2024; strategic recommendation, not an official rule."
+  },
+  {
+    "fact_id": "warden_growth_single_carry_tradeoff",
+    "subject": "warden_growth",
+    "predicate": "tradeoff",
+    "value": "Concentrating resources into one high-power Warden may help Titan last-hit attempts, but leaves broader modes such as Catacombs and Rite of War less developed.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
+    "comment": "Community strategic opinion; evaluate against current event scoring."
+  },
+  {
+    "fact_id": "warden_mode_roster_catacombs",
+    "subject": "warden_roster",
+    "predicate": "catacombs_target",
+    "value": "The cited 2024 guide recommends building a roster of 16 Wardens for Catacombs, starting with four and expanding backup slots.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
+    "comment": "Historical community recommendation; unlocks and mode rules can change."
+  },
+  {
+    "fact_id": "warden_mode_roster_rite",
+    "subject": "warden_roster",
+    "predicate": "rite_of_war_target",
+    "value": "The cited 2024 guide recommends 10 Wardens for Rite of War.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
+    "comment": "Historical community recommendation; verify current map/team slots."
+  },
+  {
+    "fact_id": "warden_power_dominance_bond",
+    "subject": "scarlet_bond",
+    "predicate": "power_effect",
+    "value": "The cited community guide says Lover bonds improve Dominance but do not increase Warden Power.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
+    "comment": "Historical community claim; verify after major balance updates."
+  },
+  {
+    "fact_id": "warden_aura_scope",
+    "subject": "warden_aura",
+    "predicate": "scope",
+    "value": "Community guide distinguishes global auras, summon-group auras, and self-only auras; their recipients differ.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
+    "comment": "Descriptions are version-dependent; inspect each aura tooltip."
+  },
+  {
+    "fact_id": "warden_skin_bond_effect",
+    "subject": "warden_skin",
+    "predicate": "effects",
+    "value": "Community guide reports Warden skins can slightly affect potential and collection bonuses, while Lover skins chiefly affect growth speed.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/",
+    "comment": "Historical claim; check current skin tooltips and collection bonuses."
+  },
+  {
+    "fact_id": "resource_blood_use",
+    "subject": "resource_blood",
+    "predicate": "use",
+    "value": "Used to level Wardens and Tarot according to the community resource guide.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Guide date/version is old; confirm exact current sinks in client."
+  },
+  {
+    "fact_id": "resource_nectar_use",
+    "subject": "resource_nectar",
+    "predicate": "use",
+    "value": "Used to claim Bats, raise Masquerade luck, and donate to Nightwings according to the community resource guide.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Guide date/version is old; confirm exact current sinks in client."
+  },
+  {
+    "fact_id": "resource_bats_use",
+    "subject": "resource_bats",
+    "predicate": "use",
+    "value": "Used for Explore and Cursed Ruins according to the community resource guide.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Guide date/version is old; mode names/mechanics may have changed."
+  },
+  {
+    "fact_id": "attribute_strength_effect",
+    "subject": "attribute_strength",
+    "predicate": "reported_effect",
+    "value": "Community guide reports Strength lowers Bats consumed in Explore and contributes to Dominance.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Check current game formulas; not equivalent to Power formula."
+  },
+  {
+    "fact_id": "attribute_allure_effect",
+    "subject": "attribute_allure",
+    "predicate": "reported_effect",
+    "value": "Community guide reports Allure increases Castle Blood generation and contributes to Dominance.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Historical community description; verify current economy."
+  },
+  {
+    "fact_id": "attribute_intellect_effect",
+    "subject": "attribute_intellect",
+    "predicate": "reported_effect",
+    "value": "Community guide reports Intellect increases Castle Nectar generation and contributes to Dominance.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Historical community description; verify current economy."
+  },
+  {
+    "fact_id": "attribute_spirit_effect",
+    "subject": "attribute_spirit",
+    "predicate": "reported_effect",
+    "value": "Community guide reports Spirit increases Castle Bat generation and contributes to Dominance.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Historical community description; verify current economy."
+  },
+  {
+    "fact_id": "resource_balance_nectar_bats",
+    "subject": "resource_planning",
+    "predicate": "nectar_vs_bats",
+    "value": "Beginner and community guides advise maintaining Nectar generation at least in line with Bat generation because Nectar is spent to claim Bats.",
+    "status": "community",
+    "source_url": "https://gameofvampires.com/en/game-of-vampires-beginner-guide/",
+    "comment": "General early-game heuristic; personal resource sources and event goals can alter the ratio."
+  },
+  {
+    "fact_id": "fishing_strength_reel",
+    "subject": "dark_lake_fishing",
+    "predicate": "warden_stat",
+    "value": "A community wiki describes Strength as relevant when Wardens take turns reeling in a catch; it also reports that the player can switch Warden for the reel-in step.",
+    "status": "community",
+    "source_url": "https://fatwalletrefugee.com/game-of-vampires-wiki/",
+    "comment": "Historical interface description; verify current fishing sequence and stat scaling."
+  },
+  {
+    "fact_id": "fishing_minigame_input",
+    "subject": "dark_lake_fishing",
+    "predicate": "minigame",
+    "value": "The same community guide describes tapping when the moving arrow enters the highlighted gauge region to land a catch.",
+    "status": "community",
+    "source_url": "https://fatwalletrefugee.com/game-of-vampires-wiki/",
+    "comment": "Historical UI description; UI may differ by client/version."
+  },
+  {
+    "fact_id": "rite_map_capture",
+    "subject": "rite_of_war",
+    "predicate": "map_play",
+    "value": "Community guide describes moving Warden teams to capture land and forts; larger forts have more defenses and provide more points.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-rite-of-war-guide/",
+    "comment": "Historical map rules; current map and scoring may differ."
+  },
+  {
+    "fact_id": "rite_citadel_unlock",
+    "subject": "rite_of_war",
+    "predicate": "citadel",
+    "value": "The 2024 guide reports the central Citadel opens during the final two battle hours alongside the Titan attack, with four gates.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-rite-of-war-guide/",
+    "comment": "Historical schedule/mechanics; confirm the current event timer in-game."
+  },
+  {
+    "fact_id": "rite_top_players",
+    "subject": "rite_of_war",
+    "predicate": "team_power_basis",
+    "value": "The guide reports a guild's top ten players' Dominance is used for team matching/strength.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-rite-of-war-guide/",
+    "comment": "Ambiguous exact calculation; stored as community report, not a confirmed formula."
+  },
+  {
+    "fact_id": "rite_personal_points_goal",
+    "subject": "rite_of_war",
+    "predicate": "personal_points_advice",
+    "value": "A 2025 community guide recommends targeting 20,000 personal battle points per event.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-how-to-play-rite-of-war/",
+    "comment": "Opinion/strategy, not a game requirement; ranking rewards and scoring may change."
+  },
+  {
+    "fact_id": "rite_disruptor_advice",
+    "subject": "rite_of_war",
+    "predicate": "disruptor_advice",
+    "value": "That guide advises attacking the disruptor only when ordinary map tiles are occupied or remaining stamina would otherwise go unused.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-how-to-play-rite-of-war/",
+    "comment": "Strategic opinion from 2025; adapt to current objectives and map."
+  },
+  {
+    "fact_id": "daily_explore_progress",
+    "subject": "daily_routine",
+    "predicate": "explore",
+    "value": "Community daily checklist recommends advancing Explore as far as practical each day; if a blocker is not beaten, it reports progress can be resumed after server reset.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-guide-daily-task-list/",
+    "comment": "Historical routine advice; reset and boss persistence can change."
+  },
+  {
+    "fact_id": "daily_ads_report",
+    "subject": "daily_routine",
+    "predicate": "ads",
+    "value": "A 2024 community checklist reports up to five daily ads with a ten-minute interval.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-guide-daily-task-list/",
+    "comment": "Historical limit; verify in current client."
+  },
+  {
+    "fact_id": "event_bats_scoring",
+    "subject": "event_planning",
+    "predicate": "bats_event_points",
+    "value": "A community event guide reports Bats ranking points are awarded for spending Bats in Explore, with Cursed Ruins suggested as a fallback.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-what-to-save-for-the-next-event/",
+    "comment": "Historical event scoring; confirm event tooltip before spending."
   }
 ]
