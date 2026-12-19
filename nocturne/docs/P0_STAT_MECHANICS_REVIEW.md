@@ -78,7 +78,7 @@ The fact \`kb_25b92e8d83a7\` contains a candidate Power equation:
 
 The package itself links the claim to \`wiki_power\` and an older World of Geek resource guide. The Power Wiki page is marked as a stub/verify item. The candidate does not have a reviewed current-game excerpt or a reproducible current-client test.
 
-**Decision:** keep this formula non-executable and do not use it to calculate Power. Do not repeat its constants as a current rule. The equation may be explained as the historical community model when relevant. Do not execute it until the formula's inputs and semantics are resolved; current-client testing is needed only if a player asks for an exact live-game calculation.
+**Decision:** use this as a practical community estimate when the matching inputs are available. The equation is reproduced in both the detailed WOG guide and the community Wiki. Keep it separate from an official/live formula, and do not silently substitute total Strength for Total Strength Talents or Strength Book Bonus. The current bot does not yet have a dedicated automated Power calculator; that is an implementation gap, not a reason to hide the formula from players.
 
 ### 2.5 Practical progression advice
 
@@ -100,7 +100,7 @@ The Reddit guide \`src_reddit_15m_dominance_guide\` is a specialised player chal
 | Record(s) | Current risk | Required treatment |
 |---|---|---|
 | \`kb_1461c18c55fd\`, \`kb_377dd9ece4c9\`, \`kb_50047b197f40\`, \`kb_fb7f3cac61aa\` | Four similar Conclave claims combine attribute gains, Dominance gain and “no Power” into one assertion. | Split into atomic claims: attribute mapping; Book bonuses; Dominance effect; Power effect. The first two are covered by the Conclave Tree Overview; the Dominance/Power distinction is separately covered by the Fandom community-Wiki claim. Treat all four as community knowledge, but do not invent a numerical delta absent from the source. |
-| \`kb_25b92e8d83a7\`, \`kb_6bcd23404c7c\` | Power formula/definition comes from a stub/older guide and lacks current validation. | Keep non-executable; separate definition, candidate inputs and candidate equation. No exact calculation until current evidence is reviewed. |
+| \`kb_25b92e8d83a7\`, \`kb_6bcd23404c7c\` | Power formula/definition comes from two community guides. | Keep the equation as a usable estimate model; separate its inputs from the general Strength attribute. Add an automated calculator as a distinct implementation task and label its output as a community estimate. |
 | \`kb_71a9c2f01152\`, \`kb_b2614cf126a3\` | Old guide claims about Scarlet Bond, Auras, skins and individual Warden Dominance could be mistaken for current universal rules. | Split the effects by source and target metric; retain historical scope; resolve generic \`warden:individual\` subject before assignment. |
 | \`kb_7e04657c1d51\`, \`kb_71a9c2f01126\` | Strength's combat/Power role and the four resource attributes are mixed with Explore/Bloodtide/resource domains. | Separate each attribute's effect from mode-specific Power requirements. Do not infer the same Strength-to-Power rule in every mode. |
 | \`kb_nocturne_encyclopedia_chapter_03\` | Composite chapter combines Dominance, Power, Prestige and account progression. | Split into atomic metric definitions and sources. Treat the chapter as synthesis, not a single fact. |
@@ -177,9 +177,9 @@ The following content corrections are in the feature branch. They do not create 
 | \`kb_7e04657c1d51\` | Rewritten to the qualitative Strength/combat relationship, with mode-specific Power requirements explicitly separated. | Removes the Fandom-stub-derived implication that the same Strength-to-Power rule applies to every mode. |
 | \`kb_377dd9ece4c9\` | Conclave fact narrowed to the four Seal branches and matching Book bonuses; source list reduced to \`gvo_conclave_tree\`. | The inspected Conclave overview supports these specific statements only. |
 | \`kb_50047b197f40\` | Conclave fact narrowed to the same attribute/Book effects and no longer says “Dominance, not Power”. | Removes unsupported metric effects from an otherwise valid Conclave attribute fact. Kept under its legacy ID pending duplicate consolidation. |
-| \`kb_1461c18c55fd\`, \`kb_fb7f3cac61aa\` | Status changed to \`disputed\`; explicit note says the Fandom Conclave Stub is insufficient to establish the Dominance/Power effect. | The source inspected for Conclave does not claim either effect. The claims remain visible for follow-up, not silently deleted. |
+| \`kb_1461c18c55fd\`, \`kb_fb7f3cac61aa\` | Status restored to \`community\`; the Fandom community-Wiki description is usable as practical gameplay knowledge. | The claims are available to strategic answers; the source does not specify a numerical delta, so none is invented. |
 | \`kb_6bcd23404c7c\` | Added \`src_worldofgeek_resources_guide\` as a historical companion source; kept formula details outside the current rule. | The old resource guide explains the Warden Power inputs at a broad level, while the Fandom Power page remains a Stub. |
-| \`kb_25b92e8d83a7\` | Formula note clarified as a third-party community candidate; still non-executable. | The article reproduces an attributed equation but this is not an authoritative or current formula. |
+| \`kb_25b92e8d83a7\` | Formula note now identifies the equation as a community estimate model corroborated by the detailed WOG guide and community Wiki. | The model is usable with matching inputs; it is not presented as a developer formula or a patch-independent guarantee. |
 | \`kb_71a9c2f01152\` | Subject now points to canonical \`metric_power\`. | Power is a metric entity, not a generic game system. The claim remains historical community guidance. |
 | \`kb_975ab547bdca\`, \`kb_fa5f5de6d799\` | Subject entity resolved to \`lover_ember\`. | The existing catalogue entity has alternate name Ash; this is a direct identity match. |
 | \`kb_d4a04994f3ef\`, \`kb_0f12df4cff02\` | Subject entity resolved to \`lover_nefertiti\`. | The existing catalogue entity has alternate name Ramses and links to Cleo. |
@@ -192,7 +192,7 @@ A canonical catalogue entity \`metric_intimacy_dominance\` was added with source
 ### 6.3 Domain approval remains a separate decision
 
 The package fact edits above are content and entity-resolution corrections. They do not mean the following P0 domain classifications are approved:
-- The Power definition and historical input list are usable community knowledge; only the candidate equation remains non-executable until its inputs/semantics are clear.
+- The Power definition, input list and candidate equation are usable community knowledge; a dedicated automated calculator remains to be implemented.
 - Warden Dominance and Intimacy Dominance are separate components; generic Dominance is unresolved.
 - Conclave Seal attribute/Book facts can be reviewed for \`conclave\` primary and \`warden_attributes\` secondary, but claims about Dominance/Power effects remain community-sourced mechanics and are available for practical strategic answers.
 - Reddit sprint facts remain historical community observations. The 90/10 Talent EXP recommendation is specific to the author's event-assisted run, not universal progression advice.
