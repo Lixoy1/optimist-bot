@@ -1214,12 +1214,12 @@
     {
       "record_type": "fact",
       "record_id": "kb_5c08720a65a4",
-      "decision": "approve",
+      "decision": "change",
       "primary_domain": "lover_lodge",
       "secondary_domains": [
         "lover_relationships"
       ],
-      "note": "The Lodge is primary. Attraction is the selection metric, so the relationship metric is a valid secondary domain.",
+      "note": "Use Lover's Lodge as the primary domain rather than the broad Lover-relationship parent: this record describes the Lodge Party queue and its selection rule. Attraction remains a secondary Lover relationship metric.",
       "evidence": [
         {
           "source_id": "fandom_lodge",
