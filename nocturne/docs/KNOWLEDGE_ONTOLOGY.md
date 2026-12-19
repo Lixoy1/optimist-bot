@@ -589,7 +589,7 @@ This is a taxonomy correction, not a bulk fact migration:
 See \`nocturne/docs/P0_STAT_MECHANICS_REVIEW.md\` for source-by-source findings. The current review has:
 - narrowed the Warden attribute role map to the four qualitative attributes, separating general Strength/combat language from mode-specific Power requirements;
 - narrowed the Conclave attribute fact to the four Seal branches and corresponding Book bonuses supported by the inspected overview;
-- marked the Fandom-only Conclave claims “increases Dominance, not Power” as disputed, because the inspected Conclave overview does not establish those separate metric effects;
+- retained the Fandom community-Wiki claims that Conclave Seal upgrades increase Dominance without increasing Warden Power as community mechanics, while keeping their numerical impact separate from the directly documented attribute and Book bonuses;
 - corrected the old generic Warden-Dominance fact to the canonical \`metric_warden_dominance\` entity and attached the old third-party source as historical evidence;
 - canonicalized Ember/Ash, Nefertiti/Ramses and Warden Power fact subjects where exact entities already exist;
 - added a canonical \`metric_intimacy_dominance\` catalogue entity;
