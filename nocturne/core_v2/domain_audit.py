@@ -15,7 +15,7 @@ from typing import Any, Iterable
 
 PACKAGE_FILES = ("manifest.json", "sources.json", "entities.json", "facts.json", "relations.json")
 
-# Keep this seed list aligned with migration 003. Suggestions are never inserted
+# Keep this seed list aligned with migrations 003 and 004. Suggestions are never inserted
 # into game_domain_links automatically; the audit is a review queue only.
 DOMAIN_IDS = {
     "game_systems", "warden_system", "guild_system", "competitive_modes",
