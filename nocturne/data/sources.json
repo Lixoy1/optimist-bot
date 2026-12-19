@@ -1037,6 +1037,23 @@
       ],
       "notes": "Видео опубликовано 2025-06-11. Описание даёт три варианта добивания босса, но UI и сохранение HP после Reset требуют проверки в текущем клиенте.",
       "sync_enabled": false
+    },
+    {
+      "id": "in_game_ui_memu_2026_12_19",
+      "title": "Наблюдения интерфейса игры в MEmu — 19.12.2026",
+      "url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+      "source_type": "local_archive",
+      "trust": "high_for_visible_screen_text_low_for_hidden_mechanics",
+      "topics": [
+        "game_ui",
+        "warden_profile",
+        "talent_scrolls",
+        "treasury",
+        "offline_collection",
+        "community_event"
+      ],
+      "notes": "Direct observation of the user's running game client in MEmu (CV 2000_1.053.006). General labels/rules only; personal account balances and progression were excluded. Verify after client updates.",
+      "sync_enabled": false
     }
   ]
 }
