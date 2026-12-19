@@ -2,8 +2,10 @@ import json
 import unittest
 
 from nocturne.expert.runtime import (
+    _numeric_evidence_sets,
     _safe_fallback,
     build_expert_contract,
+    build_expert_natural_language_context,
     complete_expert_reply,
     should_use_expert_contract,
 )
@@ -140,6 +142,34 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Господство (Dominance)", prompt)
         self.assertIn("Не требуй подтверждения от разработчика", prompt)
         self.assertIn("Не выводи рост Power автоматически", prompt)
+
+    def test_natural_language_context_uses_russian_localized_terms_first(self):
+        prompt = build_expert_natural_language_context(
+            offered_facts=[{
+                "fact_id": "f_warden",
+                "status": "community",
+                "predicate": "Warden overview",
+                "value": "A Warden has Strength and Power.",
+            }],
+        )
+        self.assertIn("Смотритель (Warden)", prompt)
+        self.assertIn("Партнёр (Lover)", prompt)
+        self.assertIn("Наследник (Heir)", prompt)
+        self.assertIn("Боевая мощь (Power)", prompt)
+        self.assertIn("Господство (Dominance)", prompt)
+        self.assertIn("Английское название давай в скобках", prompt)
+
+    def test_community_guide_numbers_are_working_evidence_not_auto_provisional(self):
+        facts = [{
+            "fact_id": "guide:ranking",
+            "status": "community",
+            "predicate": "event guide",
+            "value": "The player guide states the event normally opens after 7 days.",
+        }]
+        grounded, provisional, hypotheses = _numeric_evidence_sets(facts, [])
+        self.assertIn("7", grounded)
+        self.assertNotIn("7", provisional)
+        self.assertNotIn("7", hypotheses)
 
     def test_contract_exposes_sources_only_after_explicit_request(self):
         default_prompt = build_expert_contract(
