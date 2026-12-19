@@ -3,7 +3,7 @@
 Status: implementation contract / phase 2 design  
 Base: `feature/nocturne-domain-routing`  
 Core v2 schema: version 5  
-Knowledge package snapshot inspected: 2026-12-18 (847 facts, 495 entities, 139 source-registry records, 114 relations)
+Knowledge package snapshot inspected: 2026-12-18 (847 facts, 496 entities, 139 source-registry records, 114 relations)
 
 ## 1. Purpose and non-goals
 
@@ -557,31 +557,44 @@ nocturne.expert.runtime now applies the following response policy:
 
 This is a presentation-layer change only. It does not lower the internal evidence bar, promote community facts to official status, weaken numeric validation, alter game knowledge, change retrieval ranking, or modify nocturne/personality.py. The character and underlying evidence controls remain intact.
 
-## 22. Separate Warden Power, Account Dominance and four attributes
+## 22. Separate Strength, Warden Power and Dominance components
 
-Migration 006 introduces separate ontology domains:
-- \`warden_attributes\`: only the four base attributes — Strength, Allure, Intellect and Spirit;
+Migration 006 separated the four Warden attributes from Warden Power and the aggregate Dominance family. Migration 007 refines Dominance into a parent and two historical components:
+- \`warden_attributes\`: only Strength, Allure, Intellect and Spirit;
 - \`warden_power\`: the distinct Power / Combat Power metric of an individual Warden;
 - \`account_progression\`: parent category for profile-level progression metrics;
-- \`account_dominance\`: the aggregate Dominance metric of the Lord/account.
+- \`account_dominance\`: aggregate/profile Dominance category;
+- \`warden_dominance\`: the Warden-related component of Dominance;
+- \`intimacy_dominance\`: the Intimacy-related component described in older community material.
 
-This removes the previous broad grouping where Power, Dominance and attributes could all be routed to \`warden_attributes\`. The classifier now treats an isolated word “Power” as a weak signal; explicit “Warden Power”, “Power potential”, “combat power” or “Боевая мощь” can propose \`warden_power\`. Dominance terminology proposes \`account_dominance\`. Named base attributes propose \`warden_attributes\`.
+The older World of Geek Stuff Resources Guide (published 2024-08-23, updated 2025-04-09) explicitly names Warden Dominance and Intimacy Dominance as two groups. It lists Warden Level, Warden Talents, Books, Aura, Scarlet Bond, Skill Tree and Skins under Warden Dominance; it associates Intimacy Dominance with training and marrying children. The same article is internally inconsistent about what exactly the Profile total sums. Treat this as a historical community taxonomy, not an authoritative current formula or a verified current-client equation.
+
+Generic aliases \`Dominance\` / \`Господство\` now have unresolved resolution status. The audit only proposes:
+- \`warden_dominance\` when the fact explicitly says Warden / Individual Warden Dominance;
+- \`intimacy_dominance\` when the fact explicitly says Intimacy Dominance;
+- \`account_dominance\` when the text explicitly says Profile / Total / Account Dominance;
+- generic, context-free Dominance remains a weak signal and cannot auto-select a component.
+
+This removes the previous broad grouping where Power, Dominance and attributes could all be routed to \`warden_attributes\`. The classifier also treats a bare word “Power” as a weak signal; explicit “Warden Power”, “Power potential”, “combat power” or “Боевая мощь” can propose \`warden_power\`. Named base attributes propose \`warden_attributes\`.
 
 This is a taxonomy correction, not a bulk fact migration:
 - no existing fact or relation receives a new domain link automatically;
 - mixed-stat statements remain in manual review;
-- when a claim mentions more than one metric, the audit can flag multiple candidates rather than forcing one primary domain;
-- a fact's supporting evidence must still be scoped to the exact assigned domain under the strict claim validator.
+- a candidate classification does not confirm the truth, version or current availability of a mechanic;
+- evidence for each primary/secondary domain must support that exact component;
+- a generic Dominance claim cannot be validated against Warden Dominance or Intimacy Dominance evidence without an explicit scope bridge.
 
 ### P0 mechanics review
 
-See \`nocturne/docs/P0_STAT_MECHANICS_REVIEW.md\` for the detailed source review of the highest-risk stat claims. Its current findings:
-- the inspected Conclave overview supports the four Seal branches and their corresponding attribute/Book bonuses;
-- it does not, by itself, prove the separate claims that Conclave raises Dominance or has no effect on Power;
-- an older community guide distinguishes total Talent Stars for Dominance potential from Strength Talent Stars for Power potential, and describes Scarlet Bond/Aura effects as Dominance-only. This is historical community guidance, not an authoritative current formula;
-- the candidate Power equation remains non-executable;
-- multi-topic encyclopedia chapters must be split into atomic claims before review;
-- unresolved subject/entity and relation endpoints remain unreviewed until resolved.
+See \`nocturne/docs/P0_STAT_MECHANICS_REVIEW.md\` for source-by-source findings. The current review has:
+- narrowed the Warden attribute role map to the four qualitative attributes, separating general Strength/combat language from mode-specific Power requirements;
+- narrowed the Conclave attribute fact to the four Seal branches and corresponding Book bonuses supported by the inspected overview;
+- marked the Fandom-only Conclave claims “increases Dominance, not Power” as disputed, because the inspected Conclave overview does not establish those separate metric effects;
+- corrected the old generic Warden-Dominance fact to the canonical \`metric_warden_dominance\` entity and attached the old third-party source as historical evidence;
+- canonicalized Ember/Ash, Nefertiti/Ramses and Warden Power fact subjects where exact entities already exist;
+- added a canonical \`metric_intimacy_dominance\` catalogue entity;
+- retained the candidate Power equation as non-executable;
+- left composite encyclopedia chapters and unresolved relation endpoints in manual review.
 
-The memo records research locators and recommendations only. It does not create reviewed evidence snapshots or approve any package fact. P0 records remain unreviewed until exact, domain-scoped evidence is attached and a decision manifest passes validation.
+These package corrections do not create reviewed Core v2 evidence snapshots or approve domain assignments. P0 records remain unreviewed until exact locators/excerpts are attached and a decision manifest passes validation.
 
