@@ -81,7 +81,9 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertEqual(dry_run["entities"], manifest["entities"])
         self.assertEqual(dry_run["facts"], manifest["facts"])
         self.assertEqual(dry_run["relations"], manifest["relations"])
-        self.assertEqual(dry_run["fact_candidates"], 5)
+        # Five P0 subjects were linked to existing canonical entities, so none
+        # of those fact rows is quarantined solely for unresolved identity.
+        self.assertEqual(dry_run["fact_candidates"], 0)
         self.assertEqual(dry_run["relation_candidates"], 8)
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM facts").fetchone()[0], 0)
 
