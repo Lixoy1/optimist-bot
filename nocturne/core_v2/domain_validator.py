@@ -118,6 +118,7 @@ def validate_fact_claim(
     source_stat_id: str | None = None,
     numeric_assertions: Sequence[dict[str, Any]] | None = None,
     target_game_version: str | None = None,
+    target_server_scope: str | None = None,
     as_of: str | date | None = None,
 ) -> dict[str, Any]:
     """Validate one fact/version before it is used as evidence in an answer.
@@ -223,13 +224,41 @@ def validate_fact_claim(
             fact_status=status,
         ))
 
+    today = _today(as_of)
+    valid_from = fact.get("valid_from")
+    if valid_from and str(valid_from)[:10] > today:
+        violations.append(_violation(
+            "VERSION_NOT_YET_VALID",
+            "The fact is not valid yet for the requested evaluation date.",
+            valid_from=str(valid_from),
+            as_of=today,
+        ))
+
     valid_until = fact.get("valid_until")
-    if valid_until and str(valid_until)[:10] < _today(as_of):
+    if valid_until and str(valid_until)[:10] < today:
         violations.append(_violation(
             "VERSION_STALE",
             "The fact's validity period has expired.",
             valid_until=str(valid_until),
+            as_of=today,
         ))
+
+    fact_server_scope = str(fact.get("server_scope") or "").strip()
+    universal_scopes = {"global", "all", "any", "*", "cross-server"}
+    if fact_server_scope and fact_server_scope.casefold() not in universal_scopes:
+        if not target_server_scope:
+            violations.append(_violation(
+                "SERVER_SCOPE_REQUIRED",
+                "The fact is restricted to a server scope, but no target server was supplied.",
+                fact_server_scope=fact_server_scope,
+            ))
+        elif fact_server_scope.casefold() != str(target_server_scope).strip().casefold():
+            violations.append(_violation(
+                "SERVER_SCOPE_MISMATCH",
+                "The fact's server scope does not match the target player/server.",
+                fact_server_scope=fact_server_scope,
+                target_server_scope=str(target_server_scope),
+            ))
 
     if target_game_version and fact.get("game_version"):
         if str(target_game_version) != str(fact["game_version"]):
@@ -315,9 +344,9 @@ def validate_fact_claim(
         # Merely belonging to any domain in the comparison is insufficient.
         if row["domain_id"] is None or str(row["domain_id"]) not in matched_domains:
             continue
+        target_evidence_seen = True
         if row["evidence_review_status"] != "reviewed" or row["evidence_domain_review_status"] != "reviewed":
             continue
-        target_evidence_seen = True
         evidence_id = str(row["evidence_id"])
         fact_stance = str(row["fact_stance"])
         evidence_scope = str(row["evidence_scope_role"])
@@ -363,7 +392,13 @@ def validate_fact_claim(
         recorded_stat_id = _fact_stat_id(fact) or source_stat_id
         claimed = normalize_stat_id(claimed_stat_id)
         recorded = normalize_stat_id(recorded_stat_id)
-        if recorded and claimed and recorded != claimed:
+        if claimed and not recorded:
+            violations.append(_violation(
+                "STAT_UNVERIFIED",
+                "The fact has no structured stat identifier to support this stat-specific claim.",
+                claimed_stat_id=claimed,
+            ))
+        elif recorded and claimed and recorded != claimed:
             violations.append(_violation(
                 "STAT_SUBSTITUTION",
                 "The answer claim uses a different stat identifier from the supporting fact.",
@@ -424,6 +459,7 @@ def validate_fact_claims(conn, claims: Sequence[dict[str, Any]]) -> dict[str, An
             source_stat_id=claim.get("source_stat_id"),
             numeric_assertions=claim.get("numeric_assertions"),
             target_game_version=claim.get("target_game_version"),
+            target_server_scope=claim.get("target_server_scope"),
             as_of=claim.get("as_of"),
         )
         result["claim_index"] = index
