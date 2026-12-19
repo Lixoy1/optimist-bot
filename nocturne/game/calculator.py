@@ -437,7 +437,7 @@ class GameCalculator:
             return f"{value:,.2f}".replace(",", " ") if isinstance(value, float) and not value.is_integer() else f"{int(value):,}".replace(",", " ")
 
         if mode == "power":
-            level = values.get("level")
+            level = values.get("level", values.get("уровень"))
             strength_talents = values.get(
                 "strength_talents",
                 values.get(
@@ -459,7 +459,7 @@ class GameCalculator:
                 return (
                     "Укажи три входных значения: уровень Смотрителя, сумму множителей "
                     "талантов Силы и бонус книг Силы.\n"
-                    "<code>/calc power level=450 strength_talents=35 strength_book_bonus=900</code>"
+                    "<code>/calc мощь уровень=450 множители_талантов_силы=35 бонус_книг_силы=900</code>"
                 )
             try:
                 result = calc_warden_power_estimate(level, strength_talents, book_bonus)
