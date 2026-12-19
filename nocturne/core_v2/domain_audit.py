@@ -15,11 +15,12 @@ from typing import Any, Iterable
 
 PACKAGE_FILES = ("manifest.json", "sources.json", "entities.json", "facts.json", "relations.json")
 
-# Keep this seed list aligned with migrations 003-005. Suggestions are never inserted
+# Keep this seed list aligned with migrations 003-006. Suggestions are never inserted
 # into game_domain_links automatically; the audit is a review queue only.
 DOMAIN_IDS = {
     "game_systems", "warden_system", "guild_system", "competitive_modes",
     "family_system", "warden_roster", "warden_talents", "warden_attributes",
+    "account_progression", "account_dominance", "warden_power",
     "guild_management", "rite_of_war", "guild_economy", "arena", "league",
     "fishing", "bloodtide", "underworld", "exploration", "masquerade",
     "conclave", "courtyard", "familiars", "events_rankings",
@@ -127,10 +128,25 @@ DOMAIN_RULES: tuple[tuple[str, re.Pattern[str], int, str], ...] = (
         r"warden\s+talent|талант\w*\s+смотрител|talent\s+catalog|"
         r"зв[её]зд\w*\s+талант|talent\s+exp|talent\s+star",
         re.I), 8, "Warden talent and star terminology"),
+    ("account_dominance", re.compile(
+        r"\bdominance\b|dominance\s+(?:score|metric|potential)|"
+        r"господств\w*|доминир\w*",
+        re.I), 10, "Account/Lord Dominance metric; do not substitute Warden Power"),
+    ("warden_power", re.compile(
+        r"\bwarden\s+power\b|metric[:\s_-]*power|"
+        r"\bpower\s+(?:metric|potential|score|rating|formula)\b|"
+        r"\bcombat\s+power\b|боева\w*\s+мощ\w*|"
+        r"мощ\w*\s+смотрител\w*",
+        re.I), 10, "Warden Power metric; do not infer it from Dominance or Strength alone"),
+    ("warden_power", re.compile(
+        r"\bpower\b|\bмощь\b",
+        re.I), 4, "Generic Power wording is a weak signal until the metric is identified"),
     ("warden_attributes", re.compile(
         r"warden\s+stat|warden\s+attribute|атрибут\w*\s+смотрител|"
-        r"dominance|\bpower\b|\bstrength\b|allure|intellect|spirit",
-        re.I), 6, "Warden attribute / stat terminology; check the exact stat"),
+        r"\bstrength\b|\ballure\b|\bintellect\b|\bspirit\b|"
+        r"\battributes?\b|"
+        r"\bсила\b|\bхаризма\b|\bинтеллект\b|\bволя\b",
+        re.I), 8, "Four Warden attributes; keep Power and Dominance as separate metrics"),
     ("warden_roster", re.compile(
         r"warden\s+roster|warden\s+team|состав\w*\s+смотрител|"
         r"команд\w*\s+смотрител|starting\s+five|defense\s+roster",
@@ -159,6 +175,8 @@ CATEGORY_RULES = {
     "characters_and_family": ("family_system", 4),
     "warden_profile": ("warden_roster", 4),
     "attributes": ("warden_attributes", 4),
+    "power": ("warden_power", 4),
+    "dominance": ("account_dominance", 6),
     "rankings": ("rankings", 8),
     "schedule": ("events", 5),
     "events": ("events", 8),
