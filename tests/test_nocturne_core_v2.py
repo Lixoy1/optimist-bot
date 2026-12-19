@@ -116,7 +116,7 @@ class NocturneCoreV2Tests(unittest.TestCase):
         self.assertFalse(second.applied)
         self.assertEqual(first.schema_sha256,second.schema_sha256)
         self.assertEqual(
-            self.conn.execute("SELECT COUNT(*) FROM nocturne_core_schema_migrations").fetchone()[0],6
+            self.conn.execute("SELECT COUNT(*) FROM nocturne_core_schema_migrations").fetchone()[0],7
         )
 
     def test_local_catalogue_import_is_archive_only_and_idempotent(self):
@@ -255,13 +255,13 @@ class NocturneCoreV2Tests(unittest.TestCase):
         backup = self.root / "version-one-before-events.bak"
         result = apply_core_schema(self.conn, backup_path=backup)
         self.assertTrue(result.applied)
-        self.assertEqual(result.version, 6)
+        self.assertEqual(result.version, 7)
         self.assertTrue(backup.is_file())
         self.assertEqual(
             self.conn.execute(
                 f"SELECT MAX(version) FROM {MIGRATION_TABLE}"
             ).fetchone()[0],
-            6,
+            7,
         )
         self.assertEqual(
             self.conn.execute(
@@ -286,6 +286,8 @@ class NocturneCoreV2Tests(unittest.TestCase):
         self.assertIn("rankings", seeded_domains)
         self.assertIn("account_progression", seeded_domains)
         self.assertIn("account_dominance", seeded_domains)
+        self.assertIn("warden_dominance", seeded_domains)
+        self.assertIn("intimacy_dominance", seeded_domains)
         self.assertIn("warden_power", seeded_domains)
         self.assertEqual(self.conn.execute("PRAGMA foreign_key_check").fetchall(), [])
 
