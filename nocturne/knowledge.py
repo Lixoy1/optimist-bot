@@ -261,6 +261,7 @@ class GameKnowledge:
         self._wiki_manifest: dict[str, Any] = {}
         self._wiki_sources: dict[str, dict[str, Any]] = {}
         self._wiki_entities: list[dict[str, Any]] = []
+        self._wiki_entity_by_id: dict[str, dict[str, Any]] = {}
         self._wiki_facts: list[dict[str, Any]] = []
         self._wiki_relations: list[dict[str, Any]] = []
         self._load_wiki_package()
@@ -308,6 +309,11 @@ class GameKnowledge:
                 if key:
                     self._wiki_sources[str(key)] = item
         self._wiki_entities = read_items("entities.json")
+        self._wiki_entity_by_id = {
+            str(entity.get("entity_id")): entity
+            for entity in self._wiki_entities
+            if entity.get("entity_id")
+        }
         self._wiki_facts = read_items("facts.json")
         self._wiki_relations = read_items("relations.json")
         if self._wiki_facts:
@@ -1178,8 +1184,16 @@ class GameKnowledge:
                 if str(source_id) in self._wiki_sources
             ]
             source_names = " ".join(str(source.get("name") or "") for source in source_records)
+            subject_entity = self._wiki_entity_by_id.get(
+                str(fact.get("subject_entity_id") or "")
+            ) or {}
+            localized_subject = (
+                fact.get("subject_ru")
+                or subject_entity.get("name_ru")
+                or ""
+            )
             subject_text = " ".join(filter(None, (
-                str(fact.get("subject_ru") or ""), str(fact.get("subject") or "")
+                str(localized_subject), str(fact.get("subject") or "")
             )))
             predicate_text = " ".join(filter(None, (
                 str(fact.get("predicate_ru") or ""), str(fact.get("predicate") or "")
@@ -1250,6 +1264,13 @@ class GameKnowledge:
             if score <= 0:
                 continue
             item = dict(fact)
+            # Resolve the canonical Russian display label for user-facing context.
+            # Keep the original subject and English entity ID intact for matching
+            # old guides, aliases and source references.
+            if localized_subject:
+                item["subject_ru"] = str(localized_subject)
+            item["entity_name_ru"] = str(subject_entity.get("name_ru") or "")
+            item["entity_name_en"] = str(subject_entity.get("name") or "")
             item["relevance_score"] = round(score, 2)
             item["source_records"] = source_records
             scored.append((score, item))
@@ -1285,9 +1306,10 @@ class GameKnowledge:
         lines = [
             "ЛОКАЛЬНЫЙ WIKI-ИНДЕКС NOCTURNE (структурированные факты):",
             f"Снимок пакета: {snapshot}. Это сохранённая энциклопедическая база, не live-календарь.",
-            "Факты со статусом community являются сведениями сообщества/Fandom Wiki, а не официальными заявлениями разработчика.",
-            "Описания механик, наград и типов рейтингов можно использовать как Wiki-справку; они не доказывают, что событие активно прямо сейчас.",
-            "Материалы category=strategy — практические подходы игроков и аналитические цепочки из гайдов. Их можно использовать для конкретных планов; не выдавай аналитический переход за официальное правило.",
+            "Community/Fandom и подробные руководства игроков — полноценная практическая база NOCTURNE. Используй их для объяснения механик, условий и стратегий уверенно; не обесценивай их из-за того, что автор не разработчик.",
+            "Не приписывай материалам сообщества официальный статус разработчика. Если разные руководства расходятся, отдели устойчивую механику от версии, условий сервера или стратегии конкретного автора.",
+            "Описания механик, наград и типов рейтингов можно использовать как сохранённую игровую справку; они не доказывают, что временное событие активно прямо сейчас.",
+            "Материалы category=strategy — рабочие подходы опытных игроков и аналитические цепочки из гайдов. Используй их для конкретных планов, приоритетов и сравнений; не называй каждую рекомендацию гипотезой.",
         ]
         for fact in facts:
             display_value = (
