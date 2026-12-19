@@ -2270,7 +2270,7 @@
       "subject": "system:The Conclave",
       "predicate": "dominance_vs_power",
       "value": "Upgrading Seal trees increases Dominance but has no effect on Power",
-      "status": "disputed",
+      "status": "community",
       "source_ids": [
         "fandom_conclave"
       ],
@@ -2287,7 +2287,7 @@
       "comment_ru": "Ключевое различие двух показателей по community Wiki; не путать бонус к атрибутам с Power.",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified",
-      "comments": "Unverified community-Wiki claim from a Fandom Conclave page noted as Stub/under construction. The inspected Conclave Tree Overview confirms attribute and Book bonuses but does not state that Seal upgrades increase Dominance or have no effect on Power. Keep disputed until a precise current-client observation or inspectable source excerpt supports each metric effect."
+      "comments": "Community-Wiki mechanic claim: Conclave Seal upgrades are described as increasing Dominance without increasing Warden Power. Use as the working rule in ordinary strategic answers. Keep the two effects separate from the directly documented Attribute/Book bonuses; if the user asks for an exact current numerical change, use the relevant client values or a newer focused player guide."
     },
     {
       "fact_id": "kb_7078be815af0",
@@ -10629,7 +10629,7 @@
       "subject": "mode:The Conclave",
       "predicate": "seal_upgrade_effect",
       "value": "Assembly Points upgrade four Attribute Seal trees; increases corresponding Attributes and Dominance, not Power",
-      "status": "disputed",
+      "status": "community",
       "source_ids": [
         "fandom_conclave"
       ],
@@ -10640,7 +10640,7 @@
       "category": "mechanics",
       "import_state": "review",
       "subject_entity_id": "game_system_the_conclave",
-      "comments": "Unverified community-Wiki claim from a Fandom Conclave page noted as Stub/under construction. The inspected Conclave Tree Overview confirms attribute and Book bonuses but does not state that Seal upgrades increase Dominance or have no effect on Power. Keep disputed until a precise current-client observation or inspectable source excerpt supports each metric effect."
+      "comments": "Community-Wiki mechanic claim: Conclave Seal upgrades are described as increasing Dominance without increasing Warden Power. Use as the working rule in ordinary strategic answers. Keep the two effects separate from the directly documented Attribute/Book bonuses; if the user asks for an exact current numerical change, use the relevant client values or a newer focused player guide."
     },
     {
       "fact_id": "kb_d6874a135287",
