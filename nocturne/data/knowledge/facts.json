@@ -34083,5 +34083,157 @@
     "status": "community",
     "source_url": "https://www.youtube.com/watch?v=U707Dc6j_9g",
     "comment": "Historical player report; verify reset behavior on the current server before planning around it."
+  },
+  {
+    "fact_id": "ui_main_bottom_navigation",
+    "subject": "main_screen",
+    "predicate": "bottom_navigation",
+    "value": [
+      "Смотрители",
+      "Сумка",
+      "Задания",
+      "Друзья",
+      "Рынок",
+      "Карта"
+    ],
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Order observed on the current viewport; device layout may change."
+  },
+  {
+    "fact_id": "ui_warden_profile_sections",
+    "subject": "warden_profile",
+    "predicate": "tabs_and_actions",
+    "value": [
+      "Детали",
+      "Талант",
+      "Навык",
+      "Облики",
+      "Вдохновение",
+      "Развитие",
+      "История"
+    ],
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Action positions are not guaranteed across client updates."
+  },
+  {
+    "fact_id": "ui_warden_details_panel",
+    "subject": "warden_profile",
+    "predicate": "details_fields",
+    "value": [
+      "общие атрибуты",
+      "4 атрибута",
+      "уровень и опыт",
+      "Прорыв"
+    ],
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Inspect the preview/cost before pressing Breakthrough."
+  },
+  {
+    "fact_id": "ui_warden_talent_cards",
+    "subject": "warden_profile",
+    "predicate": "talent_card_fields",
+    "value": [
+      "название",
+      "звёзды",
+      "уровень",
+      "атрибут"
+    ],
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Talent screen also shows an aggregate talent score."
+  },
+  {
+    "fact_id": "ui_warden_skill_tab",
+    "subject": "warden_profile",
+    "predicate": "skill_tab",
+    "value": "Skill Points and separate skill cards; observed cards describe Arena and Underworld effects.",
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Skill upgrades spend points; exact effects depend on the selected card."
+  },
+  {
+    "fact_id": "ui_talent_upgrade_preview",
+    "subject": "talent_upgrade",
+    "predicate": "preview_fields",
+    "value": [
+      "current and next level",
+      "projected attribute change",
+      "item quantity",
+      "success chance",
+      "separate apply button"
+    ],
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Review the selected method before applying; each option has its own cost/chance."
+  },
+  {
+    "fact_id": "ui_talent_upgrade_methods",
+    "subject": "talent_upgrade",
+    "predicate": "methods",
+    "value": [
+      "attribute-specific manuscript",
+      "Talent EXP",
+      "Talent Scroll"
+    ],
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Methods appear as separate rows in the observed talent panel."
+  },
+  {
+    "fact_id": "item_talent_scroll_vi_use",
+    "subject": "item_talent_scroll_vi",
+    "predicate": "use",
+    "value": "Used to raise a 6-star Warden talent.",
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Exact eligible talent and availability are determined by the item and current UI."
+  },
+  {
+    "fact_id": "ui_mass_item_use_vip",
+    "subject": "talent_upgrade",
+    "predicate": "mass_use_unlock",
+    "value": "The talent panel says mass item use is available from VIP 6.",
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Observed UI text; no mass application was performed."
+  },
+  {
+    "fact_id": "treasury_in_game_location",
+    "subject": "treasury_system",
+    "predicate": "map_location",
+    "value": "In the main city, a little above the Temple of Dark Lake, in the left part of the map.",
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Exact location from the Treasury introduction popup; the home-screen icon may move."
+  },
+  {
+    "fact_id": "treasury_in_game_function",
+    "subject": "treasury_system",
+    "predicate": "intro_function",
+    "value": "Collect exhibits, activate exclusive Boons, and complete a collection.",
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Introductory description only; collection bonuses and exact item rules unknown."
+  },
+  {
+    "fact_id": "resource_auto_collect_limit",
+    "subject": "resource_auto_collection",
+    "predicate": "offline_limit",
+    "value": "Automatic resource collection lasts for up to 3 days while the player is away.",
+    "status": "official",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Observed on the collection notice; exact resource rules/sources may vary."
+  },
+  {
+    "fact_id": "community_event_find_lord_protector",
+    "subject": "community_event_2026_12_find_lord",
+    "predicate": "participation_flow",
+    "value": "A post shown in the game ran 2026-12-18 through 2026-12-26 and asked players to identify the Lord Protector in a screenshot and publish a comment with the event hashtag.",
+    "status": "community",
+    "source_url": "https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-expanded-russian-guides/nocturne/data/guides/mechanics/ingame-ui-observations-2026-12-19.md",
+    "comment": "Observed directly in the Russian game client through MEmu on 2026-12-19, version CV 2000_1.053.006. Community activity. Do not treat it as required game progression; commenting/publishing is an external social action."
   }
 ]
