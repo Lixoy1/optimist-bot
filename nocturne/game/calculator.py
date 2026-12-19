@@ -418,9 +418,11 @@ class GameCalculator:
                 "/calc blood level=350\n"
                 "/calc blood from=143 to=150\n"
                 "/calc talent warden=10010 cap=40 exp=20000\n"
-                "/calc power уровень=450 множители_талантов_силы=35 бонус_книг_силы=900"
+                "/calc мощь уровень=450 множители_талантов_силы=35 бонус_книг_силы=900 (power)"
             )
         mode = args[0].casefold()
+        if mode in {"мощь", "боевая_мощь", "power"}:
+            mode = "power"
         values: dict[str, int] = {}
         for token in args[1:]:
             if "=" not in token:
