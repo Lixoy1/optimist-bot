@@ -877,6 +877,38 @@
       ],
       "notes": "Published 2024, updated April 2025. Useful for matching resource targets to the corresponding Warden talents and cautioning against blind auto-dispatch. Dispatch limits and rewards must be checked in current client.",
       "sync_enabled": false
+    },
+    {
+      "id": "wog_rite_of_war",
+      "title": "World of Geek Stuff — Rite of War Guide",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-rite-of-war-guide/",
+      "source_type": "third_party_editorial",
+      "trust": "low_historical_walkthrough",
+      "topics": [
+        "rite_of_war",
+        "guild_war",
+        "map",
+        "citadel",
+        "rankings"
+      ],
+      "notes": "Published 2024 and updated 2025; contains historical map/timing details. Current Watchtower mechanics and ranking points should be taken from official release notes and checked in client.",
+      "sync_enabled": false
+    },
+    {
+      "id": "wog_rite_of_war_rankings",
+      "title": "World of Geek Stuff — How to Play Rite of War",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-how-to-play-rite-of-war/",
+      "source_type": "third_party_editorial",
+      "trust": "low_historical_community_guide",
+      "topics": [
+        "rite_of_war",
+        "personal_ranking",
+        "guild_ranking",
+        "season_ranking",
+        "battle_points"
+      ],
+      "notes": "Community guide updated 2025. Useful to discover that the event can expose several ranking/score layers; numeric targets and season structure are historical and must be checked in game.",
+      "sync_enabled": false
     }
   ]
 }
