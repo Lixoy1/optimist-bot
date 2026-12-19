@@ -95,6 +95,12 @@ class DomainReviewQueueTests(unittest.TestCase):
             self.queue["summary"]["audit_snapshot_fingerprint"],
             changed["summary"]["audit_snapshot_fingerprint"],
         )
+        changed_facts[1]["value"] = "A materially edited fact."
+        changed_value = build_review_queue(self.summary, changed_facts, self.relations)
+        self.assertNotEqual(
+            changed["summary"]["audit_snapshot_fingerprint"],
+            changed_value["summary"]["audit_snapshot_fingerprint"],
+        )
 
     def test_writer_creates_review_queue_and_decision_template(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -107,6 +113,7 @@ class DomainReviewQueueTests(unittest.TestCase):
                 template["audit_snapshot_fingerprint"],
                 self.queue["summary"]["audit_snapshot_fingerprint"],
             )
+            self.assertIn("domain_id", template["evidence_item_shape"])
 
     def _decision_doc(self, decision):
         return {
@@ -124,7 +131,7 @@ class DomainReviewQueueTests(unittest.TestCase):
             self._decision_doc({
                 "record_type": "fact", "record_id": "fact_arena",
                 "decision": "approve", "primary_domain": "arena",
-                "evidence": [{"source_id": "src_one", "stance": "supports", "excerpt": "Arena entry costs five attempts."}],
+                "evidence": [{"source_id": "src_one", "domain_id": "arena", "stance": "supports", "excerpt": "Arena entry costs five attempts."}],
             }),
         )
         self.assertFalse(result["valid"])
@@ -137,13 +144,49 @@ class DomainReviewQueueTests(unittest.TestCase):
                 "record_type": "fact", "record_id": "fact_arena",
                 "decision": "approve", "primary_domain": "arena",
                 "evidence": [{
-                    "source_id": "src_one", "locator": "Guide § Arena / Attempts",
+                    "source_id": "src_one", "domain_id": "arena",
+                    "locator": "Guide § Arena / Attempts",
                     "stance": "supports", "excerpt": "Arena entry costs five attempts.",
                 }],
             }),
         )
         self.assertTrue(result["valid"], result["errors"])
         self.assertFalse(result["applied"])
+
+    def test_evidence_from_another_mode_cannot_support_the_primary_domain(self):
+        result = validate_review_decisions(
+            self.queue["summary"], self.queue["items"],
+            self._decision_doc({
+                "record_type": "fact", "record_id": "fact_arena",
+                "decision": "approve", "primary_domain": "arena",
+                "evidence": [{
+                    "source_id": "src_one", "domain_id": "league",
+                    "locator": "Guide § Warden League",
+                    "stance": "supports", "excerpt": "This is a League claim.",
+                }],
+            }),
+        )
+        self.assertFalse(result["valid"])
+        codes = {x["code"] for x in result["errors"]}
+        self.assertIn("EVIDENCE_DOMAIN_MISMATCH", codes)
+        self.assertIn("DOMAIN_SUPPORTING_EVIDENCE_REQUIRED", codes)
+
+    def test_secondary_domain_requires_its_own_domain_scoped_evidence(self):
+        result = validate_review_decisions(
+            self.queue["summary"], self.queue["items"],
+            self._decision_doc({
+                "record_type": "fact", "record_id": "fact_arena",
+                "decision": "approve", "primary_domain": "arena",
+                "secondary_domains": ["league"],
+                "evidence": [{
+                    "source_id": "src_one", "domain_id": "arena",
+                    "locator": "Guide § Arena / Attempts", "stance": "supports",
+                    "excerpt": "Arena entry costs five attempts.",
+                }],
+            }),
+        )
+        self.assertFalse(result["valid"])
+        self.assertIn("DOMAIN_SUPPORTING_EVIDENCE_REQUIRED", {x["code"] for x in result["errors"]})
 
     def test_domain_change_outside_candidates_requires_rationale(self):
         result = validate_review_decisions(
@@ -152,13 +195,25 @@ class DomainReviewQueueTests(unittest.TestCase):
                 "record_type": "fact", "record_id": "fact_arena",
                 "decision": "change", "primary_domain": "league",
                 "evidence": [{
-                    "source_id": "src_one", "locator": "Guide § Warden League",
+                    "source_id": "src_one", "domain_id": "league",
+                    "locator": "Guide § Warden League",
                     "stance": "supports", "excerpt": "This claim concerns Warden League.",
                 }],
             }),
         )
         self.assertFalse(result["valid"])
         self.assertIn("CHANGE_RATIONALE_REQUIRED", {x["code"] for x in result["errors"]})
+
+    def test_queue_edit_after_fingerprint_is_rejected(self):
+        changed_items = [dict(item) for item in self.queue["items"]]
+        arena = next(item for item in changed_items if item["record_id"] == "fact_arena")
+        arena["value"] = "Edited after snapshot."
+        doc = self._decision_doc({
+            "record_type": "fact", "record_id": "fact_arena",
+            "decision": "defer", "note": "Later.",
+        })
+        result = validate_review_decisions(self.queue["summary"], changed_items, doc)
+        self.assertIn("QUEUE_CONTENT_FINGERPRINT_MISMATCH", {x["code"] for x in result["errors"]})
 
     def test_stale_snapshot_duplicate_and_unknown_records_are_rejected(self):
         doc = self._decision_doc({
