@@ -3,7 +3,7 @@
     "table_id": "team_wild_hunt_global_bonus",
     "title": "Дикая Охота — набор бонуса",
     "purpose": "Собрать групповую ауру к талантам; сам по себе этот список не является универсальной боевой пачкой.",
-    "status": "community",
+    "status": "official",
     "rows": [
       {
         "role": "Strength",
@@ -30,13 +30,13 @@
       "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
       "https://gameofvampirestwilightsun.fandom.com/wiki/Category:Wild_Hunt"
     ],
-    "comment": "Community guides describe Wild Hunt bonus; exact current percentages and Russian localized Lover spellings should be checked in client."
+    "comment": "Complete group gives +12% Inspiration bonus to talents; Macabria Seals can add up to +30% further. Members do not all need to be primary Wardens."
   },
   {
     "table_id": "team_monster_noir_global_bonus",
     "title": "Монстры Нуара — набор бонуса",
     "purpose": "Собрать групповую ауру к книгам.",
-    "status": "community",
+    "status": "official",
     "rows": [
       {
         "role": "member",
@@ -58,7 +58,7 @@
     "source_urls": [
       "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/"
     ],
-    "comment": "Участников группы можно развивать ради глобального бонуса; состав не является метой режима."
+    "comment": "Complete group gives +12% Inspiration bonus to books; City Seals can add up to +30% further. Members do not all need to be primary Wardens."
   },
   {
     "table_id": "team_balanced_four_attributes",
@@ -329,5 +329,33 @@
       "https://gameofvampires.com/ru/derevo-konklava-obzor/"
     ],
     "comment": "По обзору Дерева Конклава. В отдельных узлах может усиливаться процент атрибута от подходящей книги."
+  },
+  {
+    "table_id": "team_beginner_four_named",
+    "title": "Пример стартовой четвёрки по атрибутам",
+    "purpose": "Сбалансировать развитие четырёх основных направлений в начале и середине игры.",
+    "status": "official",
+    "rows": [
+      {
+        "role": "Сила",
+        "warden": "Рудра"
+      },
+      {
+        "role": "Харизма",
+        "warden": "Вотан"
+      },
+      {
+        "role": "Интеллект",
+        "warden": "Артемида"
+      },
+      {
+        "role": "Воля",
+        "warden": "Аластар"
+      }
+    ],
+    "source_urls": [
+      "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/"
+    ],
+    "comment": "Пример из официального гайда. Если уже вложено много ресурсов в равноценного кандидата, гайд советует учитывать эти вложения и не менять состав ради небольшой разницы."
   }
 ]
