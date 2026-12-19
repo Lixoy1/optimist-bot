@@ -223,7 +223,7 @@ class KnowledgeTests(unittest.TestCase):
             self.assertEqual(docs[0]["source"], "community/dampirology-rankings.md")
             store.close()
 
-    def test_external_guide_context_keeps_source_trust_labels(self):
+    def test_external_community_guide_context_treats_player_guides_as_practical_sources(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             data = root / "data"
@@ -250,8 +250,9 @@ class KnowledgeTests(unittest.TestCase):
             docs = store.search_documents("unverified strategy")
             context = knowledge.format_guide_context(docs)
             self.assertIn("community_wiki", context)
-            self.assertIn("medium_low", context)
-            self.assertIn("не является официальной документацией", context)
+            self.assertIn("полноценный практический источник", context)
+            self.assertNotIn("medium_low", context)
+            self.assertNotIn("не является официальной документацией", context)
             store.close()
 
 
@@ -285,7 +286,7 @@ class KnowledgeTests(unittest.TestCase):
 
             self.assertIn("официальная площадка сообщества", context)
             self.assertIn("сообщение игрока не является заявлением разработчика", context)
-            self.assertIn("Оговорка источника", context)
+            self.assertIn("Контекст публикации", context)
             self.assertIn("User posts inside the group", context)
             store.close()
 
