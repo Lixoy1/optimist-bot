@@ -15,7 +15,7 @@ class DomainAuditTests(unittest.TestCase):
         self.root.mkdir()
         self._write("manifest.json", {
             "snapshot_date": "2026-12-18",
-            "sources": 2, "entities": 6, "facts": 19, "relations": 1,
+            "sources": 2, "entities": 7, "facts": 19, "relations": 1,
         })
         self._write("sources.json", {
             "schema_version": "nocturne-sources/2",
@@ -33,6 +33,7 @@ class DomainAuditTests(unittest.TestCase):
                 {"entity_id": "event_soulfire_cemetery", "entity_type": "event", "name": "Soulfire Cemetery"},
                 {"entity_id": "opaque_system_01", "entity_type": "game_system", "aliases": ["Arena"]},
                 {"entity_id": "game_system_arena", "entity_type": "game_system"},
+                {"entity_id": "metric_power", "entity_type": "metric", "name": "Power"},
             ],
         })
         self._write("facts.json", {
@@ -139,8 +140,9 @@ class DomainAuditTests(unittest.TestCase):
                 {
                     "fact_id": "fact_power_metric",
                     "subject": "metric:Power",
+                    "subject_entity_id": "metric_power",
                     "predicate": "formula",
-                    "value": "Warden Power potential is based on Strength Talent stars.",
+                    "value": "Power is based on Strength Talent stars.",
                     "status": "community",
                     "category": "mechanics",
                     "source_ids": ["src_rite"],
