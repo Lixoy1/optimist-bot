@@ -34,3 +34,18 @@ jobs:
         run: bash -n deploy/install-nocturne-vps.sh
       - name: Run NOCTURNE tests
         run: python -m unittest discover -s tests -p "test_nocturne_*.py" -v
+      - name: Generate read-only knowledge domain audit
+        env:
+          AUDIT_DIR: ${{ runner.temp }}/nocturne-domain-audit
+        run: |
+          python -m nocturne.core_v2.domain_audit \
+            --package ./nocturne/data/knowledge_base \
+            --output-dir "$AUDIT_DIR"
+          cat "$AUDIT_DIR/audit_summary.json"
+      - name: Upload knowledge domain audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: nocturne-domain-audit
+          path: ${{ runner.temp }}/nocturne-domain-audit/
+          if-no-files-found: error
+          retention-days: 7
