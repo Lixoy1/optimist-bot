@@ -56,7 +56,7 @@ class DomainAuditTests(unittest.TestCase):
                 {
                     "fact_id": "fact_ambiguous", "subject": "Competitive modes",
                     "predicate": "comparison",
-                    "value": "Arena and Warden League use different rules.",
+                    "value": "Arena and Warden League use Power and Dominance in separate systems.",
                     "status": "community", "category": "mechanics",
                     "subject_entity_id": "warden_carmilla",
                     "source_ids": ["missing_source"],
@@ -112,6 +112,7 @@ class DomainAuditTests(unittest.TestCase):
         report = audit_package(self.root)
         rows = {row["fact_id"]: row for row in report["facts"]}
         self.assertIn("UNKNOWN_SOURCE_ID", rows["fact_ambiguous"]["flags"])
+        self.assertIn("MULTIPLE_STAT_TERMS_REVIEW", rows["fact_ambiguous"]["flags"])
         self.assertIn("NO_DOMAIN_SIGNAL", rows["fact_unknown"]["flags"])
 
     def test_audit_does_not_modify_source_package(self):
