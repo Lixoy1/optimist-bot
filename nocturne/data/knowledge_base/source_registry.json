@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-source-registry/1",
   "generated_on": "2026-12-18",
-  "count": 168,
+  "count": 177,
   "legacy_source_count": 42,
   "wiki_source_count": 122,
   "duplicate_url_groups": 18,
@@ -4306,12 +4306,275 @@
       "sync_enabled": false,
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_codex_2026_12_18",
+      "source_id": "src_nocturne_codex_2026_12_18",
+      "aliases": [
+        "nocturne_codex",
+        "codex_volumes",
+        "кодекс"
+      ],
+      "title": "NOCTURNE Codex — consolidated encyclopedia volumes I–VI",
+      "name": "NOCTURNE Codex — consolidated encyclopedia volumes I–VI",
+      "url": "repo:nocturne/guides/community/ru_27-32_nocturne_encyclopedia_volumes",
+      "language": "ru",
+      "source_type": "community_guide",
+      "type": "community_guide",
+      "trust": "medium",
+      "reliability": "medium",
+      "topics": [
+        "nocturne_codex",
+        "game_mechanics"
+      ],
+      "notes": "Шеститомный структурированный корпус NOCTURNE, 47 глав, редакция 18.12.2026. Содержит системы, Смотрителей, Партнёров, Наследников, режимы, рейтинги, призыв, экономику и протокол сбора знаний. Это редакционная синтезация публичных источников, а не первоисточник разработчика. Используем как индекс и стратегическую связку, а для конкретных механик сохраняем underlying sources.",
+      "publisher": "NOCTURNE curated repository",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_power_economy_guide",
+      "source_id": "src_nocturne_power_economy_guide",
+      "aliases": [
+        "ru_21_resource_economy",
+        "power_economy_guide"
+      ],
+      "title": "NOCTURNE — Ресурсная экономика, Престиж, Господство и Боевая мощь",
+      "name": "NOCTURNE — Ресурсная экономика, Престиж, Господство и Боевая мощь",
+      "url": "repo:nocturne/guides/community/ru_21_resource_economy_prestige_power.md",
+      "language": "ru",
+      "source_type": "community_guide",
+      "type": "community_guide",
+      "trust": "medium",
+      "reliability": "medium",
+      "topics": [
+        "nocturne_codex",
+        "game_mechanics"
+      ],
+      "notes": "Сводный практический гайд по четырём атрибутам, ресурсам Замка, сбору, Престижу, уровням Лорда, индивидуальной Боевой мощи и компонентам Господства.",
+      "publisher": "NOCTURNE curated repository",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_warden_roster_guide",
+      "source_id": "src_nocturne_warden_roster_guide",
+      "aliases": [
+        "ru_22_warden_roster",
+        "warden_potential_guide"
+      ],
+      "title": "NOCTURNE — Потенциал Смотрителей и ростер для разных режимов",
+      "name": "NOCTURNE — Потенциал Смотрителей и ростер для разных режимов",
+      "url": "repo:nocturne/guides/community/ru_22_warden_potential_caps_and_multi_mode_roster.md",
+      "language": "ru",
+      "source_type": "community_guide",
+      "type": "community_guide",
+      "trust": "medium",
+      "reliability": "medium",
+      "topics": [
+        "nocturne_codex",
+        "game_mechanics"
+      ],
+      "notes": "Сравнение редкости, суммы звёзд Талантов, специализации и Боевой мощи; стратегии 4 основных, широкий ростер и одиночный ударник; режимные составы и исторические капы.",
+      "publisher": "NOCTURNE curated repository",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_player_rankings_guide",
+      "source_id": "src_nocturne_player_rankings_guide",
+      "aliases": [
+        "ru_23_rankings",
+        "rankings_resource_prep"
+      ],
+      "title": "NOCTURNE — Рейтинги и подготовка ресурсов",
+      "name": "NOCTURNE — Рейтинги и подготовка ресурсов",
+      "url": "repo:nocturne/guides/community/ru_23_player_rankings_and_resource_prep.md",
+      "language": "ru",
+      "source_type": "community_guide",
+      "type": "community_guide",
+      "trust": "medium",
+      "reliability": "medium",
+      "topics": [
+        "nocturne_codex",
+        "game_mechanics"
+      ],
+      "notes": "Практическая экономика рейтингов, отличие рейтингов роста/расхода/участия, хранение ресурсов, оценка порогов и исторические прогнозы русскоязычных каналов.",
+      "publisher": "NOCTURNE curated repository",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_fishing_guide",
+      "source_id": "src_nocturne_fishing_guide",
+      "aliases": [
+        "ru_24_fishing",
+        "fishing_rewards_tactics"
+      ],
+      "title": "NOCTURNE — Рыбалка: награды, сундуки и тактика",
+      "name": "NOCTURNE — Рыбалка: награды, сундуки и тактика",
+      "url": "repo:nocturne/guides/community/ru_24_fishing_rewards_and_tactics.md",
+      "language": "ru",
+      "source_type": "community_guide",
+      "type": "community_guide",
+      "trust": "medium",
+      "reliability": "medium",
+      "topics": [
+        "nocturne_codex",
+        "game_mechanics"
+      ],
+      "notes": "Рыбалка, последовательность попыток, награды, дополнительный сундук и тактическое распределение Смотрителей.",
+      "publisher": "NOCTURNE curated repository",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_arena_attack_guide",
+      "source_id": "src_nocturne_arena_attack_guide",
+      "aliases": [
+        "ru_25_arena",
+        "arena_attack_strategy"
+      ],
+      "title": "NOCTURNE — Арена и атака: ростер, боец и режимы",
+      "name": "NOCTURNE — Арена и атака: ростер, боец и режимы",
+      "url": "repo:nocturne/guides/community/ru_25_arena_and_attack_strategy.md",
+      "language": "ru",
+      "source_type": "community_guide",
+      "type": "community_guide",
+      "trust": "medium",
+      "reliability": "medium",
+      "topics": [
+        "nocturne_codex",
+        "game_mechanics"
+      ],
+      "notes": "Практическая тактика Арены, различение атакующих режимов, выбор Смотрителя, навыки и флаги; разграничивает Арену, Ритуал войны, Нижний мир, Кровавый прилив, Тёмную пропасть и Исследование.",
+      "publisher": "NOCTURNE curated repository",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_player_slang_guide",
+      "source_id": "src_nocturne_player_slang_guide",
+      "aliases": [
+        "ru_26_slang",
+        "player_slang_glossary"
+      ],
+      "title": "NOCTURNE — Сленг игроков: русско-английский словарь",
+      "name": "NOCTURNE — Сленг игроков: русско-английский словарь",
+      "url": "repo:nocturne/guides/community/ru_26_player_slang_glossary.md",
+      "language": "ru",
+      "source_type": "community_guide",
+      "type": "community_guide",
+      "trust": "medium",
+      "reliability": "medium",
+      "topics": [
+        "nocturne_codex",
+        "game_mechanics"
+      ],
+      "notes": "Словарь ГИ, рейтингов, предметов и прокачки. Сокращения контекстны и не должны выдаваться за официальные названия интерфейса.",
+      "publisher": "NOCTURNE curated repository",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_official_patch_history",
+      "source_id": "src_nocturne_official_patch_history",
+      "aliases": [
+        "ru_20_patch_history",
+        "official_version_history"
+      ],
+      "title": "NOCTURNE — индекс официальных изменений Game of Vampires 1.046–1.053",
+      "name": "NOCTURNE — индекс официальных изменений Game of Vampires 1.046–1.053",
+      "url": "repo:nocturne/guides/community/ru_20_official_version_history_and_system_changes.md",
+      "language": "ru",
+      "source_type": "official_store",
+      "type": "official_store",
+      "trust": "high",
+      "reliability": "high",
+      "topics": [
+        "nocturne_codex",
+        "game_mechanics"
+      ],
+      "notes": "Русский индекс релизных заметок App Store издателя Dream Plus. Official только для факта, что названное изменение включено в конкретную версию; не подтверждает полную текущую механику, численные формулы, live-статус события или одинаковую доступность на всех серверах.",
+      "publisher": "NOCTURNE curated repository",
+      "observed_at": "2026-12-18",
+      "source_status": "official",
+      "live_game_verified": false,
+      "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_codex_review_protocol",
+      "source_id": "src_nocturne_codex_review_protocol",
+      "aliases": [
+        "ru_32_protocol",
+        "fact_passport",
+        "screenshot_protocol"
+      ],
+      "title": "NOCTURNE — протокол проверки фактов, скриншотов и ответов",
+      "name": "NOCTURNE — протокол проверки фактов, скриншотов и ответов",
+      "url": "repo:nocturne/guides/community/ru_32_nocturne_encyclopedia_vol_06_ch44-47.md",
+      "language": "ru",
+      "source_type": "community_reference",
+      "type": "community_reference",
+      "trust": "high",
+      "reliability": "high",
+      "topics": [
+        "nocturne_codex",
+        "game_mechanics"
+      ],
+      "notes": "Методика сбора наблюдений, паспортов фактов, связей, скриншотов, приватности, ежедневного цикла и стандарта ответа. Это методология проекта, а не игровая механика.",
+      "publisher": "NOCTURNE curated repository",
+      "observed_at": "2026-12-18",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Repository Markdown local source; consult the corresponding branch file.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
     }
   ],
-  "canonical_sources": 168,
+  "canonical_sources": 177,
   "source_registry_language_counts": {
     "en": 125,
-    "ru": 27,
+    "ru": 36,
     "unknown": 16
   }
 }
