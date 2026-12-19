@@ -8,6 +8,7 @@ from nocturne.core_v2.migrations import (
     apply_core_schema,
     installed_schema_version,
 )
+from nocturne.core_v2.domain_audit import DOMAIN_IDS
 
 
 class GameDomainOntologyMigrationTests(unittest.TestCase):
@@ -39,6 +40,7 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertEqual(domains["dark_lake_bulk_redeem"]["parent_domain_id"], "dark_lake_temple")
         self.assertEqual(domains["heirs"]["parent_domain_id"], "family_system")
         self.assertGreaterEqual(len(domains), 30)
+        self.assertEqual(set(domains), DOMAIN_IDS)
 
     def test_domain_aliases_are_language_aware(self):
         apply_core_schema(self.conn)
