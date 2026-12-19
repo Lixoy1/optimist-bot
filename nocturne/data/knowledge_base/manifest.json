@@ -2,7 +2,7 @@
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-18",
   "sources": 148,
-  "entities": 504,
+  "entities": 505,
   "facts": 877,
   "relations": 114,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
