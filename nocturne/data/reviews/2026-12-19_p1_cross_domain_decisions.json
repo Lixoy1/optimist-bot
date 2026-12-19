@@ -768,7 +768,7 @@
       "secondary_domains": [
         "warden_attributes"
       ],
-      "note": "The formula candidate belongs to Warden Power and uses Strength Talent multipliers and Strength Book Bonus as inputs. Keep it as a community model; this domain approval does not make it executable.",
+      "note": "The formula candidate belongs to Warden Power and uses Strength Talent multipliers and Strength Book Bonus as separate inputs. The Best Wardens guide defines the talent input as the sum of the Strength Talent multipliers. The model is usable; /calc power implements the estimate with explicit inputs.",
       "evidence": [
         {
           "source_id": "src_worldofgeek_resources_guide",
@@ -783,6 +783,13 @@
           "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section 'Power / You Get Power From'.",
           "stance": "qualifies",
           "excerpt": "Strength Talents and Strength Book Bonus are the named attribute inputs in the candidate expression."
+        },
+        {
+          "source_id": "src_worldofgeek_best_warden_guide",
+          "domain_id": "warden_attributes",
+          "locator": "https://www.worldofgeekstuff.com/best-warden-to-level-in-game-of-vampires-guide/ — section 'Total Strength Stars – Power Potential'.",
+          "stance": "supports",
+          "excerpt": "Total Strength Talent Stars are calculated by adding the multipliers under the Strength Talent icons; the guide gives a historical 1–35 range."
         }
       ]
     },
