@@ -1,0 +1,236 @@
+{
+  "schema_version": "nocturne-domain-review-decisions/1",
+  "audit_snapshot_date": "2026-12-18",
+  "audit_snapshot_fingerprint": "f790748b72d7e86d43f39185110125f53d7bbd987ff64a5e3f4aa178ce39011a",
+  "reviewer": "NOCTURNE P0 source review (assistant)",
+  "reviewed_at": "2026-12-19T07:53:25+01:00",
+  "decisions": [
+    {
+      "record_type": "fact",
+      "record_id": "kb_6bcd23404c7c",
+      "decision": "approve",
+      "primary_domain": "warden_power",
+      "secondary_domains": [],
+      "note": "Domain assignment only. This is a historical Warden Power description; it does not certify the old equation as current or executable.",
+      "evidence": [
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "warden_power",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section Power, subsection You Get Power From (published 2024-08-23; updated 2025-04-09).",
+          "stance": "qualifies",
+          "excerpt": "The guide lists Warden Level, Strength Talents, Strength Warden Skins, Strength Encyclopedias and Warfare Books as sources of Warden Power. Historical community guidance only."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01152",
+      "decision": "approve",
+      "primary_domain": "warden_power",
+      "secondary_domains": [],
+      "note": "Domain assignment only. Preserve the community/historical status and the source's Scarlet Bond statement as version-bound community guidance, not a current guarantee.",
+      "evidence": [
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "warden_power",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section Power, subsection You Get Power From, including the Scarlet Bond note (published 2024-08-23; updated 2025-04-09).",
+          "stance": "qualifies",
+          "excerpt": "The guide lists level, Strength Talents, Strength skins, Strength Encyclopedias and Warfare Books; it explicitly says Scarlet Bond does not count toward Power."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01126",
+      "decision": "approve",
+      "primary_domain": "warden_attributes",
+      "secondary_domains": [],
+      "note": "Approve the four-attribute vocabulary and qualitative role map. Do not infer a numeric formula or universal mode requirement for Strength/Power.",
+      "evidence": [
+        {
+          "source_id": "gvo_warden_overview_en",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampires.com/en/wardens-overview/ — section Main Attributes and its Strength, Allure, Intellect and Spirit subsections.",
+          "stance": "supports",
+          "excerpt": "Every Warden has four main Attributes: Strength, Allure, Intellect and Spirit. Allure affects Blood, Intellect Nectar and Spirit Bats collected at the Castle; Strength is associated with combat effectiveness."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_7e04657c1d51",
+      "decision": "approve",
+      "primary_domain": "warden_attributes",
+      "secondary_domains": [],
+      "note": "Approve only the qualitative Strength/combat attribute classification. This does not establish a current Power formula or mode-specific requirement.",
+      "evidence": [
+        {
+          "source_id": "gvo_warden_overview_en",
+          "domain_id": "warden_attributes",
+          "locator": "https://gameofvampires.com/en/wardens-overview/ — section Main Attributes, subsection Strength.",
+          "stance": "supports",
+          "excerpt": "Strength is primarily associated with the Warden's combat effectiveness."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01138",
+      "decision": "approve",
+      "primary_domain": "exploration",
+      "secondary_domains": [
+        "warden_power"
+      ],
+      "note": "Approve the mode mapping as a historical player-guide observation. Do not promote the five-section/Bat-cost pattern or boss requirement to an official current rule without client verification.",
+      "evidence": [
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "exploration",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — heading Explore, paragraphs describing chapter sections and boss progression.",
+          "stance": "qualifies",
+          "excerpt": "The player guide describes five combat sections per chapter; Bat costs rise across them and reset at the next chapter."
+        },
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "warden_power",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — heading Explore, paragraph on the chapter boss requirement.",
+          "stance": "qualifies",
+          "excerpt": "The same historical guide says a chapter boss can be defeated when the Warden Power requirement is met."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_25b92e8d83a7",
+      "decision": "approve",
+      "primary_domain": "warden_power",
+      "secondary_domains": [],
+      "note": "Approve the domain of the candidate-formula record only. The equation remains non-executable and is not certified as the current game formula.",
+      "evidence": [
+        {
+          "source_id": "src_worldofgeek_resources_guide",
+          "domain_id": "warden_power",
+          "locator": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/ — section Power, subsection The Exact math for the math folks (published 2024-08-23; updated 2025-04-09).",
+          "stance": "qualifies",
+          "excerpt": "The guide prints a candidate equation for Warden Power and credits EUs56 Khena; this is a historical community formula, not an official current rule."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01136",
+      "decision": "change",
+      "primary_domain": "warden_talents",
+      "secondary_domains": [
+        "exploration"
+      ],
+      "note": "Classify this as a Talent EXP allocation strategy with an Exploration-specific Strength allocation. It is one player's event-assisted sprint recommendation, not a universal account-development rule.",
+      "evidence": [
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "warden_talents",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — heading Wardens, Talents tab, paragraph beginning with the 90%/10% Talent EXP recommendation.",
+          "stance": "qualifies",
+          "excerpt": "The author recommends roughly 90% of spendable Talent EXP to Allure and 10% to Strength; the ratio applies to EXP, not predefined Talent Scrolls."
+        },
+        {
+          "source_id": "src_reddit_15m_dominance_guide",
+          "domain_id": "exploration",
+          "locator": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/ — heading Wardens, Talent allocation note on Strength for Exploration.",
+          "stance": "qualifies",
+          "excerpt": "The author limits the Strength portion of the Talent EXP allocation to Exploration purposes."
+        }
+      ]
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_1461c18c55fd",
+      "decision": "needs_evidence",
+      "note": "Keep disputed. Its only linked source is the Fandom Conclave page, registered as a Stub/verify page; the inspected Conclave Tree Overview supports Attribute and Book bonuses but does not state that Seals raise Dominance or have no effect on Power. A current-client before/after comparison is required."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_fb7f3cac61aa",
+      "decision": "needs_evidence",
+      "note": "Keep disputed. The Fandom Conclave source is a Stub/verify page and does not provide an inspectable excerpt for the separate Dominance and Power effects. Do not infer these effects from the confirmed Attribute Seal branches."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_71a9c2f01137",
+      "decision": "needs_evidence",
+      "note": "The claim is disputed and based on one player's historical run plus mixed community references. It requires a controlled current-client test that changes one Power input at a time; do not treat it as a general rule."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_nocturne_encyclopedia_chapter_03",
+      "decision": "needs_evidence",
+      "note": "Composite editorial synopsis combining Dominance, Power, Prestige and account progression. Split into atomic claims and attach each inline source and locator; the encyclopedia chapter itself is not primary evidence."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_nocturne_encyclopedia_chapter_05",
+      "decision": "needs_evidence",
+      "note": "Composite editorial synopsis about Warden profiles, talents, levels, Power and Dominance. Split into atomic claims and attach the cited guide section for each claim before assigning domains."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_nocturne_encyclopedia_chapter_06",
+      "decision": "needs_evidence",
+      "note": "Composite roster strategy synopsis. Separate the four-attribute roster advice, talent investment, account-stage constraints and mode-specific advice into atomic claims with their exact source sections."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_nocturne_encyclopedia_chapter_08",
+      "decision": "needs_evidence",
+      "note": "Composite synopsis of talents, books, scrolls, scripts and equipment. Split by mechanic and attribute; do not give one fact multiple unrelated domains without exact domain-scoped evidence."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_nocturne_encyclopedia_chapter_09",
+      "decision": "needs_evidence",
+      "note": "Composite synopsis of Auras, summon groups and Scarlet Bond. Separate Aura targets, attribute effects, Warden Dominance and Power effects; the old community guide is not a current universal formula."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_nocturne_encyclopedia_chapter_19",
+      "decision": "needs_evidence",
+      "note": "Combines Exploration and Masquerade mechanics. Split into separate atomic facts for Exploration combat/Power/Bat costs and Masquerade Luck, stamina and spending; do not use one primary domain for the full chapter."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_nocturne_encyclopedia_chapter_43",
+      "decision": "needs_evidence",
+      "note": "Composite practical scenario includes economy, Masquerade and Warden metrics. Decompose each recommendation into a scoped claim with its own source locator and assumptions."
+    },
+    {
+      "record_type": "fact",
+      "record_id": "kb_nocturne_encyclopedia_chapter_47",
+      "decision": "reject",
+      "note": "This record is an editorial answer-quality protocol, not a gameplay mechanic. It must not be assigned to a game-domain ontology or retrieved as gameplay evidence; retain the text in documentation/policy, not the game-fact domain queue."
+    },
+    {
+      "record_type": "relation",
+      "record_id": "rel_d6349692b82e",
+      "decision": "needs_evidence",
+      "note": "The source identifies a Title Shield effect but the source package has no resolved source endpoint entity or exact title identifier. Resolve the specific title/asset and attach the precise Fandom section before domain approval."
+    },
+    {
+      "record_type": "relation",
+      "record_id": "rel_eba216633fc2",
+      "decision": "needs_evidence",
+      "note": "Both Familiar Boons and the target Attributes endpoint remain unresolved, and the linked Fandom Attributes page is a Stub. Resolve exact entities and inspect the source before review."
+    },
+    {
+      "record_type": "relation",
+      "record_id": "rel_82c6f8cc40ca",
+      "decision": "needs_evidence",
+      "note": "The Warden Attributes endpoint is resolved, but Scarlet Bonds source endpoint remains unresolved. The linked Fandom Lovers page has not been inspected at a precise section; do not infer an attribute boost or Power effect from the Warden Dominance guide."
+    },
+    {
+      "record_type": "relation",
+      "record_id": "rel_84cb310b8a02",
+      "decision": "needs_evidence",
+      "note": "Bad Blood event is resolved but Alexei endpoint is not. Resolve the exact Warden/entity and inspect the linked source section before confirming the culmination relation."
+    }
+  ]
+}
