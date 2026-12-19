@@ -731,10 +731,10 @@
       "name": "Game of Vampires: Twilight Sun Wiki — Power",
       "url": "https://gameofvampirestwilightsun.fandom.com/wiki/Power",
       "language": "en",
-      "reliability": "low-medium",
+      "reliability": "medium",
       "observed_at": "2026-12-17",
       "publisher": "Fandom community",
-      "notes": "Power distinction and candidate equation; stub; verify before computation",
+      "notes": "Community Wiki Power page is short and marked Stub, but its core distinction and candidate equation are corroborated by the detailed World of Geek Stuff Resources Guide (updated 9 Apr 2025). Use the detailed guide as the main practical reference; the equation is a community model, not a developer formula.",
       "aliases": [
         "wiki_power",
         "wiki_power_related"
