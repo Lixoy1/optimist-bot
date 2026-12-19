@@ -1949,9 +1949,9 @@
       "url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
       "language": "en",
       "reliability": "low",
-      "observed_at": "2026-12-18",
+      "observed_at": "2026-12-19",
       "publisher": "World of Geek Stuff",
-      "notes": "Older third-party resource guide (23 Aug 2024, updated 9 Apr 2025) covering Castle resource yields, Nectar/Bats spending, Prestige sources and level progression, Warden Power inputs/uses, Power-vs-Dominance and family contribution. The attributed Power formula and claim that Scarlet Bonds do not affect Power are historical community claims, not official/executable rules; verify against current client.",
+      "notes": "Older third-party resource guide (23 Aug 2024, updated 9 Apr 2025). It explicitly distinguishes Warden Power from Dominance and names two Dominance groups: Warden Dominance and Intimacy Dominance. Warden component list: Warden Level, Talents, Books, Aura, Scarlet Bond, Skill Tree, Skins; Intimacy component list: training and marrying children. The same page gives inconsistent wording for what Profile Total Dominance sums, so its aggregate formula is unresolved. The attributed Power formula and Scarlet Bond exclusion are historical community claims, not official/executable rules; verify against current client.",
       "aliases": [
         "src_worldofgeek_resources_guide"
       ]
