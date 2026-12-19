@@ -157,6 +157,9 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Наследник (Heir)", prompt)
         self.assertIn("Боевая мощь (Power)", prompt)
         self.assertIn("Господство (Dominance)", prompt)
+        self.assertIn("Арена (Arena)", prompt)
+        self.assertIn("Кровавый прилив (Bloodtide)", prompt)
+        self.assertIn("Летучие мыши (Bats)", prompt)
         self.assertIn("Английское название давай в скобках", prompt)
 
     def test_community_guide_numbers_are_working_evidence_not_auto_provisional(self):
