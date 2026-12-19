@@ -354,7 +354,7 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
             natural_language=True,
         )
         self.assertTrue(result.validated)
-        self.assertIn("не распылять редкие ресурсы", result.text)
+        self.assertIn("не распыляй редкие ресурсы", result.text)
         self.assertNotIn("по собранным гайдам", result.text.casefold())
         self.assertNotIn("источник", result.text.casefold())
         self.assertEqual(len(llm.calls), 1)
