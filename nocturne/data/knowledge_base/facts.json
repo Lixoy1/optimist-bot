@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
-  "snapshot_date": "2026-12-18",
-  "count": 847,
+  "snapshot_date": "2026-12-19",
+  "count": 860,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -18523,6 +18523,334 @@
       "import_state": "review",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_codex_william_associated_lover_20261219",
+      "subject": "warden:William",
+      "subject_entity_id": "warden_william",
+      "subject_ru": "Уильям (William)",
+      "predicate": "associated_lover",
+      "predicate_ru": "связанный Партнёр",
+      "value": {
+        "lover_entity_id": "lover_ruby",
+        "canonical_name": "Ruby",
+        "alternate_name": "Redd",
+        "gender_variant": true
+      },
+      "value_ru": {
+        "partner": "Руби (Ruby)",
+        "alternate_name": "Редд (Redd)"
+      },
+      "status": "community",
+      "source_ids": [
+        "wiki_william"
+      ],
+      "comment_ru": "Связанный Партнёр Уильяма по Community Wiki. Ruby/Redd сведены к одной сущности lover_ruby."
+    },
+    {
+      "fact_id": "kb_codex_william_talent_profile_20261219",
+      "subject": "warden:William",
+      "subject_entity_id": "warden_william",
+      "subject_ru": "Уильям (William)",
+      "predicate": "talent_star_profile",
+      "predicate_ru": "звёзды талантов по атрибутам",
+      "value": {
+        "rarity": "5-star",
+        "vip_unlock": 7,
+        "strength": 13,
+        "allure": 3,
+        "intellect": 2,
+        "spirit": 12
+      },
+      "value_ru": {
+        "редкость": "5★",
+        "vip_открытие": 7,
+        "сила": "13★",
+        "харизма": "3★",
+        "интеллект": "2★",
+        "воля": "12★"
+      },
+      "status": "community",
+      "source_ids": [
+        "wiki_william"
+      ],
+      "comment_ru": "Данные индивидуальной карточки Fandom от 17.12.2026. Звёзды талантов не равны боевой Power."
+    },
+    {
+      "fact_id": "kb_codex_william_aura_20261219",
+      "subject": "warden:William",
+      "subject_entity_id": "warden_william",
+      "subject_ru": "Уильям (William)",
+      "predicate": "global_aura_bonus",
+      "predicate_ru": "глобальный бонус Ауры",
+      "value": {
+        "aura": "William passive unlock bonus",
+        "allure": "+6%",
+        "intellect": "+6%",
+        "target": "all Wardens"
+      },
+      "value_ru": {
+        "харизма": "+6%",
+        "интеллект": "+6%",
+        "цель": "все Смотрители"
+      },
+      "status": "community",
+      "source_ids": [
+        "wiki_william"
+      ],
+      "comment_ru": "Пассивный бонус при открытии Уильяма по Community Wiki; не смешивать с личными звёздами талантов."
+    },
+    {
+      "fact_id": "kb_codex_gilgamesh_associated_lover_20261219",
+      "subject": "warden:Gilgamesh",
+      "subject_entity_id": "warden_gilgamesh",
+      "subject_ru": "Гильгамеш (Gilgamesh)",
+      "predicate": "associated_lover",
+      "predicate_ru": "связанный Партнёр",
+      "value": {
+        "lover_entity_id": "lover_inanna",
+        "canonical_name": "Inanna",
+        "alternate_name": "Enki",
+        "gender_variant": true
+      },
+      "value_ru": {
+        "partner": "Инанна (Inanna)",
+        "alternate_name": "Энки (Enki)"
+      },
+      "status": "community",
+      "source_ids": [
+        "wiki_gilgamesh"
+      ],
+      "comment_ru": "Карточка Community Wiki связывает Гильгамеша с Inanna/Enki; варианты сведены к одной сущности lover_inanna."
+    },
+    {
+      "fact_id": "kb_codex_gilgamesh_early_profile_20261219",
+      "subject": "warden:Gilgamesh",
+      "subject_entity_id": "warden_gilgamesh",
+      "subject_ru": "Гильгамеш (Gilgamesh)",
+      "predicate": "early_unlock_profile",
+      "predicate_ru": "раннее получение и профиль",
+      "value": {
+        "rarity": "4-star",
+        "unlock": "second-day login reward",
+        "early_free_four_star": true,
+        "focus": [
+          "Allure",
+          "Intellect"
+        ]
+      },
+      "value_ru": {
+        "редкость": "4★",
+        "открытие": "вход во второй день",
+        "профиль": [
+          "Харизма",
+          "Интеллект"
+        ]
+      },
+      "status": "community",
+      "source_ids": [
+        "wiki_gilgamesh"
+      ],
+      "comment_ru": "Раннее получение по Community Wiki; награды за вход могут меняться между версиями."
+    },
+    {
+      "fact_id": "kb_codex_gilgamesh_talent_count_conflict_20261219",
+      "subject": "warden:Gilgamesh",
+      "subject_entity_id": "warden_gilgamesh",
+      "subject_ru": "Гильгамеш (Gilgamesh)",
+      "predicate": "talent_star_count_discrepancy",
+      "predicate_ru": "расхождение в подсчёте звёзд талантов",
+      "value": {
+        "older_ranzo_guide": {
+          "allure": 7,
+          "intellect": 7
+        },
+        "newer_game_of_vampires_guide": {
+          "practically_accessible_allure_stars": 8,
+          "practically_accessible_intellect_stars": 8
+        },
+        "resolution": "unresolved"
+      },
+      "value_ru": {
+        "старый_Ranzo": {
+          "харизма": "7★",
+          "интеллект": "7★"
+        },
+        "новый_гайд": {
+          "харизма": "8★ практически доступных",
+          "интеллект": "8★ практически доступных"
+        },
+        "решение": "не разрешено"
+      },
+      "status": "disputed",
+      "source_ids": [
+        "src_ranzo_2024",
+        "src_gov_warden_guide"
+      ],
+      "comment_ru": "Источники дают разные подсчёты; сверять текущую карточку, не сглаживать конфликт."
+    },
+    {
+      "fact_id": "kb_codex_alastair_associated_lover_20261219",
+      "subject": "warden:Alastair",
+      "subject_entity_id": "warden_alastair",
+      "subject_ru": "Аластар (Alastair)",
+      "predicate": "associated_lover",
+      "predicate_ru": "связанный Партнёр",
+      "value": {
+        "lover_entity_id": "lover_ava",
+        "canonical_name": "Ava",
+        "alternate_name": "Ace"
+      },
+      "value_ru": {
+        "partner": "Ава / Эйс"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment_ru": "Историческая связка из Ranzo; текущие имя, локализацию и доступность сверять."
+    },
+    {
+      "fact_id": "kb_codex_victor_associated_lover_20261219",
+      "subject": "warden:Victor",
+      "subject_entity_id": "warden_victor",
+      "subject_ru": "Виктор (Victor)",
+      "predicate": "associated_lover",
+      "predicate_ru": "связанный Партнёр",
+      "value": {
+        "lover_entity_id": "lover_mary",
+        "canonical_name": "Mary",
+        "alternate_name": "Martin"
+      },
+      "value_ru": {
+        "partner": "Мэри / Мартин"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment_ru": "Историческая связка из Ranzo; текущую локализацию и условия получения сверять."
+    },
+    {
+      "fact_id": "kb_codex_tomas_associated_lover_20261219",
+      "subject": "warden:Tomas",
+      "subject_entity_id": "warden_tomas",
+      "subject_ru": "Томас (Tomas)",
+      "predicate": "associated_lover",
+      "predicate_ru": "связанный Партнёр",
+      "value": {
+        "lover_entity_id": "lover_isabella",
+        "canonical_name": "Isabella",
+        "alternate_name": "Izan"
+      },
+      "value_ru": {
+        "partner": "Изабелла / Изан"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment_ru": "Старый Ranzo указывает VIP 4 для Партнёра; порог не считать текущим без проверки."
+    },
+    {
+      "fact_id": "kb_codex_lawrence_associated_lover_20261219",
+      "subject": "warden:Lawrence",
+      "subject_entity_id": "warden_lawrence",
+      "subject_ru": "Лоуренс (Lawrence)",
+      "predicate": "associated_lover",
+      "predicate_ru": "связанный Партнёр",
+      "value": {
+        "lover_entity_id": "lover_michelle",
+        "canonical_name": "Michelle",
+        "alternate_name": "Michael"
+      },
+      "value_ru": {
+        "partner": "Мишель / Майкл"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_ranzo_2024"
+      ],
+      "comment_ru": "Старый Ranzo связывает пару с 200k Господства; порог не считать текущим без проверки."
+    },
+    {
+      "fact_id": "kb_codex_familiar_evolution_process_20261219",
+      "subject": "system:Familiars",
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Фамильяры",
+      "predicate": "community_evolution_eligibility_and_process",
+      "predicate_ru": "условия и этапы эволюции",
+      "value": {
+        "stages": 2,
+        "eligible": "mutated Familiar with the required potential",
+        "first_stage_progress_sources": [
+          "Essence",
+          "other mutated Familiars"
+        ],
+        "progress_thresholds": "vary by species",
+        "exclusive_familiars": "require more progress"
+      },
+      "value_ru": {
+        "этапов": 2,
+        "условие": "мутировавший Фамильяр с подходящим потенциалом",
+        "первый_этап": [
+          "Эссенция",
+          "другие мутировавшие Фамильяры"
+        ],
+        "пороги": "зависят от вида",
+        "эксклюзивные": "требуют больше прогресса"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment_ru": "Пересказ индексированной публикации «Академии Вампиров» от 07.10.2026; точные пороги и оригинальное вложение не извлечены."
+    },
+    {
+      "fact_id": "kb_codex_familiar_evolution_post_state_20261219",
+      "subject": "system:Familiars",
+      "subject_entity_id": "game_system_familiars",
+      "subject_ru": "Фамильяры",
+      "predicate": "community_evolution_post_state",
+      "predicate_ru": "состояние после эволюции",
+      "value": {
+        "level_after_evolution": 1,
+        "attributes_change": false,
+        "releveling_resource": "special food for evolved Familiars"
+      },
+      "value_ru": {
+        "уровень_после": 1,
+        "атрибуты_меняются": false,
+        "повторная_прокачка": "специальный корм для эволюционировавших Фамильяров"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_academy_vampires_tg"
+      ],
+      "comment_ru": "По пересказу поста питомец возвращается на 1 уровень, характеристики не меняются; сверять окно эволюции."
+    },
+    {
+      "fact_id": "kb_codex_underworld_player_zone_report_20261219",
+      "subject": "system:Underworld",
+      "subject_entity_id": "game_system_underworld",
+      "subject_ru": "Нижний мир",
+      "predicate": "single_player_zone_comparison",
+      "predicate_ru": "сравнение зон по отчёту игрока",
+      "value": {
+        "Twilight Falls": "safe zone with lower rewards",
+        "Murky Hollow": "same-server competitive zone",
+        "Cursed Crypt": "cross-server competitive zone; competition at levels 6–7 and more valuable rewards"
+      },
+      "value_ru": {
+        "Twilight Falls": "безопасная зона с меньшей добычей по оценке автора",
+        "Murky Hollow": "конкурентная зона своего сервера",
+        "Cursed Crypt": "межсерверная зона; автор отмечает конкуренцию на уровнях 6–7 и более ценную добычу"
+      },
+      "status": "community",
+      "source_ids": [
+        "src_underworld_player_video_20250625"
+      ],
+      "comment_ru": "Единичный видеоотчёт от 25.06.2025. Murky Hollow/Cursed Crypt не объединять автоматически с Festering Hollow/Accursed Vaults без проверки локализации."
     }
   ]
 }
