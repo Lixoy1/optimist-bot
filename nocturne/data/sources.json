@@ -959,6 +959,21 @@
       ],
       "notes": "Third-party article dated 13 October 2026; advises exit-first route and selective high-value chests. Not official documentation; route priorities and scoring must be validated in the current client.",
       "sync_enabled": false
+    },
+    {
+      "id": "gov_fan_news_archive",
+      "title": "Наследие Вампиров: Новости — открытый архив Telegram",
+      "url": "https://sticker-collection.com/channels/@GameOfVampiresFan",
+      "source_type": "community_news",
+      "trust": "low_for_historical_player_reports",
+      "topics": [
+        "community_event_names",
+        "event_redesigns",
+        "terminology",
+        "historical_posts"
+      ],
+      "notes": "Third-party public archive of player-run channel posts. Useful to identify historic Russian event names; distinguish archive reposts from official developer announcements and preserve post dates.",
+      "sync_enabled": false
     }
   ]
 }
