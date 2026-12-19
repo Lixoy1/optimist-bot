@@ -1399,6 +1399,133 @@ class GameKnowledge:
             })
         return offered
 
+    def search_wiki_relations(
+        self,
+        query: str,
+        facts: list[dict[str, Any]] | None = None,
+        *,
+        limit: int = 12,
+    ) -> list[dict[str, Any]]:
+        """Retrieve resolved ontology edges around entities named in the current query.
+
+        Only explicitly resolved graph edges are exposed. Review candidates stay in
+        the audit queue. Matching fact subjects also anchor the graph when a fact has
+        a canonical entity ID whose display wording differs from the player's query.
+        """
+        raw = str(query or "").strip().casefold().replace("ё", "е")
+        if not raw or not self._wiki_relations or not self._wiki_entity_by_id:
+            return []
+
+        anchor_scores: dict[str, float] = {}
+        for fact in facts or []:
+            entity_id = str(fact.get("subject_entity_id") or "").strip()
+            if entity_id in self._wiki_entity_by_id:
+                anchor_scores[entity_id] = max(anchor_scores.get(entity_id, 0.0), 2.0)
+
+        for entity in self._wiki_entities:
+            entity_id = str(entity.get("entity_id") or "").strip()
+            if not entity_id:
+                continue
+            candidates = [
+                entity.get("name_ru"),
+                entity.get("name"),
+                *(entity.get("aliases") or []),
+            ]
+            best_score = 0.0
+            seen_names: set[str] = set()
+            for candidate in candidates:
+                if not isinstance(candidate, str):
+                    continue
+                name = candidate.strip().casefold().replace("ё", "е")
+                if len(name) < 4 or name in seen_names:
+                    continue
+                seen_names.add(name)
+                pattern = r"(?<![\w])" + re.escape(name) + r"(?![\w])"
+                if re.search(pattern, raw, flags=re.UNICODE):
+                    best_score = max(best_score, 2.0 + min(len(name), 36) / 18.0)
+            if best_score:
+                anchor_scores[entity_id] = max(anchor_scores.get(entity_id, 0.0), best_score)
+
+        if not anchor_scores:
+            return []
+
+        ranked: list[tuple[float, dict[str, Any]]] = []
+        blocked = {"rejected", "false", "invalid", "superseded_rejected"}
+        for relation in self._wiki_relations:
+            if str(relation.get("import_state") or "").casefold() != "resolved":
+                continue
+            status = str(relation.get("status") or "unknown").casefold()
+            if status in blocked:
+                continue
+            from_id = str(relation.get("from_entity_id") or "").strip()
+            to_id = str(relation.get("to_entity_id") or "").strip()
+            if from_id not in self._wiki_entity_by_id or to_id not in self._wiki_entity_by_id:
+                continue
+            from_score = anchor_scores.get(from_id, 0.0)
+            to_score = anchor_scores.get(to_id, 0.0)
+            if not from_score and not to_score:
+                continue
+
+            from_entity = self._wiki_entity_by_id[from_id]
+            to_entity = self._wiki_entity_by_id[to_id]
+            source_ids = relation.get("source_ids") or []
+            if not isinstance(source_ids, list):
+                source_ids = []
+            source_records = [
+                self._wiki_sources[str(source_id)]
+                for source_id in source_ids
+                if str(source_id) in self._wiki_sources
+            ]
+            item = {
+                "relation_id": str(relation.get("relation_id") or ""),
+                "relation_type": str(relation.get("type") or relation.get("relation_type") or ""),
+                "from_entity_id": from_id,
+                "to_entity_id": to_id,
+                "from_entity_name_ru": str(from_entity.get("name_ru") or from_entity.get("name") or from_id),
+                "to_entity_name_ru": str(to_entity.get("name_ru") or to_entity.get("name") or to_id),
+                "status": status,
+                "comment_ru": str(relation.get("comment_ru") or relation.get("comment") or "").strip(),
+                "source_records": source_records,
+                "import_state": "resolved",
+            }
+            score = from_score + to_score + (3.0 if from_score and to_score else 0.0)
+            ranked.append((score, item))
+
+        ranked.sort(key=lambda pair: (
+            -pair[0],
+            str(pair[1].get("from_entity_name_ru") or "").casefold(),
+            str(pair[1].get("to_entity_name_ru") or "").casefold(),
+        ))
+        return [item for _, item in ranked[:max(1, min(int(limit), 20))]]
+
+    @staticmethod
+    def format_wiki_relations_context(
+        relations: list[dict[str, Any]],
+        *,
+        max_chars: int = 2_500,
+    ) -> str:
+        """Render resolved graph edges as compact reasoning context for the expert."""
+        if not relations:
+            return ""
+        lines = [
+            "СВЯЗИ ИЗ ЛОКАЛЬНОЙ ИГРОВОЙ ОНТОЛОГИИ:",
+            "Используй направленные связи как контекст между системами; не превращай одну связь в более сильное утверждение, чем её описание.",
+        ]
+        for relation in relations[:12]:
+            source = str(relation.get("from_entity_name_ru") or relation.get("from_entity_id") or "неизвестно")
+            target = str(relation.get("to_entity_name_ru") or relation.get("to_entity_id") or "неизвестно")
+            relation_type = str(relation.get("relation_type") or "связано с")
+            status = str(relation.get("status") or "unknown")
+            comment = str(relation.get("comment_ru") or "").strip()
+            line = f"- {source} —[{relation_type}]→ {target} [уровень данных: {status}]"
+            if comment:
+                line += f". {comment[:280]}"
+            lines.append(line)
+            if len("\n".join(lines)) >= max_chars:
+                break
+        rendered = "\n".join(lines)
+        return rendered if len(rendered) <= max_chars else rendered[:max_chars - 20].rstrip() + "\n[Связи обрезаны]"
+
     def _catalogue_source_link(self) -> tuple[str, str, str] | None:
         source = self._catalogue_source
         repository = str(source.get("repository") or "").strip()
