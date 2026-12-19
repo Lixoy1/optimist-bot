@@ -812,6 +812,55 @@
       ],
       "notes": "Updated April 2025, but includes community formulas and claims that may be version-specific. Use only with version caveats and current-client confirmation.",
       "sync_enabled": false
+    },
+    {
+      "id": "fatwallet_gov_wiki",
+      "title": "Game of Vampires: Twilight Sun — community wiki archive",
+      "url": "https://fatwalletrefugee.com/game-of-vampires-wiki/",
+      "source_type": "community_wiki",
+      "trust": "low_historical",
+      "topics": [
+        "rankings",
+        "venerate",
+        "items",
+        "talent_scrolls",
+        "vip",
+        "interface"
+      ],
+      "notes": "Historical community wiki; item descriptions and UI can be outdated. Use as a discovery source and verify current mechanics.",
+      "sync_enabled": false
+    },
+    {
+      "id": "reddit_comprehensive_guide_2025",
+      "title": "Community player comprehensive guide (2025)",
+      "url": "https://www.reddit.com/r/SwagBucks/comments/1lvwsrc/the_game_of_vampires_comprehensive_guide_12515/",
+      "source_type": "community_chat",
+      "trust": "low_personal_experience",
+      "topics": [
+        "ranking_events",
+        "resource_saving",
+        "daily_routine",
+        "event_strategy"
+      ],
+      "notes": "A single player's 2025 account-specific strategy, including limited-time event advice. Treat as anecdotal, not universal; do not assume spending advice or ranking targets transfer to other servers.",
+      "sync_enabled": false
+    },
+    {
+      "id": "bluestacks_family_guide",
+      "title": "BlueStacks — Marriage and Family System Guide",
+      "url": "https://www.bluestacks.com/blog/game-guides/game-of-vampires-twilight-sun/gov-romance-and-family-system-guide-en.html",
+      "source_type": "third_party_editorial",
+      "trust": "medium_low_historical",
+      "topics": [
+        "lovers",
+        "attraction",
+        "intimacy",
+        "masquerade",
+        "children",
+        "family"
+      ],
+      "notes": "Third-party explanatory guide; useful for terminology and interface orientation. Verify costs, thresholds, and current system behavior in game.",
+      "sync_enabled": false
     }
   ]
 }
