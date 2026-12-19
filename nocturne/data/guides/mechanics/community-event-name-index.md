@@ -30,3 +30,28 @@
 
 - [Академия Вампиров — открытый архив Telegram](https://telemetr.io/en/channels/2050720053-academyvam/posts) — индекс события «Свежие рейтинги», пометка #прогнозы.
 - [Наследие Вампиров: Новости — открытые архивные публикации](https://sticker-collection.com/channels/%40GameOfVampiresFan) — сообщение от 24.07.2025 про новое оформление «Алтаря слияния» и «Весеннего кролика».
+
+
+## Каталог событий и рангов из фанатского Event Tracker
+
+Фанатский калькулятор публикует отдельный список категорий. Ниже — только **словарь типов/названий**, не актуальный календарь.
+
+### Основные игровые события (названия на сайте)
+
+Soulfire Cemetery, Monster Maker, Finders Keepers, Shrouded Seas, Guardian Gargoyle, Nightwings Race, Abiogenesis Attack, Ghost Hunting, Street of the Dead, Cupcake Chaos, Sweet Treats.
+
+### Побочные события
+
+Nocturne Gallery, Haunted Library, Tasting Party, Magic Show, Infernal Wishes, Herald of Fate, Wishing Well, Ring Crafting, Enigma Lockers.
+
+### Специальные события
+
+Sin & Symphony, Clockwork Fortune, Sinistria, Sinister Spindle, Summer Nights, Halloween Streets, Librarian’s Gardens, Macabria Times, Heartbreaker, Road to Riches, Vamp-O-Matic, Winter Solstice, Cruel Krampus, Winter Cheer, Yuletide Hunt, Festival Fun, Cross-Server Banquet.
+
+### Категории рейтингов в интерфейсе трекера
+
+Сайт разделяет Cross-Server Rankings, Main Rankings (Count Title), Side Rankings (Viscount Title) и Guild Rankings. В списках встречаются Attraction, Dominance, Arena Points Growth, Talent Increase, Intimacy, Banquet, Children Attribute Growth, Blood Consumption, Bat Consumption, Nectar, Guild Arena Points Growth и Guild XP.
+
+**Важное ограничение:** страница одновременно показывает цикл с датами 10–12 июня и некоторые другие позиции как NOW. Это может быть устаревшая или демонстрационная фиксация. Не используйте её для «что сейчас идёт», таймеров, прогнозов или точных правил. Берите название из активной карточки игры и подтверждайте условия внутри события.
+
+Источник: [Event Tracker фанатского Game of Vampires Toolkit](https://game-of-vampires-calculator.vercel.app/events/).
