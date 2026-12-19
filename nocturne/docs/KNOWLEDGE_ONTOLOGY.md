@@ -354,7 +354,7 @@ It creates:
 
 The CSV files use UTF-8 with BOM for spreadsheet compatibility. JSONL preserves nested values and is the machine-readable review source.
 
-Every proposed assignment has `classification_method=heuristic` and `review_status=unreviewed`. The classifier uses explicit domain phrases, fact category, resolved subject entity/type and narrow terminology rules. Its score is an ordering signal, not a probability. A candidate is never proof and never becomes a reviewed domain link automatically.
+Every proposed assignment has `classification_method=heuristic` and `review_status=unreviewed`. The classifier uses explicit domain phrases, fact category, resolved subject entity/type and narrow terminology rules. Its score is an ordering signal, not a probability. A strong unambiguous lead is reported as `proposed`; competing leads as `ambiguous`; a single weak hint as `weak_signal`; and no useful signal as `unclassified`. Only `proposed` has a `primary_candidate`, and even that is not an accepted domain assignment. No candidate becomes a reviewed domain link automatically.
 
 The audit flags unresolved subject entities, missing/unknown source IDs, multi-stat terminology, ambiguous domain candidates, possible cross-domain claims and records with no usable domain signal. Facts currently store source IDs but do not provide precise section locators for every source; the report therefore records `evidence_locator_available=false` rather than pretending that a source-level citation is a claim-level excerpt.
 
