@@ -22,9 +22,9 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
 
     def test_domain_ontology_migration_is_registered_and_seeded(self):
         result = apply_core_schema(self.conn)
-        self.assertEqual(SCHEMA_VERSION, 4)
+        self.assertEqual(SCHEMA_VERSION, 5)
         self.assertTrue(result.applied)
-        self.assertEqual(installed_schema_version(self.conn), 4)
+        self.assertEqual(installed_schema_version(self.conn), 5)
 
         domains = {
             row["domain_id"]: dict(row)
@@ -34,10 +34,16 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertIn("fishing", domains)
         self.assertIn("dark_lake_temple", domains)
         self.assertIn("dark_lake_bulk_redeem", domains)
+        self.assertIn("events", domains)
+        self.assertIn("rankings", domains)
+        self.assertIn("events_rankings", domains)
         self.assertIn("heirs", domains)
         self.assertEqual(domains["rite_of_war"]["parent_domain_id"], "guild_system")
         self.assertEqual(domains["fishing"]["parent_domain_id"], "dark_lake_temple")
         self.assertEqual(domains["dark_lake_bulk_redeem"]["parent_domain_id"], "dark_lake_temple")
+        self.assertEqual(domains["events"]["parent_domain_id"], "game_systems")
+        self.assertEqual(domains["rankings"]["parent_domain_id"], "game_systems")
+        self.assertEqual(domains["events_rankings"]["status"], "deprecated")
         self.assertEqual(domains["heirs"]["parent_domain_id"], "family_system")
         self.assertGreaterEqual(len(domains), 30)
         self.assertEqual(set(domains), DOMAIN_IDS)
@@ -66,6 +72,19 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         mapping = {row["domain_id"]: row["resolution_status"] for row in aliases}
         self.assertEqual(mapping["dark_lake_temple"], "confirmed")
         self.assertEqual(mapping["fishing"], "deprecated")
+
+
+    def test_events_and_rankings_are_separate_and_legacy_domain_is_deprecated(self):
+        apply_core_schema(self.conn)
+        domains = {
+            row["domain_id"]: row
+            for row in self.conn.execute(
+                "SELECT domain_id,status FROM game_domains"
+            )
+        }
+        self.assertEqual(domains["events"]["status"], "active")
+        self.assertEqual(domains["rankings"]["status"], "active")
+        self.assertEqual(domains["events_rankings"]["status"], "deprecated")
 
     def test_domain_links_are_additive_and_support_secondary_scope(self):
         apply_core_schema(self.conn)
