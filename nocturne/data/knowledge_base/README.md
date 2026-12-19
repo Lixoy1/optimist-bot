@@ -1,14 +1,14 @@
 # NOCTURNE Knowledge Base snapshot
 
-Snapshot: 2026-12-18 (base Wiki snapshot 2026-12-17 plus Family/Heir, Warden roster, daily activities, guild modes, player-focused ranking preparation, and the complete 47-chapter encyclopedia).
+Snapshot: 2026-12-19 (base Wiki snapshot 2026-12-17 plus Family/Heir, Warden roster, daily activities, guild modes, player-focused ranking preparation, and the complete 47-chapter encyclopedia plus Codex PC research supplement.
 
 Machine-readable registries:
-- sources.json (139)
-- entities.json (495)
-- facts.json (847)
-- relations.json (114)
+- sources.json (142)
+- entities.json (496)
+- facts.json (860)
+- relations.json (122)
 
-Bundled Russian guides: 29. The 47-chapter NOCTURNE Encyclopedia v1.0 is indexed as six Markdown volumes in `nocturne/guides/community/ru_27–ru_32`. Chapter synopsis records provide Wiki-fact discovery; full chapter text is retrieved through the guide index. The synopsis records are editorial/community navigation aids, not primary evidence.
+Bundled Russian guides: 30. The 47-chapter NOCTURNE Encyclopedia v1.0 is indexed as six Markdown volumes in `nocturne/guides/community/ru_27–ru_32`. Chapter synopsis records provide Wiki-fact discovery; full chapter text is retrieved through the guide index. The synopsis records are editorial/community navigation aids, not primary evidence.
 
 The encyclopedia includes game systems, Wardens, Lovers, Heirs and marriage, resources, F2P/VIP economy, events and rankings, Guild and Rite of War, strategy templates, source methodology, screenshot evidence protocol, and answer/uncertainty rules. Original inline citations and source-status caveats are retained. Historical source S17 for Nightwings Race is registered separately as an old community guide; its timings and values are not current-game confirmation.
 
@@ -34,4 +34,7 @@ The importer preserves status, confidence and source provenance. URLs are not ma
 
 The public repository deliberately excludes the private Polina chronicle and personal access identifiers.
 
-Validation note (2026-12-18): the 47 chapter entities/facts are navigation records, not 47 newly verified atomic game rules. Full text remains in the six guide volumes; individual claims retain their original source IDs and trust status. Package counts are checked by `test_nocturne_knowledge_package.py`.
+Validation note (2026-12-19): the 47 chapter entities/facts are navigation records, not 47 newly verified atomic game rules. Full text remains in the six guide volumes; individual claims retain their original source IDs and trust status. Package counts are checked by `test_nocturne_knowledge_package.py`.
+
+
+Codex PC research supplement: `nocturne/guides/community/ru_33_codex_pc_research_supplement.md` adds Warden–Partner links, William/Gilgamesh profile facts, community Familiar Evolution observations and the separate Underworld player report. Community material remains usable for practical recommendations without promotion to official status.
