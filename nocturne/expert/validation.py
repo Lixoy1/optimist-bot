@@ -11,7 +11,7 @@ CLAIM_KINDS = {"fact", "numeric", "causal", "inference", "recommendation", "opin
 WEAK_EVIDENCE_STATUSES = {
     "hypothesis", "disputed", "outdated", "archive_record", "archived",
     "historical", "historical_estimate", "historical_workbook_estimate",
-    "community", "unknown", "user_provided", "unverified", "unreviewed",
+    "unknown", "user_provided", "unverified", "unreviewed",
     "restricted",
 }
 NUMBER_RE = re.compile(r"(?<![\w])(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*)(?:\s*%)?(?![\w])")
