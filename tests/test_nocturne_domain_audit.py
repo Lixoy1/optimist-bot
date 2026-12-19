@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from nocturne.core_v2.domain_audit import audit_package, write_audit_report
+
+
+class DomainAuditTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name) / "package"
+        self.root.mkdir()
+        self._write("manifest.json", {
+            "snapshot_date": "2026-12-18",
+            "sources": 2, "entities": 3, "facts": 4, "relations": 1,
+        })
+        self._write("sources.json", {
+            "schema_version": "nocturne-sources/2",
+            "items": [
+                {"source_id": "src_rite", "name": "Rite guide", "type": "community"},
+                {"source_id": "src_fishing", "name": "Fishing guide", "type": "community"},
+            ],
+        })
+        self._write("entities.json", {
+            "schema_version": "nocturne-entities/2",
+            "items": [
+                {"entity_id": "event_rite_of_war", "entity_type": "game_mode", "name": "Rite of War"},
+                {"entity_id": "event_fishing", "entity_type": "game_mode", "name": "Fishing"},
+                {"entity_id": "warden_carmilla", "entity_type": "warden", "name": "Carmilla"},
+            ],
+        })
+        self._write("facts.json", {
+            "schema_version": "nocturne-facts/2",
+            "snapshot_date": "2026-12-18",
+            "count": 4,
+            "items": [
+                {
+                    "fact_id": "fact_rite", "subject": "Rite of War",
+                    "predicate": "team_stat",
+                    "value": "Two Warden teams use Dominance.",
+                    "status": "community", "category": "mechanics",
+                    "subject_entity_id": "event_rite_of_war",
+                    "source_ids": ["src_rite"],
+                },
+                {
+                    "fact_id": "fact_fishing", "subject": "Fishing",
+                    "predicate": "pulling_stat",
+                    "value": "The old guide describes fish pulling.",
+                    "status": "community", "category": "mechanics",
+                    "subject_entity_id": "event_fishing",
+                    "source_ids": ["src_fishing"],
+                },
+                {
+                    "fact_id": "fact_ambiguous", "subject": "Competitive modes",
+                    "predicate": "comparison",
+                    "value": "Arena and Warden League use different rules.",
+                    "status": "community", "category": "mechanics",
+                    "subject_entity_id": "warden_carmilla",
+                    "source_ids": ["missing_source"],
+                },
+                {
+                    "fact_id": "fact_unknown", "subject": "misc",
+                    "predicate": "note", "value": "A general note with no mode.",
+                    "status": "community", "category": "mechanics",
+                    "source_ids": [],
+                },
+            ],
+        })
+        self._write("relations.json", {
+            "schema_version": "nocturne-relations/2",
+            "count": 1,
+            "items": [{
+                "relation_id": "rel_1",
+                "from_entity": "Carmilla", "to_entity": "Rite of War",
+                "type": "participates_in", "status": "community",
+                "source_ids": ["src_rite"],
+                "from_entity_id": "warden_carmilla",
+                "to_entity_id": "event_rite_of_war",
+                "from_resolution": {"status": "resolved"},
+                "to_resolution": {"status": "resolved"},
+            }],
+        })
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _write(self, name, value):
+        (self.root / name).write_text(
+            json.dumps(value, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+    def test_domain_specific_facts_receive_only_unreviewed_proposals(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        self.assertEqual(rows["fact_rite"]["primary_candidate"], "rite_of_war")
+        self.assertEqual(rows["fact_fishing"]["primary_candidate"], "fishing")
+        self.assertEqual(rows["fact_rite"]["review_status"], "unreviewed")
+        self.assertEqual(rows["fact_rite"]["classification_method"], "heuristic")
+
+    def test_ambiguous_and_unknown_facts_are_not_forced_into_a_domain(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        self.assertEqual(rows["fact_ambiguous"]["assignment_status"], "ambiguous")
+        self.assertIsNone(rows["fact_ambiguous"]["primary_candidate"])
+        self.assertEqual(rows["fact_unknown"]["assignment_status"], "unclassified")
+
+    def test_missing_source_and_stat_collision_are_flagged(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        self.assertIn("UNKNOWN_SOURCE_ID", rows["fact_ambiguous"]["flags"])
+        self.assertIn("NO_DOMAIN_SIGNAL", rows["fact_unknown"]["flags"])
+
+    def test_audit_does_not_modify_source_package(self):
+        before = {
+            path.name: path.read_bytes()
+            for path in self.root.iterdir()
+        }
+        audit_package(self.root)
+        after = {
+            path.name: path.read_bytes()
+            for path in self.root.iterdir()
+        }
+        self.assertEqual(before, after)
+
+    def test_manifest_count_mismatches_are_reported(self):
+        facts = json.loads((self.root / "facts.json").read_text(encoding="utf-8"))
+        facts["count"] = 999
+        (self.root / "facts.json").write_text(
+            json.dumps(facts), encoding="utf-8"
+        )
+        report = audit_package(self.root)
+        self.assertIn("facts_file_count", report["summary"]["manifest_mismatches"])
+
+    def test_report_writer_creates_jsonl_csv_and_summary(self):
+        report = audit_package(self.root)
+        output = Path(self.temp.name) / "audit"
+        paths = write_audit_report(report, output)
+        self.assertEqual(len(paths), 5)
+        self.assertTrue((output / "audit_summary.json").is_file())
+        self.assertTrue((output / "fact_domain_audit.jsonl").is_file())
+        self.assertTrue((output / "fact_domain_audit.csv").is_file())
+        self.assertEqual(
+            len((output / "fact_domain_audit.jsonl").read_text(encoding="utf-8").splitlines()),
+            4,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
