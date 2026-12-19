@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-domain-review-decisions/1",
   "audit_snapshot_date": "2026-12-18",
-  "audit_snapshot_fingerprint": "f7c0d6cdf52e02687941199dcc81ef16ab5995e0db0de2317c10f2d30568724f",
+  "audit_snapshot_fingerprint": "f9f2abe8842116a3d9c7bf3a2ba66ecf16d29819588630b2536f020f5fa12882",
   "reviewer": "NOCTURNE P1 cross-domain review (assistant)",
   "reviewed_at": "2026-12-19T14:10:00+03:00",
   "review_note": "P1 cross-domain pass 2: added Heir/Family consequences of Lover Intimacy and Levels of Love. Community Wiki pages are accepted as practical sources; each link is scoped to the mechanic and downstream system it actually describes.",
