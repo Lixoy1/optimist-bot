@@ -23,9 +23,9 @@ class DomainEvidenceValidatorTests(unittest.TestCase):
         now = "2026-12-19T00:00:00Z"
         self.conn.execute(
             """INSERT INTO sources(
-                source_id,source_type,title,first_retrieved_at,last_retrieved_at
-            ) VALUES(?,?,?,?,?)""",
-            ("src_rite", "official", "Rite of War Evidence", now, now),
+                source_id,source_type,title,url_status,first_retrieved_at,last_retrieved_at
+            ) VALUES(?,?,?,?,?,?)""",
+            ("src_rite", "official", "Rite of War Evidence", "unverified", now, now),
         )
         self.conn.execute(
             """INSERT INTO entities(
