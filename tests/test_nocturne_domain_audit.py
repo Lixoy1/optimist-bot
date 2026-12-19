@@ -15,7 +15,7 @@ class DomainAuditTests(unittest.TestCase):
         self.root.mkdir()
         self._write("manifest.json", {
             "snapshot_date": "2026-12-18",
-            "sources": 2, "entities": 6, "facts": 15, "relations": 1,
+            "sources": 2, "entities": 6, "facts": 19, "relations": 1,
         })
         self._write("sources.json", {
             "schema_version": "nocturne-sources/2",
@@ -38,7 +38,7 @@ class DomainAuditTests(unittest.TestCase):
         self._write("facts.json", {
             "schema_version": "nocturne-facts/2",
             "snapshot_date": "2026-12-18",
-            "count": 15,
+            "count": 19,
             "items": [
                 {
                     "fact_id": "fact_rite", "subject": "Rite of War",
@@ -163,6 +163,42 @@ class DomainAuditTests(unittest.TestCase):
                     "category": "attributes",
                     "source_ids": ["src_rite"],
                 },
+                {
+                    "fact_id": "fact_warden_dominance",
+                    "subject": "metric:Warden Dominance",
+                    "predicate": "component",
+                    "value": "Warden Dominance is one component of total Dominance.",
+                    "status": "community",
+                    "category": "progress_metric",
+                    "source_ids": ["src_rite"],
+                },
+                {
+                    "fact_id": "fact_intimacy_dominance",
+                    "subject": "metric:Intimacy Dominance",
+                    "predicate": "component",
+                    "value": "Intimacy Dominance comes from training and marrying children.",
+                    "status": "community",
+                    "category": "progress_metric",
+                    "source_ids": ["src_rite"],
+                },
+                {
+                    "fact_id": "fact_profile_dominance",
+                    "subject": "metric:Profile Dominance",
+                    "predicate": "aggregate",
+                    "value": "Total Dominance is the aggregate shown on the player profile.",
+                    "status": "community",
+                    "category": "progress_metric",
+                    "source_ids": ["src_rite"],
+                },
+                {
+                    "fact_id": "fact_generic_dominance",
+                    "subject": "Combat",
+                    "predicate": "metric",
+                    "value": "Dominance",
+                    "status": "community",
+                    "category": "mechanics",
+                    "source_ids": ["src_rite"],
+                },
             ],
         })
         self._write("relations.json", {
@@ -255,6 +291,23 @@ class DomainAuditTests(unittest.TestCase):
             rows["fact_dominance_metric"]["primary_candidate"],
         )
 
+    def test_warden_intimacy_and_profile_dominance_are_separate(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        self.assertEqual(rows["fact_warden_dominance"]["primary_candidate"], "warden_dominance")
+        self.assertEqual(rows["fact_intimacy_dominance"]["primary_candidate"], "intimacy_dominance")
+        self.assertEqual(rows["fact_profile_dominance"]["primary_candidate"], "account_dominance")
+        self.assertEqual(rows["fact_generic_dominance"]["assignment_status"], "weak_signal")
+        self.assertIsNone(rows["fact_generic_dominance"]["primary_candidate"])
+        self.assertEqual(
+            len({
+                rows["fact_warden_dominance"]["primary_candidate"],
+                rows["fact_intimacy_dominance"]["primary_candidate"],
+                rows["fact_profile_dominance"]["primary_candidate"],
+            }),
+            3,
+        )
+
     def test_generic_power_word_remains_weak_without_metric_context(self):
         report = audit_package(self.root)
         rows = {row["fact_id"]: row for row in report["facts"]}
@@ -337,7 +390,7 @@ class DomainAuditTests(unittest.TestCase):
         self.assertTrue((output / "fact_domain_audit.csv").is_file())
         self.assertEqual(
             len((output / "fact_domain_audit.jsonl").read_text(encoding="utf-8").splitlines()),
-            15,
+            19,
         )
 
 
