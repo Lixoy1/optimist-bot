@@ -67,6 +67,20 @@ SOURCE_REQUEST_RE = re.compile(
     r"на\s+ч[её]м\s+основан\w*|чем\s+подтвержда\w*)",
     re.IGNORECASE,
 )
+SOURCE_NARRATION_PREFIX_RE = re.compile(
+    r"^\s*(?:(?:по|согласно)\s+(?:собранным\s+)?"
+    r"(?:гайд\w*(?:\s+сообщества)?|wiki|вики|fandom|reddit|источник\w*|материал\w*)"
+    r"\s*[,.:—–-]?\s*|"
+    r"на\s+(?:wiki|вики|fandom|reddit)\s+(?:написано|указано|говорится)"
+    r"\s*,?\s*(?:что\s+)?|"
+    r"(?:я\s+)?(?:наш[её]л|взял|прочитал|изучил)\s+(?:это\s+)?"
+    r"(?:в|на|из)\s+[^,;:]+[,;:]\s*)",
+    re.IGNORECASE,
+)
+SOURCE_LINK_SENTENCE_RE = re.compile(
+    r"^\s*(?:(?:вот\s+)?ссылк\w*|источник\s*:|подробност\w*\s+по\s+ссылке)\b",
+    re.IGNORECASE,
+)
 GENERIC_REFUSAL_RE = re.compile(
     r"(?:не хочу выдавать предположение за точную игровую цифру|"
     r"по доступным данным (?:число|значение)\b[^.!?]{0,100}не подтвержда|"
@@ -552,6 +566,7 @@ def _clean_natural_answer(
     *,
     allowed_numbers: set[str],
     offered_memories: Sequence[str] = (),
+    allow_source_attribution: bool = False,
 ) -> tuple[str, list[str]]:
     """Remove only unsafe/unsupported fragments while preserving useful advice."""
     warnings: list[str] = []
@@ -568,11 +583,22 @@ def _clean_natural_answer(
     removed_private = False
     removed_meta = False
     removed_refusal = False
+    removed_source_narration = False
     personal_allowed = bool(offered_memories)
     for chunk in chunks:
         part = chunk.strip()
         if not part:
             continue
+        if not allow_source_attribution:
+            if SOURCE_LINK_SENTENCE_RE.search(part):
+                removed_source_narration = True
+                continue
+            source_neutral = SOURCE_NARRATION_PREFIX_RE.sub("", part).lstrip(" ,;:—–-")
+            if source_neutral != part:
+                removed_source_narration = True
+                if not source_neutral:
+                    continue
+                part = source_neutral[0].upper() + source_neutral[1:]
         part_for_numbers = re.sub(r"^\s*\d+[.)]\s+", "", part)
         numbers = extract_numbers(part_for_numbers)
         if numbers - allowed_numbers:
@@ -600,6 +626,8 @@ def _clean_natural_answer(
         warnings.append("unauthorized_personal_reference_removed")
     if removed_meta:
         warnings.append("internal_meta_sentence_removed")
+    if removed_source_narration:
+        warnings.append("unsolicited_source_narration_removed")
     if removed_refusal:
         warnings.append("generic_numeric_refusal_removed")
     return cleaned[:3500], warnings
@@ -686,6 +714,7 @@ async def _complete_natural_language_reply(
         answer,
         allowed_numbers=allowed_numbers,
         offered_memories=offered_memories,
+        allow_source_attribution=show_sources,
     )
     remaining_numbers = _plain_answer_numbers(cleaned)
     weak_numbers_used = remaining_numbers & provisional
@@ -730,7 +759,8 @@ async def _complete_natural_language_reply(
             )
             qualitative_answer = _extract_plain_answer(qualitative_raw)
             cleaned, qualitative_warnings = _clean_natural_answer(
-                qualitative_answer, allowed_numbers=set(), offered_memories=offered_memories
+                qualitative_answer, allowed_numbers=set(), offered_memories=offered_memories,
+                allow_source_attribution=show_sources,
             )
             warnings.extend(qualitative_warnings)
             attempts += 1
