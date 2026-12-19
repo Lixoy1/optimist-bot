@@ -207,7 +207,7 @@ def _flatten(value: Any) -> str:
 
 
 def _normal(value: str) -> str:
-    return re.sub(r"\s+", " ", (value or "").casefold().replace("ё", "е")).strip()
+    return re.sub(r"\s+", " ", (value or "").casefold().replace("ё", "е").replace("_", " ")).strip()
 
 
 def _candidate_scores(
