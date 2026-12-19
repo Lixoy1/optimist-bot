@@ -170,6 +170,15 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertEqual(facts_by_id["kb_1461c18c55fd"]["status"], "community")
         self.assertEqual(facts_by_id["kb_fb7f3cac61aa"]["status"], "community")
         self.assertEqual(facts_by_id["kb_71a9c2f01137"]["status"], "community")
+        for fact_id in (
+            "kb_6bcd23404c7c", "kb_7938599816e8", "kb_71a9c2f01151",
+            "kb_71a9c2f01152", "kb_b2614cf126a3", "kb_cc4a87d14882",
+            "kb_fb7f3cac61aa",
+        ):
+            self.assertTrue(facts_by_id[fact_id].get("value_ru"), fact_id)
+            self.assertNotIn("Warden", facts_by_id[fact_id]["value_ru"], fact_id)
+        self.assertIn("Боевая мощь", facts_by_id["kb_6bcd23404c7c"]["value_ru"])
+        self.assertIn("Смотрителя", facts_by_id["kb_b2614cf126a3"]["value_ru"])
         self.assertEqual(source["source_status"], "community")
         self.assertFalse(source["live_game_verified"])
         self.assertFalse(source["sync_enabled"])
