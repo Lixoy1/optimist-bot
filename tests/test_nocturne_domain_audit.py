@@ -15,7 +15,7 @@ class DomainAuditTests(unittest.TestCase):
         self.root.mkdir()
         self._write("manifest.json", {
             "snapshot_date": "2026-12-18",
-            "sources": 2, "entities": 3, "facts": 5, "relations": 1,
+            "sources": 2, "entities": 3, "facts": 7, "relations": 1,
         })
         self._write("sources.json", {
             "schema_version": "nocturne-sources/2",
@@ -35,7 +35,7 @@ class DomainAuditTests(unittest.TestCase):
         self._write("facts.json", {
             "schema_version": "nocturne-facts/2",
             "snapshot_date": "2026-12-18",
-            "count": 5,
+            "count": 7,
             "items": [
                 {
                     "fact_id": "fact_rite", "subject": "Rite of War",
@@ -72,6 +72,22 @@ class DomainAuditTests(unittest.TestCase):
                     "predicate": "metric", "value": "Power",
                     "status": "community", "category": "mechanics",
                     "source_ids": ["src_rite"],
+                },
+                {
+                    "fact_id": "fact_dark_lake_bulk",
+                    "subject": "Dark Lake Temple Bulk Redeem",
+                    "predicate": "feature",
+                    "value": "Bulk Redeem is a separate temple feature.",
+                    "status": "official", "category": "gameplay",
+                    "source_ids": ["src_fishing"],
+                },
+                {
+                    "fact_id": "fact_dark_lake_umbrella",
+                    "subject": "Dark Lake Temple",
+                    "predicate": "system",
+                    "value": "Dark Lake Temple contains multiple activities.",
+                    "status": "community", "category": "game_system",
+                    "source_ids": ["src_fishing"],
                 },
             ],
         })
@@ -115,6 +131,8 @@ class DomainAuditTests(unittest.TestCase):
         self.assertEqual(rows["fact_unknown"]["assignment_status"], "unclassified")
         self.assertEqual(rows["fact_weak"]["assignment_status"], "weak_signal")
         self.assertIsNone(rows["fact_weak"]["primary_candidate"])
+        self.assertEqual(rows["fact_dark_lake_umbrella"]["assignment_status"], "weak_signal")
+        self.assertIsNone(rows["fact_dark_lake_umbrella"]["primary_candidate"])
 
     def test_missing_source_and_stat_collision_are_flagged(self):
         report = audit_package(self.root)
@@ -123,6 +141,15 @@ class DomainAuditTests(unittest.TestCase):
         self.assertIn("MULTIPLE_STAT_TERMS_REVIEW", rows["fact_ambiguous"]["flags"])
         self.assertIn("NO_DOMAIN_SIGNAL", rows["fact_unknown"]["flags"])
         self.assertIn("WEAK_DOMAIN_SIGNAL", rows["fact_weak"]["flags"])
+
+
+    def test_dark_lake_bulk_redeem_is_not_misclassified_as_fishing(self):
+        report = audit_package(self.root)
+        rows = {row["fact_id"]: row for row in report["facts"]}
+        bulk = rows["fact_dark_lake_bulk"]
+        self.assertEqual(bulk["primary_candidate"], "dark_lake_bulk_redeem")
+        self.assertIn("dark_lake_temple", bulk["secondary_candidates"])
+        self.assertNotEqual(bulk["primary_candidate"], "fishing")
 
     def test_audit_does_not_modify_source_package(self):
         before = {
@@ -183,7 +210,7 @@ class DomainAuditTests(unittest.TestCase):
         self.assertTrue((output / "fact_domain_audit.csv").is_file())
         self.assertEqual(
             len((output / "fact_domain_audit.jsonl").read_text(encoding="utf-8").splitlines()),
-            5,
+            7,
         )
 
 
