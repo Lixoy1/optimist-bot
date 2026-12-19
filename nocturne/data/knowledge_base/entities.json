@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-18",
-  "count": 505,
+  "count": 508,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -7090,6 +7090,39 @@
       "aliases": [
         "Knowledge Model",
         "Модель знаний"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_system_events",
+      "entity_type": "game_system",
+      "name": "Events",
+      "name_ru": "События",
+      "aliases": [
+        "Events",
+        "События"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_system_rite_of_war",
+      "entity_type": "game_system",
+      "name": "Rite of War",
+      "name_ru": "Ритуал войны",
+      "aliases": [
+        "Rite of War",
+        "Ритуал войны"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_system_sinistria",
+      "entity_type": "game_system",
+      "name": "Sinistria",
+      "name_ru": "Синистрия",
+      "aliases": [
+        "Sinistria",
+        "Синистрия"
       ],
       "status": "community"
     }
