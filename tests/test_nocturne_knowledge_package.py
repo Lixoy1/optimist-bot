@@ -114,10 +114,13 @@ class KnowledgePackageTests(unittest.TestCase):
         self.assertEqual(dry_run["entities"], manifest["entities"])
         self.assertEqual(dry_run["facts"], manifest["facts"])
         self.assertEqual(dry_run["relations"], manifest["relations"])
-        # Five P0 subjects were linked to existing canonical entities. The newly
-        # imported Codex synopsis rows are source-backed but intentionally have no
-        # canonical subject-entity link yet, so they remain in candidate quarantine.
-        self.assertEqual(dry_run["fact_candidates"], 30)
+        # All 30 Codex facts now resolve to canonical subject entities and retain
+        # their source/status metadata. Only genuinely unresolved rows belong in
+        # candidate quarantine.
+        codex_facts = [item for item in fact_items if "codex_import" in item.get("tags", [])]
+        self.assertEqual(len(codex_facts), 30)
+        self.assertTrue(all(item.get("subject_entity_id") in entities_by_id for item in codex_facts))
+        self.assertEqual(dry_run["fact_candidates"], 0)
         # Four relations now have both endpoints linked to existing canonical entities;
         # the remaining four still require endpoint resolution.
         self.assertEqual(dry_run["relation_candidates"], 4)
