@@ -925,6 +925,24 @@
       ],
       "notes": "Published 2024, updated 2025. Provides historical four-phase interface and mechanics; all event hours, donation thresholds, formulas and expiration behavior must be checked in current client.",
       "sync_enabled": false
+    },
+    {
+      "id": "wog_save_for_event",
+      "title": "World of Geek Stuff — What to Save for the Next Event",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-what-to-save-for-the-next-event/",
+      "source_type": "third_party_editorial",
+      "trust": "low_historical_walkthrough",
+      "topics": [
+        "rankings",
+        "event_prep",
+        "resource_hoarding",
+        "talents",
+        "guild",
+        "banquet",
+        "lovers"
+      ],
+      "notes": "Published 2024, updated 2025. Useful cross-reference for which kinds of items have historically counted in event ratings; item names, score conditions and event rotations require in-game confirmation.",
+      "sync_enabled": false
     }
   ]
 }
