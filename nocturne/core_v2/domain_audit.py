@@ -133,7 +133,7 @@ DOMAIN_RULES: tuple[tuple[str, re.Pattern[str], int, str], ...] = (
         r"господств\w*|доминир\w*",
         re.I), 10, "Account/Lord Dominance metric; do not substitute Warden Power"),
     ("warden_power", re.compile(
-        r"\bwarden\s+power\b|metric[:\s_-]*power|"
+        r"\bwarden\s+power\b|metric\s*:\s*power|"
         r"\bpower\s+(?:metric|potential|score|rating|formula)\b|"
         r"\bcombat\s+power\b|боева\w*\s+мощ\w*|"
         r"мощ\w*\s+смотрител\w*",
