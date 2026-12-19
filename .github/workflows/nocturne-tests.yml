@@ -12,6 +12,7 @@ on:
       - main
       - feature/nocturne-core-v2-foundation
       - feature/nocturne-master-v2-integration
+      - feature/nocturne-domain-routing
       - 'deploy/nocturne-*'
 
 jobs:
