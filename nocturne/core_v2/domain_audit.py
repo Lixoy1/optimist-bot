@@ -396,6 +396,8 @@ def _relation_audit_row(
         flags.append("AMBIGUOUS_DOMAIN")
     if classification["assignment_status"] == "unclassified":
         flags.append("NO_DOMAIN_SIGNAL")
+    if classification["assignment_status"] == "weak_signal":
+        flags.append("WEAK_DOMAIN_SIGNAL")
     return {
         "record_type": "relation",
         "relation_id": str(relation.get("relation_id") or ""),
