@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-18",
-  "count": 495,
+  "count": 496,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -2750,10 +2750,12 @@
       "rarity": null,
       "specialty": null,
       "talents": null,
-      "source_status": "unknown",
-      "detail_status": "mechanics",
-      "source_ids": [],
-      "notes": ""
+      "source_status": "community",
+      "detail_status": "aggregate_components_historical",
+      "source_ids": [
+        "src_worldofgeek_resources_guide"
+      ],
+      "notes": "Aggregate/profile Dominance. An older third-party community guide describes Warden Dominance and Intimacy Dominance as two components; its own wording about the displayed total is not fully consistent, so do not infer an exact aggregation formula without current client verification."
     },
     {
       "entity_id": "metric_power",
@@ -4983,8 +4985,27 @@
       "specialty": null,
       "talents": null,
       "source_status": "community",
-      "detail_status": "concept_only",
-      "notes": "Individual Warden Dominance metric; distinct from Warden Power."
+      "detail_status": "historical_component",
+      "notes": "Individual Warden Dominance component. Older community guide lists Warden Level, Talents, Books, Aura, Scarlet Bond, Skill Tree and Skins as sources; no coefficients/current formula verified.",
+      "source_ids": [
+        "src_worldofgeek_resources_guide"
+      ]
+    },
+    {
+      "entity_id": "metric_intimacy_dominance",
+      "entity_type": "metric",
+      "name": "Intimacy Dominance",
+      "name_ru": "Господство близости",
+      "aliases": [
+        "Intimacy Dominance",
+        "Господство близости"
+      ],
+      "source_status": "community",
+      "detail_status": "historical_component",
+      "source_ids": [
+        "src_worldofgeek_resources_guide"
+      ],
+      "notes": "Distinct Dominance component described in an older third-party guide. The guide associates it with training and marrying children; exact current rules and the total-profile calculation are not independently verified."
     },
     {
       "entity_id": "item_prestige_box",
