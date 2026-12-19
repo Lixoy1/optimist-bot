@@ -582,4 +582,4 @@ class GameCalculator:
                 f"Стоимость этих очков: {fmt(points * EXP_PER_TALENT_POINT)} EXP"
             )
 
-        return "Неизвестный тип расчёта. Доступны: guild, intimacy, attraction, blood, talent."
+        return "Неизвестный тип расчёта. Доступны: guild, intimacy, attraction, blood, talent, power."
