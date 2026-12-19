@@ -1531,7 +1531,7 @@ class GameKnowledge:
                 if source_type in {"developer", "official_store"}:
                     source_nature = "официальная публикация разработчика или магазина приложений"
                 elif source_type == "official_community":
-                    source_nature = "публикация на официальной площадке игрового сообщества; учитывай автора и контекст"
+                    source_nature = "официальная площадка сообщества; учитывай автора и контекст, сообщение игрока не является заявлением разработчика"
                 elif source_type in {
                     "community_guide", "third_party_guide", "third_party_blog",
                     "community_wiki", "reddit_guide", "third_party_editorial",
@@ -1543,14 +1543,19 @@ class GameKnowledge:
                 else:
                     source_nature = "публичный игровой материал; оценивай конкретное содержание и условия"
                 translation_note = (
-                    "\nФормат: русская адаптация оригинала; числа, имена и ссылки сохраняют связь с оригиналом."
+                    "\nФормат: машинная русская адаптация оригинала; производная копия, а не независимый источник."
                     if is_translation else ""
+                )
+                source_notes = str(source.get("notes") or "").strip()
+                notes_text = (
+                    f"\nКонтекст публикации: {source_notes}"
+                    if source_type == "official_community" and source_notes else ""
                 )
                 metadata = (
                     f"\nТип источника: {source_type}"
                     f"\nРоль материала: {source_nature}"
                     f"\nURL оригинала: {source.get('url', '')}"
-                    f"{translation_note}"
+                    f"{notes_text}{translation_note}"
                 )
             score = doc.get("relevance_score")
             matched = doc.get("matched_terms") or []
