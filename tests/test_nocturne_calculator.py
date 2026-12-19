@@ -35,7 +35,7 @@ class CalculatorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             calculator = GameCalculator(Path(temp), knowledge=None)
             answer = calculator.execute([
-                "power", "уровень=100", "множители_талантов_силы=20",
+                "мощь", "уровень=100", "множители_талантов_силы=20",
                 "бонус_книг_силы=400",
             ])
             self.assertIn("Оценка Боевой мощи Смотрителя", answer)
