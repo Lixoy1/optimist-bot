@@ -1,13 +1,13 @@
 {
   "schema_version": "nocturne-entities/2",
-  "snapshot_date": "2026-12-18",
-  "count": 495,
+  "snapshot_date": "2026-12-19",
+  "count": 496,
   "items": [
     {
       "entity_id": "warden_alastair",
       "entity_type": "warden",
       "name": "Alastair",
-      "name_ru": null,
+      "name_ru": "Аластар",
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -59,7 +59,7 @@
       "entity_id": "warden_aurelia",
       "entity_type": "warden",
       "name": "Aurelia",
-      "name_ru": null,
+      "name_ru": "Аурелия",
       "rarity": "4-star",
       "specialty": "strength/allure",
       "talents": {
@@ -405,7 +405,7 @@
       "entity_id": "warden_gilgamesh",
       "entity_type": "warden",
       "name": "Gilgamesh",
-      "name_ru": null,
+      "name_ru": "Гильгамеш",
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -439,7 +439,7 @@
       "entity_id": "warden_harker",
       "entity_type": "warden",
       "name": "Harker",
-      "name_ru": null,
+      "name_ru": "Харкер",
       "rarity": "3-star",
       "specialty": "strength",
       "talents": {
@@ -889,7 +889,7 @@
       "entity_id": "warden_tomas",
       "entity_type": "warden",
       "name": "Tomas",
-      "name_ru": null,
+      "name_ru": "Томас",
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -933,7 +933,7 @@
       "entity_id": "warden_victor",
       "entity_type": "warden",
       "name": "Victor",
-      "name_ru": null,
+      "name_ru": "Виктор",
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -944,7 +944,7 @@
       "entity_id": "warden_william",
       "entity_type": "warden",
       "name": "William",
-      "name_ru": null,
+      "name_ru": "Уильям",
       "rarity": null,
       "specialty": null,
       "talents": null,
@@ -997,7 +997,8 @@
       "associated_warden": null,
       "source_status": "community",
       "detail_status": "name_only",
-      "notes": null
+      "notes": null,
+      "name_ru": "Алексис"
     },
     {
       "entity_id": "lover_antonia",
@@ -1040,12 +1041,14 @@
       "entity_type": "lover",
       "name": "Ava",
       "alternate_names": [
-        "Ace"
+        "Ace",
+        "Эйс"
       ],
       "associated_warden": null,
       "source_status": "community",
       "detail_status": "name_only",
-      "notes": "Gender-switch pair kept as one wiki page."
+      "notes": "Gender-switch pair kept as one wiki page.",
+      "name_ru": "Ава"
     },
     {
       "entity_id": "lover_bess",
@@ -1149,7 +1152,8 @@
       "associated_warden": null,
       "source_status": "community",
       "detail_status": "name_only",
-      "notes": "Gender-switch pair kept as one wiki page."
+      "notes": "Gender-switch pair kept as one wiki page.",
+      "name_ru": "Эстелла"
     },
     {
       "entity_id": "lover_frances",
@@ -1214,24 +1218,28 @@
       "entity_type": "lover",
       "name": "Inanna",
       "alternate_names": [
-        "Enki"
+        "Enki",
+        "Энки"
       ],
       "associated_warden": null,
       "source_status": "community",
       "detail_status": "name_only",
-      "notes": "Gender-switch pair kept as one wiki page."
+      "notes": "Gender-switch pair kept as one wiki page.",
+      "name_ru": "Инанна"
     },
     {
       "entity_id": "lover_isabella",
       "entity_type": "lover",
       "name": "Isabella",
       "alternate_names": [
-        "Izan"
+        "Izan",
+        "Изан"
       ],
       "associated_warden": null,
       "source_status": "community",
       "detail_status": "name_only",
-      "notes": "Gender-switch pair kept as one wiki page."
+      "notes": "Gender-switch pair kept as one wiki page.",
+      "name_ru": "Изабелла"
     },
     {
       "entity_id": "lover_jen",
@@ -1286,24 +1294,28 @@
       "entity_type": "lover",
       "name": "Mary",
       "alternate_names": [
-        "Martin"
+        "Martin",
+        "Мартин"
       ],
       "associated_warden": null,
       "source_status": "community",
       "detail_status": "name_only",
-      "notes": "Gender-switch pair kept as one wiki page."
+      "notes": "Gender-switch pair kept as one wiki page.",
+      "name_ru": "Мэри"
     },
     {
       "entity_id": "lover_michelle",
       "entity_type": "lover",
       "name": "Michelle",
       "alternate_names": [
-        "Michael"
+        "Michael",
+        "Майкл"
       ],
       "associated_warden": null,
       "source_status": "community",
       "detail_status": "name_only",
-      "notes": "Gender-switch pair kept as one wiki page."
+      "notes": "Gender-switch pair kept as one wiki page.",
+      "name_ru": "Мишель"
     },
     {
       "entity_id": "lover_morrigan",
@@ -1380,12 +1392,14 @@
       "entity_type": "lover",
       "name": "Ruby",
       "alternate_names": [
-        "Redd"
+        "Redd",
+        "Редд"
       ],
       "associated_warden": null,
       "source_status": "community",
       "detail_status": "name_only",
-      "notes": "Gender-switch pair kept as one wiki page."
+      "notes": "Gender-switch pair kept as one wiki page.",
+      "name_ru": "Руби"
     },
     {
       "entity_id": "lover_runa",
@@ -6707,6 +6721,18 @@
         "глава 47",
         "chapter 47"
       ]
+    },
+    {
+      "entity_id": "warden_lawrence",
+      "entity_type": "warden",
+      "name": "Lawrence",
+      "name_ru": "Лоуренс",
+      "rarity": null,
+      "specialty": null,
+      "talents": null,
+      "source_status": "community",
+      "detail_status": "name_only",
+      "notes": "Упоминается в старом руководстве Ranzo; профиль талантов и актуальное условие открытия отдельно не подтверждены."
     }
   ]
 }
