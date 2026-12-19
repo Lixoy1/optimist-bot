@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-18",
-  "count": 509,
+  "count": 510,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -7137,6 +7137,25 @@
       "source_status": "community",
       "detail_status": "name_only",
       "notes": "Упоминается в старом руководстве Ranzo; профиль талантов и актуальное условие открытия отдельно не подтверждены."
+    },
+    {
+      "entity_id": "game_system_ring_crafting",
+      "entity_type": "game_system",
+      "name": "Ring Synthesis",
+      "name_ru": "Синтез колец",
+      "aliases": [
+        "Ring Crafting",
+        "Ring Synthesis",
+        "Создание колец",
+        "Объединение колец"
+      ],
+      "source_status": "mixed",
+      "detail_status": "release_note_and_community_mapping",
+      "source_ids": [
+        "src_appstore_release_1053006",
+        "src_fandom_rings"
+      ],
+      "notes": "Официальные заметки версии 1.038.005 (13.12.2024) подтверждают синтез колец низкого уровня в кольца более высокого уровня. Wiki сообщества связывает Ring Crafting именно с Proposal Rings; это сопоставление остаётся community-интерпретацией. Рецепт и стоимость не опубликованы."
     }
   ]
 }

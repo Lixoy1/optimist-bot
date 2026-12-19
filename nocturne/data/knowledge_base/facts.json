@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-facts/2",
   "snapshot_date": "2026-12-18",
-  "count": 903,
+  "count": 905,
   "items": [
     {
       "fact_id": "kb_0d61029d5eff",
@@ -19959,6 +19959,52 @@
         "src_underworld_player_video_20250625"
       ],
       "comment_ru": "Единичный видеоотчёт от 25.06.2025. Murky Hollow/Cursed Crypt не объединять автоматически с Festering Hollow/Accursed Vaults без проверки локализации."
+    },
+    {
+      "fact_id": "kb_20261218_release_1035_heir_family_optimizations",
+      "subject": "release:1.035",
+      "predicate": "heir_school_marriage_optimizations",
+      "value": "The publisher's version 1.035 notes (15 August 2024) list quick raising of one Heir, an optimized process for adding School slots, improvements to Heir travel, and an improved adulthood-or-marriage pop-up.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.99,
+      "comment": "Historical UI and convenience changes. This does not confirm current prices, School slot limits, travel requirements or adulthood conditions.",
+      "observed_at": "2026-12-18",
+      "game_version": "1.035",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "game_system_family",
+      "subject_ru": "Семья и Наследники",
+      "predicate_ru": "Оптимизация воспитания и интерфейса",
+      "value_ru": "В официальных заметках к версии 1.035 от 15 августа 2024 года перечислены быстрое воспитание одного Наследника, оптимизация добавления мест в Школе и функции путешествий, а также улучшенное уведомление о взрослении или браке Наследника.",
+      "comment_ru": "Историческая запись об изменениях интерфейса и удобства; не подтверждает текущие цены, лимиты слотов или требования к путешествию.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_20261218_release_1038005_ring_synthesis",
+      "subject": "release:1.038.005",
+      "predicate": "ring_synthesis_added",
+      "value": "The publisher's version 1.038.005 notes (13 December 2024) introduce Ring Synthesis: use lower-level rings to obtain higher-level rings.",
+      "status": "official",
+      "source_ids": [
+        "src_appstore_release_1053006"
+      ],
+      "confidence": 0.99,
+      "comment": "The official note confirms the generic synthesis feature but does not publish the exact recipe, number of consumed rings, cost or item category. Mapping it specifically to Proposal Rings comes from a community wiki and is stored separately as a community relation.",
+      "observed_at": "2026-12-18",
+      "game_version": "1.038.005",
+      "category": "release_notes",
+      "import_state": "review",
+      "subject_entity_id": "game_system_ring_crafting",
+      "subject_ru": "Синтез колец",
+      "predicate_ru": "Добавление синтеза колец",
+      "value_ru": "В официальных заметках к версии 1.038.005 от 13 декабря 2024 года появился «Синтез колец»: кольца низкого уровня можно использовать для получения колец более высокого уровня.",
+      "comment_ru": "Заметка подтверждает общую функцию, но не указывает точный рецепт, количество расходуемых колец, стоимость или конкретную категорию колец.",
+      "translation_language": "ru",
+      "translation_status": "editorial_adaptation_unverified"
     }
   ]
 }
