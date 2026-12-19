@@ -22995,7 +22995,7 @@
     "comment": "Use current mode tooltip for formulas."
   },
   {
-    "fact_id": "mech_attributes_meaning",
+    "fact_id": "mech_attributes_attribute_allure",
     "subject": "mech_attributes",
     "predicate": "attribute_allure",
     "value": "Allure is a core attribute; do not confuse it with Lover Attraction.",
@@ -23004,7 +23004,7 @@
     "comment": "Russian clients may label Allure differently."
   },
   {
-    "fact_id": "mech_attributes_meaning",
+    "fact_id": "mech_attributes_attribute_intellect",
     "subject": "mech_attributes",
     "predicate": "attribute_intellect",
     "value": "Intellect is a core attribute and is used by resource collection systems in community guides.",
@@ -23013,7 +23013,7 @@
     "comment": "Historical community guide; exact current production scaling unknown."
   },
   {
-    "fact_id": "mech_attributes_meaning",
+    "fact_id": "mech_attributes_attribute_spirit",
     "subject": "mech_attributes",
     "predicate": "attribute_spirit",
     "value": "Spirit is a core attribute and is used by resource collection systems in community guides.",
@@ -23053,7 +23053,7 @@
     "comment": "Third-party editorial overview; not official numerical thresholds."
   },
   {
-    "fact_id": "mech_relationships_meaning",
+    "fact_id": "mech_relationships_attraction_effect",
     "subject": "mech_relationships",
     "predicate": "attraction_effect",
     "value": "Attraction affects Affinity gained from Dates; it is distinct from Intimacy.",
@@ -23062,7 +23062,7 @@
     "comment": "Do not conflate Affinity with Intimacy."
   },
   {
-    "fact_id": "mech_relationships_meaning",
+    "fact_id": "mech_relationships_affinity_effect",
     "subject": "mech_relationships",
     "predicate": "affinity_effect",
     "value": "Affinity is spent to develop Scarlet Bonds, which provide attribute bonuses to the related Warden.",
@@ -23111,7 +23111,7 @@
     "comment": "Exact point amount and timing are not stated in release notes."
   },
   {
-    "fact_id": "mech_rite_of_war_effect",
+    "fact_id": "mech_rite_of_war_honor_level_buffs",
     "subject": "mech_rite_of_war",
     "predicate": "honor_level_buffs",
     "value": "Official 1.047.015 notes say Honor Level buffs reduce regroup time, increase march speed and increase maximum marks.",
@@ -23165,7 +23165,7 @@
     "comment": "Public sources reviewed do not establish whether every fishing chest is individually claimable or guild-shared; verify in-game."
   },
   {
-    "fact_id": "mech_unknown_fishing_value",
+    "fact_id": "mech_unknown_fishing_automatic_fishing_vip_requirement",
     "subject": "mech_unknown_fishing",
     "predicate": "automatic_fishing_vip_requirement",
     "value": "unknown",
