@@ -149,7 +149,7 @@ DOMAIN_RULES: tuple[tuple[str, re.Pattern[str], int, str], ...] = (
         r"\bdominance\b|господств\w*|доминир\w*",
         re.I), 4, "Generic Dominance wording is ambiguous until its component or aggregate scope is identified"),
     ("warden_power", re.compile(
-        r"\bwarden\s+power\b|metric\s*:\s*power|"
+        r"\bwarden\s+power\b|\bmetric\s+power\b|metric\s*:\s*power|"
         r"\bpower\s+(?:metric|potential|score|rating|formula)\b|"
         r"\bcombat\s+power\b|боева\w*\s+мощ\w*|"
         r"мощ\w*\s+смотрител\w*",
