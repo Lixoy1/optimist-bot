@@ -991,6 +991,52 @@
       ],
       "notes": "Fan-made calculator by SakaKishiyami. The pages describe calculators, familiar tracking, Sinistria tools and community event tracking; some calculations/historical data are marked coming soon. Use as secondary tool, not official source or live API.",
       "sync_enabled": false
+    },
+    {
+      "id": "dampirology_channel",
+      "title": "Дампирология — игровой Telegram-канал",
+      "url": "https://t.me/dampirology",
+      "source_type": "community_channel",
+      "trust": "medium_for_dated_announcements_low_for_unverified_mechanics",
+      "topics": [
+        "events",
+        "interface_updates",
+        "event_forecasts",
+        "new_features"
+      ],
+      "notes": "Просмотрен через AyuGram по просьбе владельца базы 2026-12-19. Канал автора/игроков, не разработчик. Датированные анонсы и прогнозы; перепроверять по экрану события. Из групповых чатов ничего не извлекалось.",
+      "sync_enabled": false
+    },
+    {
+      "id": "academy_vampires_channel",
+      "title": "Академия Вампиров — игровой Telegram-канал",
+      "url": "https://t.me/AcademyVam",
+      "source_type": "community_channel",
+      "trust": "medium_for_navigation_low_for_unverified_tier_lists",
+      "topics": [
+        "warden_tier_lists",
+        "pet_tier_lists",
+        "relationship_calculator",
+        "leaderboards",
+        "player_consultations"
+      ],
+      "notes": "Просмотрена закреплённая навигация через AyuGram 2026-12-19. Запись подтверждает существование указанных материалов/ссылок, но не оценивает их содержание или точность.",
+      "sync_enabled": false
+    },
+    {
+      "id": "map_boss_video_2025",
+      "title": "Наследие вампиров: карта — видео автора",
+      "url": "https://www.youtube.com/watch?v=U707Dc6j_9g",
+      "source_type": "video_creator",
+      "trust": "low_single_historical_walkthrough",
+      "topics": [
+        "explore",
+        "map_boss",
+        "recovery_tile",
+        "daily_reset"
+      ],
+      "notes": "Видео опубликовано 2025-06-11. Описание даёт три варианта добивания босса, но UI и сохранение HP после Reset требуют проверки в текущем клиенте.",
+      "sync_enabled": false
     }
   ]
 }
