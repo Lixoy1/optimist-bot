@@ -136,6 +136,34 @@ class DomainAuditTests(unittest.TestCase):
         report = audit_package(self.root)
         self.assertIn("facts_file_count", report["summary"]["manifest_mismatches"])
 
+
+    def test_real_repository_snapshot_is_audited_without_auto_approval(self):
+        package = (
+            Path(__file__).resolve().parents[1]
+            / "nocturne" / "data" / "knowledge_base"
+        )
+        report = audit_package(package)
+        self.assertEqual(report["summary"]["counts"], {
+            "sources": 139,
+            "entities": 495,
+            "facts": 847,
+            "relations": 114,
+        })
+        self.assertEqual(report["summary"]["manifest_mismatches"], {})
+        self.assertTrue(all(
+            row["review_status"] == "unreviewed"
+            and row["classification_method"] == "heuristic"
+            for row in report["facts"]
+        ))
+        self.assertTrue(any(
+            row["primary_candidate"] == "rite_of_war"
+            for row in report["facts"]
+        ))
+        self.assertTrue(any(
+            row["primary_candidate"] == "fishing"
+            for row in report["facts"]
+        ))
+
     def test_report_writer_creates_jsonl_csv_and_summary(self):
         report = audit_package(self.root)
         output = Path(self.temp.name) / "audit"
