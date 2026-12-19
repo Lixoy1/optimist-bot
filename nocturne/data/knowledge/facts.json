@@ -33765,5 +33765,287 @@
     "status": "official",
     "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
     "comment": "Historical third-party guide; roster and scheduling can change."
+  },
+  {
+    "fact_id": "inspiration_wild_hunt_members",
+    "subject": "inspiration_wild_hunt",
+    "predicate": "members",
+    "value": [
+      "Рудра",
+      "Вотан",
+      "Артемида",
+      "Финн"
+    ],
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "inspiration_wild_hunt_bonus",
+    "subject": "inspiration_wild_hunt",
+    "predicate": "talent_bonus",
+    "value": "Completing the group provides +12% Inspiration bonus to talents; Macabria Seals can add up to +30% further.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "inspiration_noir_members",
+    "subject": "inspiration_noir_monsters",
+    "predicate": "members",
+    "value": [
+      "Эдди",
+      "Скарлет",
+      "Сэм",
+      "Грендель"
+    ],
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "inspiration_noir_bonus",
+    "subject": "inspiration_noir_monsters",
+    "predicate": "book_bonus",
+    "value": "Completing the group provides +12% Inspiration bonus to books; City Seals can add up to +30% further.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "recommended_strength_candidates",
+    "subject": "warden_strength",
+    "predicate": "recommended_candidates",
+    "value": [
+      "Рудра",
+      "Харкер",
+      "Мориен",
+      "Виктор"
+    ],
+    "status": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list.",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Guide recommends Rudra/Harker/Morien as accessible options; Viktor is an alternative. Rudra can also complete Wild Hunt."
+  },
+  {
+    "fact_id": "recommended_strength_vip_candidates",
+    "subject": "warden_strength",
+    "predicate": "vip_candidates",
+    "value": [
+      "Уильям (13 звезд; Warden VIP 7, Partner VIP 6)",
+      "Аурелия (11 звезд; Warden VIP 5, Partner VIP 8)"
+    ],
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "recommended_charisma_candidates",
+    "subject": "warden_charisma",
+    "predicate": "recommended_candidates",
+    "value": [
+      "Вотан (9 звезд)",
+      "Франко (9 звезд; linked Partner)"
+    ],
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "recommended_charisma_alternatives",
+    "subject": "warden_charisma",
+    "predicate": "alternatives",
+    "value": [
+      "Фредерик (8 практически доступных звезд; paid access)",
+      "Гильгамеш (8 practically available stars; login rewards)"
+    ],
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "recommended_intellect_candidates",
+    "subject": "warden_intellect",
+    "predicate": "recommended_candidates",
+    "value": [
+      "Артемида (9 звезд; Wild Hunt)",
+      "Томас (9 звезд; Warden VIP 1, Partner VIP 4)"
+    ],
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "recommended_intellect_alternatives",
+    "subject": "warden_intellect",
+    "predicate": "alternatives",
+    "value": [
+      "Нострадамус (8 звезд; linked Partner)",
+      "Лоуренс (8 звезд; linked Partner)"
+    ],
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "recommended_will_candidate",
+    "subject": "warden_will",
+    "predicate": "recommended_candidate",
+    "value": "Аластар (10 звезд Воли; linked Partner).",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "recommended_will_alternatives",
+    "subject": "warden_will",
+    "predicate": "alternatives",
+    "value": [
+      "Финн (9 звезд; Wild Hunt)",
+      "Ганс (9 звезд; linked Partner)",
+      "Джон (9 звезд; linked Partner)",
+      "Виктор (9 звезд; also a Strength candidate)"
+    ],
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "simple_four_roster_example",
+    "subject": "warden_roster",
+    "predicate": "example_four_attribute_roster",
+    "value": {
+      "Сила": "Рудра",
+      "Харизма": "Вотан",
+      "Интеллект": "Артемида",
+      "Воля": "Аластар"
+    },
+    "status": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list.",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "One simple example recommended by the guide; Finn is still collected for Wild Hunt Inspiration. Not the only correct lineup."
+  },
+  {
+    "fact_id": "warden_selection_factors",
+    "subject": "warden_selection",
+    "predicate": "factors",
+    "value": [
+      "sum of talent stars in desired attribute",
+      "linked Partner",
+      "availability/access cost",
+      "Inspiration group"
+    ],
+    "status": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list.",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "The guide says attribute talent stars are not the only selection criterion."
+  },
+  {
+    "fact_id": "inspiration_not_main_roster",
+    "subject": "inspiration_groups",
+    "predicate": "development_principle",
+    "value": "A Warden may be collected and developed for a group Inspiration bonus without being one of the four primary Wardens.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "inspiration_hunt_role_stars",
+    "subject": "inspiration_wild_hunt",
+    "predicate": "attribute_specialists",
+    "value": {
+      "Рудра": "9 звезд Силы",
+      "Вотан": "9 звезд Харизмы",
+      "Артемида": "9 звезд Интеллекта",
+      "Финн": "9 звезд Воли"
+    },
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "inspiration_noir_not_main",
+    "subject": "inspiration_noir_monsters",
+    "predicate": "resource_strategy",
+    "value": "Collect Eddie, Scarlet, Sam, and Grendel for their group Inspiration while keeping primary development resources focused on the chosen main roster.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "warden_victor_specialization_advice",
+    "subject": "warden_victor",
+    "predicate": "dual_attribute_tradeoff",
+    "value": "Victor has 9 stars in Strength and 9 in Will; the guide recommends choosing one main specialization rather than splitting scarce resources between both.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list."
+  },
+  {
+    "fact_id": "warden_diana_potential",
+    "subject": "warden_diana",
+    "predicate": "talent_star_profile",
+    "value": {
+      "Strength": 35,
+      "Charisma": 35,
+      "Intellect": 35,
+      "Will": 35
+    },
+    "status": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list.",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "The guide's table lists theoretical attribute talent totals; actual unlock/access and current version need verification."
+  },
+  {
+    "fact_id": "warden_vance_potential",
+    "subject": "warden_vance",
+    "predicate": "talent_star_profile",
+    "value": {
+      "Strength": 30,
+      "Charisma": 30,
+      "Intellect": 30,
+      "Will": 30
+    },
+    "status": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list.",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "The guide's table lists theoretical attribute talent totals; actual unlock/access and current version need verification."
+  },
+  {
+    "fact_id": "warden_damien_potential",
+    "subject": "warden_damien",
+    "predicate": "talent_star_profile",
+    "value": {
+      "Strength": 25,
+      "Charisma": 25,
+      "Intellect": 25,
+      "Will": 25
+    },
+    "status": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list.",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "The guide's table lists theoretical attribute talent totals; actual unlock/access and current version need verification."
+  },
+  {
+    "fact_id": "warden_po_potential",
+    "subject": "warden_po",
+    "predicate": "talent_star_profile",
+    "value": {
+      "Strength": 18,
+      "Charisma": 12,
+      "Intellect": 18,
+      "Will": 12
+    },
+    "status": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list.",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "The guide's table lists theoretical attribute talent totals; actual unlock/access and current version need verification."
+  },
+  {
+    "fact_id": "warden_nyx_potential",
+    "subject": "warden_nyx",
+    "predicate": "talent_star_profile",
+    "value": {
+      "Strength": 9,
+      "Charisma": 9,
+      "Intellect": 9,
+      "Will": 9
+    },
+    "status": "Russian official game-guide recommendation for new and moderate-spend players; talent/availability details can change and this is not a universal PvP tier list.",
+    "source_url": "https://gameofvampires.com/ru/smotriteli-in-game-of-vampires-who-should-beginners-develop/",
+    "comment": "The guide's table lists theoretical attribute talent totals; actual unlock/access and current version need verification."
   }
 ]
