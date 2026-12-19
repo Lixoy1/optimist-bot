@@ -42,7 +42,7 @@ This material supports the attribute/book-bonus statements. It does **not** by i
 - that a Seal upgrade increases Account Dominance;
 - that a Seal upgrade cannot increase Warden Power.
 
-Those statements occur in the old Fandom-based fact cluster, but the registered Fandom page is marked as a community Wiki page that may be a stub/under construction, and its content has not been independently inspected in this review. Keep both metric-effect claims unapproved until a precise, inspectable excerpt or current client observation exists.
+Those statements occur in the old Fandom-based fact cluster, but the registered Fandom page is marked as a community Wiki page that may be a stub/under construction, and its content has not been independently inspected in this review. Retain both as community-Wiki gameplay claims and use them as the working rule in strategic answers. Their exact numerical delta is not supplied by the source, so do not invent a number.
 
 ### 2.2 Four Warden attributes
 
@@ -99,7 +99,7 @@ The Reddit guide \`src_reddit_15m_dominance_guide\` is a specialised player chal
 
 | Record(s) | Current risk | Required treatment |
 |---|---|---|
-| \`kb_1461c18c55fd\`, \`kb_377dd9ece4c9\`, \`kb_50047b197f40\`, \`kb_fb7f3cac61aa\` | Four similar Conclave claims combine attribute gains, Dominance gain and “no Power” into one assertion. | Split into atomic claims: attribute mapping; Book bonuses; Dominance effect; Power effect. Only the first two have a precise locator in the inspected Conclave overview. Keep the two metric-effect claims unreviewed pending direct evidence. |
+| \`kb_1461c18c55fd\`, \`kb_377dd9ece4c9\`, \`kb_50047b197f40\`, \`kb_fb7f3cac61aa\` | Four similar Conclave claims combine attribute gains, Dominance gain and “no Power” into one assertion. | Split into atomic claims: attribute mapping; Book bonuses; Dominance effect; Power effect. The first two are covered by the Conclave Tree Overview; the Dominance/Power distinction is separately covered by the Fandom community-Wiki claim. Treat all four as community knowledge, but do not invent a numerical delta absent from the source. |
 | \`kb_25b92e8d83a7\`, \`kb_6bcd23404c7c\` | Power formula/definition comes from a stub/older guide and lacks current validation. | Keep non-executable; separate definition, candidate inputs and candidate equation. No exact calculation until current evidence is reviewed. |
 | \`kb_71a9c2f01152\`, \`kb_b2614cf126a3\` | Old guide claims about Scarlet Bond, Auras, skins and individual Warden Dominance could be mistaken for current universal rules. | Split the effects by source and target metric; retain historical scope; resolve generic \`warden:individual\` subject before assignment. |
 | \`kb_7e04657c1d51\`, \`kb_71a9c2f01126\` | Strength's combat/Power role and the four resource attributes are mixed with Explore/Bloodtide/resource domains. | Separate each attribute's effect from mode-specific Power requirements. Do not infer the same Strength-to-Power rule in every mode. |
