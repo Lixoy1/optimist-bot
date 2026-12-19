@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-entities/2",
   "snapshot_date": "2026-12-18",
-  "count": 504,
+  "count": 505,
   "items": [
     {
       "entity_id": "warden_alastair",
@@ -7079,6 +7079,17 @@
       "aliases": [
         "Abyssus",
         "Абисс"
+      ],
+      "status": "community"
+    },
+    {
+      "entity_id": "game_system_knowledge_model",
+      "entity_type": "game_system",
+      "name": "Knowledge Model",
+      "name_ru": "Модель знаний",
+      "aliases": [
+        "Knowledge Model",
+        "Модель знаний"
       ],
       "status": "community"
     }
