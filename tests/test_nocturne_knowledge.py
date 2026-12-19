@@ -779,5 +779,75 @@ class WikiRelationRetrievalTests(unittest.TestCase):
                 store.close()
 
 
+class SupplementaryGameplayCorpusTests(unittest.TestCase):
+    def test_supplementary_player_guides_are_ingested_from_runtime_data_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                guides_dir = (
+                    Path(__file__).resolve().parents[1]
+                    / "nocturne" / "data" / "guides"
+                )
+                loaded = knowledge.ingest_guides(guides_dir)
+                rows = store.connection.execute(
+                    "SELECT source FROM knowledge_documents WHERE category='guide'"
+                ).fetchall()
+                indexed_sources = {row["source"] for row in rows}
+                self.assertEqual(len(rows), loaded)
+                self.assertGreaterEqual(loaded, 15)
+                for source in (
+                    "community/interface-navigation-map.md",
+                    "community/ingame-ui-observations-2026-12-19.md",
+                    "community/daily-task-optimization-reset.md",
+                    "community/event-task-systems.md",
+                    "community/web-of-shadows-warden-dispatch.md",
+                    "community/cursed-ruins-bat-budget-and-route.md",
+                    "community/pet-courtyard-portal-and-phoenix.md",
+                    "community/ru_44_player_strategy_matrix.md",
+                ):
+                    with self.subTest(source=source):
+                        self.assertIn(source, indexed_sources)
+            finally:
+                store.close()
+
+    def test_strategy_matrix_and_daily_task_queries_retrieve_supplemental_guides(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            data.mkdir()
+            assets.mkdir()
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                guides_dir = (
+                    Path(__file__).resolve().parents[1]
+                    / "nocturne" / "data" / "guides"
+                )
+                knowledge.ingest_guides(guides_dir)
+                matrix = knowledge.search_guides(
+                    "тактические таблицы выбор Смотрителя по атрибутам", limit=2
+                )
+                self.assertTrue(any(
+                    "ru_44_player_strategy_matrix" in item.get("source", "")
+                    for item in matrix
+                ))
+                daily = knowledge.search_guides(
+                    "ежедневные задачи очки Reset условия зачёта", limit=2
+                )
+                self.assertTrue(any(
+                    "daily-task-optimization-reset" in item.get("source", "")
+                    for item in daily
+                ))
+            finally:
+                store.close()
+
+
 if __name__ == "__main__":
     unittest.main()
