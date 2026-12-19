@@ -35,8 +35,8 @@ class CalculatorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             calculator = GameCalculator(Path(temp), knowledge=None)
             answer = calculator.execute([
-                "power", "level=100", "strength_talents=20",
-                "strength_book_bonus=400",
+                "power", "уровень=100", "множители_талантов_силы=20",
+                "бонус_книг_силы=400",
             ])
             self.assertIn("Оценка Боевой мощи Смотрителя", answer)
             self.assertIn("Итоговая оценка: 42 000", answer)
@@ -47,7 +47,7 @@ class CalculatorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             calculator = GameCalculator(Path(temp), knowledge=None)
             context = calculator.context_for_question(
-                "Посчитай Боевую мощь level=100 strength_talents=20 strength_book_bonus=400"
+                "Посчитай Боевую мощь: уровень 100, сумма множителей талантов Силы 20, бонус книг Силы 400"
             )
             self.assertIn("Итоговая оценка: 42 000", context)
             self.assertIn("Множители талантов Силы", context)
