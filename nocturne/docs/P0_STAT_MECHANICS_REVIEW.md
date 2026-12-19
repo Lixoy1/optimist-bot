@@ -1,23 +1,27 @@
-# P0 review: Attributes, Warden Power and Account Dominance
+# P0 review: Attributes, Warden Power and Dominance components
 
 **Review snapshot:** 2026-12-18 knowledge package  
 **Prepared:** 2026-12-19  
 **State:** research memo; no fact is approved, rewritten or imported by this document  
-**Scope:** high-risk P0 records that can cause NOCTURNE to confuse attributes, Warden Power, Account Dominance, Conclave bonuses and mode-specific rules.
+**Scope:** high-risk P0 records that can cause NOCTURNE to confuse the four Warden attributes, Warden Power, Warden Dominance, Intimacy Dominance, aggregate Account Dominance, Conclave bonuses and mode-specific rules.
 
 ## 1. Decision in brief
 
-The data model previously grouped three different concepts in or near \`warden_attributes\`. That is too broad for reliable retrieval and claim validation.
+The data model previously grouped three different concepts in or near \`warden_attributes\`. P0 review shows that Dominance itself also needs an internal hierarchy rather than one flat metric.
 
-They must be represented separately:
+The current working taxonomy must keep these concepts separate:
 
 1. **Warden attributes** — Strength, Allure, Intellect and Spirit. They are the four base attribute lines on a Warden.
-2. **Warden Power** — a separate Warden-level metric used by particular game mechanics/modes. Do not equate it with the Strength attribute.
-3. **Account Dominance** — a separate aggregate profile/Lord progression metric. It is not a substitute for the Warden Power value required by a specific mode.
+2. **Warden Power** — a per-Warden combat metric used by particular game mechanics/modes. Do not equate it with the Strength attribute.
+3. **Warden Dominance** — a component of Dominance associated with Warden development.
+4. **Intimacy Dominance** — a distinct component associated in older community material with Heir training and marriages.
+5. **Account / Profile Dominance** — the aggregate/profile-level Dominance category. Do not assume its current total formula from old community material.
 
-Core v2 migration 006 introduces separate taxonomy nodes for \`warden_power\` and \`account_dominance\`, plus \`account_progression\` as their parent category. It narrows the description of \`warden_attributes\` to the four base attributes. **Migration 006 does not assign any of the 847 existing facts.**
+Core v2 migration 006 introduced \`warden_power\` and \`account_dominance\`, plus \`account_progression\`. Migration 007 refines \`account_dominance\` into a parent category with \`warden_dominance\` and \`intimacy_dominance\` child domains. Generic aliases “Dominance” and “Господство” are unresolved because they do not identify which layer is meant.
 
-All pre-existing P0 facts remain \`unreviewed\`. The point of this pass is to stop the retrieval layer from treating near-synonyms as proof of the same mechanic.
+The older World of Geek Stuff Resources Guide (published 2024-08-23, updated 2025-04-09) explicitly names both Warden Dominance and Intimacy Dominance. However, the same page is inconsistent when it describes what the profile total includes: it first says Dominance is the total of attributes and Intimacy score split into two groups, then later describes the profile total as the total of Warden attributes. This source is low-reliability historical community guidance, not a current formula. It supports the existence of two named components, not an exact current aggregation rule.
+
+**No P0 domain decisions have been applied.** The package records have been corrected only where a source claim could safely be narrowed or a canonical entity already existed. Existing Core v2 fact/relation domain links remain absent/unreviewed; this pass does not create reviewed evidence snapshots or alter runtime retrieval.
 
 ## 2. What the current evidence does and does not establish
 
@@ -137,3 +141,62 @@ The wording should adapt to the actual question and the confirmed mode. Do not r
 - The next controlled validation should compare displayed Warden Power and Account Dominance before/after one Conclave Seal upgrade and one Scarlet Bond/Aura change, while holding the Warden's level, talents, books, server and game version constant. Record screenshots and the exact client screen/field labels. Do not infer causation from a multi-variable account change.
 
 No live runtime retrieval, legacy package fact, SQLite database, VPS service or bot personality is modified by this memo.
+
+
+## 6. Dominance decomposition and completed P0 corrections
+
+### 6.1 Source review: two named components, aggregate formula unresolved
+
+**Source:** \`src_worldofgeek_resources_guide\`  
+**URL:** \`https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/\`  
+**Publication/update:** 2024-08-23; updated 2025-04-09  
+**Exact section locators:**
+- \`Dominance → You Get Warden Dominance From\`
+- \`Dominance → You get Intamcy Dominance from\` (the page misspells “Intimacy” in this heading)
+- \`Dominance → What Dominance is\`
+- \`Dominance → Total Dominance is shown on your profile\`
+
+The Warden component list in that guide is: Warden Level, Warden Talents, Books, Aura, Scarlet Bond, Skill Tree, Skins. The Intimacy component list is: Training Children and Marrying Children.
+
+The same page states that Dominance is a total of attributes and an intimacy score split into those two groups, but later describes Profile Total Dominance as the total of all Warden attributes. These descriptions do not form a consistent enough basis for a precise aggregation equation. The safe treatment is:
+- recognise the two component names as historical community terminology;
+- keep the aggregate/profile layer distinct;
+- do not assert that every current profile total is exactly the sum of those two components until checked in the live client;
+- do not reuse component-level sources as if they were the exact aggregate formula.
+
+The guide also lists Dominance uses in Castle resource generation, Explore bat efficiency, Rite of War, Nightwings Race and Arena. Because it is a 2024–2025 community guide and those uses can be mode/version-dependent, keep them historical rather than universal runtime rules.
+
+### 6.2 Current package edits in this P0 pass
+
+The following content corrections are in the feature branch. They do not create Core v2 domain links or approved evidence snapshots.
+
+| Record | Change | Why |
+|---|---|---|
+| \`kb_b2614cf126a3\` | Subject changed from generic \`warden:individual\` to canonical \`metric_warden_dominance\`; claim rewritten as a historical list of Warden Dominance inputs; source narrowed to \`src_worldofgeek_resources_guide\`. | The prior subject was unresolved and the claim lacked a source locator that could distinguish this component from total Account Dominance. |
+| \`kb_71a9c2f01126\` | Attribute map narrowed to the four qualitative roles; Strength says “primarily associated with combat effectiveness” and no longer claims a direct all-mode Power/Bloodtide rule. | The Fandom Attributes page is a Stub; the public Warden overview supports the four attribute roles but not one universal Power formula. |
+| \`kb_7e04657c1d51\` | Rewritten to the qualitative Strength/combat relationship, with mode-specific Power requirements explicitly separated. | Removes the Fandom-stub-derived implication that the same Strength-to-Power rule applies to every mode. |
+| \`kb_377dd9ece4c9\` | Conclave fact narrowed to the four Seal branches and matching Book bonuses; source list reduced to \`gvo_conclave_tree\`. | The inspected Conclave overview supports these specific statements only. |
+| \`kb_50047b197f40\` | Conclave fact narrowed to the same attribute/Book effects and no longer says “Dominance, not Power”. | Removes unsupported metric effects from an otherwise valid Conclave attribute fact. Kept under its legacy ID pending duplicate consolidation. |
+| \`kb_1461c18c55fd\`, \`kb_fb7f3cac61aa\` | Status changed to \`disputed\`; explicit note says the Fandom Conclave Stub is insufficient to establish the Dominance/Power effect. | The source inspected for Conclave does not claim either effect. The claims remain visible for follow-up, not silently deleted. |
+| \`kb_6bcd23404c7c\` | Added \`src_worldofgeek_resources_guide\` as a historical companion source; kept formula details outside the current rule. | The old resource guide explains the Warden Power inputs at a broad level, while the Fandom Power page remains a Stub. |
+| \`kb_25b92e8d83a7\` | Formula note clarified as a third-party community candidate; still non-executable. | The article reproduces an attributed equation but this is not an authoritative or current formula. |
+| \`kb_71a9c2f01152\` | Subject now points to canonical \`metric_power\`. | Power is a metric entity, not a generic game system. The claim remains historical community guidance. |
+| \`kb_975ab547bdca\`, \`kb_fa5f5de6d799\` | Subject entity resolved to \`lover_ember\`. | The existing catalogue entity has alternate name Ash; this is a direct identity match. |
+| \`kb_d4a04994f3ef\`, \`kb_0f12df4cff02\` | Subject entity resolved to \`lover_nefertiti\`. | The existing catalogue entity has alternate name Ramses and links to Cleo. |
+| \`rel_f1766d06b0f0\`, \`rel_6fe979b0b8e9\`, \`rel_a555efcdf873\` | Conclave-Seal source endpoint resolved to \`feature_conclave_seals\`. | The canonical feature entity already exists. Target effects remain unreviewed because Dominance component scope is not proven. |
+| \`rel_255c6a7d037c\` | Target endpoint resolved to \`game_system_guild\`. | Exact Guild system entity exists; the membership relation itself still needs source-level review. |
+| \`rel_82c6f8cc40ca\` | Target endpoint resolved to \`game_system_attributes\`. | Exact aggregate Attributes entity exists; the Scarlet Bond source endpoint remains unresolved. |
+
+A canonical catalogue entity \`metric_intimacy_dominance\` was added with source status \`community\` and detail status \`historical_component\`. This is a label/entity-resolution aid, not a new official gameplay fact.
+
+### 6.3 Domain approval remains a separate decision
+
+The package fact edits above are content and entity-resolution corrections. They do not mean the following P0 domain classifications are approved:
+- Power facts still need exact source/domain locators and must remain non-executable.
+- Warden Dominance and Intimacy Dominance are separate components; generic Dominance is unresolved.
+- Conclave Seal attribute/Book facts can be reviewed for \`conclave\` primary and \`warden_attributes\` secondary, but claims about Dominance/Power effects remain disputed.
+- Reddit sprint facts remain historical community observations. The 90/10 Talent EXP recommendation is specific to the author's event-assisted run, not universal progression advice.
+- composite editorial chapters remain navigation/synthesis records, not primary source evidence.
+- unresolved endpoints such as Title Shield, Familiar Boons and Alexei remain unassigned until their exact entities and source excerpts are identified.
+
+No decision manifest has been applied. There is still no production migration, runtime domain gating, or bot-personality change.
