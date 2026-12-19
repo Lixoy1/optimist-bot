@@ -206,7 +206,7 @@ No decision manifest has been applied. There is still no production migration, r
 
 Decision manifest: \`nocturne/data/reviews/2026-12-19_p0_domain_decisions.json\`  
 Audit snapshot: \`2026-12-18\`  
-Queue fingerprint: \`f790748b72d7e86d43f39185110125f53d7bbd987ff64a5e3f4aa178ce39011a\`
+Queue fingerprint: \`cf65be466de71c7663e195069db2e9c6edd54400c4f4e4d401d40d9ce3974adb\`
 
 The manifest covers all 22 P0 queue items:
 - 7 approve/change decisions for domain placement, each with a linked source ID, exact section locator and domain-scoped excerpt;
