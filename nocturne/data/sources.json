@@ -763,6 +763,55 @@
       ],
       "notes": "Community testing from August 2024. The Arena Wiki is marked Verify; use only as a historical hypothesis and recheck formulas against current client values.",
       "sync_enabled": false
+    },
+    {
+      "id": "ldplayer_beginner_guide",
+      "title": "LDPlayer — Beginner’s Guide to Game of Vampires",
+      "url": "https://www.ldplayer.net/blog/game-of-vampires-twilight-sun-with-best-tips-and-tricks.html",
+      "source_type": "third_party_editorial",
+      "trust": "low_historical_walkthrough",
+      "topics": [
+        "fishing",
+        "dark_chasm",
+        "family",
+        "masquerade",
+        "interface"
+      ],
+      "notes": "Published 27 April 2024. Contains useful screenshots/feature summaries, but dates and mechanics are historical; verify current rules and exact numbers.",
+      "sync_enabled": false
+    },
+    {
+      "id": "wog_daily_checklist",
+      "title": "World of Geek Stuff — Daily To Do List",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-guide-daily-task-list/",
+      "source_type": "third_party_editorial",
+      "trust": "low_historical_walkthrough",
+      "topics": [
+        "daily_routine",
+        "underworld",
+        "conclave",
+        "dark_chasm",
+        "fishing"
+      ],
+      "notes": "Historical community checklist, useful for finding overlooked daily modes. Clock times and value judgements are old; use current Reset schedule and in-game tasks.",
+      "sync_enabled": false
+    },
+    {
+      "id": "wog_resources",
+      "title": "World of Geek Stuff — Resources and Power Guide",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+      "source_type": "third_party_editorial",
+      "trust": "low_historical_community_guide",
+      "topics": [
+        "resources",
+        "power",
+        "dominance",
+        "prestige",
+        "fishing",
+        "dark_chasm"
+      ],
+      "notes": "Updated April 2025, but includes community formulas and claims that may be version-specific. Use only with version caveats and current-client confirmation.",
+      "sync_enabled": false
     }
   ]
 }
