@@ -19,7 +19,7 @@ The current working taxonomy must keep these concepts separate:
 
 Core v2 migration 006 introduced \`warden_power\` and \`account_dominance\`, plus \`account_progression\`. Migration 007 refines \`account_dominance\` into a parent category with \`warden_dominance\` and \`intimacy_dominance\` child domains. Generic aliases “Dominance” and “Господство” are unresolved because they do not identify which layer is meant.
 
-The older World of Geek Stuff Resources Guide (published 2024-08-23, updated 2025-04-09) explicitly names both Warden Dominance and Intimacy Dominance. However, the same page is inconsistent when it describes what the profile total includes: it first says Dominance is the total of attributes and Intimacy score split into two groups, then later describes the profile total as the total of Warden attributes. This source is low-reliability historical community guidance, not a current formula. It supports the existence of two named components, not an exact current aggregation rule.
+The older World of Geek Stuff Resources Guide (published 2024-08-23, updated 2025-04-09) explicitly names both Warden Dominance and Intimacy Dominance. However, the same page is inconsistent when it describes what the profile total includes: it first says Dominance is the total of attributes and Intimacy score split into two groups, then later describes the profile total as the total of Warden attributes. This is a useful historical player guide. Its two component labels are practical community terminology; only the exact profile-total aggregation remains unclear. It supports the existence of two named components, not an exact current aggregation rule.
 
 **No P0 domain decisions have been applied.** The package records have been corrected only where a source claim could safely be narrowed or a canonical entity already existed. Existing Core v2 fact/relation domain links remain absent/unreviewed; this pass does not create reviewed evidence snapshots or alter runtime retrieval.
 
@@ -78,7 +78,7 @@ The fact \`kb_25b92e8d83a7\` contains a candidate Power equation:
 
 The package itself links the claim to \`wiki_power\` and an older World of Geek resource guide. The Power Wiki page is marked as a stub/verify item. The candidate does not have a reviewed current-game excerpt or a reproducible current-client test.
 
-**Decision:** keep this formula non-executable and do not use it to calculate Power. Do not repeat its constants as a current rule. A current screenshot or controlled before/after observation should record Warden level, Strength talents, Strength books and the displayed Power value, while changing one variable at a time.
+**Decision:** keep this formula non-executable and do not use it to calculate Power. Do not repeat its constants as a current rule. The equation may be explained as the historical community model when relevant. Do not execute it until the formula's inputs and semantics are resolved; current-client testing is needed only if a player asks for an exact live-game calculation.
 
 ### 2.5 Practical progression advice
 
@@ -135,7 +135,7 @@ The wording should adapt to the actual question and the confirmed mode. Do not r
 ## 5. Review state and follow-up evidence work
 
 - Migration 006 adds taxonomy only; it does not create \`fact_domain_links\` or \`evidence_domain_links\` for any existing package record.
-- The four Conclave records and all other P0 records remain \`unreviewed\`.
+- The four Conclave records and other P0 domain links remain \`unreviewed\`; this is an ontology-review state, not a block on using their community knowledge in answers.
 - The current audit package has source IDs but lacks exact section locators/excerpts for those fact rows. The locator names in this memo are research notes, not an imported evidence snapshot.
 - Before a decision manifest can approve a claim, attach an exact source locator and excerpt to the relevant source ID and exact domain. Each primary/secondary domain needs its own supporting or qualifying evidence.
 - The next controlled validation should compare displayed Warden Power and Account Dominance before/after one Conclave Seal upgrade and one Scarlet Bond/Aura change, while holding the Warden's level, talents, books, server and game version constant. Record screenshots and the exact client screen/field labels. Do not infer causation from a multi-variable account change.
@@ -192,9 +192,9 @@ A canonical catalogue entity \`metric_intimacy_dominance\` was added with source
 ### 6.3 Domain approval remains a separate decision
 
 The package fact edits above are content and entity-resolution corrections. They do not mean the following P0 domain classifications are approved:
-- Power facts still need exact source/domain locators and must remain non-executable.
+- The Power definition and historical input list are usable community knowledge; only the candidate equation remains non-executable until its inputs/semantics are clear.
 - Warden Dominance and Intimacy Dominance are separate components; generic Dominance is unresolved.
-- Conclave Seal attribute/Book facts can be reviewed for \`conclave\` primary and \`warden_attributes\` secondary, but claims about Dominance/Power effects remain disputed.
+- Conclave Seal attribute/Book facts can be reviewed for \`conclave\` primary and \`warden_attributes\` secondary, but claims about Dominance/Power effects remain community-sourced mechanics and are available for practical strategic answers.
 - Reddit sprint facts remain historical community observations. The 90/10 Talent EXP recommendation is specific to the author's event-assisted run, not universal progression advice.
 - composite editorial chapters remain navigation/synthesis records, not primary source evidence.
 - unresolved endpoints such as Title Shield, Familiar Boons and Alexei remain unassigned until their exact entities and source excerpts are identified.
