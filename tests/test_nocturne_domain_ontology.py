@@ -52,7 +52,7 @@ class GameDomainOntologyMigrationTests(unittest.TestCase):
         self.assertEqual(domains["events_rankings"]["status"], "deprecated")
         self.assertEqual(domains["heirs"]["parent_domain_id"], "family_system")
         self.assertIn("Четыре базовых атрибута", domains["warden_attributes"]["description"])
-        self.assertIn("не синоним", domains["warden_power"]["description"])
+        self.assertIn("Не путать", domains["warden_power"]["description"])
         self.assertGreaterEqual(len(domains), 33)
         self.assertEqual(set(domains), DOMAIN_IDS)
 
