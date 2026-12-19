@@ -3902,7 +3902,8 @@
       "category": "formula_candidate",
       "import_state": "review",
       "subject_entity_id": "metric_power",
-      "comments": "Candidate formula quoted by a third-party community source and a Fandom Power stub. The World of Geek Stuff page's Power section reproduces the expression but attributes it to a community contributor; it is not an official formula. Keep non-executable; verify semantics and current-client values before any calculation."
+      "comments": "The same candidate equation is reproduced in the World of Geek Stuff Resources Guide and the community Wiki, with credit to EUs56 Khena / a Discord contributor: Warden Level × 20 × Total Strength Talents + 100 × (Strength Book Bonus)^0.5. Treat it as a practical community model for estimating Warden Power, not a developer formula. When using it, state the inputs and preserve the distinction between Strength Talent multipliers and flat Strength Book Bonus; do not silently substitute total Strength attribute for either input.",
+      "comment_ru": "Одна и та же формула приводится в подробном гайде World of Geek Stuff и в community Wiki со ссылкой на EUs56 Khena / участника Discord: уровень Смотрителя × 20 × суммарные множители талантов Силы + 100 × квадратный корень из бонуса книг Силы. Используй как рабочую модель сообщества для оценки Боевой мощи, а не как формулу разработчика. При расчёте явно указывай входные значения и не подменяй множители талантов Силы общим атрибутом Сила."
     },
     {
       "fact_id": "kb_3e97d35ee91c",
@@ -10181,7 +10182,9 @@
       "game_version": null,
       "category": "candidate_formula",
       "import_state": "review",
-      "subject_entity_id": "metric_power"
+      "subject_entity_id": "metric_power",
+      "comments": "The same candidate equation is reproduced in the World of Geek Stuff Resources Guide and the community Wiki, with credit to EUs56 Khena / a Discord contributor: Warden Level × 20 × Total Strength Talents + 100 × (Strength Book Bonus)^0.5. Treat it as a practical community model for estimating Warden Power, not a developer formula. When using it, state the inputs and preserve the distinction between Strength Talent multipliers and flat Strength Book Bonus; do not silently substitute total Strength attribute for either input.",
+      "comment_ru": "Одна и та же формула приводится в подробном гайде World of Geek Stuff и в community Wiki со ссылкой на EUs56 Khena / участника Discord: уровень Смотрителя × 20 × суммарные множители талантов Силы + 100 × квадратный корень из бонуса книг Силы. Используй как рабочую модель сообщества для оценки Боевой мощи, а не как формулу разработчика. При расчёте явно указывай входные значения и не подменяй множители талантов Силы общим атрибутом Сила."
     },
     {
       "fact_id": "kb_dfb6eb3204c1",
