@@ -33108,5 +33108,140 @@
     "status": "community",
     "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-what-to-save-for-the-next-event/",
     "comment": "Historical event scoring; confirm event tooltip before spending."
+  },
+  {
+    "fact_id": "power_sources_community_list",
+    "subject": "warden_power",
+    "predicate": "reported_sources",
+    "value": "Community guide lists Warden level, Strength talents, Strength skins, Strength bonuses from Encyclopedias, and Warfare books as Power sources.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "2024 guide; verify current bonuses and formula in-client."
+  },
+  {
+    "fact_id": "power_used_modes_community",
+    "subject": "warden_power",
+    "predicate": "reported_modes",
+    "value": "Community guide reports Power affects damage in Fishing, Dark Chasm, Bloodtide and Explore.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "2024 guide; mode names/formulas may have changed."
+  },
+  {
+    "fact_id": "dominance_effects_community",
+    "subject": "dominance",
+    "predicate": "reported_effects",
+    "value": "Community guide reports Dominance affects Castle resource generation, Bat cost in Explore, and damage in Rite of War, Nightwings Race and Arena.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Historical community summary; exact mode formulas not supplied."
+  },
+  {
+    "fact_id": "dominance_sources_warden",
+    "subject": "dominance",
+    "predicate": "warden_sources",
+    "value": "The guide lists Warden levels, talents, books, auras, Scarlet Bond, Skill Tree and skins among Warden Dominance sources.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-resources-guide/",
+    "comment": "Historical community list; check any newly added mechanics."
+  },
+  {
+    "fact_id": "dominance_children_training",
+    "subject": "dominance",
+    "predicate": "child_training",
+    "value": "Community walkthrough reports training children increases intimacy Dominance and that gain depends on the Lover's Attraction and Intimacy.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-dominance-walkthrough/",
+    "comment": "Historical guide; exact calculation unknown."
+  },
+  {
+    "fact_id": "dominance_child_marriage",
+    "subject": "dominance",
+    "predicate": "child_marriage",
+    "value": "Community walkthrough advises seeking a higher-stat partner when marrying fully trained children to raise resulting stats.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-dominance-walkthrough/",
+    "comment": "Strategic recommendation; class eligibility and current matchmaking rules should be checked in client."
+  },
+  {
+    "fact_id": "event_dominance_save_list",
+    "subject": "event_planning",
+    "predicate": "dominance_items",
+    "value": "A community event guide lists resources to consider saving for Dominance events: Blood, Warden equipment, books, scripts, talent scrolls, skins, Skill Tree points, Attraction and Talent XP.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-what-to-save-for-the-next-event/",
+    "comment": "Historical event strategy; event schedule/rewards vary. Spend according to current event tooltip."
+  },
+  {
+    "fact_id": "event_intimacy_before_dominance",
+    "subject": "event_planning",
+    "predicate": "intimacy_order",
+    "value": "The same guide claims Attraction/Intimacy can be raised before a Dominance event and contribute when Dominance is later increased.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-what-to-save-for-the-next-event/",
+    "comment": "Community claim requiring current-client validation; no formula asserted."
+  },
+  {
+    "fact_id": "nightwings_repeat_attack",
+    "subject": "nightwings_race",
+    "predicate": "same_target_limit",
+    "value": "2024 community guide reports a maximum of 10 daily attacks on the same team that consume that team's energy; later attacks may still yield personal points/coins.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-nightwings-race-guide/",
+    "comment": "Historical mode rule; confirm current cap and scoring."
+  },
+  {
+    "fact_id": "nightwings_energy_personal_guild",
+    "subject": "nightwings_race",
+    "predicate": "energy_scoring",
+    "value": "The guide says race starts award personal points, while guild points require the player's team to still have energy.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-nightwings-race-guide/",
+    "comment": "Historical community description; verify current scoring tooltip."
+  },
+  {
+    "fact_id": "nightwings_start_timing",
+    "subject": "nightwings_race",
+    "predicate": "timing_advice",
+    "value": "Community guide recommends starting races near the event opening to maximize use of guild energy.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-nightwings-race-guide/",
+    "comment": "Timing recommendation; current event hours can differ."
+  },
+  {
+    "fact_id": "ghost_hunting_team_size",
+    "subject": "ghost_hunting",
+    "predicate": "team_size",
+    "value": "2024 community guide describes Ghost Hunting teams of three players, which may be cross-guild and cross-server.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-ghost-hunting-guide/",
+    "comment": "Historical rules; verify current event setup."
+  },
+  {
+    "fact_id": "ghost_hunting_resources",
+    "subject": "ghost_hunting",
+    "predicate": "item_mapping",
+    "value": "The guide maps Planchettes to chests and Bells to keys in Ghost Hunting.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-ghost-hunting-guide/",
+    "comment": "Historical item mapping; check current event inventory descriptions."
+  },
+  {
+    "fact_id": "ghost_hunting_retreat",
+    "subject": "ghost_hunting",
+    "predicate": "retreat_strategy",
+    "value": "Community guide advises taking an initial hit for points, then retreating from an overpowered ghost instead of waiting for recovery; for large ghosts, attack, mark, retreat, and continue hunting.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-ghost-hunting-guide/",
+    "comment": "Historical strategy; validate current retreat and marking costs."
+  },
+  {
+    "fact_id": "daily_lovers_and_children",
+    "subject": "daily_routine",
+    "predicate": "romance_marriage",
+    "value": "Daily checklist recommends dating Lovers to earn Scarlet Bond investment points and checking child marriage opportunities.",
+    "status": "community",
+    "source_url": "https://www.worldofgeekstuff.com/game-of-vampires-guide-daily-task-list/",
+    "comment": "Historical routine advice; avoid spending scarce resources without comparing the event objectives."
   }
 ]
