@@ -1,10 +1,10 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
-  "snapshot_date": "2026-12-18",
-  "sources": 139,
-  "entities": 495,
-  "facts": 847,
-  "relations": 114,
+  "snapshot_date": "2026-12-19",
+  "sources": 142,
+  "entities": 496,
+  "facts": 860,
+  "relations": 122,
   "provenance_policy": "Official records remain official; community Wiki, guides and player-derived strategies remain community. Practical chains may be synthesized across sources, with inferred links disclosed as analysis rather than a game rule. Unresolved subject/edge records remain quarantined.",
   "formulas_executable": false,
   "schedule_is_live": false,
@@ -85,22 +85,22 @@
       "src_worldofgeek_best_warden_guide"
     ]
   },
-  "canonical_sources": 168,
+  "canonical_sources": 171,
   "legacy_sources": 42,
-  "wiki_source_records": 122,
+  "wiki_source_records": 124,
   "deduplicated_url_groups": 18,
-  "russian_fact_localizations": 339,
+  "russian_fact_localizations": 352,
   "release_note_facts": 50,
-  "bundled_russian_guides": 29,
+  "bundled_russian_guides": 30,
   "source_registry_path": "source_registry.json",
   "source_registry_language_counts": {
-    "en": 125,
-    "ru": 27,
+    "en": 127,
+    "ru": 28,
     "unknown": 16
   },
   "russian_guide_corpus": {
-    "as_of": "2026-12-18",
-    "bundled_guides": 29,
+    "as_of": "2026-12-19",
+    "bundled_guides": 30,
     "topics": [
       "methodology and evidence trust",
       "beginner progression",
@@ -128,11 +128,12 @@
       "Warden Talent-star potential and specialization",
       "Aura categories and multi-mode roster planning",
       "Player meta: ranked-event forecasts, resource banking and preparation",
-      "full 47-chapter NOCTURNE encyclopedia edition 1.0"
+      "full 47-chapter NOCTURNE encyclopedia edition 1.0",
+      "Codex PC research supplement: Warden–Partner links, Familiar Evolution, Underworld zone-name discrepancy"
     ],
     "limitations": "Russian adaptations preserve original facts and community status. They are editorial translations, not independent evidence. Videos registered as sources are not considered ingested transcripts until reviewed. The Russian Reputation calculator and Vampire Dominion v2.1 are distinct third-party tools with separate models and limitations."
   },
-  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only. Player-strategy expansion 2026-12-18: added a practical ranked-event preparation guide from community/player sources and archived Dampirology forecast examples. Forecast history is not treated as a live calendar. Ranking forecast update 2026-12-18: appended four dated community forecast snapshots from Academy of Vampires (2026-12-06, 09, 12 and 15); latest found post is a forecast, not proof of live event. Added official 1.053.006 Watchtower capture contribution to Guild Ranking as a version-specific release-note change. Encyclopedia ingestion 2026-12-18: added all 47 chapters as six searchable Markdown volumes and 47 community/editorial synopsis facts linked to 47 chapter entities; original citations retained; no claim promoted to official status. Encyclopedia source completion: added S17 (historical World of Geek Stuff Nightwings Race guide) as community provenance and one atomic historical claim; chapter 29 cites S17. Existing Fandom event claims remain separate and disputed where sources conflict.",
+  "notes": "Encyclopedia expansion 2026-12-18 includes Family/Heirs, Warden roster and individual profiles, daily activities, guild modes, official release-history index, resource economy/Prestige/Power, and Warden potential/Aura/multi-mode roster guide. Historical caps remain marked as community snapshots. Integrity pass 2026-12-18: deduplicated the unused Treasury System entity; corrected Russian official feature labels and feature grouping for release 1.053.006; reconciled localization/entity counters. Eight unresolved relation candidates remain quarantined and were not force-resolved. Community expansion 2026-12-18: added a dated Treasury pre-release preview and two Sinistria event explainers from Academy Vampires; all details remain community-only. Player-strategy expansion 2026-12-18: added a practical ranked-event preparation guide from community/player sources and archived Dampirology forecast examples. Forecast history is not treated as a live calendar. Ranking forecast update 2026-12-18: appended four dated community forecast snapshots from Academy of Vampires (2026-12-06, 09, 12 and 15); latest found post is a forecast, not proof of live event. Added official 1.053.006 Watchtower capture contribution to Guild Ranking as a version-specific release-note change. Encyclopedia ingestion 2026-12-18: added all 47 chapters as six searchable Markdown volumes and 47 community/editorial synopsis facts linked to 47 chapter entities; original citations retained; no claim promoted to official status. Encyclopedia source completion: added S17 (historical World of Geek Stuff Nightwings Race guide) as community provenance and one atomic historical claim; chapter 29 cites S17. Existing Fandom event claims remain separate and disputed where sources conflict. Codex PC research import 2026-12-19: Warden–Partner graph links and William/Gilgamesh profiles; historical Ranzo pairs; Academy Vampires Familiar Evolution observations; separately attributed Underworld player report. Existing official release-note facts reused; no forecast promoted to live schedule.",
   "integrity_revision": {
     "date": "2026-12-18",
     "changes": [
@@ -257,5 +258,46 @@
     "source_ids": [
       "src_worldofgeek_nightwings_race_guide"
     ]
+  },
+  "codex_pc_research_import": {
+    "date": "2026-12-19",
+    "based_on": "Public GitHub research files under knowledge/vampire_new_moon/, collected 2026-12-17",
+    "sources_added": [
+      "wiki_william",
+      "wiki_gilgamesh",
+      "src_underworld_player_video_20250625"
+    ],
+    "reused_source": "src_academy_vampires_tg",
+    "entities_added": [
+      "warden_lawrence"
+    ],
+    "existing_entity_enriched": "warden_tomas",
+    "facts_added": [
+      "kb_codex_william_associated_lover_20261219",
+      "kb_codex_william_talent_profile_20261219",
+      "kb_codex_william_aura_20261219",
+      "kb_codex_gilgamesh_associated_lover_20261219",
+      "kb_codex_gilgamesh_early_profile_20261219",
+      "kb_codex_gilgamesh_talent_count_conflict_20261219",
+      "kb_codex_alastair_associated_lover_20261219",
+      "kb_codex_victor_associated_lover_20261219",
+      "kb_codex_tomas_associated_lover_20261219",
+      "kb_codex_lawrence_associated_lover_20261219",
+      "kb_codex_familiar_evolution_process_20261219",
+      "kb_codex_familiar_evolution_post_state_20261219",
+      "kb_codex_underworld_player_zone_report_20261219"
+    ],
+    "relations_added": [
+      "rel_codex_harker_alexis_20261219",
+      "rel_codex_aurelia_estella_20261219",
+      "rel_codex_william_ruby_20261219",
+      "rel_codex_gilgamesh_inanna_20261219",
+      "rel_codex_alastair_ava_20261219",
+      "rel_codex_victor_mary_20261219",
+      "rel_codex_tomas_isabella_20261219",
+      "rel_codex_lawrence_michelle_20261219"
+    ],
+    "guide_path": "nocturne/guides/community/ru_33_codex_pc_research_supplement.md",
+    "caveat": "Community and historical player claims remain community evidence. Existing official Familiar Evolution and Familiar Derby facts were reused, not duplicated."
   }
 }
