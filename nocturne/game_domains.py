@@ -55,7 +55,7 @@ DOMAIN_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
         ),
     ),
     "cursed_ruins": (re.compile(r"\bпроклят\w*\s+руин\w*|\bcursed\s+ruins\b", re.IGNORECASE),),
-    "web_of_shadows": (re.compile(r"\bпаутина\s+теней\b|\bweb\s+of\s+shadows\b", re.IGNORECASE),),
+    "web_of_shadows": (re.compile(r"\bпаутин\w*\s+тен\w*\b|\bweb\s+of\s+shadows\b", re.IGNORECASE),),
     "sinistria": (re.compile(r"\bsinistria\b|\bсинистри\w*", re.IGNORECASE),),
     "pet": (re.compile(r"\bфамильяр\w*|\bпитом\w*|\bfamiliar\w*", re.IGNORECASE),),
     "treasury": (re.compile(r"\btreasury(?:\s+system)?\b|\bсокровищниц\w*|\bмузе\w*", re.IGNORECASE),),
@@ -129,8 +129,8 @@ DOCUMENT_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
         re.compile(r"\bпроклят\w*\s+руин\w*|\bcursed\s+ruins\b", re.IGNORECASE),
     ),
     "web_of_shadows": (
-        re.compile(r"(?im)^#{1,6}\s*.*(?:паутина\s+теней|web\s+of\s+shadows)"),
-        re.compile(r"\bпаутина\s+теней\b|\bweb\s+of\s+shadows\b", re.IGNORECASE),
+        re.compile(r"(?im)^#{1,6}\s*.*(?:паутин\w*\s+тен\w*|web\s+of\s+shadows)"),
+        re.compile(r"\bпаутин\w*\s+тен\w*\b|\bweb\s+of\s+shadows\b", re.IGNORECASE),
     ),
     "sinistria": (
         re.compile(r"(?im)^#{1,6}\s*.*(?:синистри\w*|sinistria)"),
@@ -170,7 +170,7 @@ DOMAIN_SECTION_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
         re.compile(r"нижн\w*\s+мир|underworld", re.IGNORECASE),
     ),
     "cursed_ruins": (re.compile(r"проклят\w*\s+руин|cursed\s+ruins", re.IGNORECASE),),
-    "web_of_shadows": (re.compile(r"паутина\s+теней|web\s+of\s+shadows", re.IGNORECASE),),
+    "web_of_shadows": (re.compile(r"паутин\w*\s+тен\w*|web\s+of\s+shadows", re.IGNORECASE),),
     "sinistria": (re.compile(r"синистри|sinistria", re.IGNORECASE),),
     "pet": (re.compile(r"фамильяр|питом|familiar|pet", re.IGNORECASE),),
     "treasury": (re.compile(r"сокровищниц|музе|treasury", re.IGNORECASE),),
