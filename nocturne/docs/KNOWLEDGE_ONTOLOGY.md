@@ -395,7 +395,60 @@ Knowledge and retrieval changes must preserve the established NOCTURNE character
 
 The audit is a standalone developer utility. It does not import the personality module, runtime or Polina memory components. The canonical personality and Polina privacy files remain unchanged in this branch.
 
-## 18. Next implementation step
+
+## 19. Strict fact-claim validator prototype
+
+The first executable validator is implemented at `nocturne/core_v2/domain_validator.py`. It is deliberately separate from `expert/runtime.py` and is not yet used to filter live player answers.
+
+### Input contract
+
+Each claim is validated against:
+- an exact `fact_id` and `version`;
+- one or more requested domain IDs;
+- expected subject entity types, when the answer requires a particular type;
+- the claimed stat identifier, if the claim names a stat;
+- structured numeric assertions with optional units;
+- target game version and evaluation date, when supplied.
+
+The validator reads the Core v2 database only. It never writes, repairs, reclassifies or approves a fact, domain link or evidence record.
+
+### Hard requirements
+
+A claim is blocked unless all of these are true:
+
+1. The exact fact version exists.
+2. The fact has a reviewed primary or secondary domain assignment matching a requested domain.
+3. The subject entity type matches the expected type, when a type is required.
+4. At least one supporting or qualifying evidence snapshot is reviewed and explicitly scoped to the requested domain.
+5. The evidence excerpt supports the numeric value and unit when the answer includes a number.
+6. The fact is not disputed, outdated or outside its validity period.
+7. No open conflict or reviewed contradictory evidence exists for that fact version.
+
+A source ID by itself is not sufficient. A reviewed evidence excerpt scoped only as `context_only` is not sufficient. A fact from Arena cannot support a Rite of War answer just because the same Warden appears in both modes.
+
+### Warnings versus blocking violations
+
+Community, archive and observed-API facts may remain usable with explicit attribution; they are not silently promoted to official status. A game-version mismatch is a warning unless the fact is already explicitly expired/outdated. A future planner should preserve those qualifications in natural NOCTURNE speech rather than printing validation codes to the player.
+
+The implementation currently covers these hard failures and warnings: domain required/unknown, missing fact version, unclassified fact, domain mismatch, evidence-domain mismatch, missing reviewed evidence, context-only evidence, entity-type mismatch, stat substitution, unsupported number/unit, open conflict, disputed/outdated fact, expired validity, and differing game version.
+
+### Important limitations
+
+This prototype does not yet prove arbitrary causal claims, detect every dropped condition in free-form prose, or verify formulas. Those require structured predicates/conditions and a claim parser. It also does not interpret patch-note language beyond the version/status/evidence data already stored. Do not treat the validator as a general natural-language fact checker.
+
+### Rollout rule
+
+Before runtime integration:
+- add reviewed `fact_domain_links` and `evidence_domain_links` for the pilot domains;
+- pass structured fact references from the answer planner into `validate_fact_claims`;
+- test one response with multiple independently scoped claims;
+- render or regenerate the answer without exposing validator codes;
+- compare response quality and personality regression tests;
+- only then add a controlled feature flag for strict evidence enforcement.
+
+Until then, the current expert runtime continues unchanged. The validator is a development/test component, not a production behavior change.
+
+## 20. Next implementation step
 
 Do not bulk-tag the 847 facts yet. Run the audit in a disposable workspace, inspect the proposed classifications and manually review high-impact mechanics first. The review queue must be corrected and accepted before a separate importer writes any domain links.
 
