@@ -78,7 +78,7 @@ The fact \`kb_25b92e8d83a7\` contains a candidate Power equation:
 
 The package itself links the claim to \`wiki_power\` and an older World of Geek resource guide. The Power Wiki page is marked as a stub/verify item. The candidate does not have a reviewed current-game excerpt or a reproducible current-client test.
 
-**Decision:** use this as a practical community estimate when the matching inputs are available. The equation is reproduced in both the detailed WOG guide and the community Wiki. Keep it separate from an official/live formula, and do not silently substitute total Strength for Total Strength Talents or Strength Book Bonus. The deterministic calculator is now implemented in `nocturne/game/calculator.py`: `/calc power level=... strength_talents=... strength_book_bonus=...`. Natural-language requests with the same explicit inputs are also parsed. The result is labelled as an estimate from the community model.
+**Decision:** use this as a practical community estimate when the matching inputs are available. The equation is reproduced in both the detailed WOG guide and the community Wiki. Keep it separate from an official/live formula, and do not silently substitute total Strength for Total Strength Talents or Strength Book Bonus. The deterministic calculator is now implemented in `nocturne/game/calculator.py`: `/calc мощь уровень=... множители_талантов_силы=... бонус_книг_силы=... (power)`. Natural-language requests with the same explicit inputs are also parsed. The result is labelled as an estimate from the community model.
 
 ### 2.5 Practical progression advice
 
@@ -192,7 +192,7 @@ A canonical catalogue entity \`metric_intimacy_dominance\` was added with source
 ### 6.3 Domain approval remains a separate decision
 
 The package fact edits above are content and entity-resolution corrections. They do not mean the following P0 domain classifications are approved:
-- The Power definition, input list and candidate equation are usable community knowledge; `/calc power` implements the estimate with explicit inputs.
+- The Power definition, input list and candidate equation are usable community knowledge; `/calc мощь (power)` implements the estimate with explicit inputs.
 - Warden Dominance and Intimacy Dominance are separate components; generic Dominance is unresolved.
 - Conclave Seal attribute/Book facts can be reviewed for \`conclave\` primary and \`warden_attributes\` secondary, but claims about Dominance/Power effects remain community-sourced mechanics and are available for practical strategic answers.
 - Reddit sprint facts remain historical community observations. The 90/10 Talent EXP recommendation is specific to the author's event-assisted run, not universal progression advice.
