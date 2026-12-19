@@ -241,8 +241,8 @@ def _candidate_scores(
         entity_type = str(entity.get("entity_type") or "")
         entity_text = " ".join(
             str(entity.get(key) or "")
-            for key in ("entity_id", "name", "name_ru", "entity_type")
-        )
+            for key in ("entity_id", "name", "name_ru", "canonical_name", "display_name", "entity_type")
+        ) + " " + _flatten(entity.get("aliases"))
         for domain_id, pattern, score, reason in DOMAIN_RULES:
             if pattern.search(_normal(entity_text)):
                 add(domain_id, min(score, 7), f"subject entity resolves to {entity_id}")
