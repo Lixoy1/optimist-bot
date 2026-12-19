@@ -33414,5 +33414,356 @@
     "status": "community",
     "source_url": "https://t.me/dampirology",
     "comment": "Historical preview captured in AyuGram 2026-12-19; exact event mechanics and dates require client confirmation."
+  },
+  {
+    "fact_id": "newbie_roster_four_stats",
+    "subject": "progression",
+    "predicate": "early_roster",
+    "value": "Choose four primary Wardens, one for each core attribute: Strength, Allure/Charisma, Intellect, and Spirit/Will.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Russian official game-guide page; see page for editorial guidance, not an in-game tooltip. Re-check after gameplay balance changes."
+  },
+  {
+    "fact_id": "newbie_choose_watcher_by_talent_stars",
+    "subject": "warden_selection",
+    "predicate": "selection_rule",
+    "value": "For each target attribute, compare the total star levels across a Warden's talents for that attribute; favor the higher total among available candidates.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Official Russian guide recommendation; this is a selection heuristic, not a full mode-specific tier list."
+  },
+  {
+    "fact_id": "newbie_assign_specialist_resources",
+    "subject": "warden_progression",
+    "predicate": "resource_allocation",
+    "value": "Direct books and other attribute-specific development resources toward the chosen Warden specializing in that attribute.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Russian official game-guide page; see page for editorial guidance, not an in-game tooltip. Re-check after gameplay balance changes."
+  },
+  {
+    "fact_id": "newbie_four_is_start_not_forever",
+    "subject": "progression",
+    "predicate": "roster_replacement",
+    "value": "The starting group of four is a practical early-game roster, not a permanent commitment; a substantially better later Warden can gradually take over a role.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Russian official game-guide page; see page for editorial guidance, not an in-game tooltip. Re-check after gameplay balance changes."
+  },
+  {
+    "fact_id": "newbie_save_long_term_resources",
+    "subject": "resource_planning",
+    "predicate": "long_term",
+    "value": "If optimizing for long-term progression, consider saving scarce resources for later Wardens and relevant events.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Russian official game-guide page; see page for editorial guidance, not an in-game tooltip. Re-check after gameplay balance changes."
+  },
+  {
+    "fact_id": "newbie_strength_early_explore",
+    "subject": "attribute_strength",
+    "predicate": "early_game_priority",
+    "value": "Strength is especially useful early because it helps reduce Bat consumption in Explore; the guide cautions against ignoring the other resource-producing attributes.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Russian official game-guide page; see page for editorial guidance, not an in-game tooltip. Re-check after gameplay balance changes."
+  },
+  {
+    "fact_id": "newbie_partner_focus_three_four",
+    "subject": "partner_progression",
+    "predicate": "early_roster",
+    "value": "Start by selecting roughly 3–4 primary Partners for limited gifts and development resources.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Official guide heuristic; reassess as roster and event priorities change."
+  },
+  {
+    "fact_id": "newbie_partner_match_to_warden",
+    "subject": "partner_progression",
+    "predicate": "choose_partner",
+    "value": "Choose Partners linked to your primary Wardens so Partner development can also improve those Wardens through Blood Bonds.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Russian official game-guide page; see page for editorial guidance, not an in-game tooltip. Re-check after gameplay balance changes."
+  },
+  {
+    "fact_id": "newbie_partners_underworld",
+    "subject": "partner_progression",
+    "predicate": "underworld_relevance",
+    "value": "Partners also contribute to squad strengthening in the Underworld.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Russian official game-guide page; see page for editorial guidance, not an in-game tooltip. Re-check after gameplay balance changes."
+  },
+  {
+    "fact_id": "newbie_partner_child_potential",
+    "subject": "partner_progression",
+    "predicate": "heir_potential",
+    "value": "Partner attributes affect the potential of children; better developed Partners can produce stronger heirs.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "Russian official game-guide page; see page for editorial guidance, not an in-game tooltip. Re-check after gameplay balance changes."
+  },
+  {
+    "fact_id": "newbie_arena_level60_caution",
+    "subject": "arena",
+    "predicate": "level_threshold_caution",
+    "value": "The guide cautions against automatically taking every Warden above level 60 before deciding whether that Warden should enter the Arena attacking roster.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/nasledie-vampirov-gajd-dlya-novichkov/",
+    "comment": "The article describes a threshold effect for random Arena attacks; verify the exact current matchmaking rule in the Arena UI."
+  },
+  {
+    "fact_id": "partner_closeness_heirs",
+    "subject": "partner_attributes",
+    "predicate": "closeness_effect",
+    "value": "Closeness raises heirs' initial attributes and the attribute gain they receive from training.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/partnery-obzor/",
+    "comment": "Official Russian partner guide; exact numerical formula/thresholds not specified."
+  },
+  {
+    "fact_id": "partner_attraction_trust",
+    "subject": "partner_attributes",
+    "predicate": "attraction_effect",
+    "value": "Attraction affects the amount of Trust earned during dates.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/partnery-obzor/",
+    "comment": "Official Russian partner guide; exact formula not specified."
+  },
+  {
+    "fact_id": "partner_trust_spend",
+    "subject": "partner_resource",
+    "predicate": "trust_use",
+    "value": "Trust obtained from dates or a Bond interaction is used to develop Blood Bonds.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/partnery-obzor/",
+    "comment": "Official Russian partner guide."
+  },
+  {
+    "fact_id": "partner_blood_bond_unlock",
+    "subject": "blood_bond",
+    "predicate": "unlock_condition",
+    "value": "Blood Bonds unlock after reaching a required Closeness threshold and grant attribute bonuses to the linked Warden.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/partnery-obzor/",
+    "comment": "Threshold values depend on Partner and are not listed on this overview."
+  },
+  {
+    "fact_id": "partner_regular_date",
+    "subject": "partner_interaction",
+    "predicate": "regular_date",
+    "value": "A regular Date selects a random Partner, increases that Partner's Trust, and can result in a child.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/partnery-obzor/",
+    "comment": "Official guide overview; exact chance not specified."
+  },
+  {
+    "fact_id": "partner_bond_interaction",
+    "subject": "partner_interaction",
+    "predicate": "bond",
+    "value": "A Bond interaction costs Diamonds, targets a selected Partner, increases Closeness and Trust, and guarantees a child.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/partnery-obzor/",
+    "comment": "Official guide overview; verify current cost in client."
+  },
+  {
+    "fact_id": "partner_gifts_targeted",
+    "subject": "partner_interaction",
+    "predicate": "gifts",
+    "value": "Gifts can raise either Closeness or Attraction for a specific Partner; choose based on which system you intend to improve.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/partnery-obzor/",
+    "comment": "Official guide overview."
+  },
+  {
+    "fact_id": "partner_closeness_attraction_not_equal",
+    "subject": "partner_attributes",
+    "predicate": "distinction",
+    "value": "Closeness primarily supports heirs and Blood Bond unlocks; Attraction primarily increases Trust from dates.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/partnery-obzor/",
+    "comment": "Official guide summary."
+  },
+  {
+    "fact_id": "conclave_seals_global",
+    "subject": "conclave_tree",
+    "predicate": "primary_effect",
+    "value": "Seal upgrades increase one of the four core attributes for all Wardens.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Official Russian guide, crawled 2026-12-19."
+  },
+  {
+    "fact_id": "conclave_council_points",
+    "subject": "conclave_tree",
+    "predicate": "currency_source",
+    "value": "Council Points are earned by participating in Conclave Councils; they are spent on Seal nodes.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Official Russian guide; exact earnings depend on council participation."
+  },
+  {
+    "fact_id": "conclave_join_or_host",
+    "subject": "conclave_council",
+    "predicate": "participation_options",
+    "value": "You can join another player's Council if a place is free or create your own Council.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Official Russian guide."
+  },
+  {
+    "fact_id": "conclave_flags_duration",
+    "subject": "conclave_council",
+    "predicate": "flag_effect",
+    "value": "Creating your own Council requires Conclave Flags; the number used affects how long the Council remains active.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Official Russian guide; exact duration scaling not stated."
+  },
+  {
+    "fact_id": "conclave_empty_seat_advice",
+    "subject": "conclave_council",
+    "predicate": "routine_advice",
+    "value": "An available seat in another player's Council is a chance to earn Council Points; the guide recommends participating regularly.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Strategy stated in the official Russian overview; personal value depends on current council rewards."
+  },
+  {
+    "fact_id": "conclave_seal_strength_books",
+    "subject": "conclave_tree",
+    "predicate": "strength_branch",
+    "value": "Strength Seal nodes raise Strength for all Wardens and selected nodes increase Strength gained from Warfare books.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Official Russian guide."
+  },
+  {
+    "fact_id": "conclave_seal_charisma_books",
+    "subject": "conclave_tree",
+    "predicate": "charisma_branch",
+    "value": "Charisma Seal nodes raise Charisma for all Wardens and selected nodes increase Charisma gained from Aesthetics books.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Official Russian guide."
+  },
+  {
+    "fact_id": "conclave_seal_intellect_books",
+    "subject": "conclave_tree",
+    "predicate": "intellect_branch",
+    "value": "Intellect Seal nodes raise Intellect for all Wardens and selected nodes increase Intellect gained from Alchemy books.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Official Russian guide."
+  },
+  {
+    "fact_id": "conclave_seal_will_books",
+    "subject": "conclave_tree",
+    "predicate": "will_branch",
+    "value": "Will Seal nodes raise Will for all Wardens and selected nodes increase Will gained from Occultism books.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Official Russian guide."
+  },
+  {
+    "fact_id": "conclave_node_bonus_types",
+    "subject": "conclave_tree",
+    "predicate": "node_bonus_types",
+    "value": "The tree has fixed attribute bonuses and percentage increases to the matching attribute gained from books.",
+    "status": "official",
+    "source_url": "https://gameofvampires.com/ru/derevo-konklava-obzor/",
+    "comment": "Official Russian guide."
+  },
+  {
+    "fact_id": "academy_channel_has_warden_pet_tiers",
+    "subject": "community_guide_index",
+    "predicate": "tier_lists",
+    "value": "The Academy of Vampires channel's pinned navigation post advertises separate tier-list posts for Wardens and pets.",
+    "status": "community",
+    "source_url": "https://t.me/AcademyVam",
+    "comment": "Observed in the channel on 2026-12-19; this entry records where guidance is indexed, not the tier rankings themselves."
+  },
+  {
+    "fact_id": "academy_channel_has_relationship_calculator",
+    "subject": "community_guide_index",
+    "predicate": "calculator",
+    "value": "The same navigation post links a Closeness and Attraction calculator.",
+    "status": "community",
+    "source_url": "https://t.me/AcademyVam",
+    "comment": "Observed in the channel on 2026-12-19; calculator values should be independently checked before treated as formulas."
+  },
+  {
+    "fact_id": "academy_channel_has_hashtag_search",
+    "subject": "community_guide_index",
+    "predicate": "navigation",
+    "value": "The channel's pinned navigation recommends using hashtag search and points to consultations, recruitment, interserver leaders, server rankings, and capital rankings.",
+    "status": "community",
+    "source_url": "https://t.me/AcademyVam",
+    "comment": "Observed in the channel on 2026-12-19; navigation inventory only."
+  },
+  {
+    "fact_id": "guild_section_unlock_chapter",
+    "subject": "guild_system",
+    "predicate": "unlock",
+    "value": "An older community guide reports the Guild section unlocks after Chapter 15.",
+    "status": "official",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Historical third-party guide; verify current unlock requirement."
+  },
+  {
+    "fact_id": "guild_create_cost_report",
+    "subject": "guild_system",
+    "predicate": "creation_cost",
+    "value": "The older guide reports creating a guild costs 1,500 Diamonds.",
+    "status": "official",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Historical third-party guide; verify current client cost."
+  },
+  {
+    "fact_id": "guild_leave_penalty_report",
+    "subject": "guild_system",
+    "predicate": "leave_penalties",
+    "value": "The older guide reports leaving a guild can impose a 24-hour rejoin delay, remove 50% of Guild Coins, and forfeit fast-ranking rewards.",
+    "status": "official",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Historical third-party guide; conditions/exceptions and current rules may differ."
+  },
+  {
+    "fact_id": "guild_shadow_web_progress",
+    "subject": "guild_progression",
+    "predicate": "shadow_web",
+    "value": "A community guide describes Shadow Web as a guild progression mode where Wardens fight to complete city capture progress.",
+    "status": "official",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Historical guide; mode name, mechanics and rewards may have changed."
+  },
+  {
+    "fact_id": "guild_xp_sources_report",
+    "subject": "guild_progression",
+    "predicate": "xp_sources",
+    "value": "The guide lists battles, guild tasks, guild chests, and member contributions as sources of Guild EXP.",
+    "status": "official",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Historical third-party guide; verify current source list."
+  },
+  {
+    "fact_id": "guild_coins_sources_report",
+    "subject": "guild_progression",
+    "predicate": "coin_sources",
+    "value": "The guide says Guild Coins are earned from guild events and can be exchanged for items in the Guild Shop.",
+    "status": "official",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Historical third-party guide; verify current reward schedule."
+  },
+  {
+    "fact_id": "guild_war_roster_report",
+    "subject": "guild_war",
+    "predicate": "registration",
+    "value": "The older guide describes Guild War as four guilds fighting and says registration requires five participants.",
+    "status": "official",
+    "source_url": "https://ranzo.ru/nasledie-vampirov-gildii-gajd/",
+    "comment": "Historical third-party guide; roster and scheduling can change."
   }
 ]
