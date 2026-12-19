@@ -66,6 +66,14 @@ jobs:
             --queue-dir "$REVIEW_DIR" \
             --decisions ./nocturne/data/reviews/2026-12-19_p0_domain_decisions.json \
             --report "$REVIEW_DIR/review_decisions_validation.json"
+      - name: Validate P1 cross-domain decisions (validation only)
+        env:
+          REVIEW_DIR: ${{ runner.temp }}/nocturne-domain-review
+        run: |
+          python -m nocturne.core_v2.domain_review validate \
+            --queue-dir "$REVIEW_DIR" \
+            --decisions ./nocturne/data/reviews/2026-12-19_p1_cross_domain_decisions.json \
+            --report "$REVIEW_DIR/p1_review_decisions_validation.json"
       - name: Upload prioritized domain review queue
         uses: actions/upload-artifact@v4
         with:
