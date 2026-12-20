@@ -1,4 +1,4 @@
-from deploy.nocturne_ops import summarize_journal
+from deploy import nocturne_ops as ops
 
 
 def test_journal_summary_reports_signatures_without_raw_log_content():
@@ -8,7 +8,7 @@ def test_journal_summary_reports_signatures_without_raw_log_content():
         '2026-12-20T11:02:00+00:00 host app[1]: File "/opt/nocturne/nocturne/bot.py", line 123, in handle',
     ])
 
-    result = summarize_journal(journal)
+    result = ops.summarize_journal(journal)
 
     assert "invalid_json=1" in result
     assert "safe_fallbacks=1" in result
@@ -23,6 +23,18 @@ def test_journal_summary_reports_signatures_without_raw_log_content():
 
 
 def test_empty_journal_is_reported_without_errors():
-    result = summarize_journal("")
+    result = ops.summarize_journal("")
     assert "Journal records scanned: 0" in result
     assert "No recognized warning/error signatures" in result
+
+
+def test_python_virtualenv_is_never_run_as_root(monkeypatch):
+    monkeypatch.setattr(ops.os, "geteuid", lambda: 0)
+    assert ops.python_version_command() == (
+        "runuser", "-u", "optimist", "--", str(ops.PYTHON), "--version"
+    )
+
+
+def test_python_version_runs_directly_when_unprivileged(monkeypatch):
+    monkeypatch.setattr(ops.os, "geteuid", lambda: 1001)
+    assert ops.python_version_command() == (str(ops.PYTHON), "--version")

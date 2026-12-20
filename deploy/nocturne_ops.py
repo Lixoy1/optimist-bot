@@ -122,6 +122,13 @@ def code_fingerprint(root: Path = APP_DIR) -> tuple[str, int] | None:
     return aggregate.hexdigest(), count
 
 
+def python_version_command() -> tuple[str, ...]:
+    """Never execute the application virtualenv interpreter with root privileges."""
+    if os.geteuid() == 0:
+        return ("runuser", "-u", "optimist", "--", str(PYTHON), "--version")
+    return (str(PYTHON), "--version")
+
+
 def print_section(title: str) -> None:
     print(f"\n===== {title} =====")
 
@@ -194,7 +201,7 @@ def main() -> int:
 
     print_section("PYTHON RUNTIME")
     if PYTHON.is_file() and os.access(PYTHON, os.X_OK):
-        version = run_command((str(PYTHON), "--version"), timeout=5)
+        version = run_command(python_version_command(), timeout=5)
         if version:
             print(version.stdout.strip() or version.stderr.strip() or "Python version unavailable.")
         else:
