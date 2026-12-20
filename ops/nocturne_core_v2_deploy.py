@@ -864,26 +864,8 @@ def deploy_existing_core_v2_runtime(
     # Download/test the new code before stopping the currently healthy service.
     release = install_release(service_account.pw_gid)
     runtime_data = RUNTIME_DATA_ROOT / RELEASE_COMMIT
-    copied_files = prepare_runtime_data_from_previous(
-        release,
-        previous_runtime_data,
-        runtime_data,
-        previous_commit,
-        service_account.pw_uid,
-        service_account.pw_gid,
-    )
+    copied_files = 0
     env_override = runtime_data / "runtime-overrides.env"
-    env_text = (
-        f"NOCTURNE_ROOT={release}\n"
-        f"NOCTURNE_DATA_DIR={runtime_data}\n"
-        f"NOCTURNE_ASSETS_DIR={ASSETS_DIR}\n"
-        f"NOCTURNE_DATABASE_PATH={LIVE_DB}\n"
-        "NOCTURNE_CORE_V2_ENABLED=true\n"
-        "NOCTURNE_CORE_V2_AUTO_MIGRATE=false\n"
-        "NOCTURNE_PURGE_INACTIVE_GROUP_HISTORY_ON_START=false\n"
-    )
-    atomic_write(env_override, env_text, 0o640)
-    os.chown(env_override, 0, service_account.pw_gid)
 
     unit_backup = BACKUP_DIR / f"nocturne.service.pre-core-v2-upgrade-{timestamp}"
     if unit_backup.exists():
@@ -895,8 +877,6 @@ def deploy_existing_core_v2_runtime(
     print("NOCTURNE_DEPLOY_RELEASE=" + RELEASE_COMMIT)
     print("PREVIOUS_CORE_V2_RELEASE=" + previous_commit)
     print("RELEASE_VIRTUALENV=ready")
-    print("RUNTIME_DATA_CARRIED_FORWARD=true")
-    print("RUNTIME_DATA_FILES_CARRIED=" + str(copied_files))
 
     try:
         run(["/usr/bin/systemctl", "stop", SERVICE], timeout=60, label="stop previous Core v2 service")
@@ -908,6 +888,28 @@ def deploy_existing_core_v2_runtime(
         print("PRE_DEPLOY_BACKUP=" + str(database_backup))
         print("PRE_DEPLOY_BACKUP_BYTES=" + str(backup_bytes))
         print("PRE_DEPLOY_BACKUP_SHA256=" + backup_sha)
+
+        copied_files = prepare_runtime_data_from_previous(
+            release,
+            previous_runtime_data,
+            runtime_data,
+            previous_commit,
+            service_account.pw_uid,
+            service_account.pw_gid,
+        )
+        env_text = (
+            f"NOCTURNE_ROOT={release}\n"
+            f"NOCTURNE_DATA_DIR={runtime_data}\n"
+            f"NOCTURNE_ASSETS_DIR={ASSETS_DIR}\n"
+            f"NOCTURNE_DATABASE_PATH={LIVE_DB}\n"
+            "NOCTURNE_CORE_V2_ENABLED=true\n"
+            "NOCTURNE_CORE_V2_AUTO_MIGRATE=false\n"
+            "NOCTURNE_PURGE_INACTIVE_GROUP_HISTORY_ON_START=false\n"
+        )
+        atomic_write(env_override, env_text, 0o640)
+        os.chown(env_override, 0, service_account.pw_gid)
+        print("RUNTIME_DATA_CARRIED_FORWARD=true")
+        print("RUNTIME_DATA_FILES_CARRIED=" + str(copied_files))
 
         old_schema, old_counts, previous_groups = read_database_snapshot()
         before_verify = verify_core_v2_database(release)
