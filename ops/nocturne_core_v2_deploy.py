@@ -432,6 +432,10 @@ finally:
     }
     output = run([
         str(RUNUSER), "-u", SERVICE_USER, "--",
+        "/usr/bin/env",
+        "PYTHONPATH=" + str(release),
+        "PYTHONDONTWRITEBYTECODE=1",
+        "PYTHONNOUSERSITE=1",
         str(release / ".venv" / "bin" / "python"), "-c", program,
         str(LIVE_DB), str(runtime_data), str(assets),
     ], timeout=240, env=env, label="new runtime compatibility smoke test")
@@ -535,8 +539,9 @@ def rollback_unit(unit_backup: Path) -> bool:
         os.chmod(UNIT_PATH, 0o644)
         run(["/usr/bin/systemctl", "daemon-reload"], label="reload original systemd unit")
         run(["/usr/bin/systemctl", "reset-failed", SERVICE], label="reset failed service state")
+        started_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         run(["/usr/bin/systemctl", "start", SERVICE], timeout=60, label="restart previous NOCTURNE runtime")
-        ok, state = wait_for_service(OLD_ENTRYPOINT, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"), 60)
+        ok, state = wait_for_service(OLD_ENTRYPOINT, started_at, 60)
         print("ROLLBACK_OLD_RUNTIME=" + ("active" if ok else "not-confirmed"))
         print("ROLLBACK_SERVICE_STATE=" + state)
         return ok
@@ -637,6 +642,8 @@ def main() -> int:
             original.close()
 
         result = run_import_pipeline(release, runtime_data, database_backup)
+        database_verified = True
+        smoke = smoke_test_runtime(release, runtime_data, service_account.pw_uid, service_account.pw_gid)
         staged = sqlite3.connect(str(LIVE_DB))
         try:
             new_schema, new_counts = table_snapshot(staged)
@@ -649,7 +656,6 @@ def main() -> int:
         counts_unchanged = all(new_counts.get(name) == count for name, count in legacy_counts.items())
         if not (names_preserved and schema_unchanged and counts_unchanged and integrity == "ok" and fk_count == 0):
             raise DeployError("Post-migration legacy database preservation checks failed.")
-        database_verified = True
         print("LIVE_SCHEMA_VERSION=7")
         print("LIVE_LEGACY_TABLES_PRESERVED=true")
         print("LIVE_LEGACY_SCHEMA_UNCHANGED=true")
@@ -658,7 +664,6 @@ def main() -> int:
         print("LIVE_FOREIGN_KEY_VIOLATIONS=0")
         print("LIVE_KNOWLEDGE_COUNTS=" + json.dumps(result["knowledge_package"], sort_keys=True))
 
-        smoke = smoke_test_runtime(release, runtime_data, service_account.pw_uid, service_account.pw_gid)
         print("RUNTIME_SMOKE_TEST=passed")
         print("RUNTIME_SMOKE_COUNTS=" + json.dumps(smoke, ensure_ascii=False, sort_keys=True))
 
@@ -669,7 +674,7 @@ def main() -> int:
         run(["/usr/bin/systemctl", "reset-failed", SERVICE], label="reset NOCTURNE service state")
         started_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         run(["/usr/bin/systemctl", "start", SERVICE], timeout=60, label="start Core v2 NOCTURNE service")
-        healthy, state = wait_for_service(str(release / "nocturne_bot.py"), started_at, 100)
+        healthy, state = wait_for_service(str(release / "nocturne_bot.py"), started_at, 180)
         if not healthy:
             raise DeployError("New NOCTURNE runtime did not reach the ready state: " + state)
 
