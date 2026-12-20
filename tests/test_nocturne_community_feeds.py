@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from nocturne.community_feeds import (
     build_channel_post_candidate,
     classify_community_post,
+    extract_calendar_items,
     format_channel_candidate_body,
     is_game_relevant_post,
     resolve_community_channel,
@@ -48,6 +49,60 @@ class CommunityFeedTests(unittest.TestCase):
         self.assertEqual(candidate["category"], "community_forecast")
         self.assertNotIn("12345678901", candidate["text"])
         self.assertEqual(len(candidate["content_hash"]), 64)
+
+
+    def test_explicit_ranking_windows_are_extracted_as_forecasts(self):
+        candidate = build_channel_post_candidate(
+            username="dampirology",
+            chat_id=-100123,
+            message_id=650,
+            text=(
+                "БЫСТРЫЕ РЕЙТИНГИ\n"
+                "Рост таланта\nМой рейтинг: 12\nДо завершения\n"
+                "19/12/2026 00:00:00 – 21/12/2026 22:00:00\n"
+                "Траты летучих мышей\nМой рейтинг: 20\nДо завершения\n"
+                "19/12/2026 00:00:00 – 21/12/2026 22:00:00"
+            ),
+            published_at="2026-12-19T10:00:00+03:00",
+        )
+
+        items = extract_calendar_items(candidate)
+
+        self.assertEqual(len(items), 2)
+        self.assertEqual([item["title"] for item in items], [
+            "Рост таланта", "Траты летучих мышей",
+        ])
+        self.assertEqual([item["item_type"] for item in items], ["ranking", "ranking"])
+        self.assertEqual({item["confidence"] for item in items}, {"forecast"})
+        self.assertEqual(items[0]["starts_at"], "2026-12-19T00:00:00+03:00")
+        self.assertEqual(items[0]["ends_at"], "2026-12-21T22:00:00+03:00")
+        self.assertIn("https://t.me/dampirology/650", items[0]["source_url"])
+
+    def test_event_windows_from_official_channel_are_confirmed(self):
+        candidate = build_channel_post_candidate(
+            username="gov_announcements",
+            chat_id=-100123,
+            message_id=651,
+            text="Ночной музей\n19.12.2026 07:00 – 21.12.2026 22:00",
+            published_at="2026-12-19T06:00:00+03:00",
+        )
+
+        items = extract_calendar_items(candidate)
+
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["title"], "Ночной музей")
+        self.assertEqual(items[0]["item_type"], "event")
+        self.assertEqual(items[0]["confidence"], "confirmed")
+
+    def test_relative_forecasts_without_explicit_date_range_do_not_create_calendar_items(self):
+        candidate = build_channel_post_candidate(
+            username="dampirology",
+            chat_id=-100123,
+            message_id=652,
+            text="Прогноз на завтра: рост талантов и траты летучих мышей.",
+            published_at="2026-12-20T10:00:00+03:00",
+        )
+        self.assertEqual(extract_calendar_items(candidate), [])
 
     def test_non_game_post_is_not_staged(self):
         candidate = build_channel_post_candidate(
