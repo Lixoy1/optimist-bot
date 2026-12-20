@@ -43,9 +43,23 @@ jobs:
           fi
 
           install -d -m 700 "${HOME}/.ssh"
-          printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/nocturne_ops"
+          if [[ "${SSH_PRIVATE_KEY}" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
+            # Backward-compatible path for a correctly pasted multiline OpenSSH key.
+            printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/nocturne_ops"
+          else
+            # Base64 avoids mobile clipboard/editor damage to multiline private keys.
+            if ! printf '%s' "${SSH_PRIVATE_KEY}" | base64 --decode > "${HOME}/.ssh/nocturne_ops"; then
+              echo "::error::NOCTURNE_SSH_PRIVATE_KEY is neither a valid OpenSSH key nor valid base64."
+              exit 1
+            fi
+          fi
+
           printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
           chmod 600 "${HOME}/.ssh/nocturne_ops" "${HOME}/.ssh/known_hosts"
+          if ! ssh-keygen -y -f "${HOME}/.ssh/nocturne_ops" >/dev/null 2>&1; then
+            echo "::error::The decoded SSH private key is invalid. Recreate the secret from the original key file."
+            exit 1
+          fi
 
       - name: Run forced-command diagnostics
         shell: bash
