@@ -27,6 +27,25 @@ def table_snapshot(connection: sqlite3.Connection) -> tuple[dict[str, str | None
     return schema, counts
 
 
+
+def parse_last_json(output: str, label: str) -> dict:
+    """Parse the final JSON document from CLI output that may contain migration notices."""
+    decoder = json.JSONDecoder()
+    documents = []
+    for index, character in enumerate(output):
+        if character != "{":
+            continue
+        try:
+            value, end = decoder.raw_decode(output[index:])
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            documents.append((index, value))
+    if not documents:
+        raise RuntimeError(f"{label}: command did not emit a JSON object")
+    return documents[-1][1]
+
+
 def run_step(label: str, command: list[str], cwd: Path, env: dict[str, str], timeout: int = 300) -> str:
     try:
         result = subprocess.run(
@@ -107,35 +126,35 @@ def main() -> int:
             base = [python, "-m", "nocturne.core_v2", "--database", str(staged_db)]
             data = repo / "nocturne" / "data"
 
-            migration = json.loads(run_step("schema migration", [*base, "migrate"], repo, env))
+            migration = parse_last_json(run_step("schema migration", [*base, "migrate"], repo, env), "schema migration")
             if migration.get("schema_version") != 7 or migration.get("migration") not in {"applied", "already_current"}:
                 raise RuntimeError("Core v2 migration did not install schema version 7.")
 
-            catalog = json.loads(run_step(
+            catalog = parse_last_json(run_step(
                 "Dampir archive import",
                 [*base, "import-dampir", "--data-dir", str(data)],
                 repo, env, timeout=600,
-            ))
+            ), "Dampir archive import")
             if catalog.get("status") != "archive_record_only_not_live_game_confirmation":
                 raise RuntimeError("Dampir catalogue import did not preserve archive-only status.")
 
-            events = json.loads(run_step(
+            events = parse_last_json(run_step(
                 "event catalogue import",
                 [*base, "import-events", "--input", str(data / "events.json")],
                 repo, env, timeout=600,
-            ))
+            ), "event catalogue import")
 
             package = data / "knowledge_base"
             package_cmd = [
                 python, "-m", "nocturne.core_v2.knowledge_package",
                 "--package", str(package), "--database", str(staged_db),
             ]
-            dry_run = json.loads(run_step("knowledge package dry-run", package_cmd, repo, env, timeout=300))
+            dry_run = parse_last_json(run_step("knowledge package dry-run", package_cmd, repo, env, timeout=300), "knowledge package dry-run")
             if not dry_run.get("ok"):
                 raise RuntimeError("Curated knowledge package validation failed.")
-            imported = json.loads(run_step(
+            imported = parse_last_json(run_step(
                 "curated knowledge import", [*package_cmd, "--apply"], repo, env, timeout=600,
-            ))
+            ), "curated knowledge import")
 
             verification = json.loads(run_step("Core v2 verification", [*base, "verify"], repo, env, timeout=300))
             if (
