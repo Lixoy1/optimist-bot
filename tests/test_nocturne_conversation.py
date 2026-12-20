@@ -1,6 +1,7 @@
 import re
 import unittest
 
+from nocturne.bot import build_guide_query
 from nocturne.conversation import is_contextual_followup, resolve_media_target
 
 
@@ -140,6 +141,15 @@ class MediaIntentTests(unittest.TestCase):
         for phrase in ("А книга?", "И свиток?", "Как выглядит его книга?", "А где её взять?"):
             with self.subTest(phrase=phrase):
                 self.assertTrue(is_contextual_followup(phrase))
+
+    def test_short_book_followup_keeps_the_warden_for_guide_retrieval(self):
+        history = [
+            {"role": "user", "content": "Что лить в Рудру?"},
+            {"role": "assistant", "content": "Смотри на её основной атрибут и таланты."},
+        ]
+        query = build_guide_query("А книга?", history)
+        self.assertIn("Рудру", query)
+        self.assertTrue(query.endswith("А книга?"))
 
     def test_standalone_new_question_is_not_a_followup(self):
         self.assertFalse(is_contextual_followup("Сколько стоит книга Силы?"))
