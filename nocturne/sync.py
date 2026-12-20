@@ -29,6 +29,7 @@ ALLOWED_HOSTS = {
 }
 MAX_SOURCE_BYTES = 2_000_000
 MAX_REDIRECTS = 5
+SOURCE_FAILURE_RETRY_HOURS = 6
 REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 MAX_SOURCE_CHARS = 200_000
 MIN_USEFUL_CHARS = 250
@@ -390,7 +391,17 @@ class GuideSyncEngine:
                     min(720, int(source.get("sync_interval_hours") or self.interval_hours)),
                 )
                 checked_at = float(state.get("last_checked_at") or 0)
-                if not force and checked_at and now - checked_at < interval * 3600:
+                last_status = str(state.get("last_status") or "")
+                last_error = state.get("last_error")
+                previous_check_failed = bool(last_error) or (
+                    bool(last_status)
+                    and last_status not in {"unchanged", "candidate_staged", "duplicate"}
+                )
+                effective_interval = (
+                    min(interval, SOURCE_FAILURE_RETRY_HOURS)
+                    if previous_check_failed else interval
+                )
+                if not force and checked_at and now - checked_at < effective_interval * 3600:
                     summary["skipped"] += 1
                     continue
 

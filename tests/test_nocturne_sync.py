@@ -1,6 +1,8 @@
+import time
 import unittest
+from unittest.mock import AsyncMock, patch
 
-from nocturne.sync import GuideSyncEngine
+from nocturne.sync import FetchResult, GuideSyncEngine
 
 
 class GuideSyncTests(unittest.TestCase):
@@ -208,6 +210,64 @@ class RedirectSecurityTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("useful community guide", result.body)
         self.assertEqual(len(session.calls), 4)
         self.assertTrue(all(not call[1]["allow_redirects"] for call in session.calls))
+
+class _FakeSessionContext:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        return False
+
+
+class _FakeRetryStore:
+    def __init__(self, state):
+        self.state = dict(state)
+        self.updates = []
+
+    def get_sync_source_state(self, source_id):
+        return dict(self.state)
+
+    def update_sync_source_state(self, source_id, url, **kwargs):
+        self.updates.append((source_id, url, kwargs))
+        self.state["last_checked_at"] = kwargs.get("checked_at")
+        self.state["last_status"] = kwargs.get("status")
+        self.state["last_error"] = kwargs.get("error")
+
+
+class SyncRetryPolicyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_failed_sources_retry_within_six_hours_not_full_source_interval(self):
+        for age_hours, expected_calls, expected_skips in (
+            (2, 0, 1),
+            (7, 1, 0),
+        ):
+            with self.subTest(age_hours=age_hours):
+                store = _FakeRetryStore({
+                    "last_checked_at": time.time() - age_hours * 3600,
+                    "last_status": "error",
+                    "last_error": "timeout",
+                })
+                engine = GuideSyncEngine(
+                    store=store,
+                    sources=[{
+                        "id": "slow-source",
+                        "url": "https://gameofvampires.com/guide",
+                        "sync_enabled": True,
+                        "sync_interval_hours": 72,
+                    }],
+                )
+                engine._fetch = AsyncMock(return_value=FetchResult(status="unchanged"))
+                with patch(
+                    "nocturne.sync.aiohttp.ClientSession",
+                    return_value=_FakeSessionContext(),
+                ):
+                    with patch("nocturne.sync.asyncio.sleep", new=AsyncMock()):
+                        summary = await engine.check_all()
+
+                self.assertEqual(engine._fetch.await_count, expected_calls)
+                self.assertEqual(summary["skipped"], expected_skips)
+                if expected_calls:
+                    self.assertEqual(summary["unchanged"], 1)
+                    self.assertEqual(store.state["last_status"], "unchanged")
 
 if __name__ == "__main__":
     unittest.main()
