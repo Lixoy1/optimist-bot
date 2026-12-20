@@ -202,7 +202,7 @@ def test_systemd_execstart_parser_returns_only_sanitized_entrypoint():
 
     inline = (
         "{ path=/usr/bin/python3 ; "
-        "argv[]=/usr/bin/python3 -c \\"TOKEN='private'\\" ; "
+        "argv[]=/usr/bin/python3 -c 'TOKEN=private' ; "
         "ignore_errors=no }"
     )
     result = ops.systemd_execstart_entrypoint(inline)
@@ -244,3 +244,18 @@ def test_safe_file_inventory_does_not_follow_symlinks(tmp_path):
     items, stats = result
     assert [item["path"] for item in items] == ["real.sqlite3"]
     assert stats["symlink_files_skipped"] == 1
+
+
+
+def test_process_entrypoint_splits_proc_cmdline_on_nul_bytes(monkeypatch):
+    def fake_read_bytes(path):
+        if str(path) == "/proc/123/cmdline":
+            return b"python\0-u\0nocturne_bot.py\0"
+        raise AssertionError("Unexpected file read")
+
+    monkeypatch.setattr(ops.Path, "read_bytes", fake_read_bytes)
+    monkeypatch.setattr(ops.os, "readlink", lambda _path: str(ops.APP_DIR))
+
+    assert ops.process_entrypoint("123") == (
+        ops.APP_DIR / "nocturne_bot.py"
+    ).as_posix()
