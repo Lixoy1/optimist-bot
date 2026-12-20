@@ -244,6 +244,27 @@ class SQLiteStore:
             );
             CREATE INDEX IF NOT EXISTS idx_game_calendar_active_start
                 ON game_calendar_items(active, starts_at);
+            CREATE TABLE IF NOT EXISTS community_feed_posts (
+                source_id TEXT NOT NULL,
+                post_id INTEGER NOT NULL,
+                content_hash TEXT NOT NULL,
+                published_at TEXT,
+                checked_at REAL NOT NULL,
+                PRIMARY KEY(source_id, post_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS game_ranking_forecasts (
+                source_id TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                source_url TEXT NOT NULL DEFAULT '',
+                published_at TEXT,
+                active INTEGER NOT NULL DEFAULT 1,
+                updated_at REAL NOT NULL,
+                PRIMARY KEY(source_id, position)
+            );
+            CREATE INDEX IF NOT EXISTS idx_game_ranking_forecasts_active
+                ON game_ranking_forecasts(active, source_id, position);
 
             CREATE TABLE IF NOT EXISTS chat_media_settings (
                 chat_id INTEGER PRIMARY KEY,
@@ -1232,7 +1253,7 @@ class SQLiteStore:
         return matching or stickers
 
     def upsert_game_calendar_item(self, item: dict[str, Any]) -> bool:
-        required = ("item_key", "source_id", "source_url", "title", "item_type", "starts_at", "ends_at", "confidence")
+        required = ("item_key", "source_id", "title", "item_type", "starts_at", "ends_at", "confidence")
         if any(not str(item.get(key) or "").strip() for key in required):
             raise ValueError("Calendar item is missing required provenance or date fields.")
         if item["item_type"] not in {"ranking", "event"}:
@@ -1288,6 +1309,113 @@ class SQLiteStore:
             """,
             (now.isoformat(), max(1, min(200, int(limit)))),
         ).fetchall()
+        return [dict(row) for row in rows]
+
+
+    def claim_community_feed_post(
+        self,
+        source_id: str,
+        post_id: int,
+        content_hash: str,
+        published_at: str | None = None,
+    ) -> bool:
+        """Return True for a new or edited public post; unchanged previews are ignored."""
+        source = str(source_id or "").strip()
+        digest = str(content_hash or "").strip()
+        if not source or not digest:
+            return False
+        now = time.time()
+        previous = self.connection.execute(
+            "SELECT content_hash FROM community_feed_posts WHERE source_id=? AND post_id=?",
+            (source, int(post_id)),
+        ).fetchone()
+        if previous and str(previous["content_hash"]) == digest:
+            with self.connection:
+                self.connection.execute(
+                    "UPDATE community_feed_posts SET checked_at=? WHERE source_id=? AND post_id=?",
+                    (now, source, int(post_id)),
+                )
+            return False
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO community_feed_posts(source_id,post_id,content_hash,published_at,checked_at)
+                VALUES(?,?,?,?,?)
+                ON CONFLICT(source_id,post_id) DO UPDATE SET
+                    content_hash=excluded.content_hash,
+                    published_at=excluded.published_at,
+                    checked_at=excluded.checked_at
+                """,
+                (source, int(post_id), digest, str(published_at or "") or None, now),
+            )
+        return True
+
+    def replace_game_ranking_forecasts(
+        self,
+        source_id: str,
+        source_url: str,
+        published_at: str | None,
+        forecasts: list[dict[str, Any]],
+    ) -> bool:
+        """Replace one source's current ordered forecast without inventing event dates."""
+        source = str(source_id or "").strip()
+        normalized = [
+            {
+                "position": max(1, min(99, int(item.get("position") or index))),
+                "title": str(item.get("title") or "").strip()[:180],
+            }
+            for index, item in enumerate(forecasts, start=1)
+            if str(item.get("title") or "").strip()
+        ][:20]
+        if not source or not normalized:
+            return False
+        source_url = str(source_url or "")[:500]
+        published = str(published_at or "") or None
+        existing = self.list_game_ranking_forecasts(source_id=source, limit=30)
+        current_signature = [(int(item["position"]), str(item["title"])) for item in existing]
+        next_signature = [(int(item["position"]), str(item["title"])) for item in normalized]
+        if current_signature == next_signature:
+            return False
+        now = time.time()
+        with self.connection:
+            self.connection.execute(
+                "UPDATE game_ranking_forecasts SET active=0,updated_at=? WHERE source_id=? AND active=1",
+                (now, source),
+            )
+            for item in normalized:
+                self.connection.execute(
+                    """
+                    INSERT INTO game_ranking_forecasts(
+                        source_id,position,title,source_url,published_at,active,updated_at
+                    ) VALUES(?,?,?,?,?,1,?)
+                    ON CONFLICT(source_id,position) DO UPDATE SET
+                        title=excluded.title,
+                        source_url=excluded.source_url,
+                        published_at=excluded.published_at,
+                        active=1,
+                        updated_at=excluded.updated_at
+                    """,
+                    (
+                        source, item["position"], item["title"], source_url,
+                        published, now,
+                    ),
+                )
+        return True
+
+    def list_game_ranking_forecasts(
+        self, *, source_id: str | None = None, limit: int = 40
+    ) -> list[dict[str, Any]]:
+        query = """
+            SELECT source_id,position,title,source_url,published_at,updated_at
+            FROM game_ranking_forecasts WHERE active=1
+        """
+        params: list[Any] = []
+        if source_id:
+            query += " AND source_id=?"
+            params.append(str(source_id))
+        query += " ORDER BY published_at DESC,source_id,position LIMIT ?"
+        params.append(max(1, min(200, int(limit))))
+        rows = self.connection.execute(query, tuple(params)).fetchall()
         return [dict(row) for row in rows]
 
     def prune_guide_documents(self, namespace: str, active_sources: set[str]) -> int:
