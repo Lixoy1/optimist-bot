@@ -332,7 +332,7 @@ def process_entrypoint(pid_text: str) -> str:
 
 
 
-_SAFE_USER_RE = re.compile(r"[a-z_][a-z0-9_-]{0,31]")
+_SAFE_USER_RE = re.compile(r"[a-z_][a-z0-9_-]{0,31}")
 
 
 def process_environment_summary(
