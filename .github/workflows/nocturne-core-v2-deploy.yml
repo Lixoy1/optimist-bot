@@ -47,7 +47,7 @@ jobs:
       - name: Run pinned transactional deployment
         shell: bash
         env:
-          SSH_HOST: __HOST_EXPR__
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
         run: |
           set -euo pipefail
           output="$(ssh -F /dev/null -T \
