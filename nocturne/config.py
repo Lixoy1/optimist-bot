@@ -42,12 +42,12 @@ class Settings:
     easter_eggs_in_groups: bool
     easter_eggs_enabled: bool
     polina_memory_enabled: bool
-    purge_inactive_group_history_on_start: bool = False
     private_memory_owner_ids: tuple[int, ...]
     sync_enabled: bool
     sync_on_start: bool
     sync_interval_hours: int
     admin_user_ids: tuple[int, ...]
+    purge_inactive_group_history_on_start: bool = False
     tavily_api_key: str = ""
     web_search_enabled: bool = True
     web_search_max_results: int = 5
