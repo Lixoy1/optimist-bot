@@ -7,7 +7,7 @@ from deploy import nocturne_ops as ops
 def test_release_pins_match_the_audited_integration_branch():
     assert ops.REHEARSAL_BRANCH == ops.DEPLOY_BRANCH
     assert ops.REHEARSAL_COMMIT == ops.DEPLOY_COMMIT == (
-        "8fbe1db989a6c755386869d23e803e695b4a2505"
+        "972cbde20c9e1e2291684c33610bf94b5d4d17ee"
     )
 
 
