@@ -1391,10 +1391,11 @@ class SQLiteStore:
         next_signature = sorted(
             (int(item["position"]), str(item["title"])) for item in normalized
         )
-        if current_signature == next_signature:
-            return False
+        changed = current_signature != next_signature
         now = time.time()
         with self.connection:
+            # Even an unchanged rotation refreshes its publication time and source
+            # link so it does not expire while the channel keeps reaffirming it.
             self.connection.execute(
                 "UPDATE game_ranking_forecasts SET active=0,updated_at=? WHERE source_id=? AND active=1",
                 (now, source),
@@ -1417,7 +1418,7 @@ class SQLiteStore:
                         published, now,
                     ),
                 )
-        return True
+        return changed
 
     def list_game_ranking_forecasts(
         self, *, source_id: str | None = None, limit: int = 40
@@ -1450,12 +1451,7 @@ class SQLiteStore:
             item["published_at"] = published.isoformat()
             current.append(item)
         current.sort(
-            key=lambda item: (
-                str(item["published_at"]),
-                str(item["source_id"]),
-                int(item["position"]),
-            ),
-            reverse=True,
+            key=lambda item: (str(item["source_id"]), int(item["position"]))
         )
         return current[:max(1, min(200, int(limit)))]
 
@@ -1493,13 +1489,13 @@ class SQLiteStore:
                     """,
                     (source, item["title"]),
                 ).fetchone()
-                if (
+                same_forecast = bool(
                     existing
                     and str(existing["expected_date"]) == item["expected_date"]
                     and str(existing["confidence"]) == item["confidence"]
-                ):
-                    continue
-                changed = True
+                )
+                if not same_forecast:
+                    changed = True
                 self.connection.execute(
                     """
                     INSERT INTO game_event_forecasts(
