@@ -71,7 +71,8 @@ log = logging.getLogger(__name__)
 
 POLINA_PUBLIC_REACTION_CATEGORIES = frozenset({
     "polina_game", "polina_playing", "polina_affect", "polina_praise", "polya_greeting", "polina_name",
-    "polina_beauty", "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream",
+    "polina_beauty", "polina_green_eyes", "polina_petname", "memory",
+    "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream",
 })
 
 SOURCE_REQUEST_RE = re.compile(
@@ -320,14 +321,17 @@ def build_guide_query(user_text: str, history: list[dict], *, max_messages: int 
 
 POLINA_MEMORY_TRIGGER_RE = re.compile(
     r"(?:полин\w*|пол(?:я|е|ю|ей|ею)\b|poison|banshee|банш\w*|баньш\w*|бэнш\w*|"
-    r"омут|луна|скучаю\s+по\s+ней|любил\s+полин|"
+    r"омут|луна|пусечк\w*|зел[её]н\w*\s+(?:глаз\w*|взгляд\w*)|"
+    r"изумруд\w*\s+(?:глаз\w*|взгляд\w*)|"
+    r"скучаю\s+по\s+ней|любил\s+полин|"
     r"что\s+помнишь\s+о\s+ней|какая\s+она\s+была|"
     r"каким\s+я\s+е[её]\s+помню)",
     re.IGNORECASE,
 )
 POLINA_FOLLOWUP_RE = re.compile(
     r"(?:кто\s+она|какая\s+она|какой\s+она|что\s+о\s+ней|"
-    r"что\s+помнишь|ты\s+помнишь|ты\s+любил|она\s+была|"
+    r"что\s+помнишь|ты\s+помнишь|ты\s+любил|скуча\w*|до\s+сих\s+пор|любишь|"
+    r"что\s+чувствуешь|она\s+была|"
     r"расскажи\s+о\s+ней|почему\s+она)",
     re.IGNORECASE,
 )
@@ -2838,8 +2842,9 @@ class NocturneApplication:
             polina_entries = self.polina_chronicle.retrieve(polina_query, limit=5)
             lore_lines = [
                 "OWNER-APPROVED CHARACTER CANON (memory_id=legend:polina_core): "
-                "Луна и «Омут» — заданные владельцем литературные мотивы этой истории. "
-                "Образ прекрасных глаз допустим без указания цвета. Это стилистический "
+                "Луна, «Омут», зелёные глаза и ласковое «пусечка» — заданные владельцем "
+                "литературные мотивы этой истории. Зелёный взгляд допустим только как образ "
+                "публичной легенды, не как проверенная биография реального человека. Это стилистический "
                 "канон персонажа, а не утверждение о реальном человеке или доказательство "
                 "конкретного события."
             ]
