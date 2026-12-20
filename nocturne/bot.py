@@ -675,12 +675,7 @@ class NocturneApplication:
                     await self._delete_panel_message(message)
                     return
                 if action in {"reminders", "reminders-on", "reminders-off"}:
-                    try:
-                        member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
-                        status = str(getattr(member.status, "value", member.status))
-                    except Exception:
-                        status = "member"
-                    if status not in {"administrator", "creator"}:
+                    if not await self._is_group_admin(message.chat.id, query.from_user.id):
                         await query.answer(
                             "Управлять оповещениями группы могут только администраторы.",
                             show_alert=True,
@@ -760,12 +755,7 @@ class NocturneApplication:
             if action not in {"on", "off"}:
                 await query.answer("Неизвестное действие.", show_alert=True)
                 return
-            try:
-                member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
-                status = str(getattr(member.status, "value", member.status))
-            except Exception:
-                status = "member"
-            if status not in {"administrator", "creator"}:
+            if not await self._is_group_admin(message.chat.id, query.from_user.id):
                 await query.answer(
                     "Включать и выключать оповещения группы могут только администраторы.",
                     show_alert=True,
@@ -788,12 +778,7 @@ class NocturneApplication:
                 await query.answer()
                 await self._delete_panel_message(message)
                 return
-            try:
-                member = await self.bot.get_chat_member(message.chat.id, query.from_user.id)
-                status = str(getattr(member.status, "value", member.status))
-            except Exception:
-                status = "member"
-            if status not in {"administrator", "creator"}:
+            if not await self._is_group_admin(message.chat.id, query.from_user.id):
                 await query.answer("Настройки группы доступны только администраторам.", show_alert=True)
                 return
             current = self.store.get_group_settings(message.chat.id)
@@ -2098,6 +2083,18 @@ class NocturneApplication:
             message.from_user
             and message.from_user.id in self.settings.admin_user_ids
         )
+
+    async def _is_group_admin(self, chat_id: int, user_id: int) -> bool:
+        """Fail closed unless Telegram confirms the caller is a group administrator."""
+        if not chat_id or not user_id:
+            return False
+        try:
+            member = await self.bot.get_chat_member(chat_id, user_id)
+        except Exception as exc:
+            log.info("Could not verify group admin status for %s in %s: %s", user_id, chat_id, exc)
+            return False
+        status = str(getattr(member.status, "value", member.status))
+        return status in {"administrator", "creator"}
 
     @staticmethod
     def _admin_denied_text() -> str:

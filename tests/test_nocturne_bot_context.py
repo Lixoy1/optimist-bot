@@ -137,6 +137,36 @@ class GroupParticipationPolicyTests(unittest.TestCase):
         )
 
 
+class GroupCallbackAdminAuthorizationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_only_telegram_confirmed_administrators_are_authorized(self):
+        for status, expected in (
+            ("administrator", True),
+            ("creator", True),
+            ("member", False),
+            ("restricted", False),
+            ("left", False),
+        ):
+            with self.subTest(status=status):
+                app = object.__new__(NocturneApplication)
+
+                async def get_chat_member(chat_id, user_id, current_status=status):
+                    return SimpleNamespace(status=current_status)
+
+                app.bot = SimpleNamespace(get_chat_member=get_chat_member)
+                self.assertEqual(await app._is_group_admin(-100, 123), expected)
+
+    async def test_missing_identity_or_telegram_error_fails_closed(self):
+        app = object.__new__(NocturneApplication)
+
+        async def raise_error(chat_id, user_id):
+            raise RuntimeError("Telegram unavailable")
+
+        app.bot = SimpleNamespace(get_chat_member=raise_error)
+        self.assertFalse(await app._is_group_admin(-100, 123))
+        self.assertFalse(await app._is_group_admin(0, 123))
+        self.assertFalse(await app._is_group_admin(-100, 0))
+
+
 class GroupSettingsPersistenceTests(unittest.TestCase):
     def test_group_settings_persist_by_chat_and_disable_erases_transcript(self):
         with tempfile.TemporaryDirectory() as temp:
