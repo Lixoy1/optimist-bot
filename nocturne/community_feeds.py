@@ -228,22 +228,46 @@ def extract_relative_event_forecasts(candidate: dict[str, Any]) -> list[dict[str
     except ValueError:
         return []
 
-    title_matches = list(re.finditer(
-        r"(?:событи[еяю]|ивент)\s*[«\"“](?P<title>[^»\"”]{3,120})[»\"”]",
+    event_match = re.search(
+        r"(?:событи[еяю]|ивент)\s*[«\"“]",
         text,
         re.IGNORECASE,
-    ))
-    if not title_matches:
+    )
+    if not event_match:
         return []
+    # The first quoted item follows "event"; additional titles joined by
+    # "and"/comma are part of the same forecast list.
+    event_tail = text[event_match.end() - 1:].splitlines()[0]
+    quote_matches = list(re.finditer(r"[«\"“]([^»\"”]{3,120})[»\"”]", event_tail))
+    if not quote_matches:
+        return []
+    first_quote = quote_matches[0]
+    title_values = [first_quote.group(1)]
+    tail = event_tail[first_quote.end():]
+    while True:
+        extra = re.match(
+            r"\s*(?:и|,|/)\s*[«\"“]([^»\"”]{3,120})[»\"”]",
+            tail,
+            re.IGNORECASE,
+        )
+        if not extra:
+            break
+        title_values.append(extra.group(1))
+        tail = tail[extra.end():]
+
     start_match = re.search(
-        r"(?:старт\w*|начал\w*|начн[её]тся|откроется)\s+"
-        r"(?:уже\s+)?(?P<when>сегодня|завтра|послезавтра)\b",
+        r"(?:"
+        r"(?:старт\w*|начал\w*|начн[её]\w*|откроется)\s+"
+        r"(?:уже\s+)?(?P<when_after>сегодня|завтра|послезавтра)\b"
+        r"|(?P<when_before>сегодня|завтра|послезавтра)\s+"
+        r"(?:уже\s+)?(?:старт\w*|начал\w*|начн[её]\w*|откроется)\b"
+        r")",
         text,
         re.IGNORECASE,
     )
     if not start_match:
         return []
-    relative = start_match.group("when").casefold()
+    relative = str(start_match.group("when_after") or start_match.group("when_before")).casefold()
     offset = {"сегодня": 0, "завтра": 1, "послезавтра": 2}[relative]
     expected_date = (published_at + timedelta(days=offset)).date().isoformat()
     confidence = (
@@ -253,8 +277,8 @@ def extract_relative_event_forecasts(candidate: dict[str, Any]) -> list[dict[str
     )
     results = []
     seen_titles: set[str] = set()
-    for title_match in title_matches:
-        title = re.sub(r"\s+", " ", title_match.group("title")).strip()
+    for value in title_values:
+        title = re.sub(r"\s+", " ", value).strip()
         key = title.casefold()
         if not title or key in seen_titles:
             continue
