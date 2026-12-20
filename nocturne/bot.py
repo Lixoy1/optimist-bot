@@ -74,6 +74,7 @@ from .community_feeds import (
     build_channel_post_candidate,
     extract_calendar_items,
     extract_ranking_forecasts,
+    extract_relative_event_forecasts,
     fetch_public_telegram_posts,
     format_channel_candidate_body,
     initial_in_game_calendar_observations,
@@ -2628,6 +2629,22 @@ class NocturneApplication:
 
         forecasts = extract_ranking_forecasts(candidate)
         forecast_changed = False
+        event_forecasts = extract_relative_event_forecasts(candidate)
+        event_forecast_changed = False
+        if event_forecasts:
+            try:
+                event_forecast_changed = self.store.replace_game_event_forecasts(
+                    source.source_id,
+                    str(candidate.get("source_url") or ""),
+                    candidate.get("published_at"),
+                    event_forecasts,
+                )
+            except Exception as exc:
+                log.warning(
+                    "Could not update date-only event forecasts from %s: %s",
+                    source.source_id,
+                    type(exc).__name__,
+                )
         if forecasts:
             try:
                 forecast_changed = self.store.replace_game_ranking_forecasts(
@@ -2643,18 +2660,20 @@ class NocturneApplication:
                     type(exc).__name__,
                 )
 
-        if calendar_items or forecasts:
+        if calendar_items or forecasts or event_forecasts:
             log.info(
-                "NOCTURNE_EVENT_RADAR source=%s post=%s dated_items=%d new_items=%d forecast_rows=%d forecast_changed=%s",
+                "NOCTURNE_EVENT_RADAR source=%s post=%s dated_items=%d new_items=%d ranking_rows=%d ranking_changed=%s event_rows=%d event_changed=%s",
                 source.source_id,
                 post_label,
                 len(calendar_items),
                 len(new_calendar_items),
                 len(forecasts),
                 forecast_changed,
+                len(event_forecasts),
+                event_forecast_changed,
             )
 
-        if new_calendar_items or forecast_changed:
+        if new_calendar_items or forecast_changed or event_forecast_changed:
             from datetime import datetime
             from zoneinfo import ZoneInfo
             tz = ZoneInfo("Europe/Moscow")
@@ -2682,6 +2701,18 @@ class NocturneApplication:
                     f"{int(item['position'])}. {html.escape(str(item['title']))}"
                     for item in forecasts[:12]
                 )
+            if event_forecast_changed:
+                notice_lines.append("\n<b>Ожидаемые события · без точного времени:</b>")
+                for item in event_forecasts[:8]:
+                    source_label = (
+                        "дата из официального объявления"
+                        if item.get("confidence") == "confirmed"
+                        else "сообщение сообщества"
+                    )
+                    notice_lines.append(
+                        f"• {html.escape(str(item['title']))} — "
+                        f"{html.escape(str(item['expected_date']))} · {source_label}"
+                    )
             source_link = str(candidate.get("source_url") or "")
             if source_link.startswith("https://"):
                 notice_lines.append(
