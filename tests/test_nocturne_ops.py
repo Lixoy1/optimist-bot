@@ -120,7 +120,7 @@ def test_extract_process_entrypoint_exposes_only_app_script_or_safe_module():
     ]) == script
     assert ops.extract_process_entrypoint(["python", "-m", "nocturne.bot"]) == "module:nocturne.bot"
     assert ops.extract_process_entrypoint(["python", "-u", "/tmp/private_runner.py"]) == (
-        "python-script-outside-app-dir"
+        "external-script:/tmp/private_runner.py"
     )
     assert ops.extract_process_entrypoint(["python", "--token", "SECRET"]) == "python-unrecognized-option"
 
