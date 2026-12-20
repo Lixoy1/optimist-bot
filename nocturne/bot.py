@@ -613,6 +613,8 @@ class NocturneApplication:
                     "• Искать по загруженным руководствам и новым материалам сообщества.\\n\\n"
                     "<b>Главные команды</b>\\n"
                     "/start — главное меню\\n"
+                    "/bag — книги, свитки, артефакты и предметы\\n"
+                    "/calendar — рейтинги и игровые события\\n"
                     "/settings — мат, манера, юмор и длина ответа\\n"
                     "/reminders — включить игровые напоминания\\n"
                     "Предметы, артефакты и игровые механики можно искать обычными вопросами.\\n\\n"
@@ -2570,10 +2572,11 @@ class NocturneApplication:
             return
 
         calendar_items = extract_calendar_items(candidate)
-        newly_tracked = 0
+        new_calendar_items = []
         for calendar_item in calendar_items:
             try:
-                newly_tracked += int(self.store.upsert_game_calendar_item(calendar_item))
+                if self.store.upsert_game_calendar_item(calendar_item):
+                    new_calendar_items.append(calendar_item)
             except Exception as exc:
                 log.warning(
                     "Could not index a dated game item from %s: %s",
@@ -2585,8 +2588,46 @@ class NocturneApplication:
                 "NOCTURNE_EVENT_RADAR source=%s parsed=%d new=%d",
                 source.source_id,
                 len(calendar_items),
-                newly_tracked,
+                len(new_calendar_items),
             )
+        if new_calendar_items:
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo("Europe/Moscow")
+            notice_lines = ["📅 <b>Календарь рейтингов и событий обновлён</b>"]
+            for item in new_calendar_items[:8]:
+                start = datetime.fromisoformat(item["starts_at"]).astimezone(tz)
+                end = datetime.fromisoformat(item["ends_at"]).astimezone(tz)
+                kind = "Рейтинг" if item["item_type"] == "ranking" else "Событие"
+                confidence = {
+                    "confirmed": "официальное объявление",
+                    "forecast": "прогноз игроков",
+                    "community": "наблюдение сообщества",
+                }.get(item["confidence"], "данные сообщества")
+                notice_lines.append(
+                    f"\\n<b>{kind}: {html.escape(item['title'])}</b>\\n"
+                    f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК · {confidence}"
+                )
+            source_link = str(candidate.get("source_url") or "")
+            if source_link.startswith("https://"):
+                notice_lines.append(
+                    f'\\n<a href="{html.escape(source_link, quote=True)}">Открыть публикацию</a>'
+                )
+            notice_text = "\\n".join(notice_lines)[:3500]
+            for subscriber_id in self.store.list_reminder_subscribers():
+                try:
+                    await self.bot.send_message(
+                        subscriber_id,
+                        notice_text,
+                        parse_mode="HTML",
+                        disable_web_page_preview=True,
+                    )
+                except Exception as exc:
+                    log.info(
+                        "Could not send calendar update to subscribed chat %s: %s",
+                        subscriber_id,
+                        type(exc).__name__,
+                    )
 
         summary = ""
         try:
