@@ -60,6 +60,22 @@ class UserPreferenceTests(unittest.TestCase):
         self.assertIn("не переноси настройки одного участника", context.lower())
         self.assertIn("обсценная лексика", context.lower())
 
+
+    def test_open_profane_banter_high_humor_profile_is_explicit(self):
+        context = format_user_preference_context({
+            "profanity": "open",
+            "tone": "banter",
+            "length": "detailed",
+            "humor": "high",
+        })
+        self.assertIn("Активный профиль:", context)
+        self.assertIn("мат — свободнее", context)
+        self.assertIn("манера — дружеские подколы", context)
+        self.assertIn("длина — подробно", context)
+        self.assertIn("юмор — больше юмора", context)
+        self.assertIn("заметно более свободную русскую обсценную лексику", context)
+        self.assertIn("добавляй заметный живой юмор", context)
+
     def test_group_prompt_describes_chat_wide_preferences_not_user_preferences(self):
         context = format_group_preference_context({
             "profanity": "off", "tone": "calm", "length": "short", "humor": "low",
