@@ -2397,7 +2397,7 @@ class NocturneApplication:
             lines.append("Пока нет актуальных событий с точными датами.")
 
         if forecasts:
-            lines.extend(["", "<b>Прогноз следующей ротации рейтингов</b>"])
+            lines.extend(["", "<b>Прогноз следующей ротации (рейтинги и события)</b>"])
             latest_by_source: dict[str, list[dict]] = {}
             for item in forecasts:
                 latest_by_source.setdefault(str(item["source_id"]), []).append(item)
@@ -2677,7 +2677,7 @@ class NocturneApplication:
                     f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК · {confidence}"
                 )
             if forecast_changed:
-                notice_lines.append("\n<b>Прогноз следующей ротации рейтингов:</b>")
+                notice_lines.append("\n<b>Прогноз следующей ротации (рейтинги и события):</b>")
                 notice_lines.extend(
                     f"{int(item['position'])}. {html.escape(str(item['title']))}"
                     for item in forecasts[:12]
@@ -3324,7 +3324,7 @@ class NocturneApplication:
                     f"{certainty}; источник: {item.get('source_url') or 'игровой интерфейс'}"
                 )
             if ranking_forecasts:
-                calendar_lines.append("ПРОГНОЗЫ СЛЕДУЮЩЕЙ РОТАЦИИ (НЕ ТОЧНОЕ РАСПИСАНИЕ):")
+                calendar_lines.append("ПРОГНОЗЫ СЛЕДУЮЩЕЙ РОТАЦИИ РЕЙТИНГОВ И СОБЫТИЙ (НЕ ТОЧНОЕ РАСПИСАНИЕ):")
                 for item in ranking_forecasts:
                     calendar_lines.append(
                         f"- {item['source_id']}, позиция {item['position']}: {item['title']}; "
