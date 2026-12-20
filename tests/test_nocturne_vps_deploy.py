@@ -48,18 +48,20 @@ class NocturneVpsDeployTests(unittest.TestCase):
             render_service_unit("[Unit]\nDescription=x\n", Path("/r"), Path("/e"))
 
 
-    def test_release_parent_is_repaired_for_service_group_after_root_umask(self, tmp_path=None):
+    def test_release_parent_is_repaired_for_service_group_after_root_umask(self):
         import stat
+        import tempfile
 
-        parent = Path(tmp_path or self._testMethodName) / "releases"
-        parent.mkdir(parents=True, mode=0o700)
-        parent.chmod(0o700)
+        with tempfile.TemporaryDirectory() as temporary:
+            parent = Path(temporary) / "releases"
+            parent.mkdir(mode=0o700)
+            parent.chmod(0o700)
 
-        with patch.object(deploy.os, "chown") as chown:
-            deploy.ensure_service_group_access(parent, 1234)
+            with patch.object(deploy.os, "chown") as chown:
+                deploy.ensure_service_group_access(parent, 1234)
 
-        self.assertEqual(stat.S_IMODE(parent.stat().st_mode), 0o750)
-        chown.assert_called_once_with(parent, 0, 1234)
+            self.assertEqual(stat.S_IMODE(parent.stat().st_mode), 0o750)
+            chown.assert_called_once_with(parent, 0, 1234)
 
     def test_existing_runtime_data_parent_is_repaired_on_deploy_retry(self):
         import stat
