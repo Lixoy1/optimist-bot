@@ -23,40 +23,40 @@ jobs:
       - name: Validate connection settings and prepare SSH
         shell: bash
         env:
-          SSH_PRIVATE_KEY: \${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
-          SSH_KNOWN_HOSTS: \${{ secrets.NOCTURNE_KNOWN_HOSTS }}
-          SSH_HOST: \${{ vars.NOCTURNE_SSH_HOST }}
+          SSH_PRIVATE_KEY: ${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.NOCTURNE_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
         run: |
           set -Eeuo pipefail
 
-          [[ -n "\${SSH_PRIVATE_KEY}" ]] || { echo "::error::NOCTURNE_SSH_PRIVATE_KEY is missing."; exit 1; }
-          [[ -n "\${SSH_KNOWN_HOSTS}" ]] || { echo "::error::NOCTURNE_KNOWN_HOSTS is missing."; exit 1; }
-          [[ -n "\${SSH_HOST}" && "\${SSH_HOST}" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::NOCTURNE_SSH_HOST is invalid."; exit 1; }
+          [[ -n "${SSH_PRIVATE_KEY}" ]] || { echo "::error::NOCTURNE_SSH_PRIVATE_KEY is missing."; exit 1; }
+          [[ -n "${SSH_KNOWN_HOSTS}" ]] || { echo "::error::NOCTURNE_KNOWN_HOSTS is missing."; exit 1; }
+          [[ -n "${SSH_HOST}" && "${SSH_HOST}" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::NOCTURNE_SSH_HOST is invalid."; exit 1; }
 
-          install -d -m 700 "\${HOME}/.ssh"
-          if [[ "\${SSH_PRIVATE_KEY}" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
-            printf '%s\n' "\${SSH_PRIVATE_KEY}" > "\${HOME}/.ssh/nocturne_ops"
+          install -d -m 700 "${HOME}/.ssh"
+          if [[ "${SSH_PRIVATE_KEY}" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
+            printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/nocturne_ops"
           else
-            printf '%s' "\${SSH_PRIVATE_KEY}" | base64 --decode > "\${HOME}/.ssh/nocturne_ops"
+            printf '%s' "${SSH_PRIVATE_KEY}" | base64 --decode > "${HOME}/.ssh/nocturne_ops"
           fi
-          printf '%s\n' "\${SSH_KNOWN_HOSTS}" > "\${HOME}/.ssh/known_hosts"
-          chmod 600 "\${HOME}/.ssh/nocturne_ops" "\${HOME}/.ssh/known_hosts"
-          ssh-keygen -y -f "\${HOME}/.ssh/nocturne_ops" >/dev/null
+          printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
+          chmod 600 "${HOME}/.ssh/nocturne_ops" "${HOME}/.ssh/known_hosts"
+          ssh-keygen -y -f "${HOME}/.ssh/nocturne_ops" >/dev/null
 
       - name: Create a protected online backup of the active database
         shell: bash
         env:
-          SSH_HOST: \${{ vars.NOCTURNE_SSH_HOST }}
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
         run: |
           set -Eeuo pipefail
           ssh -F /dev/null -T \
-            -i "\${HOME}/.ssh/nocturne_ops" \
+            -i "${HOME}/.ssh/nocturne_ops" \
             -o IdentitiesOnly=yes \
             -o BatchMode=yes \
             -o PreferredAuthentications=publickey \
             -o PasswordAuthentication=no \
             -o KbdInteractiveAuthentication=no \
             -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="\${HOME}/.ssh/known_hosts" \
+            -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
             -o ConnectTimeout=10 \
-            "nocturne-ops@\${SSH_HOST}" "backup-live-db"
+            "nocturne-ops@${SSH_HOST}" "backup-live-db"
