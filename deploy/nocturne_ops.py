@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import stat
 import subprocess
 from datetime import datetime, timezone
@@ -242,30 +243,70 @@ _PATH_PROBES = (
 )
 
 
-def extract_process_entrypoint(argv: Sequence[str]) -> str:
-    """Return only a sanitized script/module identifier, never raw process arguments."""
+def extract_process_entrypoint(argv: Sequence[str], cwd: Path = APP_DIR) -> str:
+    """Return only a sanitized Python script/module identifier, never raw arguments."""
     values = [str(value) for value in argv]
-    for index, value in enumerate(values[:-1]):
+    if not values:
+        return "python-no-process-arguments"
+
+    index = 1  # argv[0] is the interpreter executable.
+    while index < len(values):
+        value = values[index]
+        if value in {"-c", "--command"}:
+            return "python-inline"
         if value == "-m":
-            module = values[index + 1]
+            module = values[index + 1] if index + 1 < len(values) else ""
             if re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", module):
                 return "module:" + module
             return "module:unavailable"
-
-    for value in values:
-        if not value.startswith("/") or not value.lower().endswith(".py"):
+        if value == "--":
+            index += 1
+            break
+        if value in {"-W", "-X"}:
+            index += 2
             continue
-        candidate = Path(os.path.normpath(value))
+        if value in {"-u", "-B", "-s", "-S", "-E", "-I", "-O", "-OO", "-q", "-b"}:
+            index += 1
+            continue
+        if value.startswith("-"):
+            index += 1
+            continue
+        if value == "-":
+            return "python-stdin"
+
+        candidate_path = Path(value)
+        if not candidate_path.is_absolute():
+            candidate_path = cwd / candidate_path
+        candidate = Path(os.path.abspath(os.path.normpath(str(candidate_path))))
         try:
-            candidate.relative_to(APP_DIR)
+            relative = candidate.relative_to(APP_DIR)
         except ValueError:
             return "python-script-outside-app-dir"
-        return candidate.as_posix()
-    return "not-identified"
+        if candidate.suffix.lower() == ".py":
+            return (APP_DIR / relative).as_posix()
+        return "python-script-nonpy"
+    return "python-no-script-argument"
+
+
+def systemd_execstart_entrypoint(value: str) -> str:
+    """Parse systemd's ExecStart property, then expose only a safe entrypoint label."""
+    if not value:
+        return "unavailable"
+    match = re.search(
+        r"argv\[\]=(.*?)(?:\s*;\s*[A-Za-z_][A-Za-z0-9_]*=|\s*}\s*$)",
+        value,
+    )
+    if not match:
+        return "systemd-execstart-unparsed"
+    try:
+        argv = shlex.split(match.group(1), posix=True)
+    except ValueError:
+        return "systemd-execstart-unparsed"
+    return extract_process_entrypoint(argv)
 
 
 def process_entrypoint(pid_text: str) -> str:
-    """Read procfs argv but expose only a script path under APP_DIR or a safe module name."""
+    """Read procfs argv but expose only an app-local script/module identifier."""
     if not pid_text.isdigit() or int(pid_text) <= 0:
         return "unavailable"
     try:
@@ -273,7 +314,11 @@ def process_entrypoint(pid_text: str) -> str:
     except OSError:
         return "unavailable"
     argv = [os.fsdecode(part) for part in raw.split(b"\\0") if part]
-    return extract_process_entrypoint(argv)
+    try:
+        cwd = Path(os.readlink(f"/proc/{pid_text}/cwd"))
+    except OSError:
+        cwd = APP_DIR
+    return extract_process_entrypoint(argv, cwd=cwd)
 
 
 def describe_path_metadata(path: Path, *, include_size: bool = True) -> str:
@@ -364,6 +409,92 @@ def file_layout_summary(root: Path = APP_DIR) -> dict[str, object] | None:
         "top_level": dict(sorted(top_level.items())),
         "extensions": dict(sorted(extensions.items())),
     }
+
+
+_SENSITIVE_PATH_RE = re.compile(
+    r"(?:token|secret|credential|private|password|passwd|cookie|session|auth|oauth|"
+    r"api[_-]?key|\.env|\.pem|\.key|\.crt|backup|dump|\blog\b|config)",
+    re.I,
+)
+_SAFE_PATH_RE = re.compile(r"[A-Za-z0-9._/() -]{1,240}")
+
+
+def safe_file_inventory(
+    root: Path = APP_DIR, limit: int = 80
+) -> tuple[list[dict[str, object]], dict[str, int]] | None:
+    """List bounded filesystem names and metadata only; never open file contents."""
+    if not root.is_dir():
+        return None
+
+    items: list[dict[str, object]] = []
+    stats = {
+        "regular_files_seen": 0,
+        "environment_files_skipped": 0,
+        "sensitive_paths_skipped": 0,
+        "unsafe_names_skipped": 0,
+        "symlink_files_skipped": 0,
+        "excluded_directories": 0,
+        "walk_errors": 0,
+        "truncated_items": 0,
+    }
+
+    def record_walk_error(_error: OSError) -> None:
+        stats["walk_errors"] += 1
+
+    for current, dirs, filenames in os.walk(
+        root, topdown=True, followlinks=False, onerror=record_walk_error
+    ):
+        base = Path(current)
+        included_dirs: list[str] = []
+        for directory in dirs:
+            child = base / directory
+            if directory in _EXCLUDED_DIRS:
+                stats["excluded_directories"] += 1
+            elif child.is_symlink():
+                continue
+            else:
+                included_dirs.append(directory)
+        dirs[:] = sorted(included_dirs)
+
+        for filename in filenames:
+            path = base / filename
+            if path.is_symlink():
+                stats["symlink_files_skipped"] += 1
+                continue
+            relative = path.relative_to(root).as_posix()
+            if filename.startswith(".env"):
+                stats["environment_files_skipped"] += 1
+                continue
+            if _SENSITIVE_PATH_RE.search(relative):
+                stats["sensitive_paths_skipped"] += 1
+                continue
+            if not _SAFE_PATH_RE.fullmatch(relative):
+                stats["unsafe_names_skipped"] += 1
+                continue
+            try:
+                metadata = path.lstat()
+            except OSError:
+                continue
+            if not stat.S_ISREG(metadata.st_mode):
+                continue
+            stats["regular_files_seen"] += 1
+            if len(items) >= max(0, limit):
+                stats["truncated_items"] += 1
+                continue
+            modified = datetime.fromtimestamp(
+                metadata.st_mtime, timezone.utc
+            ).strftime("%Y-%m-%dT%H:%M:%SZ")
+            items.append({
+                "path": relative,
+                "bytes": metadata.st_size,
+                "uid": metadata.st_uid,
+                "gid": metadata.st_gid,
+                "mode": f"{stat.S_IMODE(metadata.st_mode):04o}",
+                "modified_utc": modified,
+            })
+
+    items.sort(key=lambda item: str(item["path"]))
+    return items, stats
 
 
 def expected_path_inventory() -> list[tuple[str, str]]:
@@ -461,9 +592,19 @@ def main() -> int:
                 print(f"{label}: {os.readlink(link)}")
             except OSError:
                 print(f"{label}: unavailable")
-        print("Application entrypoint: " + process_entrypoint(pid_text))
+        print("Application entrypoint (process argv): " + process_entrypoint(pid_text))
     else:
         print("Main process is not running or PID is unavailable.")
+
+    execstart = run_command((
+        "systemctl", "show", SERVICE, "--property=ExecStart", "--value",
+    ))
+    print(
+        "Application entrypoint (systemd ExecStart): "
+        + systemd_execstart_entrypoint(execstart.stdout.strip())
+        if execstart and execstart.returncode == 0
+        else "Application entrypoint (systemd ExecStart): unavailable"
+    )
 
     print_section("PYTHON RUNTIME")
     if PYTHON.is_file() and os.access(PYTHON, os.X_OK):
@@ -498,6 +639,27 @@ def main() -> int:
         print("Layout walk errors=" + str(layout_stats["walk_errors"]))
     else:
         print("Deployment layout unavailable.")
+
+    print_section("SAFE FILE INVENTORY (NAMES AND METADATA ONLY)")
+    safe_inventory = safe_file_inventory()
+    if safe_inventory:
+        file_items, file_stats = safe_inventory
+        for item in file_items:
+            print(
+                f"path={item['path']!r} bytes={item['bytes']} "
+                f"uid={item['uid']} gid={item['gid']} mode={item['mode']} "
+                f"modified_utc={item['modified_utc']}"
+            )
+        print("Inventory regular files seen=" + str(file_stats["regular_files_seen"]))
+        print("Inventory environment files skipped=" + str(file_stats["environment_files_skipped"]))
+        print("Inventory sensitive paths skipped=" + str(file_stats["sensitive_paths_skipped"]))
+        print("Inventory unsafe names skipped=" + str(file_stats["unsafe_names_skipped"]))
+        print("Inventory symlink files skipped=" + str(file_stats["symlink_files_skipped"]))
+        print("Inventory excluded directories=" + str(file_stats["excluded_directories"]))
+        print("Inventory truncated items=" + str(file_stats["truncated_items"]))
+        print("Inventory walk errors=" + str(file_stats["walk_errors"]))
+    else:
+        print("Safe file inventory unavailable.")
 
     print_section("INSTALLED CODE FINGERPRINT")
     inventory = code_file_inventory()
