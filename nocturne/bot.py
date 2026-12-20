@@ -169,12 +169,11 @@ def resolve_portrait_gender(kind: str, user_text: str, default: str = "male") ->
     if kind != "lovers":
         return default
     text = (user_text or "").casefold()
-    if re.search(r"\\b(?:female|женск\\w*|девушк\\w*|она|её|ее)\\b", text):
+    if re.search(r"\b(?:female|женск\w*|девушк\w*|она|её|ее)\b", text):
         return "female"
-    if re.search(r"\\b(?:male|мужск\\w*|парень)\\b", text):
+    if re.search(r"\b(?:male|мужск\w*|парень)\b", text):
         return "male"
     return default
-
 
 def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
     """Resolve an explicit catalogue image request for a character or inventory item."""
