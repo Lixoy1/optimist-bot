@@ -1,4 +1,4 @@
-post_rollback_read_only_check=true
-expected_release_commit=70773085a7f70fc2469208f5452c1c0e2f798795
-requested_at=2026-12-20T16:47:00Z
-purpose=verify_automatic_rollback_after_wrong_entrypoint_readiness_failure
+Read-only post-rollback and pre-upgrade diagnostics. Do not restart services or modify files.
+expected_release_commit=464f90a3b2ec08b26db0f153c037dbb4909ef327
+requested_at=2026-12-20T17:02:00Z
+purpose=verify_active_core_v2_before_fresh_backup_and_upgrade_retry
