@@ -2,6 +2,7 @@ import json
 import time
 import unittest
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 from pathlib import Path
 import tempfile
 
@@ -412,6 +413,55 @@ class PlayerContextFreshnessTests(unittest.TestCase):
         context = NocturneApplication._format_player_context(profile, [])
         self.assertIn("ресурсы", context)
         self.assertNotIn("СТАРЫЙ СНИМОК", context)
+
+
+
+class PanelCleanupTests(unittest.IsolatedAsyncioTestCase):
+    async def test_delete_fallback_replaces_panel_and_removes_inline_buttons(self):
+        app = NocturneApplication.__new__(NocturneApplication)
+        message = SimpleNamespace(
+            message_id=42,
+            delete=AsyncMock(side_effect=RuntimeError("Telegram delete denied")),
+            edit_text=AsyncMock(),
+            edit_reply_markup=AsyncMock(),
+        )
+
+        await app._delete_panel_message(message)
+
+        message.delete.assert_awaited_once()
+        message.edit_text.assert_awaited_once_with(
+            "✅ Настройки сохранены. Панель закрыта.",
+            reply_markup=None,
+        )
+        message.edit_reply_markup.assert_not_awaited()
+
+    async def test_button_fallback_is_used_when_panel_text_cannot_be_edited(self):
+        app = NocturneApplication.__new__(NocturneApplication)
+        message = SimpleNamespace(
+            message_id=43,
+            delete=AsyncMock(side_effect=RuntimeError("Telegram delete denied")),
+            edit_text=AsyncMock(side_effect=RuntimeError("Telegram edit denied")),
+            edit_reply_markup=AsyncMock(),
+        )
+
+        await app._delete_panel_message(message)
+
+        message.edit_reply_markup.assert_awaited_once_with(reply_markup=None)
+
+    async def test_successful_panel_delete_does_not_edit_the_message(self):
+        app = NocturneApplication.__new__(NocturneApplication)
+        message = SimpleNamespace(
+            message_id=44,
+            delete=AsyncMock(),
+            edit_text=AsyncMock(),
+            edit_reply_markup=AsyncMock(),
+        )
+
+        await app._delete_panel_message(message)
+
+        message.delete.assert_awaited_once()
+        message.edit_text.assert_not_awaited()
+        message.edit_reply_markup.assert_not_awaited()
 
 
 class UsageTelemetryPrivacyTests(unittest.TestCase):
