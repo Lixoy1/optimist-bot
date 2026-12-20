@@ -59,6 +59,108 @@ GUIDE_RE = re.compile(r"(?:гайд|совет\w*|стратег\w*|как лу�
 UPDATE_RE = re.compile(r"(?:обновлени\w*|патч|верси\w* игры|техническ\w* работ|изменени\w* в игре)", re.IGNORECASE)
 
 
+
+CALENDAR_RANGE_RE = re.compile(
+    r"(?P<start_date>\d{1,2}[./]\d{1,2}[./]\d{4})\s+"
+    r"(?P<start_time>\d{1,2}:\d{2})(?::\d{2})?\s*"
+    r"(?:-|–|—|до)\s*"
+    r"(?P<end_date>\d{1,2}[./]\d{1,2}[./]\d{4})\s+"
+    r"(?P<end_time>\d{1,2}:\d{2})(?::\d{2})?",
+    re.IGNORECASE,
+)
+CALENDAR_META_RE = re.compile(
+    r"(?:мой рейтинг|до завершения|завершени[ея]|осталось|перейти|"
+    r"межсервер|быстрые рейтинги|события|горяч)",
+    re.IGNORECASE,
+)
+
+
+def extract_calendar_items(candidate: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract only explicit date ranges; never invent dates from relative forecasts."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    text = str(candidate.get("text") or "")
+    lines = text.splitlines()
+    source_id = str(candidate.get("source_id") or "")
+    source_type = str(candidate.get("source_type") or "")
+    confidence = (
+        "confirmed" if source_type == "official_community"
+        else "forecast" if source_type == "ranking_forecast_channel"
+        or candidate.get("category") == "community_forecast"
+        else "community"
+    )
+    items: list[dict[str, Any]] = []
+    timezone = ZoneInfo("Europe/Moscow")
+
+    for line_index, line in enumerate(lines):
+        match = CALENDAR_RANGE_RE.search(line)
+        if not match:
+            continue
+        parsed = None
+        for date_format in ("%d/%m/%Y %H:%M", "%d.%m.%Y %H:%M"):
+            try:
+                start = datetime.strptime(
+                    f"{match.group('start_date')} {match.group('start_time')}", date_format
+                )
+                end = datetime.strptime(
+                    f"{match.group('end_date')} {match.group('end_time')}", date_format
+                )
+                parsed = (start, end)
+                break
+            except ValueError:
+                continue
+        if parsed is None:
+            continue
+        start, end = parsed
+        if end <= start:
+            continue
+
+        previous = lines[max(0, line_index - 8):line_index]
+        last_previous_range = max(
+            (index for index, value in enumerate(previous) if CALENDAR_RANGE_RE.search(value)),
+            default=-1,
+        )
+        previous = previous[last_previous_range + 1:]
+        title = next(
+            (
+                re.sub(r"\s+", " ", value).strip(" 🩸🔥⚙️📖🦇✨⭐️❄️🎁")
+                for value in reversed(previous)
+                if value.strip()
+                and not CALENDAR_META_RE.search(value)
+                and len(value.strip()) >= 3
+                and not re.fullmatch(r"[\d\s:./-]+", value.strip())
+            ),
+            "",
+        )
+        if not title:
+            continue
+        surrounding = " ".join(previous + [line]).casefold()
+        item_type = (
+            "ranking"
+            if re.search(r"рейтин|ranking|рост таланта|траты летучих мыш", surrounding)
+            else "event"
+        )
+        start = start.replace(tzinfo=timezone)
+        end = end.replace(tzinfo=timezone)
+        identity = "|".join((
+            source_id, title.casefold(), start.isoformat(), end.isoformat(), item_type,
+        ))
+        item_key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+        items.append({
+            "item_key": item_key,
+            "source_id": source_id,
+            "source_url": str(candidate.get("source_url") or ""),
+            "title": title[:180],
+            "item_type": item_type,
+            "starts_at": start.isoformat(),
+            "ends_at": end.isoformat(),
+            "confidence": confidence,
+            "published_at": candidate.get("published_at"),
+        })
+    return items
+
+
 def normalize_channel_username(username: str | None) -> str:
     return str(username or "").strip().lstrip("@").casefold()
 
