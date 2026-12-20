@@ -109,6 +109,17 @@ class MediaIntentTests(unittest.TestCase):
         self.assertEqual(target.kind, "items")
         self.assertEqual(target.entity["id"], 3140)
 
+    def test_generic_looks_request_keeps_book_type_from_previous_turn(self):
+        history = [
+            {"role": "user", "content": "Что лить в Рудру?"},
+            {"role": "assistant", "content": "Для Рудры основная книга — по атрибуту Сила."},
+            {"role": "user", "content": "А книга?"},
+        ]
+        target = resolve_media_target(self.knowledge, "Как выглядит?", history)
+        self.assertIsNotNone(target)
+        self.assertEqual(target.kind, "items")
+        self.assertEqual(target.entity["id"], 3140)
+
     def test_ambiguous_book_request_does_not_guess_an_image(self):
         target = resolve_media_target(self.knowledge, "Как выглядит книга?", [])
         self.assertIsNone(target)
