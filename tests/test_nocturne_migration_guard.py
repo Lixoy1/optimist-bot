@@ -33,6 +33,20 @@ class MigrationGuardTests(unittest.TestCase):
             settings = Settings.from_env()
         self.assertTrue(settings.core_v2_auto_migrate)
 
+    def test_inactive_group_history_is_preserved_by_default(self):
+        with patch.dict("os.environ", {}, clear=True):
+            settings = Settings.from_env()
+        self.assertFalse(settings.purge_inactive_group_history_on_start)
+
+    def test_inactive_group_history_purge_requires_explicit_true(self):
+        with patch.dict(
+            "os.environ",
+            {"NOCTURNE_PURGE_INACTIVE_GROUP_HISTORY_ON_START": "true"},
+            clear=True,
+        ):
+            settings = Settings.from_env()
+        self.assertTrue(settings.purge_inactive_group_history_on_start)
+
     def test_approved_english_guide_translation_is_enabled_by_default(self):
         with patch.dict("os.environ", {}, clear=True):
             settings = Settings.from_env()
