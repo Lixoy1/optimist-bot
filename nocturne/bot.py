@@ -2363,6 +2363,7 @@ class NocturneApplication:
     def _calendar_text(self) -> str:
         items = self.store.list_game_calendar_items(limit=30)
         forecasts = self.store.list_game_ranking_forecasts(limit=40)
+        event_forecasts = self.store.list_game_event_forecasts(limit=40)
         from datetime import datetime
         from zoneinfo import ZoneInfo
         tz = ZoneInfo("Europe/Moscow")
@@ -2422,6 +2423,36 @@ class NocturneApplication:
                     )
         else:
             lines.extend(["", "Прогнозы следующей ротации пока не получены."])
+
+        if event_forecasts:
+            lines.extend(["", "<b>Ожидаемые события · точное время не указано</b>"])
+            latest_by_source: dict[str, list[dict]] = {}
+            for item in event_forecasts:
+                latest_by_source.setdefault(str(item["source_id"]), []).append(item)
+            for source_id, rows in latest_by_source.items():
+                source_name = {
+                    "academy_vampires": "Академия Вампиров",
+                    "dampirology": "Дампирология",
+                    "gov_announcements": "Официальные объявления",
+                }.get(source_id, source_id)
+                lines.append(f"\n{html.escape(source_name)}")
+                for item in rows:
+                    certainty = (
+                        "официальный анонс"
+                        if item.get("confidence") == "confirmed"
+                        else "сообщение сообщества"
+                    )
+                    lines.append(
+                        f"• {html.escape(str(item['title']))} — "
+                        f"{html.escape(str(item['expected_date']))} · {certainty}"
+                    )
+                source_url = str(rows[0].get("source_url") or "")
+                if source_url.startswith("https://"):
+                    lines.append(
+                        f'<a href="{html.escape(source_url, quote=True)}">Источник ожидаемого события</a>'
+                    )
+        else:
+            lines.extend(["", "Предстоящие события без точного времени пока не обнаружены."])
 
         lines.extend([
             "",
