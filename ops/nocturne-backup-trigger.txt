@@ -1,0 +1,2 @@
+Create a WAL-safe local backup of the active NOCTURNE SQLite database. No migration or service restart.
+requested_at=2026-12-20T14:20Z
