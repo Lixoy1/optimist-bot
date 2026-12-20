@@ -269,8 +269,10 @@ def extract_process_entrypoint(argv: Sequence[str], cwd: Path = APP_DIR) -> str:
             index += 1
             continue
         if value.startswith("-"):
-            index += 1
-            continue
+            if value.startswith(("-X", "-W")):
+                index += 1
+                continue
+            return "python-unrecognized-option"
         if value == "-":
             return "python-stdin"
 
