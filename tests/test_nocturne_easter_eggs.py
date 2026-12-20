@@ -104,8 +104,9 @@ class EasterEggTests(unittest.TestCase):
         )
         self.assertIsNotNone(with_context)
         self.assertEqual(with_context.category, "polina_eyes")
-        self.assertNotIn("зелён", with_context.phrase.casefold())
-        self.assertNotIn("изумруд", with_context.phrase.casefold())
+        self.assertIn("зелён", with_context.phrase.casefold())
+        self.assertIn("полин", with_context.phrase.casefold())
+        self.assertIn("люб", with_context.phrase.casefold())
 
     def test_green_eyes_are_a_contextual_public_lore_motif(self):
         self.assertIsNone(
@@ -170,8 +171,9 @@ class EasterEggTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result.category, "polina_beauty")
         self.assertIn("глаза", result.phrase.casefold())
-        self.assertNotIn("зелён", result.phrase.casefold())
-        self.assertNotIn("изумруд", result.phrase.casefold())
+        self.assertIn("зелён", result.phrase.casefold())
+        self.assertIn("полин", result.phrase.casefold())
+        self.assertIn("люб", result.phrase.casefold())
 
     def test_moon_is_a_public_trigger_without_owner_access(self):
         result = self.engine.maybe_react("Луна сегодня особенно красива", now=1000, user_id=77)
