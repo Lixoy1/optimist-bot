@@ -1,9 +1,9 @@
-Authorized production upgrade of the already-running NOCTURNE Core v2 runtime to the audited release. Code-only runtime upgrade; do not rerun database migrations. Preserve exact group_chat_settings and carry runtime data forward.
-release_commit=70773085a7f70fc2469208f5452c1c0e2f798795
+Authorized production upgrade of the already-running NOCTURNE Core v2 runtime to the audited release. Code-only runtime upgrade; do not rerun database migrations. Preserve exact group_chat_settings and carry runtime data forward from a stopped service snapshot.
+release_commit=8fbe1db989a6c755386869d23e803e695b4a2505
 confirmed_group_settings_preservation=true
 confirmed_group_settings_rows=2
-successful_rehearsal_run_id=50651903931
-successful_rehearsal_commit=70773085a7f70fc2469208f5452c1c0e2f798795
-verified_backup_path=/var/backups/nocturne/nocturne-live-20261220T164123Z-156274.sqlite3
-verified_backup_sha256=714d26deff2f85843656c58e960e6203f4a140043cbe23ab3ffcec3a77d0763e
+successful_rehearsal_run_id=50654248534
+successful_rehearsal_commit=8fbe1db989a6c755386869d23e803e695b4a2505
+verified_backup_path=/var/backups/nocturne/nocturne-live-20261220T170356Z-158394.sqlite3
+verified_backup_sha256=5cc0a3d56e7f2fab7ec72db29e0c1381b66899e5e9242f5f0fc7b5f923f53fc2
 production_authorization=explicit_user_instruction_in_conversation
