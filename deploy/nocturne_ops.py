@@ -21,9 +21,9 @@ from typing import Sequence
 SERVICE = "nocturne"
 REHEARSAL_REPO = "https://github.com/Lixoy1/optimist-bot.git"
 REHEARSAL_BRANCH = "integration/nocturne-unified-20261220"
-REHEARSAL_COMMIT = "464f90a3b2ec08b26db0f153c037dbb4909ef327"
+REHEARSAL_COMMIT = "fa118b1f083377625ea0b2145aa1e8b3599a51fe"
 DEPLOY_BRANCH = "integration/nocturne-unified-20261220"
-DEPLOY_COMMIT = "464f90a3b2ec08b26db0f153c037dbb4909ef327"
+DEPLOY_COMMIT = "fa118b1f083377625ea0b2145aa1e8b3599a51fe"
 APP_DIR = Path("/opt/nocturne")
 PYTHON = APP_DIR / "venv" / "bin" / "python"
 JOURNAL_LIMIT = 500
