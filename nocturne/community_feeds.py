@@ -427,8 +427,10 @@ def build_channel_post_candidate(
     title = re.sub(r"\s+", " ", first_line).strip("🩸🔥⚙️📖🦇✨⭐️❄️🎁 ")[:180]
     if not title:
         title = f"Публикация {published_text or message_id}"
+    # Telegram Bot API and the public preview may render the same timestamp
+    # with different offsets. The post ID plus normalized text is a stable edit key.
     digest = hashlib.sha256(
-        f"{source.source_id}\n{message_id}\n{published_text}\n{content}".encode("utf-8")
+        f"{source.source_id}\n{message_id}\n{content}".encode("utf-8")
     ).hexdigest()
     return {
         "source_id": source.source_id,
