@@ -189,6 +189,24 @@ class CommunityFeedTests(unittest.TestCase):
         self.assertNotIn("starts_at", events[0])
         self.assertNotIn("ends_at", events[0])
 
+
+    def test_relative_event_parser_extracts_multiple_quoted_events(self):
+        candidate = build_channel_post_candidate(
+            username="academyvam",
+            chat_id=0,
+            message_id=105,
+            text=(
+                "Завтра стартуют события «Властители Неба» и «Зимний бал»."
+            ),
+            published_at="2026-12-20T18:16:00+03:00",
+        )
+        events = extract_relative_event_forecasts(candidate)
+        self.assertEqual(
+            {item["title"] for item in events},
+            {"Властители Неба", "Зимний бал"},
+        )
+        self.assertEqual({item["expected_date"] for item in events}, {"2026-12-21"})
+
     def test_official_relative_event_announcement_is_confirmed_but_date_only(self):
         candidate = build_channel_post_candidate(
             username="gov_announcements",
