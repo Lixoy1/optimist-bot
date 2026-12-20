@@ -44,7 +44,7 @@ def test_python_version_runs_directly_when_unprivileged(monkeypatch):
 
 
 def test_journal_json_scans_all_priorities_and_hides_private_messages():
-    journal = "\\n".join([
+    journal = "\n".join([
         json.dumps({
             "__REALTIME_TIMESTAMP": "1797764400000000",
             "PRIORITY": "6",
