@@ -10,6 +10,12 @@ from ops.nocturne_core_v2_deploy import parse_last_json, render_service_unit
 
 
 class NocturneVpsDeployTests(unittest.TestCase):
+    def test_currently_deployed_core_v2_release_is_allowlisted_for_next_upgrade(self):
+        self.assertIn(
+            "8fbe1db989a6c755386869d23e803e695b4a2505",
+            deploy.SUPPORTED_PREVIOUS_CORE_V2_RELEASES,
+        )
+
     def test_parser_uses_last_top_level_json_document(self):
         output = (
             '{"migration":"applied","schema_version":7}\n'
