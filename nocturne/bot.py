@@ -3204,13 +3204,15 @@ class NocturneApplication:
                     "Purged %d legacy group messages from chats without an explicit group opt-in.",
                     purged,
                 )
-        user_guides_loaded = self.knowledge.ingest_guides(self.settings.data_dir / "guides")
-        bundled_guides_loaded = self.knowledge.ingest_guides(Path(__file__).parent / "guides")
+        user_guides_loaded = self.knowledge.ingest_guides(self.settings.data_dir / "guides", source_namespace="user_guides")
+        bundled_guides_loaded = self.knowledge.ingest_guides(Path(__file__).parent / "guides", source_namespace="bundled_guides")
         wiki_synthesis_loaded = self.knowledge.ingest_guides(
-            self.settings.data_dir / "knowledge_base"
+            self.settings.data_dir / "knowledge_base",
+            source_namespace="wiki_synthesis",
         )
         research_corpus_loaded = self.knowledge.ingest_guides(
-            Path(__file__).resolve().parents[1] / "knowledge"
+            Path(__file__).resolve().parents[1] / "knowledge",
+            source_namespace="research_corpus",
         )
         log.info(
             "Loaded %d user guide files, %d bundled reference guides, %d Wiki synthesis files and %d research corpus files.",

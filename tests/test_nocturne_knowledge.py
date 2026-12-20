@@ -866,6 +866,74 @@ class SupplementaryGameplayCorpusTests(unittest.TestCase):
                 store.close()
 
 
+class GuideSourceNamespaceTests(unittest.TestCase):
+    def test_namespaced_roots_do_not_overwrite_identical_relative_paths(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            first = root / "first"
+            second = root / "second"
+            for directory in (data, assets, first, second):
+                directory.mkdir()
+            (first / "README.md").write_text("# First root\nFirst content.", encoding="utf-8")
+            (second / "README.md").write_text("# Second root\nSecond content.", encoding="utf-8")
+
+            store = SQLiteStore(root / "namespaces.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                self.assertEqual(knowledge.ingest_guides(first, source_namespace="bundled_guides"), 1)
+                self.assertEqual(knowledge.ingest_guides(second, source_namespace="research_corpus"), 1)
+                rows = store.connection.execute(
+                    "SELECT source,title,body FROM knowledge_documents WHERE category='guide' ORDER BY source"
+                ).fetchall()
+                self.assertEqual(
+                    [(row["source"], row["title"], row["body"]) for row in rows],
+                    [
+                        ("bundled_guides:README.md", "README", "# First root\nFirst content."),
+                        ("research_corpus:README.md", "README", "# Second root\nSecond content."),
+                    ],
+                )
+            finally:
+                store.close()
+
+    def test_namespaced_ingestion_prunes_only_stale_rows_in_its_own_root(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            guides = root / "guides"
+            for directory in (data, assets, guides):
+                directory.mkdir()
+            (guides / "keep.md").write_text("# Keep\nActive guide.", encoding="utf-8")
+            (guides / "remove.md").write_text("# Remove\nStale guide.", encoding="utf-8")
+
+            store = SQLiteStore(root / "prune.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                knowledge.ingest_guides(guides, source_namespace="user_guides")
+                store.index_document("External", "Approved external knowledge.", "external:approved-source", category="external")
+                store.index_document("Other root", "Other namespace remains.", "bundled_guides:remove.md", category="guide")
+                (guides / "remove.md").unlink()
+                knowledge.ingest_guides(guides, source_namespace="user_guides")
+
+                rows = store.connection.execute(
+                    "SELECT source FROM knowledge_documents ORDER BY source"
+                ).fetchall()
+                indexed = {row["source"] for row in rows}
+                self.assertEqual(indexed, {
+                    "user_guides:keep.md",
+                    "bundled_guides:remove.md",
+                    "external:approved-source",
+                })
+                fts_rows = store.connection.execute(
+                    "SELECT source FROM knowledge_fts ORDER BY source"
+                ).fetchall()
+                self.assertEqual({row["source"] for row in fts_rows}, indexed)
+            finally:
+                store.close()
+
+
 class GuidePrivacyIngestionTests(unittest.TestCase):
     def test_private_and_temporary_material_is_excluded_but_historical_guides_remain(self):
         with tempfile.TemporaryDirectory() as temp:

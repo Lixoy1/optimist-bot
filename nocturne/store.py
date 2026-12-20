@@ -895,6 +895,29 @@ class SQLiteStore:
             )
             return cursor.rowcount == 1
 
+    def prune_guide_documents(self, namespace: str, active_sources: set[str]) -> int:
+        """Remove stale guide rows for one ingestion root, never touching other sources."""
+        prefix = f"{namespace}:"
+        rows = self.connection.execute(
+            "SELECT id,source FROM knowledge_documents WHERE category='guide'"
+        ).fetchall()
+        stale_ids = [
+            int(row["id"])
+            for row in rows
+            if str(row["source"] or "").startswith(prefix)
+            and str(row["source"] or "") not in active_sources
+        ]
+        if not stale_ids:
+            return 0
+        with self.connection:
+            for doc_id in stale_ids:
+                self.connection.execute("DELETE FROM knowledge_fts WHERE rowid=?", (doc_id,))
+                self.connection.execute(
+                    "DELETE FROM knowledge_documents WHERE id=? AND category='guide'",
+                    (doc_id,),
+                )
+        return len(stale_ids)
+
     def index_document(self, title: str, body: str, source: str, category: str = "guide") -> None:
         existing = self.connection.execute(
             "SELECT id FROM knowledge_documents WHERE source=? AND title=?", (source, title)

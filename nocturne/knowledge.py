@@ -1854,11 +1854,20 @@ class GameKnowledge:
             )
         return "\n\n---\n\n".join(blocks)
 
-    def ingest_guides(self, guides_dir: Path) -> int:
-        """Index guide documents while excluding private, temporary and out-of-root files."""
+    def ingest_guides(
+        self,
+        guides_dir: Path,
+        *,
+        source_namespace: str | None = None,
+    ) -> int:
+        """Index safe guide documents in a namespaced root and prune only its stale rows."""
         root = Path(guides_dir).resolve()
         if not root.exists() or not root.is_dir():
             return 0
+        namespace = str(source_namespace or "").strip()
+        if namespace and not re.fullmatch(r"[a-z0-9_-]+", namespace):
+            raise ValueError("Guide source namespace must contain only lowercase letters, digits, '_' or '-'.")
+        active_sources: set[str] = set()
         count = 0
         for path in sorted(root.rglob("*")):
             if path.is_symlink() or not path.is_file() or path.suffix.lower() not in {".md", ".txt"}:
@@ -1883,11 +1892,16 @@ class GameKnowledge:
                 continue
             if not body.strip() or _guide_frontmatter_is_private(body):
                 continue
+            relative_source = relative.as_posix()
+            source = f"{namespace}:{relative_source}" if namespace else relative_source
             self.store.index_document(
                 title=path.stem,
                 body=body[:200_000],
-                source=str(relative),
+                source=source,
                 category="guide",
             )
+            active_sources.add(source)
             count += 1
+        if namespace:
+            self.store.prune_guide_documents(namespace, active_sources)
         return count
