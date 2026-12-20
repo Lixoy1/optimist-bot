@@ -1,1 +1,3 @@
-authorized production deployment trigger 2026-12-20T15:29:45.010Z
+authorized production deployment of audited NOCTURNE Core v2 release 4019a3387adfe1baff8b3fea763ab61cab960a39
+confirmed_group_settings_preservation=true
+confirmed_by_owner_at=2026-12-20T15:50:00Z
