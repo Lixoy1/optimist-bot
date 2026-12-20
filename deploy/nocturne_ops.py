@@ -61,7 +61,7 @@ def summarize_journal(text: str) -> str:
         except (json.JSONDecodeError, TypeError):
             time_match = _TIME_RE.match(line)
             timestamp = time_match.group(1) if time_match else "time-unavailable"
-            records.append((line, None))
+            records.append((line, timestamp))
             continue
 
         if not isinstance(entry, dict):
