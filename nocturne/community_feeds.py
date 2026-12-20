@@ -5,7 +5,10 @@ import hashlib
 import re
 from dataclasses import dataclass
 from datetime import datetime
+from html.parser import HTMLParser
 from typing import Any
+
+import aiohttp
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,191 @@ COMMUNITY_CHANNELS = {
     ),
 }
 
+
+
+PUBLIC_TELEGRAM_FEEDS = ("gov_announcements", "academyvam", "dampirology")
+PUBLIC_FEED_MAX_BYTES = 2_000_000
+PUBLIC_FEED_MAX_POSTS = 30
+PUBLIC_FEED_USER_AGENT = (
+    "Mozilla/5.0 (compatible; NOCTURNE-GameCalendar/1.0; "
+    "+https://t.me/NocturneMoonExpertBot)"
+)
+
+
+class TelegramPublicPreviewParser(HTMLParser):
+    """Extract only public text posts and timestamps from Telegram's public preview HTML."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.post_depth: int | None = None
+        self.text_depth: int | None = None
+        self.current: dict[str, Any] | None = None
+        self.posts: list[dict[str, Any]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.depth += 1
+        values = {key.casefold(): (value or "").strip() for key, value in attrs}
+        classes = set(values.get("class", "").split())
+
+        if (
+            self.current is None
+            and tag == "div"
+            and "tgme_widget_message" in classes
+            and values.get("data-post")
+        ):
+            self.current = {
+                "post_key": values["data-post"],
+                "published_at": values.get("data-posted") or "",
+                "text_parts": [],
+            }
+            self.post_depth = self.depth
+
+        if self.current is None:
+            return
+
+        if tag == "time" and values.get("datetime"):
+            self.current["published_at"] = values["datetime"]
+        if tag == "div" and "tgme_widget_message_text" in classes:
+            self.text_depth = self.depth
+        elif self.text_depth is not None and tag in {"br", "p"}:
+            self.current["text_parts"].append("\n")
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.handle_starttag(tag, attrs)
+        self.handle_endtag(tag)
+
+    def handle_data(self, data: str) -> None:
+        if self.current is not None and self.text_depth is not None:
+            self.current["text_parts"].append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if self.current is not None:
+            if self.text_depth == self.depth and tag == "div":
+                self.text_depth = None
+            if self.post_depth == self.depth and tag == "div":
+                self._finish_post()
+        self.depth = max(0, self.depth - 1)
+
+    def _finish_post(self) -> None:
+        if self.current is None:
+            return
+        post_key = str(self.current.get("post_key") or "")
+        try:
+            channel, post_id_text = post_key.rsplit("/", 1)
+            post_id = int(post_id_text)
+        except (ValueError, TypeError):
+            self.current = None
+            self.post_depth = None
+            self.text_depth = None
+            return
+        text = "".join(self.current.get("text_parts") or [])
+        text = "\n".join(
+            re.sub(r"[ \t]+", " ", line).strip()
+            for line in text.splitlines()
+            if re.sub(r"[ \t]+", " ", line).strip()
+        )
+        published_at = str(self.current.get("published_at") or "").strip()
+        if text:
+            self.posts.append({
+                "channel_username": channel.lstrip("@").casefold(),
+                "message_id": post_id,
+                "source_url": f"https://t.me/{channel}/{post_id}",
+                "published_at": published_at or None,
+                "text": text[:80_000],
+            })
+        self.current = None
+        self.post_depth = None
+        self.text_depth = None
+
+    def result(self) -> list[dict[str, Any]]:
+        if self.current is not None:
+            self._finish_post()
+        unique: dict[int, dict[str, Any]] = {}
+        for post in self.posts:
+            unique[int(post["message_id"])] = post
+        return sorted(unique.values(), key=lambda item: int(item["message_id"]))[-PUBLIC_FEED_MAX_POSTS:]
+
+
+async def fetch_public_telegram_posts(
+    username: str,
+    session: aiohttp.ClientSession,
+) -> list[dict[str, Any]]:
+    """Fetch the newest public posts without Telegram account credentials or channel admin rights."""
+    channel = normalize_channel_username(username)
+    if channel not in PUBLIC_TELEGRAM_FEEDS:
+        raise ValueError(f"Telegram feed is not allowlisted: {channel}")
+    url = f"https://t.me/s/{channel}"
+    async with session.get(
+        url,
+        headers={"User-Agent": PUBLIC_FEED_USER_AGENT},
+        allow_redirects=False,
+    ) as response:
+        if response.status != 200:
+            raise RuntimeError(f"Telegram public preview returned HTTP {response.status}")
+        raw = await response.content.read(PUBLIC_FEED_MAX_BYTES + 1)
+        if len(raw) > PUBLIC_FEED_MAX_BYTES:
+            raise ValueError("Telegram public preview exceeded the response-size limit")
+        body = raw.decode(response.charset or "utf-8", errors="replace")
+    parser = TelegramPublicPreviewParser()
+    parser.feed(body)
+    parser.close()
+    return parser.result()
+
+
+def extract_ranking_forecasts(candidate: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract ordered ranking names from forecast posts, without inventing their dates."""
+    text = str(candidate.get("text") or "")
+    if not FORECAST_RE.search(text):
+        return []
+    marker = re.compile(r"(?<!\w)(?P<number>\d{1,2}(?:\ufe0f)?\u20e3|\d{1,2}[.)])\s*")
+    rows: list[dict[str, Any]] = []
+    for line in text.splitlines():
+        matches = list(marker.finditer(line))
+        for index, match in enumerate(matches):
+            end = matches[index + 1].start() if index + 1 < len(matches) else len(line)
+            value = line[match.end():end]
+            value = re.sub(r"[_]{2,}", " ", value)
+            value = re.sub(r"\s+#(?:прогноз\w*|анонс\w*|рейтинги?)\b.*$", "", value, flags=re.IGNORECASE)
+            value = re.sub(r"\s+", " ", value).strip(" •—–-:;,.")
+            value = value.strip("🔥❄️⭐️✨🩸📖🏆 ")
+            if not value or len(value) < 3:
+                continue
+            number_text = re.match(r"\d+", match.group("number"))
+            position = int(number_text.group(0)) if number_text else len(rows) + 1
+            rows.append({"position": position, "title": value[:180]})
+    # Some channel clients flatten all list items into a single paragraph. The
+    # marker matcher above still reads those items in their original order.
+    return rows[:20]
+
+
+def initial_in_game_calendar_observations() -> list[dict[str, Any]]:
+    """Seed the calendar from the four dated items visible in the user's 20 Dec 2026 game screenshots."""
+    observations = (
+        ("Рост таланта", "ranking", "2026-12-19T00:00:00+03:00", "2026-12-21T22:00:00+03:00"),
+        ("Траты летучих мышей", "ranking", "2026-12-19T00:00:00+03:00", "2026-12-21T22:00:00+03:00"),
+        ("Ночной музей", "event", "2026-12-19T07:00:00+03:00", "2026-12-21T22:00:00+03:00"),
+        ("Желание бездны", "event", "2026-12-19T07:00:00+03:00", "2026-12-21T22:00:00+03:00"),
+    )
+    source_id = "in_game_ui_screenshot_2026-12-20"
+    source_url = ""
+    published_at = "2026-12-20T00:00:00+03:00"
+    items: list[dict[str, Any]] = []
+    for title, item_type, starts_at, ends_at in observations:
+        identity = "|".join((source_id, title.casefold(), starts_at, ends_at, item_type))
+        items.append({
+            "item_key": hashlib.sha256(identity.encode("utf-8")).hexdigest(),
+            "source_id": source_id,
+            "source_url": source_url,
+            "title": title,
+            "item_type": item_type,
+            "starts_at": starts_at,
+            "ends_at": ends_at,
+            "confidence": "community",
+            "published_at": published_at,
+        })
+    return items
+
 GAME_RELEVANCE_RE = re.compile(
     r"(?:наследи\w* вампир|game of vampires|смотрител\w*|партн[её]р\w*|"
     r"талант\w*|вдохновен\w*|господств\w*|рейтин\w*|ранг\w*|"
@@ -52,7 +240,8 @@ GAME_RELEVANCE_RE = re.compile(
     re.IGNORECASE,
 )
 FORECAST_RE = re.compile(
-    r"(?:прогноз|на завтра|завтрашн\w* рейтинг|рейтинги на завтра|возможн\w* изменени)",
+    r"(?:прогноз|#прогноз\w*|свежие рейтинги|на завтра|завтрашн\w* рейтинг|"
+    r"рейтинги на завтра|возможн\w* изменени)",
     re.IGNORECASE,
 )
 GUIDE_RE = re.compile(r"(?:гайд|совет\w*|стратег\w*|как лучше|рекомендац\w*|разбор|обзор)", re.IGNORECASE)
