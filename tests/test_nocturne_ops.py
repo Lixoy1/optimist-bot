@@ -121,7 +121,7 @@ def test_extract_process_entrypoint_exposes_only_app_script_or_safe_module():
     assert ops.extract_process_entrypoint(["python", "-u", "/tmp/private_runner.py"]) == (
         "python-script-outside-app-dir"
     )
-    assert ops.extract_process_entrypoint(["python", "--token", "SECRET"]) == "not-identified"
+    assert ops.extract_process_entrypoint(["python", "--token", "SECRET"]) == "python-unrecognized-option"
 
 
 def test_path_metadata_never_reads_or_reports_environment_file_size(tmp_path):
