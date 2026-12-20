@@ -104,8 +104,65 @@ class EasterEggTests(unittest.TestCase):
         )
         self.assertIsNotNone(with_context)
         self.assertEqual(with_context.category, "polina_eyes")
-        self.assertNotIn("зелён", with_context.phrase.casefold())
-        self.assertNotIn("изумруд", with_context.phrase.casefold())
+        self.assertIn("зелён", with_context.phrase.casefold())
+        self.assertIn("полин", with_context.phrase.casefold())
+        self.assertIn("люб", with_context.phrase.casefold())
+
+    def test_green_eyes_are_a_contextual_public_lore_motif(self):
+        self.assertIsNone(
+            self.engine.maybe_react("У неё зелёные глаза", now=1000, user_id=77)
+        )
+        result = self.engine.maybe_react(
+            "У неё зелёные глаза",
+            ["Полина сегодня снова всех удивила"],
+            now=1000,
+            user_id=77,
+        )
+        self.assertIsNotNone(result)
+        self.assertEqual(result.category, "polina_green_eyes")
+        self.assertIn("зелён", result.phrase.casefold())
+        self.assertIn("полин", result.phrase.casefold())
+
+        direct = self.engine.maybe_react(
+            "Полина, помнишь её зелёные глаза?",
+            now=2000,
+            user_id=78,
+        )
+        self.assertIsNotNone(direct)
+        self.assertEqual(direct.category, "polina_green_eyes")
+
+    def test_emotional_memory_cues_follow_public_lore_without_private_acl(self):
+        first = self.engine.maybe_react("Полина", now=1000, user_id=77)
+        self.assertIsNotNone(first)
+        followup = self.engine.maybe_react(
+            "Ты скучаешь?",
+            state=first.next_state,
+            now=1001,
+            user_id=77,
+        )
+        self.assertIsNotNone(followup)
+        self.assertEqual(followup.category, "memory")
+        self.assertIn("полин", followup.phrase.casefold())
+        self.assertIn("люб", followup.phrase.casefold())
+        self.assertNotIn("memory_unlocked", followup.next_state["participants"]["77"])
+
+    def test_petname_is_linked_to_polina_only_after_public_lore_context(self):
+        standalone = self.engine.maybe_react("Пусечка", now=1000, user_id=77)
+        self.assertIsNotNone(standalone)
+        self.assertEqual(standalone.category, "flirt")
+
+        first = self.engine.maybe_react("Полина", now=2000, user_id=78)
+        self.assertIsNotNone(first)
+        followup = self.engine.maybe_react(
+            "Пусечка",
+            state=first.next_state,
+            now=2001,
+            user_id=78,
+        )
+        self.assertIsNotNone(followup)
+        self.assertEqual(followup.category, "polina_petname")
+        self.assertIn("полин", followup.phrase.casefold())
+        self.assertIn("люб", followup.phrase.casefold())
 
     def test_direct_beauty_reference_triggers_polinas_eyes_lore(self):
         result = self.engine.maybe_react(
@@ -114,8 +171,9 @@ class EasterEggTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result.category, "polina_beauty")
         self.assertIn("глаза", result.phrase.casefold())
-        self.assertNotIn("зелён", result.phrase.casefold())
-        self.assertNotIn("изумруд", result.phrase.casefold())
+        self.assertIn("зелён", result.phrase.casefold())
+        self.assertIn("полин", result.phrase.casefold())
+        self.assertIn("люб", result.phrase.casefold())
 
     def test_moon_is_a_public_trigger_without_owner_access(self):
         result = self.engine.maybe_react("Луна сегодня особенно красива", now=1000, user_id=77)
