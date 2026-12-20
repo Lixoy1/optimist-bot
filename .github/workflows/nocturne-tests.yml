@@ -8,6 +8,7 @@ on:
       - feature/nocturne-wiki-trust-reminders
       - 'deploy/nocturne-*'
       - integration/nocturne-unified-20261220
+      - feature/nocturne-group-ops-event-radar-20261220
       - feature/nocturne-conversation-intelligence
       - feature/nocturne-conversation-depth-final-20261220
   pull_request:

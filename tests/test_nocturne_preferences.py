@@ -5,6 +5,7 @@ from pathlib import Path
 from nocturne.preferences import (
     DEFAULT_USER_PREFERENCES,
     apply_response_preferences,
+    format_group_preference_context,
     format_user_preference_context,
     normalize_user_preferences,
 )
@@ -58,6 +59,15 @@ class UserPreferenceTests(unittest.TestCase):
         self.assertIn("приватной хроники", context)
         self.assertIn("не переноси настройки одного участника", context.lower())
         self.assertIn("обсценная лексика", context.lower())
+
+    def test_group_prompt_describes_chat_wide_preferences_not_user_preferences(self):
+        context = format_group_preference_context({
+            "profanity": "off", "tone": "calm", "length": "short", "humor": "low",
+        })
+        self.assertIn("ЭТОЙ ГРУППЫ", context)
+        self.assertIn("для всех участников текущей группы", context)
+        self.assertIn("не переноси эти групповые настройки в личные чаты или другие группы", context.lower())
+        self.assertIn("характер Ноктюрна", context)
 
     def test_short_preference_limits_answer_to_three_sentences(self):
         text = (

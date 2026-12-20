@@ -10,6 +10,7 @@ All configured times use Europe/Moscow.
 from __future__ import annotations
 
 import asyncio
+import html
 import logging
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
@@ -170,10 +171,49 @@ def reminder_text(event: GameEvent, event_time: str) -> str:
     )
 
 
+
+
+def calendar_notice_due_at(value: str, now: datetime) -> datetime | None:
+    """Return a calendar start/end timestamp only during the short delivery grace window."""
+    try:
+        scheduled = datetime.fromisoformat(str(value)).astimezone(MOSCOW_TZ)
+    except (TypeError, ValueError):
+        return None
+    current = now.replace(tzinfo=MOSCOW_TZ) if now.tzinfo is None else now.astimezone(MOSCOW_TZ)
+    seconds_late = (current - scheduled).total_seconds()
+    return scheduled if 0 <= seconds_late <= LATE_DELIVERY_GRACE_SECONDS else None
+
+
+def calendar_reminder_text(item: dict, phase: str) -> str:
+    """Format a dated ranking/event alert without exposing internal source-channel labels."""
+    title = html.escape(str(item.get("title") or "Игровое событие"))
+    kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
+    confidence = {
+        "confirmed": "официальное объявление",
+        "forecast": "прогноз игроков",
+        "community": "наблюдение сообщества",
+    }.get(str(item.get("confidence") or ""), "данные сообщества")
+    start = datetime.fromisoformat(str(item["starts_at"])).astimezone(MOSCOW_TZ)
+    end = datetime.fromisoformat(str(item["ends_at"])).astimezone(MOSCOW_TZ)
+    action = "Начинается" if phase == "start" else "Завершается"
+    url = str(item.get("source_url") or "").strip()
+    source_line = (
+        f'\n<a href="{html.escape(url, quote=True)}">Открыть публикацию</a>'
+        if url.startswith("https://") else ""
+    )
+    return (
+        f"🦇 <b>{kind}: {action}</b>\n"
+        f"<b>{title}</b>\n"
+        f"Период: {start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК.\n"
+        f"Статус данных: {confidence}.{source_line}"
+    )
+
+
 async def run_reminder_loop(bot, store, logger: logging.Logger) -> None:
     """Send opted-in chats one reminder per event/day; persisted claims prevent duplicates."""
     while True:
         now = datetime.now(MOSCOW_TZ)
+        calendar_items = store.list_game_calendar_items(limit=120)
         for chat_id in store.list_reminder_subscribers():
             overrides = store.get_reminder_overrides(chat_id)
             for event in DEFAULT_EVENTS:
@@ -193,11 +233,33 @@ async def run_reminder_loop(bot, store, logger: logging.Logger) -> None:
                         parse_mode="HTML",
                     )
                 except Exception:
-                    # Keep the delivery claim: a blocked bot or transient Telegram
-                    # error must not create a burst of repeated attempts.
                     logger.exception(
                         "Could not deliver %s reminder to chat %s",
                         event.event_id,
                         chat_id,
                     )
+
+            for item in calendar_items:
+                for phase, field in (("start", "starts_at"), ("end", "ends_at")):
+                    scheduled = calendar_notice_due_at(str(item.get(field) or ""), now)
+                    if scheduled is None:
+                        continue
+                    event_id = f"calendar:{item['item_key']}:{phase}"
+                    if not store.claim_reminder_delivery(
+                        chat_id, event_id, scheduled.date().isoformat()
+                    ):
+                        continue
+                    try:
+                        await bot.send_message(
+                            chat_id,
+                            calendar_reminder_text(item, phase),
+                            parse_mode="HTML",
+                            disable_web_page_preview=True,
+                        )
+                    except Exception:
+                        logger.exception(
+                            "Could not deliver calendar %s reminder to chat %s",
+                            phase,
+                            chat_id,
+                        )
         await asyncio.sleep(REMINDER_POLL_SECONDS)

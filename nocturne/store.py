@@ -5,7 +5,9 @@ import json
 import re
 import sqlite3
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from typing import Any
 
 from .preferences import normalize_user_preferences, validate_user_preference
@@ -42,6 +44,11 @@ class SQLiteStore:
                 mode TEXT NOT NULL DEFAULT 'companion'
                     CHECK(mode IN ('quiet','companion','active')),
                 updated_by INTEGER,
+                updated_at REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS group_presentation_settings (
+                chat_id INTEGER PRIMARY KEY,
+                preferences_json TEXT NOT NULL DEFAULT '{}',
                 updated_at REAL NOT NULL
             );
 
@@ -193,6 +200,90 @@ class SQLiteStore:
                 enabled INTEGER NOT NULL DEFAULT 1,
                 updated_at REAL NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS usage_entities (
+                chat_type TEXT NOT NULL,
+                entity_ref TEXT NOT NULL,
+                chat_id INTEGER,
+                title TEXT NOT NULL DEFAULT '',
+                username TEXT NOT NULL DEFAULT '',
+                first_seen_at REAL NOT NULL,
+                last_seen_at REAL NOT NULL,
+                active INTEGER NOT NULL DEFAULT 1,
+                is_admin INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(chat_type, entity_ref)
+            );
+            CREATE INDEX IF NOT EXISTS idx_usage_entities_last_seen
+                ON usage_entities(chat_type, last_seen_at DESC);
+
+            CREATE TABLE IF NOT EXISTS usage_daily (
+                day TEXT NOT NULL,
+                event TEXT NOT NULL,
+                chat_type TEXT NOT NULL,
+                entity_ref TEXT NOT NULL,
+                chat_id INTEGER,
+                title TEXT NOT NULL DEFAULT '',
+                username TEXT NOT NULL DEFAULT '',
+                count INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(day, event, chat_type, entity_ref)
+            );
+            CREATE INDEX IF NOT EXISTS idx_usage_daily_day_event
+                ON usage_daily(day, event, chat_type);
+
+            CREATE TABLE IF NOT EXISTS game_calendar_items (
+                item_key TEXT PRIMARY KEY,
+                source_id TEXT NOT NULL,
+                source_url TEXT NOT NULL,
+                title TEXT NOT NULL,
+                item_type TEXT NOT NULL CHECK(item_type IN ('ranking','event')),
+                starts_at TEXT NOT NULL,
+                ends_at TEXT NOT NULL,
+                confidence TEXT NOT NULL CHECK(confidence IN ('confirmed','forecast','community')),
+                published_at TEXT,
+                active INTEGER NOT NULL DEFAULT 1,
+                updated_at REAL NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_game_calendar_active_start
+                ON game_calendar_items(active, starts_at);
+            CREATE TABLE IF NOT EXISTS community_feed_posts (
+                source_id TEXT NOT NULL,
+                post_id INTEGER NOT NULL,
+                content_hash TEXT NOT NULL,
+                published_at TEXT,
+                checked_at REAL NOT NULL,
+                PRIMARY KEY(source_id, post_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS game_ranking_forecasts (
+                source_id TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                source_url TEXT NOT NULL DEFAULT '',
+                published_at TEXT,
+                active INTEGER NOT NULL DEFAULT 1,
+                updated_at REAL NOT NULL,
+                PRIMARY KEY(source_id, position)
+            );
+            CREATE INDEX IF NOT EXISTS idx_game_ranking_forecasts_active
+                ON game_ranking_forecasts(active, source_id, position);
+
+            CREATE TABLE IF NOT EXISTS chat_media_settings (
+                chat_id INTEGER PRIMARY KEY,
+                stickers_enabled INTEGER NOT NULL DEFAULT 1,
+                sticker_chance REAL NOT NULL DEFAULT 0.05,
+                updated_at REAL NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS chat_stickers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id INTEGER NOT NULL,
+                file_id TEXT NOT NULL,
+                emoji TEXT NOT NULL DEFAULT '',
+                set_name TEXT NOT NULL DEFAULT '',
+                created_at REAL NOT NULL,
+                UNIQUE(chat_id, file_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_chat_stickers_chat_created
+                ON chat_stickers(chat_id, created_at DESC);
             """
         )
         # Migrate databases created by earlier NOCTURNE prototypes.
@@ -294,6 +385,40 @@ class SQLiteStore:
             self.connection.execute("DELETE FROM messages WHERE chat_id=?", (chat_id,))
         self.connection.commit()
         return self.get_group_settings(chat_id)
+
+    def get_group_preferences(self, chat_id: int) -> dict[str, str]:
+        row = self.connection.execute(
+            "SELECT preferences_json FROM group_presentation_settings WHERE chat_id=?",
+            (int(chat_id),),
+        ).fetchone()
+        if not row:
+            return dict(normalize_user_preferences({}))
+        try:
+            value = json.loads(str(row["preferences_json"] or "{}"))
+        except (TypeError, ValueError):
+            value = {}
+        return normalize_user_preferences(value)
+
+    def set_group_preference(self, chat_id: int, key: str, value: str) -> dict[str, str]:
+        preference, selected = validate_user_preference(key, value)
+        current = self.get_group_preferences(chat_id)
+        current[preference] = selected
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO group_presentation_settings(chat_id,preferences_json,updated_at)
+                VALUES(?,?,?)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    preferences_json=excluded.preferences_json,
+                    updated_at=excluded.updated_at
+                """,
+                (
+                    int(chat_id),
+                    json.dumps(current, ensure_ascii=False, sort_keys=True),
+                    time.time(),
+                ),
+            )
+        return current
 
     def clear_group_history(self, chat_id: int) -> int:
         """Erase all retained messages for one group, including every forum topic."""
@@ -894,6 +1019,404 @@ class SQLiteStore:
                 (int(chat_id), event_id, scheduled_date, time.time()),
             )
             return cursor.rowcount == 1
+
+
+    def record_usage_event(self, event: str, fields: dict[str, Any]) -> None:
+        """Persist aggregate usage metadata only; private users are HMAC-pseudonymous."""
+        chat_type = str(fields.get("chat_type") or "")
+        if chat_type == "private":
+            user_ref = str(fields.get("user_ref") or "").strip()
+            if not user_ref:
+                return
+            entity_ref = f"user:{user_ref}"
+            chat_id = None
+            title = ""
+            username = ""
+        elif chat_type in {"group", "supergroup"}:
+            try:
+                chat_id = int(fields.get("chat_id") or 0)
+            except (TypeError, ValueError):
+                return
+            if not chat_id:
+                return
+            entity_ref = f"group:{chat_id}"
+            title = str(fields.get("chat_title") or "")[:160]
+            username = str(fields.get("chat_username") or "")[:64]
+        else:
+            return
+
+        now = time.time()
+        day = time.strftime("%Y-%m-%d", time.gmtime(now))
+        active: int | None = 1 if chat_type in {"group", "supergroup"} else None
+        is_admin: int | None = None
+        if event == "group_membership":
+            action = str(fields.get("action") or "")
+            active = 0 if action == "removed" else 1
+            new_status = str(fields.get("new_status") or "")
+            is_admin = 1 if new_status in {"administrator", "creator"} else 0
+
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO usage_entities(
+                    chat_type,entity_ref,chat_id,title,username,first_seen_at,last_seen_at,active,is_admin
+                ) VALUES(?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(chat_type,entity_ref) DO UPDATE SET
+                    chat_id=COALESCE(excluded.chat_id,usage_entities.chat_id),
+                    title=CASE WHEN excluded.title<>'' THEN excluded.title ELSE usage_entities.title END,
+                    username=CASE WHEN excluded.username<>'' THEN excluded.username ELSE usage_entities.username END,
+                    last_seen_at=excluded.last_seen_at,
+                    active=COALESCE(?,usage_entities.active),
+                    is_admin=COALESCE(?,usage_entities.is_admin)
+                """,
+                (
+                    chat_type, entity_ref, chat_id, title, username, now, now,
+                    active if active is not None else 1, is_admin if is_admin is not None else 0,
+                    active, is_admin,
+                ),
+            )
+            self.connection.execute(
+                """
+                INSERT INTO usage_daily(day,event,chat_type,entity_ref,chat_id,title,username,count)
+                VALUES(?,?,?,?,?,?,?,1)
+                ON CONFLICT(day,event,chat_type,entity_ref) DO UPDATE SET
+                    count=usage_daily.count+1,
+                    chat_id=COALESCE(excluded.chat_id,usage_daily.chat_id),
+                    title=CASE WHEN excluded.title<>'' THEN excluded.title ELSE usage_daily.title END,
+                    username=CASE WHEN excluded.username<>'' THEN excluded.username ELSE usage_daily.username END
+                """,
+                (day, str(event)[:64], chat_type, entity_ref, chat_id, title, username),
+            )
+            self.connection.execute(
+                "DELETE FROM usage_daily WHERE day < date('now','-400 days')"
+            )
+
+    def get_usage_summary(self, days: int = 7) -> dict[str, Any]:
+        """Return lifetime and recent totals plus named groups; never expose private IDs."""
+        window = max(1, min(90, int(days)))
+        since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - window * 86400))
+
+        def totals(where: str = "", params: tuple = ()) -> dict[str, int]:
+            rows = self.connection.execute(
+                f"""
+                SELECT event,chat_type,SUM(count) AS total
+                FROM usage_daily {where}
+                GROUP BY event,chat_type
+                """,
+                params,
+            ).fetchall()
+            values = {
+                "private_requests": 0,
+                "group_requests": 0,
+                "replies": 0,
+                "membership_changes": 0,
+            }
+            for row in rows:
+                event = str(row["event"])
+                chat_type = str(row["chat_type"])
+                count = int(row["total"] or 0)
+                if event == "private_message_received" and chat_type == "private":
+                    values["private_requests"] += count
+                elif event == "group_interaction_received" and chat_type in {"group", "supergroup"}:
+                    values["group_requests"] += count
+                elif event == "reply_sent":
+                    values["replies"] += count
+                elif event == "group_membership":
+                    values["membership_changes"] += count
+            values["requests"] = values["private_requests"] + values["group_requests"]
+            return values
+
+        lifetime = totals()
+        recent = totals("WHERE day>=?", (since,))
+        group_counts = self.connection.execute(
+            """
+            SELECT
+                COUNT(*) AS total,
+                SUM(CASE WHEN active=1 THEN 1 ELSE 0 END) AS active,
+                SUM(CASE WHEN active=1 AND last_seen_at>=? THEN 1 ELSE 0 END) AS seen_recently
+            FROM usage_entities
+            WHERE chat_type IN ('group','supergroup')
+            """,
+            (time.time() - window * 86400,),
+        ).fetchone()
+        private_users = self.connection.execute(
+            "SELECT COUNT(*) AS total FROM usage_entities WHERE chat_type='private'"
+        ).fetchone()
+        top_groups = self.connection.execute(
+            """
+            SELECT
+                e.chat_id,e.title,e.username,
+                SUM(CASE WHEN d.event='group_interaction_received' THEN d.count ELSE 0 END) AS requests,
+                SUM(CASE WHEN d.event='reply_sent' THEN d.count ELSE 0 END) AS replies
+            FROM usage_entities e
+            LEFT JOIN usage_daily d
+              ON d.chat_type=e.chat_type AND d.entity_ref=e.entity_ref AND d.day>=?
+            WHERE e.chat_type IN ('group','supergroup')
+            GROUP BY e.chat_type,e.entity_ref
+            HAVING requests>0 OR replies>0
+            ORDER BY requests+replies DESC,e.last_seen_at DESC
+            LIMIT 10
+            """,
+            (since,),
+        ).fetchall()
+        return {
+            "days": window,
+            "since": since,
+            "groups_total": int(group_counts["total"] or 0),
+            "groups_active": int(group_counts["active"] or 0),
+            "groups_seen_recently": int(group_counts["seen_recently"] or 0),
+            "private_users": int(private_users["total"] or 0),
+            "lifetime": lifetime,
+            "recent": recent,
+            "top_groups": [dict(row) for row in top_groups],
+        }
+
+    def get_chat_media_settings(self, chat_id: int) -> dict[str, Any]:
+        row = self.connection.execute(
+            "SELECT stickers_enabled,sticker_chance FROM chat_media_settings WHERE chat_id=?",
+            (int(chat_id),),
+        ).fetchone()
+        if not row:
+            return {"stickers_enabled": True, "sticker_chance": 0.05}
+        return {
+            "stickers_enabled": bool(row["stickers_enabled"]),
+            "sticker_chance": max(0.0, min(0.25, float(row["sticker_chance"]))),
+        }
+
+    def set_chat_media_settings(
+        self,
+        chat_id: int,
+        *,
+        stickers_enabled: bool | None = None,
+        sticker_chance: float | None = None,
+    ) -> dict[str, Any]:
+        current = self.get_chat_media_settings(chat_id)
+        enabled = current["stickers_enabled"] if stickers_enabled is None else bool(stickers_enabled)
+        chance = current["sticker_chance"] if sticker_chance is None else max(0.0, min(0.25, float(sticker_chance)))
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO chat_media_settings(chat_id,stickers_enabled,sticker_chance,updated_at)
+                VALUES(?,?,?,?)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    stickers_enabled=excluded.stickers_enabled,
+                    sticker_chance=excluded.sticker_chance,
+                    updated_at=excluded.updated_at
+                """,
+                (int(chat_id), int(enabled), chance, time.time()),
+            )
+        return {"stickers_enabled": enabled, "sticker_chance": chance}
+
+    def remember_chat_sticker(
+        self,
+        chat_id: int,
+        file_id: str,
+        emoji: str = "",
+        set_name: str = "",
+        *,
+        limit: int = 80,
+    ) -> None:
+        sticker_id = str(file_id or "").strip()
+        if not sticker_id:
+            return
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO chat_stickers(chat_id,file_id,emoji,set_name,created_at)
+                VALUES(?,?,?,?,?)
+                ON CONFLICT(chat_id,file_id) DO UPDATE SET
+                    emoji=excluded.emoji,set_name=excluded.set_name,created_at=excluded.created_at
+                """,
+                (int(chat_id), sticker_id, str(emoji or "")[:16], str(set_name or "")[:100], time.time()),
+            )
+            self.connection.execute(
+                """
+                DELETE FROM chat_stickers
+                WHERE chat_id=? AND id NOT IN (
+                    SELECT id FROM chat_stickers
+                    WHERE chat_id=? ORDER BY created_at DESC,id DESC LIMIT ?
+                )
+                """,
+                (int(chat_id), int(chat_id), max(1, min(200, int(limit)))),
+            )
+
+    def list_chat_stickers(
+        self, chat_id: int, preferred_emojis: tuple[str, ...] | list[str] = ()
+    ) -> list[dict[str, Any]]:
+        rows = self.connection.execute(
+            "SELECT file_id,emoji,set_name FROM chat_stickers WHERE chat_id=? ORDER BY created_at DESC",
+            (int(chat_id),),
+        ).fetchall()
+        stickers = [dict(row) for row in rows]
+        preferred = set(preferred_emojis or ())
+        matching = [item for item in stickers if item.get("emoji") in preferred]
+        return matching or stickers
+
+    def upsert_game_calendar_item(self, item: dict[str, Any]) -> bool:
+        required = ("item_key", "source_id", "title", "item_type", "starts_at", "ends_at", "confidence")
+        if any(not str(item.get(key) or "").strip() for key in required):
+            raise ValueError("Calendar item is missing required provenance or date fields.")
+        if item["item_type"] not in {"ranking", "event"}:
+            raise ValueError("Unknown calendar item type.")
+        if item["confidence"] not in {"confirmed", "forecast", "community"}:
+            raise ValueError("Unknown calendar confidence.")
+        now = time.time()
+        existing = self.connection.execute(
+            "SELECT 1 FROM game_calendar_items WHERE item_key=?",
+            (str(item["item_key"]),),
+        ).fetchone()
+        with self.connection:
+            self.connection.execute(
+                """
+                UPDATE game_calendar_items SET active=0,updated_at=?
+                WHERE source_id=? AND lower(title)=lower(?) AND active=1 AND item_key<>?
+                """,
+                (now, str(item["source_id"]), str(item["title"]), str(item["item_key"])),
+            )
+            self.connection.execute(
+                """
+                INSERT INTO game_calendar_items(
+                    item_key,source_id,source_url,title,item_type,starts_at,ends_at,
+                    confidence,published_at,active,updated_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,1,?)
+                ON CONFLICT(item_key) DO UPDATE SET
+                    source_url=excluded.source_url,
+                    title=excluded.title,
+                    starts_at=excluded.starts_at,
+                    ends_at=excluded.ends_at,
+                    confidence=excluded.confidence,
+                    published_at=excluded.published_at,
+                    active=1,
+                    updated_at=excluded.updated_at
+                """,
+                (
+                    str(item["item_key"]),str(item["source_id"]),str(item["source_url"]),
+                    str(item["title"])[:180],str(item["item_type"]),str(item["starts_at"]),
+                    str(item["ends_at"]),str(item["confidence"]),
+                    str(item.get("published_at") or "") or None,now,
+                ),
+            )
+            return existing is None
+
+    def list_game_calendar_items(self, limit: int = 50) -> list[dict[str, Any]]:
+        now = datetime.now(ZoneInfo("Europe/Moscow")) - timedelta(minutes=3)
+        rows = self.connection.execute(
+            """
+            SELECT * FROM game_calendar_items
+            WHERE active=1 AND ends_at>=?
+            ORDER BY starts_at ASC
+            LIMIT ?
+            """,
+            (now.isoformat(), max(1, min(200, int(limit)))),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+    def claim_community_feed_post(
+        self,
+        source_id: str,
+        post_id: int,
+        content_hash: str,
+        published_at: str | None = None,
+    ) -> bool:
+        """Return True for a new or edited public post; unchanged previews are ignored."""
+        source = str(source_id or "").strip()
+        digest = str(content_hash or "").strip()
+        if not source or not digest:
+            return False
+        now = time.time()
+        previous = self.connection.execute(
+            "SELECT content_hash FROM community_feed_posts WHERE source_id=? AND post_id=?",
+            (source, int(post_id)),
+        ).fetchone()
+        if previous and str(previous["content_hash"]) == digest:
+            with self.connection:
+                self.connection.execute(
+                    "UPDATE community_feed_posts SET checked_at=? WHERE source_id=? AND post_id=?",
+                    (now, source, int(post_id)),
+                )
+            return False
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO community_feed_posts(source_id,post_id,content_hash,published_at,checked_at)
+                VALUES(?,?,?,?,?)
+                ON CONFLICT(source_id,post_id) DO UPDATE SET
+                    content_hash=excluded.content_hash,
+                    published_at=excluded.published_at,
+                    checked_at=excluded.checked_at
+                """,
+                (source, int(post_id), digest, str(published_at or "") or None, now),
+            )
+        return True
+
+    def replace_game_ranking_forecasts(
+        self,
+        source_id: str,
+        source_url: str,
+        published_at: str | None,
+        forecasts: list[dict[str, Any]],
+    ) -> bool:
+        """Replace one source's current ordered forecast without inventing event dates."""
+        source = str(source_id or "").strip()
+        normalized = [
+            {
+                "position": max(1, min(99, int(item.get("position") or index))),
+                "title": str(item.get("title") or "").strip()[:180],
+            }
+            for index, item in enumerate(forecasts, start=1)
+            if str(item.get("title") or "").strip()
+        ][:20]
+        if not source or not normalized:
+            return False
+        source_url = str(source_url or "")[:500]
+        published = str(published_at or "") or None
+        existing = self.list_game_ranking_forecasts(source_id=source, limit=30)
+        current_signature = [(int(item["position"]), str(item["title"])) for item in existing]
+        next_signature = [(int(item["position"]), str(item["title"])) for item in normalized]
+        if current_signature == next_signature:
+            return False
+        now = time.time()
+        with self.connection:
+            self.connection.execute(
+                "UPDATE game_ranking_forecasts SET active=0,updated_at=? WHERE source_id=? AND active=1",
+                (now, source),
+            )
+            for item in normalized:
+                self.connection.execute(
+                    """
+                    INSERT INTO game_ranking_forecasts(
+                        source_id,position,title,source_url,published_at,active,updated_at
+                    ) VALUES(?,?,?,?,?,1,?)
+                    ON CONFLICT(source_id,position) DO UPDATE SET
+                        title=excluded.title,
+                        source_url=excluded.source_url,
+                        published_at=excluded.published_at,
+                        active=1,
+                        updated_at=excluded.updated_at
+                    """,
+                    (
+                        source, item["position"], item["title"], source_url,
+                        published, now,
+                    ),
+                )
+        return True
+
+    def list_game_ranking_forecasts(
+        self, *, source_id: str | None = None, limit: int = 40
+    ) -> list[dict[str, Any]]:
+        query = """
+            SELECT source_id,position,title,source_url,published_at,updated_at
+            FROM game_ranking_forecasts WHERE active=1
+        """
+        params: list[Any] = []
+        if source_id:
+            query += " AND source_id=?"
+            params.append(str(source_id))
+        query += " ORDER BY published_at DESC,source_id,position LIMIT ?"
+        params.append(max(1, min(200, int(limit))))
+        rows = self.connection.execute(query, tuple(params)).fetchall()
+        return [dict(row) for row in rows]
 
     def prune_guide_documents(self, namespace: str, active_sources: set[str]) -> int:
         """Remove stale guide rows for one ingestion root, never touching other sources."""
