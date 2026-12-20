@@ -4,14 +4,14 @@
 
 NOCTURNE — отдельный Telegram-бот, самостоятельный процесс и systemd-служба. Основной Optimist не останавливается и не перенастраивается. Бот использует отдельный токен BotFather, собственную SQLite-базу и постоянный каталог данных.
 
-Проверенная ветка исходников: `feature/nocturne-master-v2-integration`.
+Проверенная ветка исходников: `integration/nocturne-unified-20261220`.
 
 ## Установка на Ubuntu / Debian
 
 Подключись к уже купленному VPS в Termius по SSH под пользователем с `sudo`. Выполни одну команду:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/feature/nocturne-master-v2-integration/deploy/install-nocturne-vps.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/nocturne-unified-20261220/deploy/install-nocturne-vps.sh | sudo bash
 ```
 
 Скрипт:
@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/feature/nocturn
 - устанавливает systemd unit и включает автозапуск после перезагрузки;
 - не запускает бота до настройки секретов.
 
-Скрипт рассчитан на чистый путь `/opt/nocturne` и намеренно откажется перезаписывать уже существующий каталог.
+Скрипт рассчитан только на чистую установку в свободный путь `/opt/nocturne`. Он проверяет наличие точки входа, манифеста базы знаний и Core v2 после клонирования и намеренно откажется перезаписывать уже существующий каталог. Это не сценарий обновления действующего VPS и не сценарий миграции существующих SQLite-баз.
 
 ## Секреты и первый запуск
 
