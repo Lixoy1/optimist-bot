@@ -154,6 +154,14 @@ def table_snapshot(connection: sqlite3.Connection) -> tuple[dict[str, str | None
         counts[name] = int(connection.execute(f"SELECT COUNT(*) FROM {quoted}").fetchone()[0])
     return schema, counts
 
+def group_settings_snapshot(connection: sqlite3.Connection) -> tuple[tuple, ...]:
+    """Capture persisted group enablement/modes without exposing them in logs."""
+    rows = connection.execute(
+        "SELECT chat_id,enabled,mode,updated_by,updated_at "
+        "FROM group_chat_settings ORDER BY chat_id"
+    ).fetchall()
+    return tuple(tuple(row) for row in rows)
+
 
 def parse_last_json(output: str, label: str) -> dict:
     decoder = json.JSONDecoder()
@@ -670,6 +678,7 @@ def main(argv: list[str] | None = None) -> int:
             if original.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise DeployError("Fresh backup failed integrity validation.")
             legacy_schema, legacy_counts = table_snapshot(original)
+            legacy_group_settings = group_settings_snapshot(original)
         finally:
             original.close()
 
@@ -679,6 +688,7 @@ def main(argv: list[str] | None = None) -> int:
         staged = sqlite3.connect(str(LIVE_DB))
         try:
             new_schema, new_counts = table_snapshot(staged)
+            new_group_settings = group_settings_snapshot(staged)
             integrity = staged.execute("PRAGMA integrity_check").fetchone()[0]
             fk_count = len(staged.execute("PRAGMA foreign_key_check").fetchall())
         finally:
@@ -686,12 +696,18 @@ def main(argv: list[str] | None = None) -> int:
         names_preserved = set(legacy_schema).issubset(new_schema)
         schema_unchanged = all(new_schema.get(name) == sql for name, sql in legacy_schema.items())
         counts_unchanged = all(new_counts.get(name) == count for name, count in legacy_counts.items())
-        if not (names_preserved and schema_unchanged and counts_unchanged and integrity == "ok" and fk_count == 0):
-            raise DeployError("Post-migration legacy database preservation checks failed.")
+        group_settings_unchanged = new_group_settings == legacy_group_settings
+        if not (
+            names_preserved and schema_unchanged and counts_unchanged
+            and group_settings_unchanged and integrity == "ok" and fk_count == 0
+        ):
+            raise DeployError("Post-migration legacy database/group settings preservation checks failed.")
         print("LIVE_SCHEMA_VERSION=7")
         print("LIVE_LEGACY_TABLES_PRESERVED=true")
         print("LIVE_LEGACY_SCHEMA_UNCHANGED=true")
         print("LIVE_LEGACY_ROW_COUNTS_UNCHANGED=true")
+        print("LIVE_GROUP_SETTINGS_PRESERVED=true")
+        print("LIVE_GROUP_SETTINGS_ROWS=" + str(len(new_group_settings)))
         print("LIVE_INTEGRITY_CHECK=ok")
         print("LIVE_FOREIGN_KEY_VIOLATIONS=0")
         print("LIVE_KNOWLEDGE_COUNTS=" + json.dumps(result["knowledge_package"], sort_keys=True))
@@ -739,6 +755,8 @@ def main(argv: list[str] | None = None) -> int:
             "new_tables": len(new_schema) - len(legacy_schema),
             "legacy_schema_unchanged": schema_unchanged,
             "legacy_row_counts_unchanged": counts_unchanged,
+            "group_settings_preserved": group_settings_unchanged,
+            "group_settings_rows": len(new_group_settings),
             "runtime_smoke": smoke,
             "service_state": props.get("ActiveState"),
             "main_pid": int(pid),
