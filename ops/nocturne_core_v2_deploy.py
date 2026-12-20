@@ -716,6 +716,45 @@ def _assert_release_data_matches_runtime(release_data: Path, previous_runtime_da
             raise DeployError("New release changes game data; a separate data migration is required.")
 
 
+def quarantine_failed_runtime_data(runtime_data: Path, timestamp: str) -> Path | None:
+    """Preserve a failed release's copied private data without reusing a stale snapshot."""
+    if not runtime_data.exists() and not runtime_data.is_symlink():
+        return None
+    if runtime_data.is_symlink() or not runtime_data.is_dir():
+        raise DeployError("Failed runtime-data path is not a safe directory.")
+    marker_path = runtime_data / ".nocturne-release.json"
+    if marker_path.is_symlink() or not marker_path.is_file():
+        raise DeployError("Failed runtime-data marker is missing or unsafe.")
+    try:
+        marker = json.loads(marker_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise DeployError("Failed runtime-data marker is invalid.") from exc
+    if not isinstance(marker, dict) or marker.get("commit") != RELEASE_COMMIT:
+        raise DeployError("Refusing to quarantine runtime data owned by another release.")
+
+    destination = runtime_data.parent / f".failed-{RELEASE_COMMIT}-{timestamp}"
+    if destination.exists() or destination.is_symlink():
+        raise DeployError("Failed runtime-data quarantine destination already exists.")
+    for current, dirs, filenames in os.walk(runtime_data, topdown=True, followlinks=False):
+        base = Path(current)
+        for name in dirs:
+            if (base / name).is_symlink():
+                raise DeployError("Failed runtime-data contains a symlinked directory.")
+        for name in filenames:
+            if (base / name).is_symlink():
+                raise DeployError("Failed runtime-data contains a symlinked file.")
+    os.replace(runtime_data, destination)
+    for current, dirs, filenames in os.walk(destination, topdown=True, followlinks=False):
+        base = Path(current)
+        os.chown(base, 0, 0)
+        os.chmod(base, 0o700)
+        for name in filenames:
+            candidate = base / name
+            os.chown(candidate, 0, 0, follow_symlinks=False)
+            os.chmod(candidate, 0o600)
+    return destination
+
+
 def prepare_runtime_data_from_previous(
     release: Path,
     previous_runtime_data: Path,
@@ -726,18 +765,10 @@ def prepare_runtime_data_from_previous(
 ) -> int:
     """Carry user guides/private data forward for an audited code-only Core v2 upgrade."""
     ensure_service_group_access(runtime_data.parent, service_gid)
-    if runtime_data.exists():
-        marker = runtime_data / ".nocturne-release.json"
-        if marker.is_file() and not marker.is_symlink():
-            try:
-                payload = json.loads(marker.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                payload = {}
-            if isinstance(payload, dict) and payload.get("commit") == RELEASE_COMMIT:
-                os.chown(runtime_data, service_uid, service_gid)
-                os.chmod(runtime_data, 0o750)
-                return 0
-        raise DeployError("Target runtime-data path already exists and is not owned by this release.")
+    if runtime_data.exists() or runtime_data.is_symlink():
+        raise DeployError(
+            "Target runtime-data path already exists; stale upgrade data must be quarantined and recopied."
+        )
 
     _assert_plain_runtime_tree(previous_runtime_data)
     _assert_release_data_matches_runtime(release / "nocturne" / "data", previous_runtime_data)
@@ -879,6 +910,9 @@ def deploy_existing_core_v2_runtime(
     # Download/test the new code before stopping the currently healthy service.
     release = install_release(service_account.pw_gid)
     runtime_data = RUNTIME_DATA_ROOT / RELEASE_COMMIT
+    stale_runtime_data = quarantine_failed_runtime_data(runtime_data, timestamp)
+    if stale_runtime_data:
+        print("STALE_RUNTIME_DATA_QUARANTINED=" + str(stale_runtime_data))
     copied_files = 0
     env_override = runtime_data / "runtime-overrides.env"
 
@@ -1027,6 +1061,13 @@ def deploy_existing_core_v2_runtime(
         print("DEPLOY_REPORT=" + str(report_path))
         return 0
     except Exception as exc:
+        if runtime_data.exists() or runtime_data.is_symlink():
+            try:
+                quarantined = quarantine_failed_runtime_data(runtime_data, timestamp + "-failed")
+                if quarantined:
+                    print("FAILED_RUNTIME_DATA_QUARANTINED=" + str(quarantined))
+            except Exception as quarantine_exc:
+                print("FAILED_RUNTIME_DATA_QUARANTINE_ERROR=" + type(quarantine_exc).__name__)
         print("UPGRADE_FAILURE=" + type(exc).__name__)
         print("UPGRADE_ERROR=" + str(exc)[-2500:])
         if unit_switched:
