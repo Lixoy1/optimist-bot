@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-kb-core-v2/1",
   "snapshot_date": "2026-12-20",
-  "sources": 159,
+  "sources": 155,
   "entities": 511,
   "facts": 924,
   "relations": 132,
