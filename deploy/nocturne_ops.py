@@ -7,6 +7,8 @@ import hashlib
 import json
 import os
 import re
+import shlex
+import stat
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -221,6 +223,289 @@ def code_fingerprint(
             continue
     return aggregate.hexdigest(), count
 
+
+_LAYOUT_TOP_LEVELS = {
+    "nocturne", "knowledge", "data", "guides", "app", "src",
+    "assets", "core", "deploy", "tests",
+}
+_PATH_PROBES = (
+    ("standalone_entrypoint", APP_DIR / "nocturne_bot.py", True),
+    ("runtime_bot_module", APP_DIR / "nocturne" / "bot.py", True),
+    ("knowledge_manifest", APP_DIR / "nocturne" / "data" / "knowledge_base" / "manifest.json", True),
+    ("knowledge_facts", APP_DIR / "nocturne" / "data" / "knowledge_base" / "facts.json", True),
+    ("community_guides", APP_DIR / "nocturne" / "data" / "guides" / "community", True),
+    ("legacy_knowledge_dir", APP_DIR / "knowledge" / "vampire_new_moon", True),
+    ("legacy_virtualenv", APP_DIR / "venv" / "bin" / "python", True),
+    ("release_virtualenv", APP_DIR / ".venv" / "bin" / "python", True),
+    ("persistent_database", Path("/var/lib/nocturne/nocturne.sqlite3"), True),
+    ("system_environment_file", Path("/etc/nocturne/nocturne.env"), False),
+    ("legacy_environment_file", APP_DIR / ".env", False),
+)
+
+
+def extract_process_entrypoint(argv: Sequence[str], cwd: Path = APP_DIR) -> str:
+    """Return only a sanitized Python script/module identifier, never raw arguments."""
+    values = [str(value) for value in argv]
+    if not values:
+        return "python-no-process-arguments"
+
+    index = 1  # argv[0] is the interpreter executable.
+    while index < len(values):
+        value = values[index]
+        if value in {"-c", "--command"}:
+            return "python-inline"
+        if value == "-m":
+            module = values[index + 1] if index + 1 < len(values) else ""
+            if re.fullmatch(r"[A-Za-z0-9_.-]{1,160}", module):
+                return "module:" + module
+            return "module:unavailable"
+        if value == "--":
+            index += 1
+            break
+        if value in {"-W", "-X"}:
+            index += 2
+            continue
+        if value in {"-u", "-B", "-s", "-S", "-E", "-I", "-O", "-OO", "-q", "-b"}:
+            index += 1
+            continue
+        if value.startswith("-"):
+            if value.startswith(("-X", "-W")):
+                index += 1
+                continue
+            return "python-unrecognized-option"
+        if value == "-":
+            return "python-stdin"
+
+        candidate_path = Path(value)
+        if not candidate_path.is_absolute():
+            candidate_path = cwd / candidate_path
+        candidate = Path(os.path.abspath(os.path.normpath(str(candidate_path))))
+        try:
+            relative = candidate.relative_to(APP_DIR)
+        except ValueError:
+            return "python-script-outside-app-dir"
+        if candidate.suffix.lower() == ".py":
+            return (APP_DIR / relative).as_posix()
+        return "python-script-nonpy"
+    return "python-no-script-argument"
+
+
+def systemd_execstart_entrypoint(value: str) -> str:
+    """Parse systemd's ExecStart property, then expose only a safe entrypoint label."""
+    if not value:
+        return "unavailable"
+    match = re.search(
+        r"argv\[\]=(.*?)(?:\s*;\s*[A-Za-z_][A-Za-z0-9_]*=|\s*}\s*$)",
+        value,
+    )
+    if not match:
+        return "systemd-execstart-unparsed"
+    try:
+        argv = shlex.split(match.group(1), posix=True)
+    except ValueError:
+        return "systemd-execstart-unparsed"
+    return extract_process_entrypoint(argv)
+
+
+def process_entrypoint(pid_text: str) -> str:
+    """Read procfs argv but expose only an app-local script/module identifier."""
+    if not pid_text.isdigit() or int(pid_text) <= 0:
+        return "unavailable"
+    try:
+        raw = Path(f"/proc/{pid_text}/cmdline").read_bytes()
+    except OSError:
+        return "unavailable"
+    argv = [os.fsdecode(part) for part in raw.split(b"\0") if part]
+    try:
+        cwd = Path(os.readlink(f"/proc/{pid_text}/cwd"))
+    except OSError:
+        cwd = APP_DIR
+    return extract_process_entrypoint(argv, cwd=cwd)
+
+
+def describe_path_metadata(path: Path, *, include_size: bool = True) -> str:
+    """Describe a fixed path without following symlinks or reading file contents."""
+    try:
+        metadata = path.lstat()
+    except FileNotFoundError:
+        return "missing"
+    except OSError:
+        return "unavailable"
+
+    if stat.S_ISLNK(metadata.st_mode):
+        kind = "symlink"
+    elif stat.S_ISDIR(metadata.st_mode):
+        kind = "directory"
+    elif stat.S_ISREG(metadata.st_mode):
+        kind = "file"
+    else:
+        kind = "other"
+
+    fields = [
+        kind,
+        f"uid={metadata.st_uid}",
+        f"gid={metadata.st_gid}",
+        f"mode={stat.S_IMODE(metadata.st_mode):04o}",
+    ]
+    if include_size and kind == "file":
+        fields.append(f"bytes={metadata.st_size}")
+    return ", ".join(fields)
+
+
+def file_layout_summary(root: Path = APP_DIR) -> dict[str, object] | None:
+    """Count safe file-layout metadata only; never emit filenames or file contents."""
+    if not root.is_dir():
+        return None
+
+    top_level: collections.Counter[str] = collections.Counter()
+    extensions: collections.Counter[str] = collections.Counter()
+    stats = {
+        "regular_files": 0,
+        "environment_files_skipped": 0,
+        "symlink_files_skipped": 0,
+        "walk_errors": 0,
+    }
+
+    def record_walk_error(_error: OSError) -> None:
+        stats["walk_errors"] += 1
+
+    for current, dirs, filenames in os.walk(
+        root, topdown=True, followlinks=False, onerror=record_walk_error
+    ):
+        base = Path(current)
+        included_dirs: list[str] = []
+        for directory in dirs:
+            child = base / directory
+            if directory in _EXCLUDED_DIRS or child.is_symlink():
+                continue
+            included_dirs.append(directory)
+        dirs[:] = sorted(included_dirs)
+
+        for filename in filenames:
+            path = base / filename
+            if path.is_symlink():
+                stats["symlink_files_skipped"] += 1
+                continue
+            if filename.startswith(".env"):
+                stats["environment_files_skipped"] += 1
+                continue
+            try:
+                metadata = path.lstat()
+            except OSError:
+                continue
+            if not stat.S_ISREG(metadata.st_mode):
+                continue
+
+            stats["regular_files"] += 1
+            relative = path.relative_to(root)
+            if len(relative.parts) == 1:
+                category = "root"
+            else:
+                first = relative.parts[0]
+                category = first if first in _LAYOUT_TOP_LEVELS else "other"
+            top_level[category] += 1
+            extensions[path.suffix.lower() or "[no_extension]"] += 1
+
+    return {
+        "stats": stats,
+        "top_level": dict(sorted(top_level.items())),
+        "extensions": dict(sorted(extensions.items())),
+    }
+
+
+_SENSITIVE_PATH_RE = re.compile(
+    r"(?:token|secret|credential|private|password|passwd|cookie|session|auth|oauth|"
+    r"api[_-]?key|\.env|\.pem|\.key|\.crt|backup|dump|\blog\b|config)",
+    re.I,
+)
+_SAFE_PATH_RE = re.compile(r"[A-Za-z0-9._/() -]{1,240}")
+
+
+def safe_file_inventory(
+    root: Path = APP_DIR, limit: int = 80
+) -> tuple[list[dict[str, object]], dict[str, int]] | None:
+    """List bounded filesystem names and metadata only; never open file contents."""
+    if not root.is_dir():
+        return None
+
+    items: list[dict[str, object]] = []
+    stats = {
+        "regular_files_seen": 0,
+        "environment_files_skipped": 0,
+        "sensitive_paths_skipped": 0,
+        "unsafe_names_skipped": 0,
+        "symlink_files_skipped": 0,
+        "excluded_directories": 0,
+        "walk_errors": 0,
+        "truncated_items": 0,
+    }
+
+    def record_walk_error(_error: OSError) -> None:
+        stats["walk_errors"] += 1
+
+    for current, dirs, filenames in os.walk(
+        root, topdown=True, followlinks=False, onerror=record_walk_error
+    ):
+        base = Path(current)
+        included_dirs: list[str] = []
+        for directory in dirs:
+            child = base / directory
+            if directory in _EXCLUDED_DIRS:
+                stats["excluded_directories"] += 1
+            elif child.is_symlink():
+                continue
+            else:
+                included_dirs.append(directory)
+        dirs[:] = sorted(included_dirs)
+
+        for filename in filenames:
+            path = base / filename
+            if path.is_symlink():
+                stats["symlink_files_skipped"] += 1
+                continue
+            relative = path.relative_to(root).as_posix()
+            if filename.startswith(".env"):
+                stats["environment_files_skipped"] += 1
+                continue
+            if _SENSITIVE_PATH_RE.search(relative):
+                stats["sensitive_paths_skipped"] += 1
+                continue
+            if not _SAFE_PATH_RE.fullmatch(relative):
+                stats["unsafe_names_skipped"] += 1
+                continue
+            try:
+                metadata = path.lstat()
+            except OSError:
+                continue
+            if not stat.S_ISREG(metadata.st_mode):
+                continue
+            stats["regular_files_seen"] += 1
+            if len(items) >= max(0, limit):
+                stats["truncated_items"] += 1
+                continue
+            modified = datetime.fromtimestamp(
+                metadata.st_mtime, timezone.utc
+            ).strftime("%Y-%m-%dT%H:%M:%SZ")
+            items.append({
+                "path": relative,
+                "bytes": metadata.st_size,
+                "uid": metadata.st_uid,
+                "gid": metadata.st_gid,
+                "mode": f"{stat.S_IMODE(metadata.st_mode):04o}",
+                "modified_utc": modified,
+            })
+
+    items.sort(key=lambda item: str(item["path"]))
+    return items, stats
+
+
+def expected_path_inventory() -> list[tuple[str, str]]:
+    """Check only fixed NOCTURNE paths; environment contents are never opened."""
+    return [
+        (label, describe_path_metadata(path, include_size=include_size))
+        for label, path, include_size in _PATH_PROBES
+    ]
+
 def python_version_command() -> tuple[str, ...]:
     """Never execute the application virtualenv interpreter with root privileges."""
     if os.geteuid() == 0:
@@ -309,8 +594,19 @@ def main() -> int:
                 print(f"{label}: {os.readlink(link)}")
             except OSError:
                 print(f"{label}: unavailable")
+        print("Application entrypoint (process argv): " + process_entrypoint(pid_text))
     else:
         print("Main process is not running or PID is unavailable.")
+
+    execstart = run_command((
+        "systemctl", "show", SERVICE, "--property=ExecStart", "--value",
+    ))
+    print(
+        "Application entrypoint (systemd ExecStart): "
+        + systemd_execstart_entrypoint(execstart.stdout.strip())
+        if execstart and execstart.returncode == 0
+        else "Application entrypoint (systemd ExecStart): unavailable"
+    )
 
     print_section("PYTHON RUNTIME")
     if PYTHON.is_file() and os.access(PYTHON, os.X_OK):
@@ -326,6 +622,46 @@ def main() -> int:
             print("Virtualenv details unavailable.")
     else:
         print(f"Expected virtualenv interpreter is missing: {PYTHON}")
+
+    print_section("DEPLOYMENT LAYOUT (METADATA ONLY)")
+    for label, description in expected_path_inventory():
+        print(f"{label}={description}")
+    layout = file_layout_summary()
+    if layout:
+        layout_stats = layout["stats"]
+        print("Layout regular files=" + str(layout_stats["regular_files"]))
+        print("Layout top-level counts=" + (
+            ", ".join(f"{name}={count}" for name, count in layout["top_level"].items()) or "none"
+        ))
+        print("Layout extensions=" + (
+            ", ".join(f"{name}={count}" for name, count in layout["extensions"].items()) or "none"
+        ))
+        print("Layout environment files skipped=" + str(layout_stats["environment_files_skipped"]))
+        print("Layout symlink files skipped=" + str(layout_stats["symlink_files_skipped"]))
+        print("Layout walk errors=" + str(layout_stats["walk_errors"]))
+    else:
+        print("Deployment layout unavailable.")
+
+    print_section("SAFE FILE INVENTORY (NAMES AND METADATA ONLY)")
+    safe_inventory = safe_file_inventory()
+    if safe_inventory:
+        file_items, file_stats = safe_inventory
+        for item in file_items:
+            print(
+                f"path={item['path']!r} bytes={item['bytes']} "
+                f"uid={item['uid']} gid={item['gid']} mode={item['mode']} "
+                f"modified_utc={item['modified_utc']}"
+            )
+        print("Inventory regular files seen=" + str(file_stats["regular_files_seen"]))
+        print("Inventory environment files skipped=" + str(file_stats["environment_files_skipped"]))
+        print("Inventory sensitive paths skipped=" + str(file_stats["sensitive_paths_skipped"]))
+        print("Inventory unsafe names skipped=" + str(file_stats["unsafe_names_skipped"]))
+        print("Inventory symlink files skipped=" + str(file_stats["symlink_files_skipped"]))
+        print("Inventory excluded directories=" + str(file_stats["excluded_directories"]))
+        print("Inventory truncated items=" + str(file_stats["truncated_items"]))
+        print("Inventory walk errors=" + str(file_stats["walk_errors"]))
+    else:
+        print("Safe file inventory unavailable.")
 
     print_section("INSTALLED CODE FINGERPRINT")
     inventory = code_file_inventory()

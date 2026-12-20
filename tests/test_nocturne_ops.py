@@ -110,3 +110,152 @@ def test_python_environment_probe_runs_directly_when_unprivileged(monkeypatch):
     assert command[0] == str(ops.PYTHON)
     assert command[1] == "-c"
     assert "sys.prefix != sys.base_prefix" in command[2]
+
+
+def test_extract_process_entrypoint_exposes_only_app_script_or_safe_module():
+    script = str(ops.APP_DIR / "nocturne_bot.py")
+    assert ops.extract_process_entrypoint([
+        str(ops.APP_DIR / "venv" / "bin" / "python"), "-u", script
+    ]) == script
+    assert ops.extract_process_entrypoint(["python", "-m", "nocturne.bot"]) == "module:nocturne.bot"
+    assert ops.extract_process_entrypoint(["python", "-u", "/tmp/private_runner.py"]) == (
+        "python-script-outside-app-dir"
+    )
+    assert ops.extract_process_entrypoint(["python", "--token", "SECRET"]) == "python-unrecognized-option"
+
+
+def test_path_metadata_never_reads_or_reports_environment_file_size(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("TOKEN=do-not-read", encoding="utf-8")
+
+    result = ops.describe_path_metadata(env_file, include_size=False)
+
+    assert result.startswith("file, ")
+    assert "mode=" in result
+    assert "bytes=" not in result
+    assert "do-not-read" not in result
+
+
+def test_file_layout_summary_counts_extensions_without_exposing_names(tmp_path):
+    nocturne = tmp_path / "nocturne"
+    (nocturne / "data" / "knowledge_base").mkdir(parents=True)
+    (nocturne / "bot.py").write_text("pass", encoding="utf-8")
+    (nocturne / "data" / "knowledge_base" / "facts.json").write_text("{}", encoding="utf-8")
+
+    knowledge = tmp_path / "knowledge" / "vampire_new_moon"
+    knowledge.mkdir(parents=True)
+    (knowledge / "guide.md").write_text("# guide", encoding="utf-8")
+
+    hidden = tmp_path / ".knowledge"
+    hidden.mkdir()
+    (hidden / "hidden.yaml").write_text("safe: true", encoding="utf-8")
+
+    (tmp_path / ".env").write_text("TOKEN=never-read", encoding="utf-8")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config.json").write_text("ignored", encoding="utf-8")
+    (tmp_path / "venv").mkdir()
+    (tmp_path / "venv" / "runtime.py").write_text("ignored", encoding="utf-8")
+
+    result = ops.file_layout_summary(tmp_path)
+
+    assert result is not None
+    assert result["stats"]["regular_files"] == 4
+    assert result["stats"]["environment_files_skipped"] == 1
+    assert result["top_level"] == {"knowledge": 1, "nocturne": 2, "other": 1}
+    assert result["extensions"] == {".json": 1, ".md": 1, ".py": 1, ".yaml": 1}
+    assert "facts.json" not in str(result)
+    assert "TOKEN" not in str(result)
+
+
+
+def test_process_entrypoint_handles_relative_scripts_and_python_inline_code_without_exposing_code():
+    relative = ops.extract_process_entrypoint(
+        ["python", "-u", "bot.py"], cwd=ops.APP_DIR
+    )
+    assert relative == (ops.APP_DIR / "bot.py").as_posix()
+
+    inline = ops.extract_process_entrypoint([
+        "python", "-c", "TOKEN='must-never-be-shown'"
+    ])
+    assert inline == "python-inline"
+    assert "must-never-be-shown" not in inline
+
+
+def test_process_entrypoint_supports_python_flags_before_module_or_script():
+    assert ops.extract_process_entrypoint([
+        "python", "-X", "utf8", "-m", "nocturne.bot"
+    ]) == "module:nocturne.bot"
+    assert ops.extract_process_entrypoint([
+        "python", "-I", "-u", "nocturne_bot.py"
+    ]) == (ops.APP_DIR / "nocturne_bot.py").as_posix()
+
+
+def test_systemd_execstart_parser_returns_only_sanitized_entrypoint():
+    value = (
+        "{ path=/opt/nocturne/venv/bin/python ; "
+        "argv[]=/opt/nocturne/venv/bin/python -u nocturne_bot.py ; "
+        "ignore_errors=no ; start_time=[n/a] }"
+    )
+    assert ops.systemd_execstart_entrypoint(value) == (
+        ops.APP_DIR / "nocturne_bot.py"
+    ).as_posix()
+
+    inline = (
+        "{ path=/usr/bin/python3 ; "
+        "argv[]=/usr/bin/python3 -c 'TOKEN=private' ; "
+        "ignore_errors=no }"
+    )
+    result = ops.systemd_execstart_entrypoint(inline)
+    assert result == "python-inline"
+    assert "private" not in result
+
+
+def test_safe_file_inventory_reports_metadata_but_skips_secrets_and_env(tmp_path):
+    (tmp_path / "nocturne").mkdir()
+    (tmp_path / "nocturne" / "bot.py").write_text("PRIVATE SOURCE", encoding="utf-8")
+    (tmp_path / "state.sqlite3").write_bytes(b"NOT READ")
+    (tmp_path / "state.sqlite3-wal").write_bytes(b"WAL")
+    (tmp_path / "runtime").write_text("opaque", encoding="utf-8")
+    (tmp_path / "bot_token.txt").write_text("SECRET", encoding="utf-8")
+    (tmp_path / ".env").write_text("TOKEN=SECRET", encoding="utf-8")
+
+    result = ops.safe_file_inventory(tmp_path)
+    assert result is not None
+    items, stats = result
+    paths = {str(item["path"]) for item in items}
+    assert paths == {
+        "nocturne/bot.py", "state.sqlite3", "state.sqlite3-wal", "runtime"
+    }
+    assert stats["sensitive_paths_skipped"] == 1
+    assert stats["environment_files_skipped"] == 1
+    assert all("PRIVATE SOURCE" not in str(item) for item in items)
+    assert all("SECRET" not in str(item) for item in items)
+    assert all("bytes" in item and "mode" in item for item in items)
+
+
+def test_safe_file_inventory_does_not_follow_symlinks(tmp_path):
+    real = tmp_path / "real.sqlite3"
+    real.write_bytes(b"database")
+    link = tmp_path / "linked.sqlite3"
+    link.symlink_to(real)
+
+    result = ops.safe_file_inventory(tmp_path)
+    assert result is not None
+    items, stats = result
+    assert [item["path"] for item in items] == ["real.sqlite3"]
+    assert stats["symlink_files_skipped"] == 1
+
+
+
+def test_process_entrypoint_splits_proc_cmdline_on_nul_bytes(monkeypatch):
+    def fake_read_bytes(path):
+        if str(path) == "/proc/123/cmdline":
+            return b"python\0-u\0nocturne_bot.py\0"
+        raise AssertionError("Unexpected file read")
+
+    monkeypatch.setattr(ops.Path, "read_bytes", fake_read_bytes)
+    monkeypatch.setattr(ops.os, "readlink", lambda _path: str(ops.APP_DIR))
+
+    assert ops.process_entrypoint("123") == (
+        ops.APP_DIR / "nocturne_bot.py"
+    ).as_posix()
