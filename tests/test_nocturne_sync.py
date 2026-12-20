@@ -84,6 +84,43 @@ Disallow: /private""",
             with self.subTest(source=source["id"]):
                 self.assertTrue(GuideSyncEngine._allowed_url(source["url"]))
 
+
+    def test_sync_policy_must_allow_admin_approval_staging(self):
+        sources = [
+            {
+                "id": "staged",
+                "sync_enabled": True,
+                "sync_policy": "stage_for_admin_approval",
+                "url": "https://gameofvampires.com/a",
+            },
+            {
+                "id": "manual",
+                "sync_enabled": True,
+                "sync_policy": "manual_review",
+                "url": "https://gameofvampires.com/b",
+            },
+            {
+                "id": "unknown-policy",
+                "sync_enabled": True,
+                "sync_policy": "automatic_publish",
+                "url": "https://gameofvampires.com/c",
+            },
+            {
+                "id": "legacy",
+                "sync_enabled": True,
+                "url": "https://gameofvampires.com/d",
+            },
+        ]
+        engine = GuideSyncEngine(store=None, sources=sources)
+        self.assertEqual(
+            [item["id"] for item in engine.sources],
+            ["staged", "legacy"],
+        )
+        self.assertEqual(
+            engine.policy_blocked_sources,
+            ["manual", "unknown-policy"],
+        )
+
     def test_only_explicitly_enabled_sources_are_polled(self):
         sources = [
             {"id": "enabled", "sync_enabled": True, "url": "https://gameofvampires.com/a"},

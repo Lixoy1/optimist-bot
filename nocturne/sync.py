@@ -128,10 +128,19 @@ class GuideSyncEngine:
         interval_hours: int = 24,
     ) -> None:
         self.store = store
-        self.sources = [
-            source for source in sources
-            if isinstance(source, dict) and source.get("sync_enabled") is True
-        ]
+        self.sources = []
+        self.policy_blocked_sources: list[str] = []
+        for source in sources:
+            if not isinstance(source, dict) or source.get("sync_enabled") is not True:
+                continue
+            # Canonical registry entries must explicitly permit automated polling.
+            # Older legacy entries had no sync_policy; keep their previous review-queue
+            # behavior for compatibility, but never treat manual/unknown policies as pollable.
+            policy = str(source.get("sync_policy") or "stage_for_admin_approval").casefold()
+            if policy != "stage_for_admin_approval":
+                self.policy_blocked_sources.append(str(source.get("id") or source.get("source_id") or "unknown"))
+                continue
+            self.sources.append(source)
         self.interval_hours = max(6, min(168, int(interval_hours)))
         self._stop = asyncio.Event()
         self._robots_cache: dict[str, tuple[float, RobotFileParser]] = {}
