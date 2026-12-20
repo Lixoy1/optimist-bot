@@ -59,6 +59,7 @@ from .preferences import (
     PREFERENCE_LABELS,
     format_user_preference_context,
 )
+from .conversation import is_contextual_followup, resolve_media_target
 from .community_feeds import (
     COMMUNITY_CHANNELS,
     build_channel_post_candidate,
@@ -304,7 +305,7 @@ def should_respond_in_group(
 def build_guide_query(user_text: str, history: list[dict], *, max_messages: int = 6) -> str:
     """Keep guide retrieval attached to the active dialogue on referential follow-ups."""
     current = (user_text or "").strip()
-    if not current or not history or not CONTEXTUAL_FOLLOWUP_TERMS.search(current):
+    if not current or not history or not is_contextual_followup(current):
         return current
 
     previous = [
@@ -2697,39 +2698,12 @@ class NocturneApplication:
             if not self._group_auto_reply_allowed(message.chat.id):
                 return
 
-        # A natural-language portrait request should use the catalogue asset pipeline,
-        # not ask the language model whether it has access to images.
-        if not message.photo:
-            portrait_target = resolve_portrait_target(
-                self.knowledge, user_text, history
-            )
-            if portrait_target:
-                kind, entity = portrait_target
-                image_gender = resolve_portrait_gender(kind, user_text)
-                image_path = await self.knowledge.ensure_image(
-                    kind, entity, gender=image_gender
-                )
-                display_name = self.knowledge._display_name(kind, entity)
-                if image_path and image_path.is_file():
-                    image_label = "иконка предмета" if kind == "items" else "портрет"
-                    caption = f"<b>{html.escape(display_name)}</b> · {image_label} из игрового архива."
-                    await self._reply_photo(message, image_path, caption=caption)
-                    assistant_record = f"{display_name}: отправлено изображение из игрового архива."
-                else:
-                    assistant_record = (
-                        f"Для {display_name} запись в каталоге найдена, "
-                        "но загрузить портрет из источника сейчас не удалось."
-                    )
-                    await self._reply_message(message, html.escape(assistant_record))
-                if is_private or group_history_enabled or self.settings.listen_group_history:
-                    self.store.add_message(
-                        message.chat.id,
-                        "assistant",
-                        assistant_record,
-                        author="Ноктюрн",
-                        thread_id=thread_id,
-                    )
-                return
+        # Resolve useful media from the active topic, but send it after the text answer.
+        # Typed resolution prevents a book request from accidentally returning a Warden portrait.
+        media_target = (
+            resolve_media_target(self.knowledge, user_text, history)
+            if not message.photo else None
+        )
 
         # A photo without a caption is a visual-analysis request, not a guide-search
         # query. Never search the knowledge base using the generic vision placeholder.
@@ -2739,7 +2713,7 @@ class NocturneApplication:
         contextual_domain_query = latest_explicit_user_domain_context(
             history,
             user_text,
-            is_followup=bool(CONTEXTUAL_FOLLOWUP_TERMS.search(user_text)),
+            is_followup=is_contextual_followup(user_text),
         )
         # One retrieval call gathers both Russian/English guide passages and
         # structured Wiki facts. The individual rankers remain separate and testable.
@@ -3154,6 +3128,67 @@ class NocturneApplication:
             message,
             html.escape(answer),
         )
+        if media_target:
+            display_name = self.knowledge._display_name(
+                media_target.kind, dict(media_target.entity)
+            )
+            try:
+                image_path = await self.knowledge.ensure_image(
+                    media_target.kind,
+                    dict(media_target.entity),
+                    gender=resolve_portrait_gender(media_target.kind, user_text),
+                )
+            except Exception as exc:
+                image_path = None
+                log.warning(
+                    "Could not resolve conversational media for %s: %s",
+                    media_target.kind, type(exc).__name__,
+                )
+
+            if image_path and image_path.is_file():
+                if media_target.purpose == "book":
+                    attribute = media_target.note.removeprefix("representative_")
+                    attribute_label = {
+                        "strength": "Сила",
+                        "allure": "Харизма",
+                        "intellect": "Интеллект",
+                        "spirit": "Воля",
+                    }.get(attribute, "")
+                    detail = (
+                        f" · пример книги для атрибута {attribute_label}"
+                        if attribute_label else " · архивная иконка книги"
+                    )
+                    if media_target.note == "exact":
+                        detail = " · архивная иконка предмета"
+                    caption = (
+                        f"<b>{html.escape(display_name)}</b>{detail}. "
+                        "Это изображение из каталога, не подтверждение наличия предмета у игрока."
+                    )
+                elif media_target.kind == "items":
+                    caption = f"<b>{html.escape(display_name)}</b> · иконка предмета из игрового архива."
+                else:
+                    caption = f"<b>{html.escape(display_name)}</b> · портрет из игрового архива."
+
+                await self._reply_photo(message, image_path, caption=caption)
+                media_record = (
+                    f"[Изображение отправлено: {display_name}; "
+                    f"тип={media_target.kind}; назначение={media_target.purpose}]"
+                )
+                if is_private or group_history_enabled or self.settings.listen_group_history:
+                    self.store.add_message(
+                        message.chat.id,
+                        "assistant",
+                        media_record,
+                        author="Ноктюрн",
+                        thread_id=thread_id,
+                    )
+            elif media_target.explicit:
+                await self._reply_message(
+                    message,
+                    html.escape(
+                        f"Запись «{display_name}» нашёл, но само изображение сейчас недоступно."
+                    ),
+                )
         if memory_suggestions:
             lines = [
                 "Я заметила несколько игровых фактов. Пока ничего не сохраняла:",
