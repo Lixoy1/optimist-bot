@@ -255,10 +255,15 @@ class GroupSettingsMenuTests(unittest.TestCase):
         app = object.__new__(NocturneApplication)
         app.settings = SimpleNamespace(listen_group_history=False)
         app._group_muted_until = {}
+        app.store = SimpleNamespace(
+            get_chat_media_settings=lambda chat_id: {
+                "stickers_enabled": True, "sticker_chance": 0.05,
+            }
+        )
         settings = {"enabled": True, "mode": "companion"}
 
         text = app._group_settings_text(settings, -100)
-        keyboard = app._group_settings_keyboard(settings)
+        keyboard = app._group_settings_keyboard(settings, -100)
 
         self.assertIn("подключён", text)
         self.assertIn("автоматически", text)
@@ -270,7 +275,7 @@ class GroupSettingsMenuTests(unittest.TestCase):
         self.assertEqual(
             callbacks,
             {"group:mode:quiet", "group:mode:companion", "group:mode:active",
-             "group:clear", "group:off", "group:close"},
+             "group:stickers", "group:clear", "group:off", "group:close"},
         )
 
 
