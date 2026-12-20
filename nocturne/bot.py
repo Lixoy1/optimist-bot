@@ -59,6 +59,7 @@ from .translation import (
 )
 from .preferences import (
     DEFAULT_USER_PREFERENCES,
+    PREFERENCE_CHOICES,
     PREFERENCE_LABELS,
     apply_response_preferences,
     format_user_preference_context,
@@ -642,10 +643,10 @@ class NocturneApplication:
             lines = [
                 "<b>NOCTURNE · ИСПОЛЬЗОВАНИЕ</b>",
                 "",
-                f"Групп установлено: <b>{summary['groups_total']}</b>",
-                f"Групп активны сейчас: <b>{summary['groups_active']}</b>",
+                f"Групп, замеченных счётчиком: <b>{summary['groups_total']}</b>",
+                f"Групп с активным подключением: <b>{summary['groups_active']}</b>",
                 f"Групп с обращениями за 7 дней: <b>{summary['groups_seen_recently']}</b>",
-                f"Уникальных личных пользователей: <b>{summary['private_users']}</b>",
+                f"Личных пользователей, писавших боту: <b>{summary['private_users']}</b>",
                 "",
                 "<b>За всё время</b>",
                 f"Личные обращения: {lifetime['private_requests']}",
@@ -881,6 +882,14 @@ class NocturneApplication:
                 await query.answer("Ноктюрн отключён")
                 await self._delete_panel_message(message)
                 return
+            elif action == "pref" and len(parts) == 4:
+                try:
+                    self.store.set_group_preference(message.chat.id, parts[2], parts[3])
+                    current = self.store.get_group_settings(message.chat.id)
+                    await query.answer("Настройки подачи группы сохранены")
+                except ValueError as exc:
+                    await query.answer(str(exc), show_alert=True)
+                    return
             elif action == "stickers":
                 media = self.store.get_chat_media_settings(message.chat.id)
                 updated = self.store.set_chat_media_settings(
@@ -2435,6 +2444,14 @@ class NocturneApplication:
         mute_hint = "На паузе" if muted_until > time.monotonic() else "Активен"
         media = self.store.get_chat_media_settings(chat_id)
         sticker_hint = "включены" if media["stickers_enabled"] else "выключены"
+        preferences = self.store.get_group_preferences(chat_id)
+        preference_summary = " · ".join(
+            f"{label}: {PREFERENCE_LABELS[key].get(preferences.get(key, ''), preferences.get(key, ''))}"
+            for key, label in (
+                ("profanity", "Мат"), ("tone", "Манера"),
+                ("length", "Длина"), ("humor", "Юмор"),
+            )
+        )
         mode_labels = {
             "quiet": "Тихий · только прямые обращения",
             "companion": "Собеседник · выборочно участвует в разговоре",
@@ -2444,7 +2461,9 @@ class NocturneApplication:
             "<b>NOCTURNE · НАСТРОЙКИ ГРУППЫ</b>\n"
             f"Статус: <b>{'подключён' if enabled else 'отключён'}</b>\n"
             f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>\n"
-            f"Состояние: <b>{mute_hint}</b> · стикеры: <b>{sticker_hint}</b>\n\n"
+            f"Состояние: <b>{mute_hint}</b> · стикеры: <b>{sticker_hint}</b>\n"
+            f"Подача: {html.escape(preference_summary)}\n\n"
+            "Эти параметры общие для всех участников группы и не меняют личные настройки в ЛС. "
             "Добавление с правами администратора подключает меня автоматически. "
             "Фраза «помолчи» включает паузу на 10 минут; «проснись» возвращает меня раньше. "
             "Стикеры беру только из тех, что уже отправляли в этом чате."
@@ -2455,14 +2474,26 @@ class NocturneApplication:
     ) -> InlineKeyboardMarkup:
         mode = str(settings.get("mode") or "companion")
         sticker_enabled = True
+        preferences = dict(DEFAULT_USER_PREFERENCES)
         if chat_id is not None:
             sticker_enabled = bool(self.store.get_chat_media_settings(chat_id)["stickers_enabled"])
-        return InlineKeyboardMarkup(inline_keyboard=[
+            preferences = self.store.get_group_preferences(chat_id)
+        rows = [
             [
                 InlineKeyboardButton(text=("✓ " if mode == "quiet" else "") + "🌙 Тихий", callback_data="group:mode:quiet"),
                 InlineKeyboardButton(text=("✓ " if mode == "companion" else "") + "💬 Собеседник", callback_data="group:mode:companion"),
                 InlineKeyboardButton(text=("✓ " if mode == "active" else "") + "⚡ Активный", callback_data="group:mode:active"),
             ],
+        ]
+        for key in ("profanity", "tone", "length", "humor"):
+            rows.append([
+                InlineKeyboardButton(
+                    text=("✓ " if preferences.get(key) == value else "") + PREFERENCE_LABELS[key][value],
+                    callback_data=f"group:pref:{key}:{value}",
+                )
+                for value in PREFERENCE_CHOICES[key]
+            ])
+        rows.extend([
             [
                 InlineKeyboardButton(
                     text=("✓ " if sticker_enabled else "") + "🎭 Стикеры",
@@ -2475,6 +2506,7 @@ class NocturneApplication:
             ],
             [InlineKeyboardButton(text="✖ Скрыть меню", callback_data="group:close")],
         ])
+        return InlineKeyboardMarkup(inline_keyboard=rows)
 
     def _settings_text(self, preferences: dict[str, str]) -> str:
         lines = [
@@ -3250,7 +3282,11 @@ class NocturneApplication:
         )
         # Per-user style preferences are an overlay on answer presentation only.
         # They never mutate the shared character canon or Polina memory instructions.
-        user_preferences = self.store.get_user_preferences(message.from_user.id)
+        user_preferences = (
+            self.store.get_user_preferences(message.from_user.id)
+            if is_private
+            else self.store.get_group_preferences(message.chat.id)
+        )
         if polina_public_triggered:
             system_prompt += (
                 "\n\nПУБЛИЧНАЯ ЛЕТОПИСЬ ПЕРСОНАЖА НОКТЮРНА: "
