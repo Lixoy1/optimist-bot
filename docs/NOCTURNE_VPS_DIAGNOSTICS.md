@@ -37,7 +37,8 @@ file contents are never printed or executed.
 - A SHA-256 fingerprint over source and knowledge files under `/opt/nocturne`, including hidden knowledge directories while excluding virtualenvs, Git metadata, caches, logs, backups, and environment files. Aggregate inventory counters show why files were included or skipped.
 - Metadata-only checks for the expected NOCTURNE entrypoint, runtime module, knowledge package, guide corpus, virtualenvs, persistent SQLite path, and known environment-file locations. Environment contents are never opened.
 - Aggregate file layout counts by approved top-level category and extension.
-- A bounded, metadata-only file inventory showing relative filenames, byte size, ownership, permissions, and modification time. Environment files, sensitive-looking paths, symlinks, and excluded runtime directories are skipped. No file contents are opened or printed; SQLite files are identified by path and metadata only.
+- A bounded, metadata-only file inventory showing relative filenames, byte size, ownership, permissions, and modification time. Environment files, sensitive-looking paths, symlinks, and excluded runtime directories are skipped. No file contents are opened or printed.
+- A separate procfs file-descriptor probe identifies SQLite database/WAL/SHM files actually held open by the running service. It reports descriptor number and filesystem metadata only; it never reads database contents or rows, and filters sensitive-looking or unsafe paths.
 - A 24-hour journal summary across all priorities (up to 500 entries), with severity totals and recognized signatures only; raw messages are omitted.
 
 ## One-time VPS setup
@@ -57,3 +58,8 @@ database rows, schema, SQL values, environment values, process arguments, or emb
 inline Python code. SQLite database, WAL, and SHM paths may be identified by name and
 metadata so their location can be matched to the application configuration without
 opening the database.
+
+
+## Active SQLite handle probe
+
+The diagnostic script scans the running service's procfs file-descriptor links and reports only regular files whose path ends in a SQLite database, WAL, SHM, or journal suffix. It follows the descriptor link only for stat metadata, never reads file bytes, and filters sensitive-looking or unsafe paths. This can identify which database the live process currently has open without querying or modifying that database.
