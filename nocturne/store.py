@@ -1385,8 +1385,12 @@ class SQLiteStore:
         source_url = str(source_url or "")[:500]
         published = str(published_at or "") or None
         existing = self.list_game_ranking_forecasts(source_id=source, limit=30)
-        current_signature = [(int(item["position"]), str(item["title"])) for item in existing]
-        next_signature = [(int(item["position"]), str(item["title"])) for item in normalized]
+        current_signature = sorted(
+            (int(item["position"]), str(item["title"])) for item in existing
+        )
+        next_signature = sorted(
+            (int(item["position"]), str(item["title"])) for item in normalized
+        )
         if current_signature == next_signature:
             return False
         now = time.time()
