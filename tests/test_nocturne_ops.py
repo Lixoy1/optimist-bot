@@ -437,6 +437,12 @@ def test_ops_command_line_accepts_explicit_core_v2_rehearsal(monkeypatch):
     monkeypatch.setattr(ops, "core_v2_rehearsal", lambda: 0)
     assert ops.main() == 0
 
+def test_ops_command_line_accepts_explicit_core_v2_deploy(monkeypatch):
+    monkeypatch.delenv("SSH_ORIGINAL_COMMAND", raising=False)
+    monkeypatch.setattr(ops.sys, "argv", ["nocturne-ops", "deploy-core-v2"])
+    monkeypatch.setattr(ops, "core_v2_deploy", lambda: 0)
+    assert ops.main() == 0
+
 
 def test_create_sqlite_backup_is_wal_safe_verified_and_private(tmp_path):
     import sqlite3
