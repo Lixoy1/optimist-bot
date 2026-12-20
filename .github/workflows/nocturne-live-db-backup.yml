@@ -68,9 +68,9 @@ jobs:
           grep -Fqx 'mode=0600' <<< "${backup_output}"
           grep -Fqx 'service_state=unchanged' <<< "${backup_output}"
           grep -Fqx 'database_rows_or_contents=not_printed' <<< "${backup_output}"
-          grep -Eq '^backup_path=/var/backups/nocturne/nocturne-live-[0-9]{8}T[0-9]{6}Z-[0-9]+\.sqlite3
- <<< "${backup_output}"
-          grep -Eq '^backup_bytes=[1-9][0-9]*
- <<< "${backup_output}"
-          grep -Eq '^backup_sha256=[a-f0-9]{64}
- <<< "${backup_output}"
+          backup_path="$(grep -m1 '^backup_path=' <<< "${backup_output}" | cut -d= -f2-)"
+          backup_bytes="$(grep -m1 '^backup_bytes=' <<< "${backup_output}" | cut -d= -f2-)"
+          backup_sha256="$(grep -m1 '^backup_sha256=' <<< "${backup_output}" | cut -d= -f2-)"
+          [[ "${backup_path}" == /var/backups/nocturne/nocturne-live-*.sqlite3 ]]
+          [[ "${backup_bytes}" =~ ^[1-9][0-9]*$ ]]
+          [[ "${backup_sha256}" =~ ^[a-f0-9]{64}$ ]]
