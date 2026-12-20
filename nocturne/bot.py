@@ -71,7 +71,8 @@ log = logging.getLogger(__name__)
 
 POLINA_PUBLIC_REACTION_CATEGORIES = frozenset({
     "polina_game", "polina_playing", "polina_affect", "polina_praise", "polya_greeting", "polina_name",
-    "polina_beauty", "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream",
+    "polina_beauty", "polina_green_eyes", "polina_petname", "memory",
+    "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream",
 })
 
 SOURCE_REQUEST_RE = re.compile(
