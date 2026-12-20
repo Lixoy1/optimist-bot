@@ -1,4 +1,3 @@
-Create a fresh WAL-safe local backup of the active NOCTURNE SQLite database before deploying conversational intelligence release. Do not migrate or restart the live service.
-release_commit=fa118b1f083377625ea0b2145aa1e8b3599a51fe
-requested_at=2026-12-20T16:22:30Z
-purpose=pre-conversation-intelligence-production-release
+Create a fresh protected WAL-safe backup of the active NOCTURNE SQLite database before Core v2 runtime upgrade.
+requested_at=2026-12-20T16:40:00Z
+purpose=final-backup-before-core-v2-runtime-upgrade
