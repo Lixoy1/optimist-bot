@@ -26,6 +26,14 @@ def table_snapshot(connection: sqlite3.Connection) -> tuple[dict[str, str | None
         counts[name] = int(connection.execute(f"SELECT COUNT(*) FROM {quoted}").fetchone()[0])
     return schema, counts
 
+def group_settings_snapshot(connection: sqlite3.Connection) -> tuple[tuple, ...]:
+    """Capture saved group enablement/modes without printing identifiers or values."""
+    rows = connection.execute(
+        "SELECT chat_id,enabled,mode,updated_by,updated_at "
+        "FROM group_chat_settings ORDER BY chat_id"
+    ).fetchall()
+    return tuple(tuple(row) for row in rows)
+
 
 
 def parse_last_json(output: str, label: str) -> dict:
@@ -94,6 +102,7 @@ def main() -> int:
             if integrity != "ok" or quick != "ok":
                 raise RuntimeError("Verified source backup failed SQLite integrity validation.")
             legacy_schema, legacy_counts = table_snapshot(original)
+            legacy_group_settings = group_settings_snapshot(original)
         finally:
             original.close()
 
@@ -167,18 +176,21 @@ def main() -> int:
             staged = sqlite3.connect("file:" + quote(str(staged_db)) + "?mode=ro", uri=True)
             try:
                 new_schema, new_counts = table_snapshot(staged)
+                new_group_settings = group_settings_snapshot(staged)
             finally:
                 staged.close()
 
             schema_unchanged = all(new_schema.get(name) == sql for name, sql in legacy_schema.items())
             counts_unchanged = all(new_counts.get(name) == count for name, count in legacy_counts.items())
             names_preserved = set(legacy_schema).issubset(new_schema)
-            if not (schema_unchanged and counts_unchanged and names_preserved):
+            group_settings_unchanged = new_group_settings == legacy_group_settings
+            if not (schema_unchanged and counts_unchanged and names_preserved and group_settings_unchanged):
                 raise RuntimeError(
-                    "Legacy database preservation failed: "
+                    "Legacy database/group settings preservation failed: "
                     f"schema_unchanged={schema_unchanged}, "
                     f"row_counts_unchanged={counts_unchanged}, "
-                    f"tables_preserved={names_preserved}"
+                    f"tables_preserved={names_preserved}, "
+                    f"group_settings_unchanged={group_settings_unchanged}"
                 )
 
             print("NOCTURNE Core v2 rehearsal completed.")
@@ -194,6 +206,8 @@ def main() -> int:
             print("legacy_tables_preserved=true")
             print("legacy_schema_unchanged=true")
             print("legacy_row_counts_unchanged=true")
+            print("group_settings_unchanged=true")
+            print("group_settings_rows=" + str(len(new_group_settings)))
             print("legacy_table_count=" + str(len(legacy_schema)))
             print("new_table_count=" + str(len(new_schema) - len(legacy_schema)))
             print("knowledge_package_counts=" + json.dumps({
