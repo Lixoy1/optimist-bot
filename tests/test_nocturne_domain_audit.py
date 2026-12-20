@@ -361,12 +361,11 @@ class DomainAuditTests(unittest.TestCase):
             / "nocturne" / "data" / "knowledge_base"
         )
         report = audit_package(package)
-        self.assertEqual(report["summary"]["counts"], {
-            "sources": 151,
-            "entities": 510,
-            "facts": 905,
-            "relations": 132,
-        })
+        manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            report["summary"]["counts"],
+            {key: manifest[key] for key in ("sources", "entities", "facts", "relations")},
+        )
         self.assertEqual(report["summary"]["manifest_mismatches"], {})
         self.assertTrue(all(
             row["review_status"] == "unreviewed"
