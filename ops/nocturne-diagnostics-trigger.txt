@@ -1,13 +1,1 @@
-Run NOCTURNE root-read-only diagnostics after SSH forced-command update. Triggered 2026-12-20T12:12Z.
-diagnostic refresh 2026-12-20T12:21:11.801Z
-diagnostic refresh after verified install 2026-12-20T12:22:34.354Z
-diagnostic refresh after sudo validation 2026-12-20T13:36Z
-diagnostic refresh retry 2026-12-20T13:40Z
-diagnostic after manual script install 2026-12-20T13:50Z
-diagnostic confirmation 2026-12-20T13:52Z
-
-entrypoint diagnostic refresh 2026-12-20T14:00Z
-verified helper f99607c3c4f4d0a318d4a68a3fddbe41fafc77e7
-diagnostic after safe helper update 2026-12-20T14:12Z
-service_identity_regex_fix=2026-12-20T14:25Z
-validate_rehearsal_gateway_and_core_helper=2026-12-20T14:40Z
+post_deploy_failure_diagnostics=2026-12-20T15:30:30.870Z
