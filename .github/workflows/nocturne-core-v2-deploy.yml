@@ -66,6 +66,17 @@ jobs:
           gateway="$(nocturne_ssh "ssh-gateway-check")"
           printf '%s\n' "$gateway"
           grep -Fq "NOCTURNE_SSH_GATEWAY=ready" <<< "$gateway"
-          output="$(nocturne_ssh "deploy-core-v2")"
-          printf '%s\n' "$output"
+          set +e
+          output="$(nocturne_ssh "deploy-core-v2" 2>&1)"
+          deploy_status=$?
+          set -e
+          if [[ -n "$output" ]]; then
+            printf '%s\n' "$output"
+          else
+            echo "Deploy helper returned no output."
+          fi
+          if (( deploy_status != 0 )); then
+            echo "::error::Deploy helper exited with status ${deploy_status}."
+            exit "$deploy_status"
+          fi
           grep -Fq "NOCTURNE_LIVE_DEPLOYMENT=success" <<< "$output"
