@@ -5,3 +5,5 @@ diagnostic refresh after sudo validation 2026-12-20T13:36Z
 diagnostic refresh retry 2026-12-20T13:40Z
 diagnostic after manual script install 2026-12-20T13:50Z
 diagnostic confirmation 2026-12-20T13:52Z
+
+entrypoint diagnostic refresh 2026-12-20T14:00Z
