@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-domain-review-decisions/1",
-  "audit_snapshot_date": "2026-12-19",
-  "audit_snapshot_fingerprint": "092696e38f5d9641106627376cf3333bf99992dea53ec3388476b67b7a9372e4",
+  "audit_snapshot_date": "2026-12-20",
+  "audit_snapshot_fingerprint": "867659f6a9c7c65e40bd1093c633738a4bb61de51152fb766793bab36d6cf9b9",
   "reviewer": "NOCTURNE P0 source review (assistant)",
   "reviewed_at": "2026-12-19T13:50:00+03:00",
   "decisions": [
@@ -326,5 +326,5 @@
       "note": "Bad Blood event is resolved but Alexei endpoint is not. Resolve the exact Warden/entity and inspect the linked source section before confirming the culmination relation."
     }
   ],
-  "review_note": "P0 decisions reviewed against player guides and community Wiki material. Community source status is fully usable for practical gameplay knowledge; the review approves domain scope and preserves conditions, not developer-official status. Composite encyclopedia chapters and unresolved relation endpoints remain unassigned to a single domain. Metadata refreshed to the 2026-12-19 immutable package snapshot. Existing item-level decisions and evidence excerpts are unchanged; this refresh does not approve any new facts or relations."
+  "review_note": "Snapshot metadata aligned to the 2026-12-20 audit after confirming all 22 referenced records remain present in the P0 queue. No decision, evidence excerpt, domain assignment, or record scope changed; no new fact or relation was approved. This is continuity revalidation only, not a fresh source-verification pass."
 }
