@@ -597,7 +597,7 @@ class NocturneApplication:
         async def help_command(message: Message) -> None:
             if message.chat.type in {"group", "supergroup"}:
                 help_text = (
-                    "<b>Ноктюрн в группе</b>\\n"
+                    "<b>Ноктюрн в группе</b>\n"
                     "Задавайте игровые вопросы, обсуждайте события, делитесь результатами и скриншотами. "
                     "Я подключаюсь к общим вопросам выборочно, не перебивая каждую реплику.\\n\\n"
                     "Администратор может включить меня: <code>/nocturne on</code>. "
@@ -606,12 +606,12 @@ class NocturneApplication:
                 )
             else:
                 help_text = (
-                    "<b>Что умеет Ноктюрн</b>\\n"
+                    "<b>Что умеет Ноктюрн</b>\n"
                     "• Обсуждать механику, героев, Партнёров, питомцев и гильдии.\\n"
                     "• Подсказывать стратегии, билды и подготовку к рейтингам.\\n"
                     "• Разбирать скриншоты и предметы из сумки.\\n"
                     "• Искать по загруженным руководствам и новым материалам сообщества.\\n\\n"
-                    "<b>Главные команды</b>\\n"
+                    "<b>Главные команды</b>\n"
                     "/start — главное меню\\n"
                     "/bag — книги, свитки, артефакты и предметы\\n"
                     "/calendar — рейтинги и игровые события\\n"
@@ -2605,7 +2605,7 @@ class NocturneApplication:
                     "community": "наблюдение сообщества",
                 }.get(item["confidence"], "данные сообщества")
                 notice_lines.append(
-                    f"\\n<b>{kind}: {html.escape(item['title'])}</b>\\n"
+                    f"\n<b>{kind}: {html.escape(item['title'])}</b>\n"
                     f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК · {confidence}"
                 )
             source_link = str(candidate.get("source_url") or "")
@@ -2613,7 +2613,7 @@ class NocturneApplication:
                 notice_lines.append(
                     f'\\n<a href="{html.escape(source_link, quote=True)}">Открыть публикацию</a>'
                 )
-            notice_text = "\\n".join(notice_lines)[:3500]
+            notice_text = "\n".join(notice_lines)[:3500]
             for subscriber_id in self.store.list_reminder_subscribers():
                 try:
                     await self.bot.send_message(
@@ -3173,7 +3173,7 @@ class NocturneApplication:
                         f"{start:%d.%m.%Y %H:%M}–{end:%d.%m.%Y %H:%M} МСК; "
                         f"{certainty}; источник: {item.get('source_url') or 'не указан'}"
                     )
-                calendar_context = "\\n".join(calendar_lines)
+                calendar_context = "\n".join(calendar_lines)
 
         core_facts: list[dict] = []
         core_relations: list[dict] = []
