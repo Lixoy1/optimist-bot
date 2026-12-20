@@ -110,6 +110,23 @@ class NocturneOperationsStoreTests(unittest.TestCase):
         self.assertNotIn("starts_at", result[0])
         self.assertNotIn("ends_at", result[0])
 
+
+    def test_past_date_only_event_forecasts_are_hidden_from_calendar(self):
+        self.assertTrue(self.store.replace_game_event_forecasts(
+            "academy_vampires",
+            "https://t.me/academyvam/699",
+            "2026-12-18T18:16:00+03:00",
+            [{
+                "title": "Старое событие",
+                "expected_date": "2026-12-19",
+                "confidence": "community",
+            }],
+        ))
+        self.assertEqual(
+            self.store.list_game_event_forecasts(source_id="academy_vampires"),
+            [],
+        )
+
     def test_updated_date_only_event_forecast_replaces_its_expected_date(self):
         first = [{
             "title": "Властители Неба",
