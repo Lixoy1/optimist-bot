@@ -180,11 +180,6 @@ def code_file_inventory(
             stats["regular_files_seen"] += 1
             if path.suffix not in _HASH_EXTENSIONS:
                 continue
-            if filename.startswith("requirements") and path.suffix == ".txt":
-                pass
-            elif path.suffix == ".txt":
-                # Plain-text guides and knowledge notes are part of the knowledge fingerprint.
-                pass
             try:
                 if path.stat().st_size <= _MAX_HASH_FILE_BYTES:
                     entries.append(path)
