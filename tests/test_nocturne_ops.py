@@ -422,6 +422,14 @@ def test_process_environment_summary_reads_only_allowlisted_dotenv_values(tmp_pa
     assert "UNKNOWN_PRIVATE" not in repr(result)
 
 
+
+def test_safe_user_allowlist_accepts_service_account_names():
+    assert ops._SAFE_USER_RE.fullmatch("optimist")
+    assert ops._SAFE_USER_RE.fullmatch("nocturne_ops")
+    assert not ops._SAFE_USER_RE.fullmatch("../root")
+    assert not ops._SAFE_USER_RE.fullmatch("root;id")
+    assert not ops._SAFE_USER_RE.fullmatch("")
+
 def test_create_sqlite_backup_is_wal_safe_verified_and_private(tmp_path):
     import sqlite3
     import stat
