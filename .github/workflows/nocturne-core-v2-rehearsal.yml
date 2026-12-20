@@ -71,6 +71,7 @@ jobs:
           grep -Fqx 'legacy_tables_preserved=true' <<< "${output}"
           grep -Fqx 'legacy_schema_unchanged=true' <<< "${output}"
           grep -Fqx 'legacy_row_counts_unchanged=true' <<< "${output}"
+          grep -Fqx 'group_settings_unchanged=true' <<< "${output}"
           grep -Fqx 'staging_copy_removed=true' <<< "${output}"
           grep -Fqx 'live_database_touched=false' <<< "${output}"
           grep -Fqx 'live_service_touched=false' <<< "${output}"
