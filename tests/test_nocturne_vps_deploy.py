@@ -190,5 +190,72 @@ class NocturneVpsDeployTests(unittest.TestCase):
                     service_gid=1234,
                 )
 
+    def test_failed_runtime_data_is_quarantined_and_never_reused(self):
+        import stat
+        import tempfile
+
+        release_commit = "c" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            runtime_data = root / release_commit
+            runtime_data.mkdir()
+            (runtime_data / ".nocturne-release.json").write_text(
+                json.dumps({"commit": release_commit}), encoding="utf-8"
+            )
+            private_data = runtime_data / "private_data"
+            private_data.mkdir()
+            secret_note = private_data / "chronicle.json"
+            secret_note.write_text('{"memory": "preserve"}', encoding="utf-8")
+
+            with patch.object(deploy, "RELEASE_COMMIT", release_commit), patch.object(
+                deploy.os, "chown"
+            ):
+                archived = deploy.quarantine_failed_runtime_data(
+                    runtime_data, "20261220T164500Z"
+                )
+
+            self.assertIsNotNone(archived)
+            self.assertFalse(runtime_data.exists())
+            self.assertEqual(
+                (archived / "private_data" / "chronicle.json").read_text(),
+                '{"memory": "preserve"}',
+            )
+            self.assertEqual(stat.S_IMODE(archived.stat().st_mode), 0o700)
+
+            with patch.object(deploy, "RELEASE_COMMIT", release_commit), patch.object(
+                deploy.os, "chown"
+            ), self.assertRaises(RuntimeError):
+                deploy.prepare_runtime_data_from_previous(
+                    root / "release",
+                    root / "previous",
+                    archived,
+                    "a" * 40,
+                    service_uid=1000,
+                    service_gid=1234,
+                )
+
+    def test_readiness_accepts_systemd_execstart_when_mainpid_is_a_wrapper(self):
+        from types import SimpleNamespace
+
+        expected = "/opt/nocturne/releases/new/nocturne_bot.py"
+        props = {
+            "ActiveState": "active",
+            "SubState": "running",
+            "MainPID": "123",
+            "NRestarts": "0",
+            "ExecStart": f"{{ path=/opt/nocturne/releases/new/.venv/bin/python ; argv[]=/opt/nocturne/releases/new/.venv/bin/python -u {expected} ; }}",
+        }
+        with patch.object(deploy, "systemd_properties", return_value=props), patch.object(
+            Path, "read_bytes", return_value=b"/usr/bin/python3\0"
+        ), patch.object(
+            deploy.subprocess, "run", return_value=SimpleNamespace(stdout="NOCTURNE ready.")
+        ):
+            healthy, detail = deploy.wait_for_service(
+                expected, "2026-12-20 16:40:00 UTC", timeout=1
+            )
+
+        self.assertTrue(healthy)
+        self.assertEqual(detail, "0")
+
 if __name__ == "__main__":
     unittest.main()
