@@ -44,6 +44,27 @@ class NocturnePersonalityTests(unittest.TestCase):
         self.assertTrue(any("летописи" in phrase.casefold() for phrase in phrases))
 
 
+    def test_green_eyes_are_an_explicit_fictional_motif_not_a_biographical_claim(self):
+        phrases = PHRASES["polina_green_eyes"]
+        self.assertTrue(phrases)
+        self.assertTrue(all("зелён" in phrase.casefold() for phrase in phrases))
+        self.assertTrue(all("полин" in phrase.casefold() for phrase in phrases))
+        self.assertTrue(all("люб" in phrase.casefold() for phrase in phrases))
+        self.assertIn("зелёными глазами", CORE_PERSONALITY.casefold())
+        self.assertIn("пусечка", CORE_PERSONALITY.casefold())
+        prompt = build_system_prompt(egg_hint="Зелёные глаза и старая история.")
+        self.assertIn("художественный мотив легенды", prompt)
+        self.assertIn("не как проверенная биографическая деталь", prompt)
+
+    def test_emotional_memory_keeps_love_without_return_pressure(self):
+        for phrase in PHRASES["memory"]:
+            lowered = phrase.casefold()
+            self.assertIn("полин", lowered)
+            self.assertIn("люб", lowered)
+            self.assertNotIn("возвращайся", lowered)
+            self.assertNotIn("вернись", lowered)
+            self.assertNotIn("жди меня", lowered)
+
 
 class PublicPolinaEasterEggTests(unittest.TestCase):
     def setUp(self):
@@ -58,8 +79,8 @@ class PublicPolinaEasterEggTests(unittest.TestCase):
     def test_every_polinas_lore_variant_recalls_the_shared_love_story(self):
         categories = (
             "polina_playing", "polina_affect", "polina_praise", "polina_game", "polya_greeting",
-            "polina_name", "polina_beauty", "polina_moon", "omut",
-            "polina_eyes", "sweet_risk", "dream",
+            "polina_name", "polina_beauty", "polina_green_eyes", "polina_petname",
+            "polina_moon", "omut", "polina_eyes", "memory", "sweet_risk", "dream",
         )
         for category in categories:
             for phrase in PHRASES[category]:
