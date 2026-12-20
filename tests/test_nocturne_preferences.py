@@ -66,7 +66,7 @@ class UserPreferenceTests(unittest.TestCase):
         })
         self.assertIn("ЭТОЙ ГРУППЫ", context)
         self.assertIn("для всех участников текущей группы", context)
-        self.assertIn("не переносятся в личные чаты или другие группы", context.lower())
+        self.assertIn("не переноси эти групповые настройки в личные чаты или другие группы", context.lower())
         self.assertIn("характер Ноктюрна", context)
 
     def test_short_preference_limits_answer_to_three_sentences(self):
