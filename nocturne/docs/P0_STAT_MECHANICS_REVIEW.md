@@ -220,4 +220,4 @@ CI ran the real \`nocturne.core_v2.domain_review validate\` command against the 
 - \`warning_count=14\`, one warning for each deliberate \`needs_evidence\` decision;
 - \`applied=false\`.
 
-Important boundary: this approves/rejects only the proposed domain-classification metadata in a review manifest. It does **not** rewrite fact content, change the existing \`community\` / \`disputed\` truth status, create SQLite domain links, approve a Power equation, or alter live runtime retrieval. The 14 unresolved records remain explicitly unreviewed.
+Important boundary: this approves/rejects only the proposed domain-classification metadata in a review manifest. It does **not** rewrite fact content, change the existing \`community\` / \`disputed\` truth status, create SQLite domain links, approve a Power equation, or alter live runtime retrieval. The 11 unresolved records remain explicitly unreviewed.
