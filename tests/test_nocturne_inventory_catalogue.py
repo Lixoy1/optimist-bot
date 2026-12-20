@@ -3,6 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 from nocturne.knowledge import GameKnowledge
 from nocturne.store import SQLiteStore
 
@@ -120,6 +122,64 @@ class InventoryCatalogueTests(unittest.TestCase):
         self.assertTrue(any(token.startswith("атак") for token in expanded))
         self.assertTrue(any(token.startswith("смотрител") for token in expanded))
 
+
+
+class EntityImageDeliveryTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.data = self.root / "data"
+        self.assets = self.root / "assets"
+        self.data.mkdir()
+        self.assets.mkdir()
+        self.store = SQLiteStore(self.root / "images.sqlite3")
+        self.knowledge = GameKnowledge(self.data, self.assets, self.store)
+
+    def tearDown(self):
+        self.store.close()
+        self.temp.cleanup()
+
+    async def test_local_item_warden_and_lover_webp_assets_are_cached_as_jpeg(self):
+        cases = (
+            ("items", {"id": 3140, "name": "BOOK", "icon_path": "items/3140.test.webp"}, "male"),
+            ("wardens", {"id": 10350, "name": "CARMILLA", "icon_path": "wardens/10350.test.webp"}, "male"),
+            (
+                "lovers",
+                {
+                    "name": "MICHAEL",
+                    "icon_path_male": "lovers/michael-male.test.webp",
+                    "icon_path_female": "lovers/michael-female.test.webp",
+                },
+                "female",
+            ),
+        )
+        for kind, entity, gender in cases:
+            relative = (
+                entity["icon_path_female"]
+                if kind == "lovers" and gender == "female"
+                else entity["icon_path"]
+                if kind != "lovers"
+                else entity["icon_path_male"]
+            )
+            source = self.assets / relative
+            source.parent.mkdir(parents=True, exist_ok=True)
+            Image.new("RGBA", (64, 64), (120, 40, 180, 255)).save(source, format="WEBP")
+
+            with self.subTest(kind=kind, gender=gender):
+                result = await self.knowledge.ensure_image(kind, entity, gender=gender)
+                self.assertIsNotNone(result)
+                self.assertEqual(result.suffix, ".jpg")
+                self.assertTrue(result.is_file())
+                with Image.open(result) as normalized:
+                    self.assertEqual(normalized.format, "JPEG")
+                    self.assertEqual(normalized.size, (64, 64))
+
+    async def test_unsafe_image_path_is_rejected_without_fetching(self):
+        result = await self.knowledge.ensure_image(
+            "items",
+            {"id": 9999, "name": "unsafe", "icon_path": "../private/secret.webp"},
+        )
+        self.assertIsNone(result)
 
 if __name__ == "__main__":
     unittest.main()

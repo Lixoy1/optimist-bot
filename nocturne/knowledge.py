@@ -8,6 +8,7 @@ import io
 import json
 import logging
 import re
+import tempfile
 from urllib.parse import quote, urlparse
 from collections import Counter
 from pathlib import Path
@@ -509,16 +510,56 @@ class GameKnowledge:
             return None
         return cached if cached.is_file() else None
 
+    def _cache_image_as_jpeg(self, raw: bytes, relative: Path) -> Path | None:
+        if not raw or len(raw) > MAX_REMOTE_IMAGE_BYTES:
+            log.warning("Game image is empty or exceeds cache limit: %s", relative)
+            return None
+
+        cached = (self._asset_cache / relative).with_suffix(".jpg").resolve()
+        try:
+            cached.relative_to(self._asset_cache.resolve())
+        except ValueError:
+            return None
+        if cached.is_file():
+            return cached
+
+        try:
+            with Image.open(io.BytesIO(raw)) as image:
+                # Check dimensions before decoding to avoid loading oversized files.
+                if (
+                    image.width > 4096 or image.height > 4096
+                    or image.width < 32 or image.height < 32
+                ):
+                    log.warning("Unexpected game image dimensions: %s", relative)
+                    return None
+                image.load()
+                converted = image.convert("RGB")
+                cached.parent.mkdir(parents=True, exist_ok=True)
+                temp_path = None
+                try:
+                    with tempfile.NamedTemporaryFile(
+                        prefix=f".{cached.name}.",
+                        suffix=".tmp",
+                        dir=cached.parent,
+                        delete=False,
+                    ) as temporary:
+                        temp_path = Path(temporary.name)
+                    converted.save(temp_path, format="JPEG", quality=90, optimize=True)
+                    temp_path.replace(cached)
+                finally:
+                    if temp_path is not None:
+                        temp_path.unlink(missing_ok=True)
+            return cached
+        except (OSError, ValueError, UnidentifiedImageError) as exc:
+            log.warning("Could not normalize game image %s: %s", relative, exc)
+            return None
+
     async def ensure_image(
         self,
         kind: str,
         entity: dict[str, Any],
         gender: str = "male",
     ) -> Path | None:
-        local = self.image_for(kind, entity, gender)
-        if local and local.is_file():
-            return local
-
         relative = self._image_relative_path(kind, entity, gender)
         if not relative:
             return None
@@ -531,12 +572,31 @@ class GameKnowledge:
         if cached.is_file():
             return cached
 
+        # Normalize local WebP/PNG/JPEG files too. Previously local WebP assets
+        # bypassed conversion and were passed directly to Telegram sendPhoto.
+        local = (self.assets_dir / relative).resolve()
+        try:
+            local.relative_to(self.assets_dir.resolve())
+        except ValueError:
+            return None
+        if local.is_file():
+            try:
+                raw = local.read_bytes()
+            except OSError as exc:
+                log.warning("Could not read local game image %s: %s", relative, exc)
+                return None
+            return self._cache_image_as_jpeg(raw, relative)
+
         url = f"{IMAGE_SOURCE_BASE}/{quote(relative.as_posix(), safe='/._-')}"
         try:
             async with aiohttp.ClientSession(timeout=IMAGE_TIMEOUT) as session:
                 async with session.get(url) as response:
                     if response.status != 200:
-                        log.warning("Game portrait not found (%s): HTTP %s", relative, response.status)
+                        log.warning(
+                            "Game portrait not found (%s): HTTP %s",
+                            relative,
+                            response.status,
+                        )
                         return None
                     content_length = response.headers.get("Content-Length")
                     if content_length and int(content_length) > MAX_REMOTE_IMAGE_BYTES:
@@ -550,17 +610,8 @@ class GameKnowledge:
                             return None
                     raw = bytes(chunks)
 
-            # Validate and normalize to JPEG, since Telegram sendPhoto is most reliable with JPEG.
-            with Image.open(io.BytesIO(raw)) as image:
-                image.load()
-                if image.width > 4096 or image.height > 4096 or image.width < 32 or image.height < 32:
-                    log.warning("Unexpected game portrait dimensions: %s", relative)
-                    return None
-                converted = image.convert("RGB")
-                cached.parent.mkdir(parents=True, exist_ok=True)
-                converted.save(cached, format="JPEG", quality=90, optimize=True)
-            return cached
-        except (aiohttp.ClientError, TimeoutError, OSError, ValueError, UnidentifiedImageError) as exc:
+            return self._cache_image_as_jpeg(raw, relative)
+        except (aiohttp.ClientError, TimeoutError, OSError, ValueError) as exc:
             log.warning("Could not cache game portrait %s: %s", relative, exc)
             return None
 
