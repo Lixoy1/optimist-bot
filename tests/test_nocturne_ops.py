@@ -4,6 +4,13 @@ import unittest
 from deploy import nocturne_ops as ops
 
 
+def test_release_pins_match_the_audited_integration_branch():
+    assert ops.REHEARSAL_BRANCH == ops.DEPLOY_BRANCH
+    assert ops.REHEARSAL_COMMIT == ops.DEPLOY_COMMIT == (
+        "4019a3387adfe1baff8b3fea763ab61cab960a39"
+    )
+
+
 def test_journal_summary_reports_signatures_without_raw_log_content():
     journal = "\n".join([
         "2026-12-20T11:00:00+00:00 host app[1]: NOCTURNE expert response used safe fallback after 2 attempts; errors=['invalid_json']; prompt=PRIVATE_USER_TEXT",
