@@ -11,6 +11,7 @@ import shlex
 import sqlite3
 import stat
 import subprocess
+import tempfile
 from urllib.parse import quote
 from datetime import datetime, timezone
 from pathlib import Path
@@ -780,11 +781,150 @@ def python_environment_command() -> tuple[str, ...]:
         return ("runuser", "-u", "optimist", "--", *command)
     return command
 
+
+
+def create_sqlite_backup(source_path: Path, destination_path: Path) -> dict[str, str]:
+    """Create and verify an online SQLite backup; never overwrite existing files."""
+    source = source_path
+    target = destination_path
+    if not source.is_absolute() or not target.is_absolute():
+        raise ValueError("Backup paths must be absolute")
+    if source.is_symlink() or not source.is_file():
+        raise FileNotFoundError("Active SQLite source is unavailable or unsafe")
+    if target.exists() or target.is_symlink():
+        raise FileExistsError("Refusing to overwrite an existing backup")
+    if not target.parent.is_dir() or target.parent.is_symlink():
+        raise FileNotFoundError("Protected backup directory is unavailable")
+
+    temp_fd, temp_name = tempfile.mkstemp(
+        prefix=".nocturne-live-", suffix=".sqlite3.tmp", dir=str(target.parent)
+    )
+    os.close(temp_fd)
+    temporary = Path(temp_name)
+    os.chmod(temporary, 0o600)
+    source_connection = None
+    target_connection = None
+    try:
+        uri = "file:" + quote(source.as_posix(), safe="/") + "?mode=ro"
+        source_connection = sqlite3.connect(uri, uri=True, timeout=30)
+        source_connection.execute("PRAGMA query_only=ON")
+        target_connection = sqlite3.connect(str(temporary), timeout=30)
+        source_connection.backup(target_connection, pages=128, sleep=0.1)
+        target_connection.commit()
+        integrity = str(target_connection.execute("PRAGMA integrity_check").fetchone()[0])
+        if integrity != "ok":
+            raise sqlite3.DatabaseError("Backup integrity check did not return ok")
+        target_connection.close()
+        target_connection = None
+        source_connection.close()
+        source_connection = None
+        os.chmod(temporary, 0o600)
+        if target.exists():
+            raise FileExistsError("Refusing to overwrite an existing backup")
+        os.replace(temporary, target)
+        metadata = target.stat()
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+        return {
+            "backup_path": str(target),
+            "backup_bytes": str(metadata.st_size),
+            "backup_sha256": digest,
+            "integrity_check": integrity,
+            "mode": f"{stat.S_IMODE(metadata.st_mode):04o}",
+        }
+    except Exception:
+        if target_connection is not None:
+            target_connection.close()
+        if source_connection is not None:
+            source_connection.close()
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def backup_live_database() -> int:
+    """Back up the one SQLite database currently held open by the NOCTURNE service."""
+    status = run_command((
+        "systemctl", "show", SERVICE, "--no-pager",
+        "--property=MainPID", "--property=User",
+    ))
+    if not status or status.returncode != 0:
+        print("Backup refused: service process metadata unavailable.")
+        return 2
+    properties = dict(
+        line.split("=", 1) for line in status.stdout.splitlines() if "=" in line
+    )
+    pid = properties.get("MainPID", "")
+    user = properties.get("User", "optimist")
+    if not pid.isdigit() or int(pid) <= 0 or not _SAFE_USER_RE.fullmatch(user):
+        print("Backup refused: NOCTURNE is not running with a valid service identity.")
+        return 2
+
+    inventory = process_sqlite_handle_inventory(pid)
+    if inventory is None:
+        print("Backup refused: active SQLite descriptors could not be inspected.")
+        return 2
+    items, _stats = inventory
+    candidates = sorted({
+        str(item["path"])
+        for item in items
+        if str(item["path"]).endswith((".sqlite", ".sqlite3", ".db"))
+        and not bool(item["deleted"])
+    })
+    environment = process_environment_summary(pid) or {}
+    configured_path = environment.get("NOCTURNE_DATABASE_PATH")
+    if configured_path:
+        if configured_path not in candidates:
+            print("Backup refused: configured database path does not match an active database descriptor.")
+            return 2
+        source = Path(configured_path)
+    elif len(candidates) == 1:
+        source = Path(candidates[0])
+    else:
+        print("Backup refused: active database path is ambiguous.")
+        return 2
+
+    backup_dir = Path("/var/backups/nocturne")
+    try:
+        backup_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        directory_stat = backup_dir.lstat()
+        if not stat.S_ISDIR(directory_stat.st_mode) or stat.S_ISLNK(directory_stat.st_mode):
+            raise OSError("Backup directory is not a real directory")
+        if directory_stat.st_uid != 0:
+            raise OSError("Backup directory is not root-owned")
+        os.chmod(backup_dir, 0o700)
+    except OSError:
+        print("Backup refused: could not secure /var/backups/nocturne.")
+        return 2
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    destination = backup_dir / f"nocturne-live-{stamp}-{pid}.sqlite3"
+    try:
+        report = create_sqlite_backup(source, destination)
+    except Exception as exc:
+        # Emit the exception class only; do not leak paths, SQL values, or contents.
+        print("Backup failed: " + type(exc).__name__)
+        return 2
+
+    print("NOCTURNE live SQLite backup completed.")
+    print("source_database=" + str(source))
+    for key, value in report.items():
+        print(f"{key}={value}")
+    print("service_state=unchanged")
+    print("database_rows_or_contents=not_printed")
+    return 0
+
+
 def print_section(title: str) -> None:
     print(f"\n===== {title} =====")
 
 
 def main() -> int:
+    requested_command = os.environ.get("SSH_ORIGINAL_COMMAND", "").strip()
+    if requested_command == "backup-live-db":
+        return backup_live_database()
+    if requested_command not in {"", "diagnostics"}:
+        print("Unsupported NOCTURNE operations command.")
+        return 2
+
     print_section("NOCTURNE DIAGNOSTICS")
     now = run_command(("date", "-u", "+%Y-%m-%dT%H:%M:%SZ"))
     print("UTC: " + (now.stdout.strip() if now else "unavailable"))
