@@ -22,6 +22,8 @@ SERVICE = "nocturne"
 REHEARSAL_REPO = "https://github.com/Lixoy1/optimist-bot.git"
 REHEARSAL_BRANCH = "integration/nocturne-unified-20261220"
 REHEARSAL_COMMIT = "2a248d75358028d460370495e1fc62ff3b9db615"
+DEPLOY_BRANCH = "integration/nocturne-unified-20261220"
+DEPLOY_COMMIT = "REPLACE_DEPLOY_COMMIT"
 APP_DIR = Path("/opt/nocturne")
 PYTHON = APP_DIR / "venv" / "bin" / "python"
 JOURNAL_LIMIT = 500
@@ -1014,6 +1016,68 @@ def core_v2_rehearsal() -> int:
         return 2
 
 
+
+def core_v2_deploy() -> int:
+    """Run the pinned transactional Core v2 release cutover."""
+    if len(DEPLOY_COMMIT) != 40 or any(ch not in "0123456789abcdef" for ch in DEPLOY_COMMIT):
+        print("Deployment refused: audited release commit pin is not configured.")
+        return 2
+    git = Path("/usr/bin/git")
+    python = Path("/usr/bin/python3.12")
+    if not git.is_file() or not python.is_file():
+        print("Deployment refused: system Git/Python 3.12 is unavailable.")
+        return 2
+    try:
+        with tempfile.TemporaryDirectory(prefix="nocturne-core-v2-deploy-", dir="/var/tmp") as temporary:
+            root = Path(temporary)
+            os.chmod(root, 0o700)
+            checkout = root / "repo"
+            env = {
+                "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LC_ALL": "C", "HOME": str(root), "GIT_TERMINAL_PROMPT": "0",
+            }
+            clone = subprocess.run(
+                [
+                    str(git), "clone", "--quiet", "--depth", "1",
+                    "--single-branch", "--branch", DEPLOY_BRANCH,
+                    REHEARSAL_REPO, str(checkout),
+                ],
+                check=False, capture_output=True, text=True, timeout=300,
+                errors="replace", env=env,
+            )
+            if clone.returncode != 0:
+                print("Deployment failed: pinned release checkout could not be downloaded.")
+                return 2
+            revision = subprocess.run(
+                [str(git), "-C", str(checkout), "rev-parse", "HEAD"],
+                check=False, capture_output=True, text=True, timeout=15,
+                errors="replace", env=env,
+            )
+            actual = revision.stdout.strip() if revision.returncode == 0 else "unavailable"
+            if actual != DEPLOY_COMMIT:
+                print("Deployment refused: downloaded release differs from the audited commit.")
+                print("Expected release commit: " + DEPLOY_COMMIT)
+                print("Downloaded release commit: " + actual)
+                return 2
+            script = checkout / "ops" / "nocturne_core_v2_deploy.py"
+            if not script.is_file():
+                print("Deployment refused: transactional deployment script is missing.")
+                return 2
+            result = subprocess.run(
+                [str(python), str(script), "--release-commit", DEPLOY_COMMIT],
+                check=False, capture_output=True, text=True, timeout=2400,
+                errors="replace", env=env,
+            )
+            if result.stdout.strip():
+                print(result.stdout.strip())
+            if result.stderr.strip():
+                print(result.stderr.strip()[-3000:])
+            return result.returncode
+    except Exception as exc:
+        print("Deployment failed: " + type(exc).__name__ + ".")
+        return 2
+
+
 def print_section(title: str) -> None:
     print(f"\n===== {title} =====")
 
@@ -1026,6 +1090,8 @@ def main() -> int:
         return backup_live_database()
     if requested_command == "rehearse-core-v2":
         return core_v2_rehearsal()
+    if requested_command == "deploy-core-v2":
+        return core_v2_deploy()
     if requested_command not in {"", "diagnostics"}:
         print("Unsupported NOCTURNE operations command.")
         return 2
