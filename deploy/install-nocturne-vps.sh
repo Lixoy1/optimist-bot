@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 REPO_URL="https://github.com/Lixoy1/optimist-bot.git"
-REPO_BRANCH="feature/nocturne-master-v2-integration"
+REPO_BRANCH="integration/nocturne-unified-20261220"
 APP_DIR="/opt/nocturne"
 STATE_DIR="/var/lib/nocturne"
 CONFIG_DIR="/etc/nocturne"
@@ -51,6 +51,11 @@ install -d -o root -g "${SERVICE_USER}" -m 0750 "${CONFIG_DIR}"
 
 log "Downloading the tested NOCTURNE release branch"
 git clone --depth 1 --branch "${REPO_BRANCH}" "${REPO_URL}" "${APP_DIR}"
+# Fail closed if the clone is not the expected unified NOCTURNE release layout.
+[[ -f "${APP_DIR}/nocturne_bot.py" ]] || die "Unified release entrypoint is missing; refusing to continue."
+[[ -f "${APP_DIR}/nocturne/data/knowledge_base/manifest.json" ]] || die "Unified knowledge manifest is missing; refusing to continue."
+[[ -f "${APP_DIR}/nocturne/data/knowledge_base/facts.json" ]] || die "Unified knowledge facts are missing; refusing to continue."
+[[ -f "${APP_DIR}/nocturne/core_v2/__main__.py" ]] || die "Core v2 module is missing; refusing to continue."
 chown -R root:root "${APP_DIR}"
 
 log "Creating Python virtual environment and installing dependencies"
