@@ -3352,15 +3352,18 @@ class NocturneApplication:
 
         calendar_items: list[dict] = []
         ranking_forecasts: list[dict] = []
+        event_forecasts: list[dict] = []
         calendar_context = ""
         if re.search(
             r"(?:рейтин|ranking|ивент|событи|на этой неделе|на недел|"
-            r"что сейчас ид[её]т|что проходит|календар|следующ\w* ротац)",
+            r"что сейчас ид[её]т|что проходит|календар|следующ\w* ротац|"
+            r"завтра|послезавтра|предстоящ\w*|какие события)",
             user_text,
             re.IGNORECASE,
         ):
             calendar_items = self.store.list_game_calendar_items(limit=40)
             ranking_forecasts = self.store.list_game_ranking_forecasts(limit=40)
+            event_forecasts = self.store.list_game_event_forecasts(limit=40)
             from datetime import datetime
             from zoneinfo import ZoneInfo
             calendar_tz = ZoneInfo("Europe/Moscow")
@@ -3393,7 +3396,20 @@ class NocturneApplication:
                         f"прогноз игроков; опубликовано {item.get('published_at') or 'без даты'}; "
                         f"источник: {item.get('source_url') or 'не указан'}"
                     )
-            if calendar_items or ranking_forecasts:
+            if event_forecasts:
+                calendar_lines.append("ОЖИДАЕМЫЕ СОБЫТИЯ С ДАТОЙ, НО БЕЗ ТОЧНОГО ВРЕМЕНИ:")
+                for item in event_forecasts:
+                    certainty = (
+                        "официальный анонс"
+                        if item.get("confidence") == "confirmed"
+                        else "сообщение сообщества"
+                    )
+                    calendar_lines.append(
+                        f"- {item['title']}; ожидаемая дата {item['expected_date']}; "
+                        f"{certainty}; опубликовано {item.get('published_at') or 'без даты'}; "
+                        f"источник: {item.get('source_url') or 'не указан'}"
+                    )
+            if calendar_items or ranking_forecasts or event_forecasts:
                 calendar_context = "\n".join(calendar_lines)
 
         core_facts: list[dict] = []
@@ -3679,6 +3695,22 @@ class NocturneApplication:
                             "published_at": item.get("published_at"),
                             "source_url": item.get("source_url"),
                             "confidence": "player_forecast",
+                        },
+                    })
+                for index, item in enumerate(event_forecasts, start=1):
+                    offered_facts.append({
+                        "fact_id": f"event_forecast:{item['source_id']}:{index}",
+                        "status": "official" if item.get("confidence") == "confirmed" else "community",
+                        "predicate": f"upcoming_date_only_event_{index}",
+                        "value": {
+                            "title": item["title"],
+                            "expected_date": item["expected_date"],
+                            "published_at": item.get("published_at"),
+                            "source_url": item.get("source_url"),
+                            "confidence": "official_date_only_announcement"
+                                if item.get("confidence") == "confirmed"
+                                else "community_date_only_announcement",
+                            "time_window": "not_published",
                         },
                     })
                 offered_facts.extend(core_facts)
