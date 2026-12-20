@@ -1,34 +1,46 @@
 # NOCTURNE VPS read-only diagnostics
 
-The SSH key for `nocturne-ops` remains restricted by OpenSSH to the forced command
-`/usr/local/sbin/nocturne-ops`. This file describes the read-only program installed at
-that path. It does not enable an interactive shell, arbitrary commands, forwarding,
-or deployment.
+The SSH key for `nocturne-ops` remains restricted by OpenSSH to one forced command.
+After the one-time root setup, the authorized key invokes only:
+
+```text
+sudo -n /usr/local/sbin/nocturne-ops
+```
+
+The matching sudoers rule must permit this exact root-owned script with no arguments:
+
+```sudoers
+nocturne-ops ALL=(root) NOPASSWD: /usr/local/sbin/nocturne-ops ""
+```
+
+The script is installed as `root:root` mode `0755`. The SSH account cannot modify it.
+No shell, arbitrary command, PTY, forwarding, deployment, or service mutation is enabled.
+The script uses fixed command arguments and prints only allowlisted systemd properties,
+process metadata, a content fingerprint, and a sanitized journal summary. Raw journal
+messages, environment variables, process arguments, tokens, user text, and database
+contents are never printed.
+
+## Root execution safety
+
+The diagnostics script itself runs as root only to read protected system metadata and
+systemd journal records. It never invokes the application's virtualenv interpreter as
+root. The Python version check is explicitly dropped to the unprivileged `optimist`
+account with `runuser`. Application source files are read only for SHA-256 hashing;
+file contents are never printed or executed.
 
 ## What it reports
 
 - Host time, hostname, uptime, disk and memory availability.
 - Selected non-secret systemd properties for `nocturne.service`.
 - Process PID, elapsed time, CPU/memory usage, process state, executable and working directory.
-- The configured virtualenv Python version.
+- The configured virtualenv Python version, checked as `optimist`.
 - A SHA-256 fingerprint over source and knowledge files under `/opt/nocturne`.
-- A 24-hour warning-level journal summary.
+- A 24-hour warning-level journal summary with raw messages omitted.
 
-## Journal privacy
+## One-time VPS setup
 
-Raw journal lines are never printed. The summarizer emits only allowlisted categories,
-exception class names, timestamps, and source basename/line locations. It intentionally
-omits raw exception messages, user text, URLs, tokens, environment variables, process
-arguments, database contents, and `.env` files.
+Install the sudoers entry only after validating it with `visudo -cf`. Update only the
+public-key line belonging to the current `nocturne_github_actions` key so its forced
+command is the fixed `sudo -n` invocation above. Keep the existing `restrict` option.
 
-If the restricted account cannot read the system journal, the output reports that
-journal access is unavailable. It does not attempt sudo or change account permissions.
-
-## Install on the VPS
-
-After this change is merged, install the pinned script version as root. The command should
-download from a fixed commit URL, verify the SHA-256 digest, and atomically install it at
-`/usr/local/sbin/nocturne-ops` with owner `root:root` and mode `0755`.
-
-The SSH forced-command entry in `authorized_keys` and the NOCTURNE systemd service are
-not changed. No service restart is required to update the diagnostics command.
+Updating the diagnostics script does not restart or modify the NOCTURNE service.
