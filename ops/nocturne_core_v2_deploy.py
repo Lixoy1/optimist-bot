@@ -756,9 +756,12 @@ def main(argv: list[str] | None = None) -> int:
                 except Exception as restore_exc:
                     print("LIVE_DATABASE_RESTORE_ERROR=" + type(restore_exc).__name__)
             try:
+                run(["/usr/bin/systemctl", "reset-failed", SERVICE], label="reset legacy service state")
+                started_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
                 run(["/usr/bin/systemctl", "start", SERVICE], timeout=60, label="restart legacy NOCTURNE service")
-                props = systemd_properties()
-                print("LEGACY_SERVICE_RECOVERY=" + props.get("ActiveState", "unknown"))
+                recovered, state = wait_for_service(OLD_ENTRYPOINT, started_at, 60)
+                print("LEGACY_SERVICE_RECOVERY=" + ("active" if recovered else "not-confirmed"))
+                print("LEGACY_SERVICE_STATE=" + state)
             except Exception as restart_exc:
                 print("LEGACY_SERVICE_RECOVERY_ERROR=" + type(restart_exc).__name__)
         return 2
