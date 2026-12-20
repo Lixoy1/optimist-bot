@@ -11,6 +11,7 @@ import shlex
 import sqlite3
 import stat
 import subprocess
+import sys
 import tempfile
 from urllib.parse import quote
 from datetime import datetime, timezone
@@ -919,6 +920,8 @@ def print_section(title: str) -> None:
 
 def main() -> int:
     requested_command = os.environ.get("SSH_ORIGINAL_COMMAND", "").strip()
+    if not requested_command and len(sys.argv) == 2:
+        requested_command = sys.argv[1].strip()
     if requested_command == "backup-live-db":
         return backup_live_database()
     if requested_command not in {"", "diagnostics"}:
