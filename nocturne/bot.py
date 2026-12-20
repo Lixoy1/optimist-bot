@@ -16,6 +16,8 @@ import shlex
 import time
 from pathlib import Path
 
+import aiohttp
+
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
@@ -68,9 +70,13 @@ from .preferences import (
 from .conversation import is_contextual_followup, resolve_media_target
 from .community_feeds import (
     COMMUNITY_CHANNELS,
+    PUBLIC_TELEGRAM_FEEDS,
     build_channel_post_candidate,
     extract_calendar_items,
+    extract_ranking_forecasts,
+    fetch_public_telegram_posts,
     format_channel_candidate_body,
+    initial_in_game_calendar_observations,
     resolve_community_channel,
 )
 
@@ -2536,7 +2542,6 @@ class NocturneApplication:
         source = resolve_community_channel(message.chat.username)
         if source is None:
             return
-        # Receiving a channel_post is direct proof that this channel is connected.
         self.store.save_community_feed_channel(
             message.chat.id,
             source.source_id,
@@ -2544,19 +2549,38 @@ class NocturneApplication:
             message.chat.title or source.title,
             enabled=True,
         )
-        text_body = (message.text or message.caption or "").strip()
         candidate = build_channel_post_candidate(
             username=message.chat.username,
             chat_id=message.chat.id,
             message_id=message.message_id,
-            text=text_body,
+            text=(message.text or message.caption or "").strip(),
             published_at=message.date,
             edited_at=message.edit_date,
             edited=edited,
         )
         if candidate is None:
             return
+        if not self.store.claim_community_feed_post(
+            source.source_id,
+            message.message_id,
+            candidate["content_hash"],
+            candidate.get("published_at"),
+        ):
+            return
+        await self._process_community_candidate(
+            candidate,
+            source,
+            post_label=f"{source.username}/{message.message_id}",
+        )
 
+    async def _process_community_candidate(
+        self,
+        candidate: dict,
+        source,
+        *,
+        post_label: str,
+    ) -> None:
+        """Process one new or edited post from an allowlisted community source."""
         calendar_items = extract_calendar_items(candidate)
         new_calendar_items = []
         for calendar_item in calendar_items:
@@ -2569,14 +2593,36 @@ class NocturneApplication:
                     source.source_id,
                     type(exc).__name__,
                 )
-        if calendar_items:
+
+        forecasts = extract_ranking_forecasts(candidate)
+        forecast_changed = False
+        if forecasts:
+            try:
+                forecast_changed = self.store.replace_game_ranking_forecasts(
+                    source.source_id,
+                    str(candidate.get("source_url") or ""),
+                    candidate.get("published_at"),
+                    forecasts,
+                )
+            except Exception as exc:
+                log.warning(
+                    "Could not update ranking forecast from %s: %s",
+                    source.source_id,
+                    type(exc).__name__,
+                )
+
+        if calendar_items or forecasts:
             log.info(
-                "NOCTURNE_EVENT_RADAR source=%s parsed=%d new=%d",
+                "NOCTURNE_EVENT_RADAR source=%s post=%s dated_items=%d new_items=%d forecast_rows=%d forecast_changed=%s",
                 source.source_id,
+                post_label,
                 len(calendar_items),
                 len(new_calendar_items),
+                len(forecasts),
+                forecast_changed,
             )
-        if new_calendar_items:
+
+        if new_calendar_items or forecast_changed:
             from datetime import datetime
             from zoneinfo import ZoneInfo
             tz = ZoneInfo("Europe/Moscow")
@@ -2585,14 +2631,24 @@ class NocturneApplication:
                 start = datetime.fromisoformat(item["starts_at"]).astimezone(tz)
                 end = datetime.fromisoformat(item["ends_at"]).astimezone(tz)
                 kind = "Рейтинг" if item["item_type"] == "ranking" else "Событие"
-                confidence = {
-                    "confirmed": "официальное объявление",
-                    "forecast": "прогноз игроков",
-                    "community": "наблюдение сообщества",
-                }.get(item["confidence"], "данные сообщества")
+                confidence = (
+                    "наблюдение игрового интерфейса"
+                    if str(item.get("source_id") or "").startswith("in_game_ui_screenshot")
+                    else {
+                        "confirmed": "официальное объявление",
+                        "forecast": "прогноз игроков",
+                        "community": "наблюдение сообщества",
+                    }.get(item["confidence"], "данные сообщества")
+                )
                 notice_lines.append(
                     f"\n<b>{kind}: {html.escape(item['title'])}</b>\n"
                     f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК · {confidence}"
+                )
+            if forecast_changed:
+                notice_lines.append("\n<b>Прогноз следующей ротации рейтингов:</b>")
+                notice_lines.extend(
+                    f"{int(item['position'])}. {html.escape(str(item['title']))}"
+                    for item in forecasts[:12]
                 )
             source_link = str(candidate.get("source_url") or "")
             if source_link.startswith("https://"):
@@ -2663,12 +2719,83 @@ class NocturneApplication:
         )
         if created:
             log.info(
-                "Staged community post #%s from %s as candidate #%s (%s)",
-                message.message_id,
+                "Staged community post %s from %s as candidate #%s (%s)",
+                post_label,
                 source.source_id,
                 candidate_id,
                 candidate["category"],
             )
+
+    async def _run_public_community_feeds(self, interval_seconds: int = 15 * 60) -> None:
+        """Poll only the allowlisted public Telegram preview pages at a restrained interval."""
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+
+        timeout = aiohttp.ClientTimeout(total=22, connect=7)
+        cutoff_days = 21
+        while True:
+            try:
+                async with aiohttp.ClientSession(timeout=timeout) as session:
+                    for username in PUBLIC_TELEGRAM_FEEDS:
+                        source = resolve_community_channel(username)
+                        if source is None:
+                            continue
+                        try:
+                            posts = await fetch_public_telegram_posts(username, session)
+                            cutoff = datetime.now(ZoneInfo("Europe/Moscow")) - timedelta(days=cutoff_days)
+                            processed = 0
+                            for post in posts:
+                                published_text = str(post.get("published_at") or "")
+                                try:
+                                    published_at = datetime.fromisoformat(published_text)
+                                    if published_at.tzinfo is None:
+                                        published_at = published_at.replace(tzinfo=ZoneInfo("Europe/Moscow"))
+                                    else:
+                                        published_at = published_at.astimezone(ZoneInfo("Europe/Moscow"))
+                                except ValueError:
+                                    continue
+                                if published_at < cutoff:
+                                    continue
+                                candidate = build_channel_post_candidate(
+                                    username=username,
+                                    chat_id=0,
+                                    message_id=int(post["message_id"]),
+                                    text=str(post.get("text") or ""),
+                                    published_at=published_text,
+                                )
+                                if candidate is None:
+                                    continue
+                                if not self.store.claim_community_feed_post(
+                                    source.source_id,
+                                    int(post["message_id"]),
+                                    candidate["content_hash"],
+                                    published_text,
+                                ):
+                                    continue
+                                await self._process_community_candidate(
+                                    candidate,
+                                    source,
+                                    post_label=f"{username}/{post['message_id']}",
+                                )
+                                processed += 1
+                            log.info(
+                                "NOCTURNE_PUBLIC_FEED source=%s posts_seen=%d posts_processed=%d",
+                                source.source_id,
+                                len(posts),
+                                processed,
+                            )
+                        except Exception as exc:
+                            log.warning(
+                                "NOCTURNE_PUBLIC_FEED source=%s failed: %s",
+                                source.source_id,
+                                type(exc).__name__,
+                            )
+                        await asyncio.sleep(2)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("NOCTURNE public community feed poll failed")
+            await asyncio.sleep(max(300, int(interval_seconds)))
 
     async def _delete_panel_message(self, message: Message) -> None:
         """Delete a bot-owned inline panel so it does not remain as stale group UI."""
