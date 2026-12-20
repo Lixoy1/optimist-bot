@@ -110,3 +110,58 @@ def test_python_environment_probe_runs_directly_when_unprivileged(monkeypatch):
     assert command[0] == str(ops.PYTHON)
     assert command[1] == "-c"
     assert "sys.prefix != sys.base_prefix" in command[2]
+
+
+def test_extract_process_entrypoint_exposes_only_app_script_or_safe_module():
+    script = str(ops.APP_DIR / "nocturne_bot.py")
+    assert ops.extract_process_entrypoint([
+        str(ops.APP_DIR / "venv" / "bin" / "python"), "-u", script
+    ]) == script
+    assert ops.extract_process_entrypoint(["python", "-m", "nocturne.bot"]) == "module:nocturne.bot"
+    assert ops.extract_process_entrypoint(["python", "-u", "/tmp/private_runner.py"]) == (
+        "python-script-outside-app-dir"
+    )
+    assert ops.extract_process_entrypoint(["python", "--token", "SECRET"]) == "not-identified"
+
+
+def test_path_metadata_never_reads_or_reports_environment_file_size(tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("TOKEN=do-not-read", encoding="utf-8")
+
+    result = ops.describe_path_metadata(env_file, include_size=False)
+
+    assert result.startswith("file, ")
+    assert "mode=" in result
+    assert "bytes=" not in result
+    assert "do-not-read" not in result
+
+
+def test_file_layout_summary_counts_extensions_without_exposing_names(tmp_path):
+    nocturne = tmp_path / "nocturne"
+    (nocturne / "data" / "knowledge_base").mkdir(parents=True)
+    (nocturne / "bot.py").write_text("pass", encoding="utf-8")
+    (nocturne / "data" / "knowledge_base" / "facts.json").write_text("{}", encoding="utf-8")
+
+    knowledge = tmp_path / "knowledge" / "vampire_new_moon"
+    knowledge.mkdir(parents=True)
+    (knowledge / "guide.md").write_text("# guide", encoding="utf-8")
+
+    hidden = tmp_path / ".knowledge"
+    hidden.mkdir()
+    (hidden / "hidden.yaml").write_text("safe: true", encoding="utf-8")
+
+    (tmp_path / ".env").write_text("TOKEN=never-read", encoding="utf-8")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "config.json").write_text("ignored", encoding="utf-8")
+    (tmp_path / "venv").mkdir()
+    (tmp_path / "venv" / "runtime.py").write_text("ignored", encoding="utf-8")
+
+    result = ops.file_layout_summary(tmp_path)
+
+    assert result is not None
+    assert result["stats"]["regular_files"] == 4
+    assert result["stats"]["environment_files_skipped"] == 1
+    assert result["top_level"] == {"knowledge": 1, "nocturne": 2, "other": 1}
+    assert result["extensions"] == {".json": 1, ".md": 1, ".py": 1, ".yaml": 1}
+    assert "facts.json" not in str(result)
+    assert "TOKEN" not in str(result)
