@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import difflib
+import hashlib
+import hmac
 import base64
 import html
 import json
@@ -423,6 +425,8 @@ class NocturneApplication:
         me = await self.bot.get_me()
         self.bot_username = (me.username or "").casefold()
         self.bot_id = me.id
+        self.dispatcher.message.outer_middleware(self._usage_message_middleware)
+        self.dispatcher.my_chat_member.outer_middleware(self._usage_membership_middleware)
         await self.bot.set_my_commands(
             [
                 BotCommand(command="start", description="Открыть главное меню"),
@@ -1958,6 +1962,120 @@ class NocturneApplication:
 
 
 
+    def _usage_user_ref(self, user_id: int) -> str:
+        """Return a stable pseudonymous user key without logging Telegram IDs."""
+        secret = str(self.settings.telegram_token or self.bot.token).encode("utf-8")
+        digest = hmac.new(secret, str(int(user_id)).encode("ascii"), hashlib.sha256).hexdigest()
+        return digest[:16]
+
+    def _emit_usage_event(self, event: str, **fields) -> None:
+        """Write metadata-only usage events. Never pass message text or user names."""
+        payload = {"event": event, **fields}
+        log.info("NOCTURNE_USAGE %s", json.dumps(payload, ensure_ascii=False, sort_keys=True))
+
+    @staticmethod
+    def _usage_message_kind(message: Message) -> str:
+        for attribute in ("photo", "voice", "video", "video_note", "document", "animation", "audio", "sticker"):
+            if getattr(message, attribute, None):
+                return attribute
+        return "text" if message.text or message.caption else "other"
+
+    @staticmethod
+    def _usage_chat_fields(chat) -> dict:
+        fields = {"chat_type": str(getattr(chat, "type", "unknown"))}
+        if fields["chat_type"] in {"group", "supergroup"}:
+            fields.update({
+                "chat_id": int(chat.id),
+                "chat_title": str(getattr(chat, "title", "") or "")[:160],
+                "chat_username": str(getattr(chat, "username", "") or "")[:64],
+            })
+        return fields
+
+    async def _usage_message_middleware(self, handler, event, data):
+        """Track private use and explicit group interactions without storing content."""
+        try:
+            if isinstance(event, Message) and event.from_user and not event.from_user.is_bot:
+                chat = event.chat
+                fields = self._usage_chat_fields(chat)
+                user_id = int(event.from_user.id)
+                text_value = (event.text or event.caption or "").strip()
+                if chat.type == "private":
+                    fields.update({
+                        "event": "private_message_received",
+                        "user_ref": self._usage_user_ref(user_id),
+                        "message_kind": self._usage_message_kind(event),
+                        "command": (text_value.split(maxsplit=1)[0].split("@", 1)[0][:32] if text_value.startswith("/") else ""),
+                    })
+                    self._emit_usage_event(fields.pop("event"), **fields)
+                elif chat.type in {"group", "supergroup"}:
+                    replied = getattr(event, "reply_to_message", None)
+                    replied_user = getattr(replied, "from_user", None) if replied else None
+                    replied_to_bot = bool(replied_user and int(replied_user.id) == int(self.bot_id))
+                    is_command = text_value.startswith("/")
+                    addressed = bool(self._is_group_addressed(event, text_value))
+                    settings = self.store.get_group_settings(chat.id)
+                    mode = str(settings.get("mode") or "companion")
+                    reply_to_human = bool(replied_user and int(replied_user.id) != int(self.bot_id))
+                    candidate = should_respond_in_group(
+                        text_value, mode=mode, addressed=addressed, reply_to_human=reply_to_human,
+                    )
+                    if is_command or replied_to_bot or candidate:
+                        self._emit_usage_event(
+                            "group_interaction_received",
+                            **fields,
+                            message_kind=self._usage_message_kind(event),
+                            command=(text_value.split(maxsplit=1)[0].split("@", 1)[0][:32] if is_command else ""),
+                            replied_to_bot=replied_to_bot,
+                            addressed=addressed,
+                            group_mode=mode,
+                        )
+        except Exception as exc:
+            log.debug("Could not record NOCTURNE usage event: %s", type(exc).__name__)
+        return await handler(event, data)
+
+    async def _usage_membership_middleware(self, handler, event, data):
+        """Record where the bot is added/removed or gains/loses admin status."""
+        try:
+            if isinstance(event, ChatMemberUpdated):
+                chat = event.chat
+                member_user = getattr(event.new_chat_member, "user", None)
+                if (
+                    chat.type in {"group", "supergroup"}
+                    and member_user
+                    and int(member_user.id) == int(self.bot_id)
+                ):
+                    old_status = str(getattr(event.old_chat_member.status, "value", event.old_chat_member.status))
+                    new_status = str(getattr(event.new_chat_member.status, "value", event.new_chat_member.status))
+                    active = {"member", "administrator", "creator"}
+                    old_active = old_status in active or (
+                        old_status == "restricted" and bool(getattr(event.old_chat_member, "is_member", False))
+                    )
+                    new_active = new_status in active or (
+                        new_status == "restricted" and bool(getattr(event.new_chat_member, "is_member", False))
+                    )
+                    old_admin = old_status in {"administrator", "creator"}
+                    new_admin = new_status in {"administrator", "creator"}
+                    if not old_active and new_active:
+                        action = "added"
+                    elif old_active and not new_active:
+                        action = "removed"
+                    elif not old_admin and new_admin:
+                        action = "admin_granted"
+                    elif old_admin and not new_admin:
+                        action = "admin_removed"
+                    else:
+                        action = "status_changed"
+                    self._emit_usage_event(
+                        "group_membership",
+                        **self._usage_chat_fields(chat),
+                        action=action,
+                        old_status=old_status,
+                        new_status=new_status,
+                    )
+        except Exception as exc:
+            log.debug("Could not record NOCTURNE membership event: %s", type(exc).__name__)
+        return await handler(event, data)
+
     def _source_metadata(self, source_id: str) -> dict:
         requested = str(source_id or "").strip()
         for source in self.knowledge._sources:
@@ -2424,6 +2542,13 @@ class NocturneApplication:
             text=text,
             **kwargs,
         )
+        try:
+            fields = self._usage_chat_fields(message.chat)
+            if message.chat.type == "private" and message.from_user:
+                fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
+            self._emit_usage_event("reply_sent", **fields, message_kind="text")
+        except Exception as exc:
+            log.debug("Could not record NOCTURNE reply usage event: %s", type(exc).__name__)
 
     def _recent_context_history(
         self,
