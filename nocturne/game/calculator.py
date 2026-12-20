@@ -172,16 +172,41 @@ def calc_guild_exp(
     return {"donation_days": max(0, int(donation_days)), "total_exp": total, "items": details}
 
 
-def calc_aura_percent(aura: dict[str, Any], level: int) -> float:
-    start = float(aura.get("start_percent", 0) or 0)
+def _finite_number(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _whole_level(value: Any) -> int | None:
+    number = _finite_number(value)
+    if number is None or not number.is_integer():
+        return None
+    return int(number)
+
+
+def calc_aura_percent(aura: dict[str, Any], level: int) -> float | None:
+    """Return a known aura percentage, or None when required source data is absent."""
+    numeric_level = _whole_level(level)
+    if numeric_level is None:
+        return None
+    start = _finite_number(aura.get("start_percent"))
+    if start is None:
+        return None
     if aura.get("aura_type") == "not_updatable":
         return start
-    minimum = int(aura.get("min_lvl", 0) or 0)
-    maximum = int(aura.get("max_lvl", level) or level)
-    clamped = min(max(int(level), minimum), maximum)
+
+    step = _finite_number(aura.get("upgrade_percent_step"))
+    minimum = _whole_level(aura.get("min_lvl", 0))
+    maximum = _whole_level(aura.get("max_lvl", numeric_level))
+    if step is None or minimum is None or maximum is None:
+        return None
+    clamped = min(max(numeric_level, minimum), maximum)
     if clamped <= 0:
         return 0.0
-    return start + clamped * float(aura.get("upgrade_percent_step", 0) or 0)
+    return start + clamped * step
 
 
 def build_presence_curves_map(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -192,28 +217,42 @@ def calc_presence_percents(
     presence: dict[str, Any],
     level: int,
     curves: dict[str, dict[str, Any]],
-) -> dict[str, float]:
+) -> dict[str, float] | None:
+    """Return percentages only when the selected level has complete source data."""
     attributes = ("strength", "allure", "intellect", "spirit")
-    zero = {attribute: 0.0 for attribute in attributes}
-    minimum = int(presence.get("min_lvl", 0) or 0)
-    maximum = int(presence.get("max_lvl", level) or level)
-    clamped = min(max(int(level), minimum), maximum)
+    numeric_level = _whole_level(level)
+    if numeric_level is None:
+        return None
+
+    minimum = _whole_level(presence.get("min_lvl", 0))
+    maximum = _whole_level(presence.get("max_lvl", numeric_level))
+    if minimum is None or maximum is None:
+        return None
+    clamped = min(max(numeric_level, minimum), maximum)
 
     if presence.get("presence_type") == "updatable":
         curve = presence.get("level_curve")
         row = curves.get(f"{curve}:{clamped}") if curve is not None else None
         if not row:
-            return zero
-        return {
-            attribute: float(row.get(f"{attribute}_percent", 0) or 0)
+            return None
+        percentages = {
+            attribute: _finite_number(row.get(f"{attribute}_percent"))
             for attribute in attributes
         }
+        if any(value is None for value in percentages.values()):
+            return None
+        return {attribute: float(value) for attribute, value in percentages.items()}
 
+    start = _finite_number(presence.get("start_percent"))
+    steps = presence.get("upgrade_percent_step")
+    if not isinstance(steps, (list, tuple)) or not steps:
+        return None
+    step = _finite_number(steps[0])
+    if start is None or step is None:
+        return None
     if clamped <= 0:
-        return zero
-    value = float(presence.get("start_percent", 0) or 0) + clamped * float(
-        (presence.get("upgrade_percent_step") or [0])[0] or 0
-    )
+        return {attribute: 0.0 for attribute in attributes}
+    value = start + clamped * step
     main_attribute = presence.get("main_attribute")
     return {
         attribute: value if main_attribute is None or main_attribute == attribute else 0.0

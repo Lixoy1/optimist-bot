@@ -5,6 +5,9 @@ from pathlib import Path
 
 from nocturne.game.calculator import (
     GameCalculator,
+    build_presence_curves_map,
+    calc_aura_percent,
+    calc_presence_percents,
     calc_achievable_exp_talent_points,
     calc_bag_points,
     calc_guild_exp,
@@ -102,6 +105,55 @@ class CalculatorTests(unittest.TestCase):
         self.assertEqual(result["minimum"], 11)
         self.assertEqual(result["expected"], 23)
         self.assertEqual(result["maximum"], 103)
+
+
+    def test_aura_calculation_returns_unknown_when_required_source_values_are_missing(self):
+        self.assertIsNone(calc_aura_percent({"aura_type": "not_updatable"}, 10))
+        self.assertIsNone(calc_aura_percent({"start_percent": 5}, 10))
+        self.assertEqual(
+            calc_aura_percent({"aura_type": "not_updatable", "start_percent": 0}, 10),
+            0.0,
+        )
+        self.assertIsNone(calc_aura_percent({
+            "start_percent": 5, "min_lvl": 1, "max_lvl": 10,
+        }, 5))
+
+    def test_presence_curve_missing_level_or_attribute_is_unknown_not_zero(self):
+        presence = {
+            "presence_type": "updatable", "level_curve": "main",
+            "min_lvl": 1, "max_lvl": 10,
+        }
+        self.assertIsNone(calc_presence_percents(presence, 5, {}))
+        self.assertIsNone(calc_presence_percents(
+            presence, 5, build_presence_curves_map([{
+                "curve": "main", "lvl": 5, "strength_percent": 1.5,
+                "allure_percent": 0, "intellect_percent": 0,
+            }]),
+        ))
+
+    def test_presence_curve_preserves_explicit_zero_values(self):
+        presence = {
+            "presence_type": "updatable", "level_curve": "main",
+            "min_lvl": 1, "max_lvl": 10,
+        }
+        result = calc_presence_percents(
+            presence, 5, build_presence_curves_map([{
+                "curve": "main", "lvl": 5, "strength_percent": 1.5,
+                "allure_percent": 0, "intellect_percent": 0, "spirit_percent": 0,
+            }]),
+        )
+        self.assertEqual(result, {
+            "strength": 1.5, "allure": 0.0, "intellect": 0.0, "spirit": 0.0,
+        })
+
+    def test_aura_and_presence_reject_fractional_levels(self):
+        self.assertIsNone(calc_aura_percent({
+            "aura_type": "not_updatable", "start_percent": 10,
+        }, 10.5))
+        self.assertIsNone(calc_presence_percents({
+            "presence_type": "fixed", "start_percent": 1,
+            "upgrade_percent_step": [0.5],
+        }, 10.5, {}))
 
     def test_talent_experience_uses_bounded_subset_sum(self):
         warden = {
