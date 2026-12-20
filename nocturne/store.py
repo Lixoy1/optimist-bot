@@ -46,6 +46,11 @@ class SQLiteStore:
                 updated_by INTEGER,
                 updated_at REAL NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS group_presentation_settings (
+                chat_id INTEGER PRIMARY KEY,
+                preferences_json TEXT NOT NULL DEFAULT '{}',
+                updated_at REAL NOT NULL
+            );
 
             CREATE TABLE IF NOT EXISTS players (
                 chat_id INTEGER NOT NULL,
@@ -359,6 +364,40 @@ class SQLiteStore:
             self.connection.execute("DELETE FROM messages WHERE chat_id=?", (chat_id,))
         self.connection.commit()
         return self.get_group_settings(chat_id)
+
+    def get_group_preferences(self, chat_id: int) -> dict[str, str]:
+        row = self.connection.execute(
+            "SELECT preferences_json FROM group_presentation_settings WHERE chat_id=?",
+            (int(chat_id),),
+        ).fetchone()
+        if not row:
+            return dict(normalize_user_preferences({}))
+        try:
+            value = json.loads(str(row["preferences_json"] or "{}"))
+        except (TypeError, ValueError):
+            value = {}
+        return normalize_user_preferences(value)
+
+    def set_group_preference(self, chat_id: int, key: str, value: str) -> dict[str, str]:
+        preference, selected = validate_user_preference(key, value)
+        current = self.get_group_preferences(chat_id)
+        current[preference] = selected
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO group_presentation_settings(chat_id,preferences_json,updated_at)
+                VALUES(?,?,?)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    preferences_json=excluded.preferences_json,
+                    updated_at=excluded.updated_at
+                """,
+                (
+                    int(chat_id),
+                    json.dumps(current, ensure_ascii=False, sort_keys=True),
+                    time.time(),
+                ),
+            )
+        return current
 
     def clear_group_history(self, chat_id: int) -> int:
         """Erase all retained messages for one group, including every forum topic."""
