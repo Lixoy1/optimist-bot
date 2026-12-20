@@ -1,0 +1,66 @@
+name: NOCTURNE VPS diagnostics
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nocturne-vps-diagnostics
+  cancel-in-progress: false
+
+jobs:
+  diagnostics:
+    name: Read-only VPS health check
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate connection settings and prepare SSH
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.NOCTURNE_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
+        run: |
+          set -Eeuo pipefail
+
+          if [[ -z "${SSH_PRIVATE_KEY}" ]]; then
+            echo "::error::Repository secret NOCTURNE_SSH_PRIVATE_KEY is missing."
+            exit 1
+          fi
+          if [[ -z "${SSH_KNOWN_HOSTS}" ]]; then
+            echo "::error::Repository secret NOCTURNE_KNOWN_HOSTS is missing."
+            exit 1
+          fi
+          if [[ -z "${SSH_HOST}" ]]; then
+            echo "::error::Repository variable NOCTURNE_SSH_HOST is missing."
+            exit 1
+          fi
+          if [[ ! "${SSH_HOST}" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo "::error::NOCTURNE_SSH_HOST contains invalid characters."
+            exit 1
+          fi
+
+          install -d -m 700 "${HOME}/.ssh"
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/nocturne_ops"
+          printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
+          chmod 600 "${HOME}/.ssh/nocturne_ops" "${HOME}/.ssh/known_hosts"
+
+      - name: Run forced-command diagnostics
+        shell: bash
+        env:
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
+        run: |
+          set -Eeuo pipefail
+          ssh -F /dev/null -T \
+            -i "${HOME}/.ssh/nocturne_ops" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o PreferredAuthentications=publickey \
+            -o PasswordAuthentication=no \
+            -o KbdInteractiveAuthentication=no \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
+            -o ConnectTimeout=10 \
+            "nocturne-ops@${SSH_HOST}"
