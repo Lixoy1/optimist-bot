@@ -51,7 +51,7 @@ def run(command: list[str], *, timeout: int = 300, env: dict[str, str] | None = 
     try:
         result = subprocess.run(
             command, check=False, capture_output=True, text=True, timeout=timeout,
-            errors="replace", env=env,
+            errors="replace", env=env, cwd=str(cwd) if cwd else None,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise DeployError(f"{label}: {type(exc).__name__}") from exc
