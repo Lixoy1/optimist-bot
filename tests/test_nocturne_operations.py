@@ -89,6 +89,22 @@ class NocturneOperationsStoreTests(unittest.TestCase):
             "🙂",
         )
 
+
+    def test_group_preferences_persist_separately_and_do_not_change_personal_defaults(self):
+        first = self.store.get_group_preferences(-100)
+        self.assertEqual(first["profanity"], "adaptive")
+        self.assertEqual(first["tone"], "classic")
+        self.store.set_group_preference(-100, "profanity", "off")
+        self.store.set_group_preference(-100, "tone", "banter")
+        self.store.set_group_preference(-100, "length", "short")
+        self.assertEqual(self.store.get_group_preferences(-100)["profanity"], "off")
+        self.assertEqual(self.store.get_group_preferences(-100)["tone"], "banter")
+        self.assertEqual(self.store.get_group_preferences(-100)["length"], "short")
+        self.assertEqual(self.store.get_group_preferences(-200)["profanity"], "adaptive")
+        self.assertEqual(self.store.get_user_preferences(123)["profanity"], "adaptive")
+        with self.assertRaises(ValueError):
+            self.store.set_group_preference(-100, "humor", "absurd")
+
     def test_group_media_settings_persist(self):
         result = self.store.set_chat_media_settings(
             -100, stickers_enabled=False, sticker_chance=0.1
