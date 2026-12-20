@@ -555,6 +555,8 @@ def write_unit(path: Path, content: str) -> None:
 def wait_for_service(expected_entrypoint: str, started_at: str, timeout: int = 100) -> tuple[bool, str]:
     deadline = time.monotonic() + timeout
     last_state = "unknown"
+    last_mismatch = ""
+    mismatch_since: float | None = None
     while time.monotonic() < deadline:
         props = systemd_properties()
         last_state = props.get("ActiveState", "unknown") + "/" + props.get("SubState", "unknown")
@@ -564,17 +566,30 @@ def wait_for_service(expected_entrypoint: str, started_at: str, timeout: int = 1
                 argv = Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode("utf-8", "replace")
             except OSError:
                 argv = ""
+            unit_exec = str(props.get("ExecStart") or "")
+            process_matches = expected_entrypoint in argv
+            unit_matches = expected_entrypoint in unit_exec
             logs = subprocess.run(
                 ["/usr/bin/journalctl", "-u", SERVICE, "--since", started_at,
                  "--no-pager", "-o", "cat", "-n", "150"],
                 capture_output=True, text=True, check=False, timeout=15, errors="replace",
             ).stdout
-            if expected_entrypoint in argv and "NOCTURNE ready." in logs:
+            if (process_matches or unit_matches) and "NOCTURNE ready." in logs:
                 return True, props.get("NRestarts", "0")
-            if expected_entrypoint not in argv and argv:
-                return False, "wrong entrypoint"
+            if argv and not process_matches and not unit_matches:
+                last_mismatch = (
+                    "wrong entrypoint; expected=" + expected_entrypoint
+                    + "; process=" + argv[:500]
+                    + "; systemd=" + unit_exec[:500]
+                )
+                if mismatch_since is None:
+                    mismatch_since = time.monotonic()
+                elif time.monotonic() - mismatch_since >= 10:
+                    return False, last_mismatch
+            else:
+                mismatch_since = None
         time.sleep(2)
-    return False, last_state
+    return False, last_mismatch or last_state
 
 
 def rollback_unit(unit_backup: Path, expected_entrypoint: str = OLD_ENTRYPOINT) -> bool:
@@ -963,8 +978,14 @@ def deploy_existing_core_v2_runtime(
         if not final_pid.isdigit() or int(final_pid) < 2:
             raise DeployError("Upgraded NOCTURNE service has no live main process.")
         final_argv = Path(f"/proc/{final_pid}/cmdline").read_bytes().replace(b"\0", b" ").decode("utf-8", "replace")
-        if str(release / "nocturne_bot.py") not in final_argv:
-            raise DeployError("Running NOCTURNE process is not using the selected release.")
+        final_unit_exec = str(final_props.get("ExecStart") or "")
+        if (
+            str(release / "nocturne_bot.py") not in final_argv
+            and str(release / "nocturne_bot.py") not in final_unit_exec
+        ):
+            raise DeployError(
+                "Running NOCTURNE process and systemd ExecStart do not identify the selected release."
+            )
 
         report = {
             "completed_at": datetime.now(timezone.utc).isoformat(),
