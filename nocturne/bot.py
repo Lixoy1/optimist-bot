@@ -2611,7 +2611,7 @@ class NocturneApplication:
             source_link = str(candidate.get("source_url") or "")
             if source_link.startswith("https://"):
                 notice_lines.append(
-                    f'\\n<a href="{html.escape(source_link, quote=True)}">Открыть публикацию</a>'
+                    f'\n<a href="{html.escape(source_link, quote=True)}">Открыть публикацию</a>'
                 )
             notice_text = "\n".join(notice_lines)[:3500]
             for subscriber_id in self.store.list_reminder_subscribers():
