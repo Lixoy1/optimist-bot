@@ -4008,11 +4008,12 @@ class NocturneApplication:
             self._usage_metrics_loop(),
             name="nocturne-internal-usage-metrics",
         )
-        if self.settings.sync_enabled:
+        if getattr(self.settings, "community_feeds_enabled", True):
             public_feed_task = asyncio.create_task(
                 self._run_public_community_feeds(),
                 name="nocturne-public-community-feeds",
             )
+        if self.settings.sync_enabled:
             sync_task = asyncio.create_task(
                 self.sync_engine.run_forever(
                     run_on_start=self.settings.sync_on_start,
