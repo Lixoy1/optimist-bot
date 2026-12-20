@@ -366,6 +366,89 @@ class KnowledgePackageTests(unittest.TestCase):
             "SELECT COUNT(*) FROM knowledge_candidates_v2 WHERE status='pending'"
         ).fetchone()[0], 2)
 
+class ExpandedResearchReconciliationTests(unittest.TestCase):
+    def test_expanded_guides_and_atomic_facts_keep_source_status_and_provenance(self):
+        package = Path(__file__).resolve().parents[1] / "nocturne" / "data" / "knowledge_base"
+        manifest = json.loads((package / "manifest.json").read_text(encoding="utf-8"))
+        sources = json.loads((package / "sources.json").read_text(encoding="utf-8"))["items"]
+        registry = json.loads((package / "source_registry.json").read_text(encoding="utf-8"))["items"]
+        entities = json.loads((package / "entities.json").read_text(encoding="utf-8"))["items"]
+        facts = json.loads((package / "facts.json").read_text(encoding="utf-8"))["items"]
+        source_ids = {item["source_id"] for item in sources}
+        registry_ids = {item["source_id"] for item in registry}
+        entity_ids = {item["entity_id"] for item in entities}
+
+        expected_guides = (
+            "ru_34_web_of_shadows_dispatch.md",
+            "ru_35_workshop_retorts_and_bonds.md",
+            "ru_36_arena_skill_formula_historical.md",
+            "ru_37_explore_map_boss_recovery.md",
+            "ru_38_ingame_ui_observations_2026-12-19.md",
+            "ru_39_winter_solstice_2026_new_systems.md",
+        )
+        for filename in expected_guides:
+            self.assertTrue((package.parents[1] / "guides" / "community" / filename).is_file())
+
+        expected_fact_ids = {
+            "kb_nocturne_web_shadows_dispatch_rule",
+            "kb_nocturne_workshop_daily_retort_milestones",
+            "kb_nocturne_workshop_retort_bond_groups",
+            "kb_nocturne_workshop_bond_extra_reward",
+            "kb_nocturne_workshop_bond_probability_by_level",
+            "kb_nocturne_arena_historical_hp_formula_2024",
+            "kb_nocturne_arena_historical_attack_formula_2024",
+            "kb_nocturne_exploration_boss_recovery_tile_route_2025",
+            "kb_nocturne_exploration_boss_hp_persistence_report_2025",
+            "kb_nocturne_ui_talent_upgrade_methods_2026_12_19",
+            "kb_nocturne_ui_talent_upgrade_preview_2026_12_19",
+            "kb_nocturne_ui_mass_talent_item_use_vip_6_2026_12_19",
+            "kb_nocturne_ui_offline_collection_cap_3_days_2026_12_19",
+            "kb_nocturne_ui_treasury_intro_function_2026_12_19",
+            "kb_nocturne_ui_treasury_location_2026_12_19",
+            "kb_nocturne_airlords_island_count_announcement_2026_12_19",
+            "kb_nocturne_airlords_magic_coal_per_flight_2026_12_19",
+            "kb_nocturne_airlords_flight_rewards_2026_12_19",
+            "kb_nocturne_airlords_guild_negotiations_2026_12_19",
+        }
+        added = {item["fact_id"]: item for item in facts if item.get("fact_id") in expected_fact_ids}
+        self.assertEqual(set(added), expected_fact_ids)
+        for fact in added.values():
+            self.assertIn(fact["subject_entity_id"], entity_ids)
+            self.assertTrue(fact.get("source_ids"))
+            self.assertTrue(set(fact["source_ids"]).issubset(source_ids))
+
+        for fact_id in (
+            "kb_nocturne_arena_historical_hp_formula_2024",
+            "kb_nocturne_arena_historical_attack_formula_2024",
+            "kb_nocturne_exploration_boss_recovery_tile_route_2025",
+            "kb_nocturne_exploration_boss_hp_persistence_report_2025",
+        ):
+            self.assertEqual(added[fact_id]["status"], "outdated")
+
+        ui_facts = [item for key, item in added.items() if "_ui_" in key]
+        self.assertTrue(all(item["status"] == "community" for item in ui_facts))
+        self.assertTrue(all(item.get("game_version") == "CV 2000_1.053.006" for item in ui_facts))
+
+        new_source_ids = {
+            "src_worldofgeek_web_of_shadows",
+            "src_worldofgeek_arena_formula",
+            "src_youtube_map_boss_2025",
+            "src_nocturne_memu_ui_observation_2026_12_19",
+        }
+        self.assertTrue(new_source_ids.issubset(source_ids))
+        self.assertTrue(new_source_ids.issubset(registry_ids))
+        for source in registry:
+            if source.get("source_id") in new_source_ids:
+                self.assertFalse(source["sync_enabled"])
+                self.assertEqual(source["sync_policy"], "manual_review")
+
+        self.assertEqual(manifest["facts"], len(facts))
+        self.assertEqual(manifest["entities"], len(entities))
+        self.assertEqual(manifest["sources"], len(sources))
+        self.assertEqual(manifest["relations"], len(json.loads(
+            (package / "relations.json").read_text(encoding="utf-8")
+        )["items"]))
+
 
 if __name__ == "__main__":
     unittest.main()

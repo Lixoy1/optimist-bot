@@ -20005,6 +20005,334 @@
       "comment_ru": "Заметка подтверждает общую функцию, но не указывает точный рецепт, количество расходуемых колец, стоимость или конкретную категорию колец.",
       "translation_language": "ru",
       "translation_status": "editorial_adaptation_unverified"
+    },
+    {
+      "fact_id": "kb_nocturne_web_shadows_dispatch_rule",
+      "subject_entity_id": "game_mode_web_of_shadows",
+      "predicate": "warden_dispatch_strategy",
+      "value": "Для ресурсной цели выбирают Смотрителя с наибольшим количеством развитых талантов соответствующего атрибута; автоназначение нужно проверять вручную, особенно для гибридных героев.",
+      "status": "community",
+      "confidence": 0.6,
+      "source_ids": [
+        "src_worldofgeek_web_of_shadows"
+      ],
+      "observed_at": "2025-04-09",
+      "category": "strategy",
+      "import_state": "resolved",
+      "comment": "Сторонний гайд 2024 года, обновлённый в апреле 2025. Это принцип выбора, а не неизменный список персонажей. Дневные лимиты, награды и возврат Смотрителя проверяются в текущем клиенте."
+    },
+    {
+      "fact_id": "kb_nocturne_workshop_daily_retort_milestones",
+      "subject_entity_id": "game_system_workshop",
+      "predicate": "retort_collection_milestones",
+      "value": "Сообщественная Wiki указывает 6 сборов реторт как условие ежедневного задания и 9 сборов в Dracula’s Vault.",
+      "status": "community",
+      "confidence": 0.45,
+      "source_ids": [
+        "wiki_workshop",
+        "wiki_reset"
+      ],
+      "observed_at": "2026-12-17",
+      "category": "mechanics",
+      "import_state": "resolved",
+      "comment": "Числа из community Wiki; текущие задания и лимиты могут меняться. Не считать актуальным лимитом бесплатных попыток без проверки экрана."
+    },
+    {
+      "fact_id": "kb_nocturne_workshop_retort_bond_groups",
+      "subject_entity_id": "game_system_workshop",
+      "predicate": "familiar_bond_retort_groups",
+      "value": {
+        "Workshop I": [
+          "Chaos",
+          "Attraction",
+          "Allure",
+          "Spirit"
+        ],
+        "Workshop II": [
+          "Intimacy",
+          "Strength",
+          "Intellect",
+          "Talent"
+        ]
+      },
+      "status": "community",
+      "confidence": 0.5,
+      "source_ids": [
+        "wiki_workshop",
+        "fandom_familiar_egg"
+      ],
+      "observed_at": "2026-12-17",
+      "category": "mechanics",
+      "import_state": "resolved",
+      "comment": "Группы реторт в сообщественном описании Уз Мастерской. Названия оставлены на английском, чтобы сопоставлять их с экраном."
+    },
+    {
+      "fact_id": "kb_nocturne_workshop_bond_extra_reward",
+      "subject_entity_id": "game_system_workshop",
+      "predicate": "familiar_bond_extra_reward",
+      "value": "Срабатывание подходящей Узы Мастерской может дать дополнительную награду, равную 100% базового сбора (удвоенную выдачу); бонус является шансом, а не гарантированной наградой.",
+      "status": "community",
+      "confidence": 0.5,
+      "source_ids": [
+        "wiki_workshop",
+        "fandom_familiar_egg"
+      ],
+      "observed_at": "2026-12-17",
+      "category": "mechanics",
+      "import_state": "resolved",
+      "comment": "Community Wiki. Не трактовать 100% размера дополнительной награды как 100% вероятности срабатывания."
+    },
+    {
+      "fact_id": "kb_nocturne_workshop_bond_probability_by_level",
+      "subject_entity_id": "game_system_workshop",
+      "predicate": "familiar_bond_probability_by_level",
+      "value": {
+        "level_2": "20%",
+        "level_3": "40%",
+        "level_4": "60%",
+        "level_5": "80%",
+        "level_6": "100%"
+      },
+      "status": "community",
+      "confidence": 0.4,
+      "source_ids": [
+        "wiki_workshop",
+        "fandom_familiar_egg"
+      ],
+      "observed_at": "2026-12-17",
+      "category": "mechanics",
+      "import_state": "resolved",
+      "comment": "Старая таблица из community-материалов для Workshop I/II. Уточнить отображаемый уровень активной Узы и текущую вероятность в игре; не применять как универсальную гарантию."
+    },
+    {
+      "fact_id": "kb_nocturne_arena_historical_hp_formula_2024",
+      "subject_entity_id": "game_system_arena",
+      "predicate": "historical_hp_formula_hypothesis",
+      "value": "HP ≈ Total Attributes × (1 + HP skill bonus).",
+      "status": "outdated",
+      "confidence": 0.2,
+      "source_ids": [
+        "src_worldofgeek_arena_formula"
+      ],
+      "category": "historical_estimate",
+      "import_state": "resolved",
+      "comment": "Историческая модель стороннего автора на основе тестов августа 2024. В примере: 819.27k Total Attributes и 25% HP bonus дают около 1.02M HP. Формула не подтверждена разработчиком, Wiki помечена Verify; не выполнять автоматически и сверять с текущими tooltip/наблюдениями."
+    },
+    {
+      "fact_id": "kb_nocturne_arena_historical_attack_formula_2024",
+      "subject_entity_id": "game_system_arena",
+      "predicate": "historical_attack_formula_hypothesis",
+      "value": "ATK ≈ Total Talents × 100 × (1 + ATK skill bonus).",
+      "status": "outdated",
+      "confidence": 0.2,
+      "source_ids": [
+        "src_worldofgeek_arena_formula"
+      ],
+      "category": "historical_estimate",
+      "import_state": "resolved",
+      "comment": "Историческая reverse-engineering модель 2024 года. В примере 108 total Talents и 23.5% ATK bonus дают около 13.33k ATK. Значения и формула не подтверждены разработчиком; не использовать как точный калькулятор."
+    },
+    {
+      "fact_id": "kb_nocturne_exploration_boss_recovery_tile_route_2025",
+      "subject_entity_id": "game_mode_exploration",
+      "predicate": "historical_boss_recovery_tile_route",
+      "value": "Видео автора 2025 года описывает маршрут: нанести удар боссу, вернуться на карту, открыть плитку босса и выбрать действие восстановления (Restore/Recover), предварительно проверив расходуемый предмет.",
+      "status": "outdated",
+      "confidence": 0.3,
+      "source_ids": [
+        "src_youtube_map_boss_2025"
+      ],
+      "observed_at": "2025-06-11",
+      "category": "historical_strategy",
+      "import_state": "resolved",
+      "comment": "Пересказ описания автора; транскрипт видео не импортирован. Название кнопки и стоимость предмета могут отличаться в текущем клиенте."
+    },
+    {
+      "fact_id": "kb_nocturne_exploration_boss_hp_persistence_report_2025",
+      "subject_entity_id": "game_mode_exploration",
+      "predicate": "historical_boss_hp_persistence_after_reset",
+      "value": "Автор видео сообщает, что после суточного Reset остаточное здоровье босса сохранялось, а Смотрители восстанавливались, позволяя продолжить бой.",
+      "status": "outdated",
+      "confidence": 0.25,
+      "source_ids": [
+        "src_youtube_map_boss_2025"
+      ],
+      "observed_at": "2025-06-11",
+      "category": "historical_strategy",
+      "import_state": "resolved",
+      "comment": "Старое одиночное наблюдение игрока, не подтверждённое для текущей версии и всех серверов. Не планировать бой вокруг этого без проверки на своём сервере."
+    },
+    {
+      "fact_id": "kb_nocturne_ui_talent_upgrade_methods_2026_12_19",
+      "subject_entity_id": "feature_warden_talent_upgrade",
+      "predicate": "visible_upgrade_methods",
+      "value": [
+        "Рукопись силы",
+        "Опыт таланта (Talent EXP)",
+        "Свиток таланта VI"
+      ],
+      "status": "community",
+      "confidence": 0.9,
+      "source_ids": [
+        "src_nocturne_memu_ui_observation_2026_12_19"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "CV 2000_1.053.006",
+      "category": "ui_observation",
+      "import_state": "resolved",
+      "comment": "Прямое наблюдение строк окна «Рост таланта» в русском клиенте MEmu. Это отображаемые варианты на указанной версии; доступность предмета зависит от таланта и инвентаря."
+    },
+    {
+      "fact_id": "kb_nocturne_ui_talent_upgrade_preview_2026_12_19",
+      "subject_entity_id": "feature_warden_talent_upgrade",
+      "predicate": "visible_pre_apply_fields",
+      "value": [
+        "Текущий и следующий уровень",
+        "Прогноз изменения атрибута",
+        "Количество имеющихся предметов",
+        "Шанс повышения"
+      ],
+      "status": "community",
+      "confidence": 0.9,
+      "source_ids": [
+        "src_nocturne_memu_ui_observation_2026_12_19"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "CV 2000_1.053.006",
+      "category": "ui_observation",
+      "import_state": "resolved",
+      "comment": "Наблюдение видимых полей окна до применения. Наличие этих полей не означает, что шанс или прогноз одинаков для разных методов."
+    },
+    {
+      "fact_id": "kb_nocturne_ui_mass_talent_item_use_vip_6_2026_12_19",
+      "subject_entity_id": "feature_warden_talent_upgrade",
+      "predicate": "mass_item_use_vip_threshold",
+      "value": "VIP 6",
+      "status": "community",
+      "confidence": 0.9,
+      "source_ids": [
+        "src_nocturne_memu_ui_observation_2026_12_19"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "CV 2000_1.053.006",
+      "category": "ui_observation",
+      "import_state": "resolved",
+      "comment": "Подсказка на окне улучшения таланта указывала массовое применение предметов с VIP 6. Прямое наблюдение интерфейса, не официальная публикация."
+    },
+    {
+      "fact_id": "kb_nocturne_ui_offline_collection_cap_3_days_2026_12_19",
+      "subject_entity_id": "game_feature_castle_resource_collection",
+      "predicate": "visible_offline_collection_cap",
+      "value": "Автоматический сбор ресурсов при отсутствии игрока ограничен сроком до 3 дней.",
+      "status": "community",
+      "confidence": 0.9,
+      "source_ids": [
+        "src_nocturne_memu_ui_observation_2026_12_19"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "CV 2000_1.053.006",
+      "category": "ui_observation",
+      "import_state": "resolved",
+      "comment": "Текст уведомления стартового экрана в MEmu. Это наблюдение конкретной версии; не выводить из него точную скорость накопления или перечень ресурсов."
+    },
+    {
+      "fact_id": "kb_nocturne_ui_treasury_intro_function_2026_12_19",
+      "subject_entity_id": "feature_treasury_system",
+      "predicate": "visible_intro_function",
+      "value": "Вступительное окно описывает систему как сбор экспонатов, активацию эксклюзивных Благословений (Boons) и завершение коллекций.",
+      "status": "community",
+      "confidence": 0.9,
+      "source_ids": [
+        "src_nocturne_memu_ui_observation_2026_12_19"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "CV 2000_1.053.006",
+      "category": "ui_observation",
+      "import_state": "resolved",
+      "comment": "Прямое наблюдение вводного popup. Не раскрывает правила получения дубликатов, формулы бонусов и точные эффекты."
+    },
+    {
+      "fact_id": "kb_nocturne_ui_treasury_location_2026_12_19",
+      "subject_entity_id": "feature_treasury_system",
+      "predicate": "visible_city_map_location",
+      "value": "В наблюдавшемся интерфейсе вход в Сокровищницу находился немного выше Храма Тёмного озера, в левой части главного города.",
+      "status": "community",
+      "confidence": 0.9,
+      "source_ids": [
+        "src_nocturne_memu_ui_observation_2026_12_19"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "CV 2000_1.053.006",
+      "category": "ui_observation",
+      "import_state": "resolved",
+      "comment": "Локализация в текущем Google Play RU называет эту функцию «Музей», а наблюдавшийся popup использовал название «Сокровищница». Это расположение ярлыка на экране, оно может измениться."
+    },
+    {
+      "fact_id": "kb_nocturne_airlords_island_count_announcement_2026_12_19",
+      "subject_entity_id": "game_system_workshop",
+      "predicate": "airlords_island_count_community_announcement",
+      "value": 16,
+      "status": "community",
+      "confidence": 0.45,
+      "source_ids": [
+        "src_dampirology_channel"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "1.053.006",
+      "category": "event_update",
+      "import_state": "resolved",
+      "comment": "Число островов из анонса канала «Дампирология» от 19.12.2026. Событие было заявлено к старту 21.12.2026; это не подтверждает фактическую доступность на конкретном сервере."
+    },
+    {
+      "fact_id": "kb_nocturne_airlords_magic_coal_per_flight_2026_12_19",
+      "subject_entity_id": "game_system_workshop",
+      "predicate": "airlords_flight_resource_cost_community_announcement",
+      "value": "Анонс сообщества указывает, что каждый рейс дирижабля расходует Магический уголь (Magic Coal); точное количество не указано.",
+      "status": "community",
+      "confidence": 0.45,
+      "source_ids": [
+        "src_dampirology_channel"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "1.053.006",
+      "category": "event_update",
+      "import_state": "resolved",
+      "comment": "Только community-анонс. Не выдумывать расход угля, лимиты рейсов и лучшие маршруты без текущего экрана события."
+    },
+    {
+      "fact_id": "kb_nocturne_airlords_flight_rewards_2026_12_19",
+      "subject_entity_id": "game_system_workshop",
+      "predicate": "airlords_flight_reward_types_community_announcement",
+      "value": [
+        "Опыт дирижабля",
+        "Монеты авиатора (Aviator Coins)"
+      ],
+      "status": "community",
+      "confidence": 0.45,
+      "source_ids": [
+        "src_dampirology_channel"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "1.053.006",
+      "category": "event_update",
+      "import_state": "resolved",
+      "comment": "Типы наград из community-анонса. Точные значения и курсы обмена не указаны; награды не подтверждены как активные до открытия события."
+    },
+    {
+      "fact_id": "kb_nocturne_airlords_guild_negotiations_2026_12_19",
+      "subject_entity_id": "game_system_workshop",
+      "predicate": "airlords_negotiations_community_announcement",
+      "value": "Анонс описывает отдельные переговоры, где можно воздействовать на средства целевой гильдии и пополнять казну своей гильдии.",
+      "status": "community",
+      "confidence": 0.35,
+      "source_ids": [
+        "src_dampirology_channel"
+      ],
+      "observed_at": "2026-12-19",
+      "game_version": "1.053.006",
+      "category": "event_update",
+      "import_state": "resolved",
+      "comment": "Формулировка и последствия требуют чтения текущих правил события. Неясно, какие именно средства затрагиваются, какие есть лимиты/риски и как работает защита гильдии."
     }
   ]
 }

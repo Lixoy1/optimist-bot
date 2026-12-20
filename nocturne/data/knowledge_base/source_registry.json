@@ -1,7 +1,7 @@
 {
   "schema_version": "nocturne-source-registry/1",
-  "generated_on": "2026-12-18",
-  "count": 180,
+  "generated_on": "2026-12-20",
+  "count": 184,
   "legacy_source_count": 42,
   "wiki_source_count": 122,
   "duplicate_url_groups": 18,
@@ -4658,12 +4658,134 @@
       "sync_enabled": false,
       "sync_interval_hours": 168,
       "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_worldofgeek_web_of_shadows",
+      "source_id": "src_worldofgeek_web_of_shadows",
+      "aliases": [
+        "wog_web_of_shadows"
+      ],
+      "title": "World of Geek Stuff — Web of Shadows Tips",
+      "name": "World of Geek Stuff — Web of Shadows Tips",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-web-of-shadows-tips/",
+      "language": "en",
+      "source_type": "third_party_editorial",
+      "type": "third_party_editorial",
+      "trust": "low_historical_walkthrough",
+      "reliability": "low",
+      "topics": [
+        "web_of_shadows",
+        "warden_talents",
+        "resource_dispatch",
+        "guild"
+      ],
+      "notes": "Опубликовано в 2024 году, обновлено в апреле 2025. Полезно для подбора Смотрителя по соответствующему таланту; число попыток, лимиты, награды и расходники исторические и требуют проверки в текущем клиенте.",
+      "publisher": "World of Geek Stuff",
+      "observed_at": "2026-12-20",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Исторический сторонний walkthrough; не подтверждает текущие лимиты и награды.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_worldofgeek_arena_formula",
+      "source_id": "src_worldofgeek_arena_formula",
+      "aliases": [
+        "wog_arena_formula"
+      ],
+      "title": "World of Geek Stuff — Arena guide and formula",
+      "name": "World of Geek Stuff — Arena guide and formula",
+      "url": "https://www.worldofgeekstuff.com/game-of-vampires-arena-guide-how-to-win-in-arena/",
+      "language": "en",
+      "source_type": "third_party_editorial",
+      "type": "third_party_editorial",
+      "trust": "low_historical_reverse_engineering",
+      "reliability": "historical",
+      "topics": [
+        "arena",
+        "warden_skills",
+        "hp",
+        "attack",
+        "crit"
+      ],
+      "notes": "Сообщественная reverse-engineering оценка по тестам августа 2024; сама Wiki Арены помечена Verify. Формулы не являются официальными и не должны исполняться калькулятором без проверки на текущем клиенте.",
+      "publisher": "World of Geek Stuff",
+      "observed_at": "2026-12-20",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Историческая гипотеза; числа и округление требуют текущего клиентского подтверждения.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_youtube_map_boss_2025",
+      "source_id": "src_youtube_map_boss_2025",
+      "aliases": [
+        "map_boss_video_2025"
+      ],
+      "title": "Наследие вампиров: карта — видео автора",
+      "name": "Наследие вампиров: карта — видео автора",
+      "url": "https://www.youtube.com/watch?v=U707Dc6j_9g",
+      "language": "ru",
+      "source_type": "video_creator",
+      "type": "video_creator",
+      "trust": "low_single_historical_walkthrough",
+      "reliability": "historical",
+      "topics": [
+        "exploration",
+        "map_boss",
+        "recovery_tile",
+        "daily_reset"
+      ],
+      "notes": "Видео опубликовано 11.06.2025. В NOCTURNE перенесён пересказ описанного автором приёма; видеотранскрипт не импортирован. UI, стоимость предмета и сохранение HP босса после Reset требуют проверки.",
+      "publisher": "Community video creator",
+      "observed_at": "2026-12-20",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Только историческое описание автора; не считать подтверждением текущей версии.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
+    },
+    {
+      "id": "src_nocturne_memu_ui_observation_2026_12_19",
+      "source_id": "src_nocturne_memu_ui_observation_2026_12_19",
+      "aliases": [
+        "in_game_ui_memu_2026_12_19"
+      ],
+      "title": "Наблюдения интерфейса игры в MEmu — 19.12.2026",
+      "name": "Наблюдения интерфейса игры в MEmu — 19.12.2026",
+      "url": "repo:nocturne/guides/community/ru_38_ingame_ui_observations_2026-12-19.md",
+      "language": "ru",
+      "source_type": "in_game_ui_observation",
+      "type": "in_game_ui_observation",
+      "trust": "high_for_visible_screen_text_low_for_hidden_mechanics",
+      "reliability": "version_scoped_observation",
+      "topics": [
+        "game_ui",
+        "warden_profile",
+        "talent_upgrade",
+        "treasury",
+        "offline_collection"
+      ],
+      "notes": "Прямое наблюдение видимого русского интерфейса в MEmu 19.12.2026, версия CV 2000_1.053.006. Личные балансы и прогресс не включены. Это не официальная документация и не доказательство скрытых формул; после обновлений UI нужно перепроверять.",
+      "publisher": "NOCTURNE local observation",
+      "observed_at": "2026-12-19",
+      "source_status": "community",
+      "live_game_verified": false,
+      "retrieval_note": "Локальный Markdown-архив наблюдений; доверие высокое только к видимым подписям на указанной версии.",
+      "sync_enabled": false,
+      "sync_interval_hours": 168,
+      "sync_policy": "manual_review"
     }
   ],
-  "canonical_sources": 177,
+  "canonical_sources": 181,
   "source_registry_language_counts": {
-    "en": 125,
-    "ru": 36,
+    "en": 129,
+    "ru": 40,
     "unknown": 16
   }
 }

@@ -7156,6 +7156,23 @@
         "src_fandom_rings"
       ],
       "notes": "Официальные заметки версии 1.038.005 (13.12.2024) подтверждают синтез колец низкого уровня в кольца более высокого уровня. Wiki сообщества связывает Ring Crafting именно с Proposal Rings; это сопоставление остаётся community-интерпретацией. Рецепт и стоимость не опубликованы."
+    },
+    {
+      "entity_id": "feature_warden_talent_upgrade",
+      "entity_type": "game_feature",
+      "name": "Warden Talent Upgrade",
+      "name_ru": "Развитие талантов Смотрителя",
+      "aliases": [
+        "Рост таланта",
+        "Повышение таланта",
+        "Talent Upgrade"
+      ],
+      "source_status": "community",
+      "detail_status": "partial",
+      "source_ids": [
+        "src_nocturne_memu_ui_observation_2026_12_19"
+      ],
+      "notes": "UI наблюдение русской версии CV 2000_1.053.006 от 19.12.2026. Список способов улучшения и условие массового применения наблюдались на экране; формулы и скрытые требования не выводятся."
     }
   ]
 }
