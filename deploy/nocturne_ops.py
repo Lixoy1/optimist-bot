@@ -21,7 +21,7 @@ from typing import Sequence
 SERVICE = "nocturne"
 REHEARSAL_REPO = "https://github.com/Lixoy1/optimist-bot.git"
 REHEARSAL_BRANCH = "integration/nocturne-unified-20261220"
-REHEARSAL_COMMIT = "2a248d75358028d460370495e1fc62ff3b9db615"
+REHEARSAL_COMMIT = "4019a3387adfe1baff8b3fea763ab61cab960a39"
 DEPLOY_BRANCH = "integration/nocturne-unified-20261220"
 DEPLOY_COMMIT = "4019a3387adfe1baff8b3fea763ab61cab960a39"
 APP_DIR = Path("/opt/nocturne")
@@ -1047,6 +1047,12 @@ def core_v2_deploy() -> int:
             )
             if clone.returncode != 0:
                 print("Deployment failed: pinned release checkout could not be downloaded.")
+                if clone.stderr.strip():
+                    print("Git clone diagnostic: " + clone.stderr.strip()[-2000:])
+                elif clone.stdout.strip():
+                    print("Git clone diagnostic: " + clone.stdout.strip()[-2000:])
+                print("DEPLOY_STAGE=release_checkout")
+                print("DEPLOY_GIT_EXIT=" + str(clone.returncode))
                 return 2
             revision = subprocess.run(
                 [str(git), "-C", str(checkout), "rev-parse", "HEAD"],
