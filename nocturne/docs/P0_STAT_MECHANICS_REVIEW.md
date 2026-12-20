@@ -204,22 +204,22 @@ No decision manifest has been applied. There is still no production migration, r
 
 ### 6.4 P0 domain decisions validated in CI
 
-Decision manifest: \`nocturne/data/reviews/2026-12-19_p0_domain_decisions.json\`  
-Audit snapshot: \`2026-12-20\`  
-Queue fingerprint: \`867659f6a9c7c65e40bd1093c633738a4bb61de51152fb766793bab36d6cf9b9\`
+Decision manifest: `nocturne/data/reviews/2026-12-19_p0_domain_decisions.json`  
+Audit snapshot: `2026-12-20`  
+Queue fingerprint: `867659f6a9c7c65e40bd1093c633738a4bb61de51152fb766793bab36d6cf9b9`
 
 The manifest covers all 22 P0 queue items:
-- 10 approve/change decisions (8 \`approve\` and 2 \`change\`) for domain placement, each with a linked source ID, exact section locator and domain-scoped excerpt;
-- 11 \`needs_evidence\` decisions, explicitly leaving records unreviewed;
-- 1 \`reject\` decision for an editorial protocol chapter that is not a gameplay mechanic.
+- 10 approve/change decisions (8 `approve` and 2 `change`) for domain placement, each with a linked source ID, exact section locator and domain-scoped excerpt;
+- 11 `needs_evidence` decisions, explicitly leaving records unreviewed;
+- 1 `reject` decision for an editorial protocol chapter that is not a gameplay mechanic.
 
 The 2026-12-20 snapshot metadata was revalidated against the current queue. This was a continuity check only: no fresh source-content verification was performed, and no new facts or relations were approved.
 
-CI ran the real \`nocturne.core_v2.domain_review validate\` command against the exact generated queue:
-- \`valid=true\`;
-- \`checked_decisions=22\`;
-- \`error_count=0\`;
-- \`warning_count=11\`, one warning for each deliberate \`needs_evidence\` decision;
-- \`applied=false\`.
+CI ran the real `nocturne.core_v2.domain_review validate` command against the exact generated queue:
+- `valid=true`;
+- `checked_decisions=22`;
+- `error_count=0`;
+- `warning_count=11`, one warning for each deliberate `needs_evidence` decision;
+- `applied=false`.
 
-Important boundary: this approves/rejects only the proposed domain-classification metadata in a review manifest. It does **not** rewrite fact content, change the existing \`community\` / \`disputed\` truth status, create SQLite domain links, approve a Power equation, or alter live runtime retrieval. The 11 unresolved records remain explicitly unreviewed.
+Important boundary: this approves/rejects only the proposed domain-classification metadata in a review manifest. It does **not** rewrite fact content, change the existing `community` / `disputed` truth status, create SQLite domain links, approve a Power equation, or alter live runtime retrieval. The 11 unresolved records remain explicitly unreviewed.
