@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from html.parser import HTMLParser
@@ -42,11 +44,39 @@ COMMUNITY_CHANNELS = {
         source_type="official_community",
         trust="high_for_official_announcements",
     ),
+    "gameofvampiresfan": CommunityChannel(
+        username="gameofvampiresfan",
+        source_id="gameofvampires_news",
+        title="Наследие вампиров: Новости",
+        source_type="community_news",
+        trust="medium_low_for_community_news",
+    ),
+    "sunrise_expresss": CommunityChannel(
+        username="sunrise_expresss",
+        source_id="alex_sunrise_telegram",
+        title="AlexSunrise",
+        source_type="community_channel",
+        trust="low_until_content_reviewed",
+    ),
+    "draculachest": CommunityChannel(
+        username="draculachest",
+        source_id="dracula_chest",
+        title="Сундук Дракулы",
+        source_type="spoiler_channel",
+        trust="low_unverified_future_content",
+    ),
 }
 
 
 
-PUBLIC_TELEGRAM_FEEDS = ("gov_announcements", "academyvam", "dampirology")
+PUBLIC_TELEGRAM_FEEDS = (
+    "gov_announcements",
+    "academyvam",
+    "dampirology",
+    "gameofvampiresfan",
+    "sunrise_expresss",
+    "draculachest",
+)
 PUBLIC_FEED_MAX_BYTES = 2_000_000
 PUBLIC_FEED_MAX_POSTS = 30
 PUBLIC_FEED_USER_AGENT = (
@@ -442,6 +472,86 @@ def extract_calendar_items(candidate: dict[str, Any]) -> list[dict[str, Any]]:
             "published_at": candidate.get("published_at"),
         })
     return items
+
+
+def normalize_community_title(value: str) -> str:
+    """Create a stable title key for duplicate detection across channel reposts."""
+    text = unicodedata.normalize("NFKC", str(value or "")).casefold().replace("ё", "е")
+    text = re.sub(r"https?://\S+|t\.me/\S+|@\w+", " ", text)
+    text = re.sub(r"[^\w]+", " ", text, flags=re.UNICODE)
+    text = re.sub(r"\s+", " ", text).strip()
+    aliases = {
+        "новости наследия вампиров": "новости игры",
+        "новости наследие вампиров": "новости игры",
+    }
+    return aliases.get(text, text)[:220]
+
+
+def community_news_dedup_keys(candidate: dict[str, Any]) -> tuple[str, str]:
+    """Return title and body fingerprints; raw post text is never persisted."""
+    title_key = normalize_community_title(str(candidate.get("title") or ""))
+    body = unicodedata.normalize("NFKC", str(candidate.get("text") or "")).casefold()
+    body = body.replace("ё", "е")
+    body = re.sub(r"https?://\S+|t\.me/\S+|@\w+", " ", body)
+    body = re.sub(r"\b(?:подписывайтесь|подписаться|наш канал|реклама)\b.*$", " ", body)
+    body = re.sub(r"[^\w]+", " ", body, flags=re.UNICODE)
+    body = re.sub(r"\s+", " ", body).strip()
+    fingerprint = hashlib.sha256(body.encode("utf-8")).hexdigest()
+    return title_key, fingerprint
+
+
+def is_group_broadcast_eligible(candidate: dict[str, Any]) -> bool:
+    """Automatic group posts are reserved for relevant, reviewable updates and guides."""
+    category = str(candidate.get("category") or "")
+    source_type = str(candidate.get("source_type") or "")
+    source_id = str(candidate.get("source_id") or "")
+    if source_type == "spoiler_channel" or source_id == "dracula_chest":
+        return False
+    if source_id == "alex_sunrise_telegram":
+        return False
+    if category not in {
+        "official_announcement",
+        "community_game_update",
+        "community_player_guide",
+    }:
+        return False
+    return True
+
+
+def format_nocturne_group_news(candidate: dict[str, Any], summary: str) -> str:
+    """Render a concise original NOCTURNE-style group post with clear provenance."""
+    labels = {
+        "official_announcement": "Официальное объявление",
+        "community_game_update": "Новость сообщества",
+        "community_player_guide": "Совет опытного игрока",
+    }
+    category = str(candidate.get("category") or "")
+    label = labels.get(category, "Игровая заметка")
+    title = html.escape(re.sub(r"\s+", " ", str(candidate.get("title") or "Новая публикация"))[:180])
+    clean_summary = re.sub(r"\s+", " ", str(summary or "")).strip()
+    if not clean_summary:
+        return ""
+    clean_summary = clean_summary[:1300]
+    summary_html = html.escape(clean_summary)
+    source_name = html.escape(str(candidate.get("source_name") or "сообщество")[:100])
+    source_url = str(candidate.get("source_url") or "").strip()
+    source_line = (
+        f'\n<a href="{html.escape(source_url, quote=True)}">Оригинал публикации</a>'
+        if source_url.startswith("https://t.me/")
+        else ""
+    )
+    certainty = (
+        "Источник — официальный канал игры."
+        if category == "official_announcement"
+        else "Это мнение/материал сообщества, а не официальная позиция разработчиков."
+    )
+    return (
+        "🦇 <b>На радаре Ноктюрна</b>\n\n"
+        f"<b>{title}</b>\n"
+        f"{summary_html}\n\n"
+        f"<i>{label} · {source_name}. {certainty}</i>"
+        f"{source_line}"
+    )[:3000]
 
 
 def normalize_channel_username(username: str | None) -> str:
