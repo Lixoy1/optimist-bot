@@ -8,8 +8,10 @@ import json
 import os
 import re
 import shlex
+import sqlite3
 import stat
 import subprocess
+from urllib.parse import quote
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Sequence
@@ -324,6 +326,152 @@ def process_entrypoint(pid_text: str) -> str:
     except OSError:
         cwd = APP_DIR
     return extract_process_entrypoint(argv, cwd=cwd)
+
+
+
+
+_SAFE_USER_RE = re.compile(r"[a-z_][a-z0-9_-]{0,31]")
+
+
+def process_environment_summary(
+    pid_text: str, proc_root: Path = Path("/proc")
+) -> dict[str, str] | None:
+    """Expose only allowlisted non-secret runtime paths and boolean feature state."""
+    if not pid_text.isdigit() or int(pid_text) <= 0:
+        return None
+    try:
+        raw = (proc_root / pid_text / "environ").read_bytes()
+    except OSError:
+        return None
+
+    values: dict[str, str] = {}
+    for item in raw.split(b"\0"):
+        if b"=" not in item:
+            continue
+        key_raw, value_raw = item.split(b"=", 1)
+        key = os.fsdecode(key_raw)
+        if key in {
+            "NOCTURNE_ROOT", "NOCTURNE_DATA_DIR",
+            "NOCTURNE_ASSETS_DIR", "NOCTURNE_DATABASE_PATH",
+            "NOCTURNE_CORE_V2_ENABLED", "NOCTURNE_CORE_V2_AUTO_MIGRATE",
+            "NOCTURNE_SYNC_ENABLED", "NOCTURNE_SYNC_ON_START",
+            "NOCTURNE_WEB_SEARCH_ENABLED",
+            "NOCTURNE_BOT_TOKEN", "DEEPSEEK_API_KEY",
+            "OPENROUTER_API_KEY", "GROQ_API_KEY", "NOCTURNE_TAVILY_API_KEY",
+        }:
+            values[key] = os.fsdecode(value_raw)
+
+    result: dict[str, str] = {}
+    for key in (
+        "NOCTURNE_ROOT", "NOCTURNE_DATA_DIR",
+        "NOCTURNE_ASSETS_DIR", "NOCTURNE_DATABASE_PATH",
+    ):
+        value = values.get(key)
+        if value:
+            result[key] = value if _SAFE_PATH_RE.fullmatch(value) else "redacted-invalid-path"
+
+    for key in (
+        "NOCTURNE_CORE_V2_ENABLED", "NOCTURNE_CORE_V2_AUTO_MIGRATE",
+        "NOCTURNE_SYNC_ENABLED", "NOCTURNE_SYNC_ON_START",
+        "NOCTURNE_WEB_SEARCH_ENABLED",
+    ):
+        value = values.get(key)
+        if value is not None:
+            result[key] = "true" if value.strip().lower() in {"1", "true", "yes", "on"} else "false"
+
+    for key in (
+        "NOCTURNE_BOT_TOKEN", "DEEPSEEK_API_KEY",
+        "OPENROUTER_API_KEY", "GROQ_API_KEY", "NOCTURNE_TAVILY_API_KEY",
+    ):
+        result[key + "_CONFIGURED"] = "true" if values.get(key, "").strip() else "false"
+    return result
+
+
+def external_repository_summary(
+    entrypoint: str,
+    user: str = "optimist",
+    repo: Path = Path("/opt/optimist/repo"),
+) -> dict[str, str] | None:
+    """Report identity of the one observed external checkout without reading secrets."""
+    prefix = "external-script:"
+    if not entrypoint.startswith(prefix) or not _SAFE_USER_RE.fullmatch(user):
+        return None
+    expected = repo / "nocturne_bot.py"
+    candidate = Path(entrypoint[len(prefix):])
+    if candidate != expected or repo.is_symlink() or expected.is_symlink():
+        return None
+    try:
+        metadata = expected.stat()
+        if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 2 * 1024 * 1024:
+            return None
+        digest = hashlib.sha256(expected.read_bytes()).hexdigest()
+    except OSError:
+        return None
+
+    def git_value(*args: str) -> str:
+        command = (
+            "runuser", "-u", user, "--", "git", "-c", "core.fsmonitor=false",
+            "-C", str(repo), *args,
+        )
+        result = run_command(command, timeout=8)
+        if not result or result.returncode != 0:
+            return "unavailable"
+        return result.stdout.strip()
+
+    commit = git_value("rev-parse", "--verify", "HEAD")
+    if not re.fullmatch(r"[0-9a-f]{40,64}", commit):
+        commit = "unavailable"
+    branch_name = git_value("symbolic-ref", "--quiet", "--short", "HEAD")
+    if not re.fullmatch(r"[A-Za-z0-9._/-]{1,160}", branch_name):
+        branch_name = "detached-or-unavailable"
+    status = git_value("status", "--porcelain=v1", "--untracked-files=no")
+    changed = str(len([line for line in status.splitlines() if line.strip()])) if status != "unavailable" else "unavailable"
+    return {
+        "repo": str(repo),
+        "commit": commit,
+        "branch": branch_name,
+        "tracked_changes": changed,
+        "entrypoint_bytes": str(metadata.st_size),
+        "entrypoint_sha256": digest,
+    }
+
+
+def sqlite_schema_summary(path: Path) -> dict[str, str] | None:
+    """Inspect SQLite structural metadata in read-only/query-only mode; never read rows."""
+    if path.name.endswith(("-wal", "-shm", "-journal")) or not _SQLITE_HANDLE_RE.search(str(path)):
+        return None
+    try:
+        if path.is_symlink() or not path.is_file() or not path.is_absolute():
+            return None
+        uri = "file:" + quote(path.as_posix(), safe="/") + "?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=2)
+        try:
+            conn.execute("PRAGMA query_only=ON")
+            check = str(conn.execute("PRAGMA quick_check").fetchone()[0])
+            tables = [
+                str(row[0]) for row in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table' "
+                    "AND name NOT LIKE 'sqlite_%' ORDER BY name"
+                ).fetchall()
+            ]
+            migration_table = "nocturne_core_schema_migrations"
+            version = "not-installed"
+            if migration_table in tables:
+                row = conn.execute(
+                    f"SELECT MAX(version) FROM {migration_table}"
+                ).fetchone()
+                version = str(row[0]) if row and row[0] is not None else "empty"
+            return {
+                "quick_check": check,
+                "table_count": str(len(tables)),
+                "tables": ",".join(tables[:80]) + (",..." if len(tables) > 80 else ""),
+                "core_v2_schema_version": version,
+            }
+        finally:
+            conn.close()
+    except (OSError, sqlite3.Error, ValueError):
+        return {"quick_check": "unavailable", "table_count": "unavailable",
+                "tables": "unavailable", "core_v2_schema_version": "unavailable"}
 
 
 def describe_path_metadata(path: Path, *, include_size: bool = True) -> str:
@@ -712,6 +860,43 @@ def main() -> int:
         print("SQLite unsafe paths skipped=" + str(sqlite_stats["unsafe_paths_skipped"]))
         print("SQLite metadata errors=" + str(sqlite_stats["metadata_errors"]))
         print("SQLite truncated items=" + str(sqlite_stats["truncated_items"]))
+
+
+    print_section("LIVE PROCESS ENVIRONMENT (ALLOWLISTED VALUES ONLY)")
+    environment_summary = process_environment_summary(pid_text)
+    if environment_summary is None:
+        print("Process environment unavailable.")
+    else:
+        for key in sorted(environment_summary):
+            print(f"{key}={environment_summary[key]}")
+
+    print_section("EXTERNAL APPLICATION CHECKOUT")
+    external_summary = external_repository_summary(
+        process_entrypoint(pid_text), values.get("User", "optimist")
+    )
+    if external_summary is None:
+        print("External repository identity not applicable or unavailable.")
+    else:
+        for key, value in external_summary.items():
+            print(f"{key}={value}")
+
+    print_section("ACTIVE DATABASE STRUCTURE (READ-ONLY METADATA)")
+    database_paths = sorted({
+        str(item["path"])
+        for item in (sqlite_inventory[0] if sqlite_inventory else [])
+        if str(item["path"]).endswith((".sqlite", ".sqlite3", ".db"))
+        and not bool(item["deleted"])
+    })
+    if not database_paths:
+        print("No active SQLite database file identified.")
+    for database_path in database_paths:
+        summary = sqlite_schema_summary(Path(database_path))
+        print(f"database={database_path}")
+        if summary is None:
+            print("Database structure unavailable.")
+        else:
+            for key, value in summary.items():
+                print(f"{key}={value}")
 
     print_section("PYTHON RUNTIME")
     if PYTHON.is_file() and os.access(PYTHON, os.X_OK):
