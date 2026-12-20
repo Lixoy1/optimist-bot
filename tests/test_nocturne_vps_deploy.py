@@ -15,6 +15,10 @@ class NocturneVpsDeployTests(unittest.TestCase):
             "8fbe1db989a6c755386869d23e803e695b4a2505",
             deploy.SUPPORTED_PREVIOUS_CORE_V2_RELEASES,
         )
+        self.assertIn(
+            "972cbde20c9e1e2291684c33610bf94b5d4d17ee",
+            deploy.SUPPORTED_PREVIOUS_CORE_V2_RELEASES,
+        )
 
     def test_parser_uses_last_top_level_json_document(self):
         output = (

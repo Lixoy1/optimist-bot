@@ -38,6 +38,7 @@ OLD_ENTRYPOINT = "/opt/optimist/repo/nocturne_bot.py"
 SUPPORTED_PREVIOUS_CORE_V2_RELEASES = frozenset({
     "464f90a3b2ec08b26db0f153c037dbb4909ef327",
     "8fbe1db989a6c755386869d23e803e695b4a2505",
+    "972cbde20c9e1e2291684c33610bf94b5d4d17ee",
 })
 PYTHON = Path("/usr/bin/python3.12")
 GIT = Path("/usr/bin/git")
