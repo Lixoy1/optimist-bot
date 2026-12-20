@@ -1,1 +1,1 @@
-Run one-shot NOCTURNE VPS diagnostics after restricted root setup.
+Run NOCTURNE root-read-only diagnostics after SSH forced-command update. Triggered 2026-12-20T12:12Z.
