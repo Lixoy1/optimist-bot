@@ -53,11 +53,6 @@ GUIDE_PRIVATE_FILENAME_RE = re.compile(
     r"conversation[_-]?export|telegram[_-]?export)(?:[_-]|$)",
     re.IGNORECASE,
 )
-GUIDE_PRIVATE_METADATA_RE = re.compile(
-    r"(?im)^(?:nocturne_index|index_for_nocturne)\\s*:\\s*(?:false|no|off|0)\\s*$"
-    r"|^(?:visibility|audience|privacy)\\s*:\\s*(?:private|personal|owner[-_ ]only)\\s*$"
-)
-
 
 def _guide_frontmatter_is_private(body: str) -> bool:
     stripped = (body or "").lstrip()
@@ -66,7 +61,21 @@ def _guide_frontmatter_is_private(body: str) -> bool:
     parts = stripped.split("---", 2)
     if len(parts) < 3:
         return False
-    return bool(GUIDE_PRIVATE_METADATA_RE.search(parts[1]))
+    for line in parts[1].splitlines():
+        key, separator, value = line.partition(":")
+        if not separator:
+            continue
+        key = key.strip().casefold()
+        value = value.split("#", 1)[0].strip().strip("\"'").casefold()
+        if key in {"nocturne_index", "index_for_nocturne"} and value in {
+            "false", "no", "off", "0"
+        }:
+            return True
+        if key in {"visibility", "audience", "privacy"} and value in {
+            "private", "personal", "owner-only", "owner_only"
+        }:
+            return True
+    return False
 
 
 ATTRIBUTE_NAMES = {

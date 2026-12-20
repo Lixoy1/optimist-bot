@@ -183,7 +183,7 @@ class KnowledgeTests(unittest.TestCase):
             assets.mkdir()
             (guides / "community").mkdir(parents=True)
             (guides / "community" / "historical.md").write_text(
-                "# Historical guide\\n"
+                "# Historical guide\n"
                 "Trust: low. Community strategy from an older article. "
                 "The author discusses talent scrolls and 33 percent chances.",
                 encoding="utf-8",
@@ -882,35 +882,35 @@ class GuidePrivacyIngestionTests(unittest.TestCase):
             (guides / ".local-backups").mkdir()
 
             (guides / "community" / "public-guide.md").write_text(
-                "# Public guide\\nGame strategy.",
+                "# Public guide\nGame strategy.",
                 encoding="utf-8",
             )
             (guides / "archive" / "historical-guide.md").write_text(
-                "# Historical guide\\nOlder game mechanics.",
+                "# Historical guide\nOlder game mechanics.",
                 encoding="utf-8",
             )
             (guides / "private" / "profile.md").write_text(
-                "# Private profile\\nPersonal account notes.",
+                "# Private profile\nPersonal account notes.",
                 encoding="utf-8",
             )
             (guides / "personal" / "notes.md").write_text(
-                "# Personal notes\\nNot a game guide.",
+                "# Personal notes\nNot a game guide.",
                 encoding="utf-8",
             )
             (guides / ".local-backups" / "old.md").write_text(
-                "# Backup\\nOld copied material.",
+                "# Backup\nOld copied material.",
                 encoding="utf-8",
             )
             (guides / "community" / "owner-private.md").write_text(
-                "# Owner private\\nNot indexable.",
+                "# Owner private\nNot indexable.",
                 encoding="utf-8",
             )
             (guides / "community" / "opt-out.md").write_text(
-                "---\\nnocturne_index: false\\n---\\n# Do not index",
+                "---\nnocturne_index: false\n---\n# Do not index",
                 encoding="utf-8",
             )
             (guides / "community" / "private-frontmatter.md").write_text(
-                "---\\nvisibility: private\\n---\\n# Private guide",
+                "---\nvisibility: private\n---\n# Private guide",
                 encoding="utf-8",
             )
 
