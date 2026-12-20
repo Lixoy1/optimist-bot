@@ -760,7 +760,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print("AUTOMATIC_SERVICE_ROLLBACK=not_confirmed")
         else:
-            if database_backup.exists() and not database_verified:
+            if database_backup.exists():
                 try:
                     restore_backup(database_backup, LIVE_DB)
                     print("LIVE_DATABASE_RESTORED_FROM_BACKUP=true")
