@@ -15,13 +15,13 @@ APP_DIR = Path("/opt/nocturne")
 PYTHON = APP_DIR / "venv" / "bin" / "python"
 JOURNAL_LIMIT = 500
 
-_EXCEPTION_RE = re.compile(r"\\b([A-Za-z][A-Za-z0-9_]*(?:Error|Exception))\\b")
-_LOCATION_RE = re.compile(r'File "([^"\\n]+)", line ([0-9]+)')
-_TIME_RE = re.compile(r"^(\\d{4}-\\d{2}-\\d{2}[T ][^ ]+)")
+_EXCEPTION_RE = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*(?:Error|Exception))\b")
+_LOCATION_RE = re.compile(r'File "([^"\n]+)", line ([0-9]+)')
+_TIME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}[T ][^ ]+)")
 _SIGNATURES = (
     ("invalid_json", re.compile(r"invalid_json", re.I)),
-    ("bad_gateway", re.compile(r"bad gateway|\\b502\\b", re.I)),
-    ("rate_limited", re.compile(r"too many requests|\\b429\\b", re.I)),
+    ("bad_gateway", re.compile(r"bad gateway|\b502\b", re.I)),
+    ("rate_limited", re.compile(r"too many requests|\b429\b", re.I)),
     ("timeouts", re.compile(r"timed? out|TimeoutError", re.I)),
     ("connection_errors", re.compile(r"ConnectionError|NetworkError|connection reset", re.I)),
     ("safe_fallbacks", re.compile(r"safe fallback", re.I)),
@@ -79,7 +79,7 @@ def summarize_journal(text: str) -> str:
     if events:
         output.append("Recent sanitized events (raw messages omitted):")
         output.extend("  %s | %s | %s | %s" % event for event in events[-12:])
-    return "\\n".join(output)
+    return "\n".join(output)
 
 
 def code_fingerprint(root: Path = APP_DIR) -> tuple[str, int] | None:
@@ -115,7 +115,7 @@ def code_fingerprint(root: Path = APP_DIR) -> tuple[str, int] | None:
                 for chunk in iter(lambda: handle.read(1024 * 1024), b""):
                     file_hash.update(chunk)
             relative = path.relative_to(root).as_posix().encode("utf-8", "replace")
-            aggregate.update(relative + b"\\0" + file_hash.digest() + b"\\n")
+            aggregate.update(relative + b"\0" + file_hash.digest() + b"\n")
             count += 1
         except OSError:
             continue
@@ -123,7 +123,7 @@ def code_fingerprint(root: Path = APP_DIR) -> tuple[str, int] | None:
 
 
 def print_section(title: str) -> None:
-    print(f"\\n===== {title} =====")
+    print(f"\n===== {title} =====")
 
 
 def main() -> int:
@@ -140,12 +140,12 @@ def main() -> int:
     print_section("HOST RESOURCES")
     disk = run_command(("df", "-h", "--", str(APP_DIR)))
     if disk and disk.returncode == 0:
-        print("\\n".join(disk.stdout.splitlines()[:2]))
+        print("\n".join(disk.stdout.splitlines()[:2]))
     else:
         print("Disk usage unavailable.")
     memory = run_command(("free", "-h"))
     if memory and memory.returncode == 0:
-        print("\\n".join(memory.stdout.splitlines()[:2]))
+        print("\n".join(memory.stdout.splitlines()[:2]))
     else:
         print("Memory usage unavailable.")
 
