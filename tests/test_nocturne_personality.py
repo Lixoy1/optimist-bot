@@ -33,14 +33,15 @@ class NocturnePersonalityTests(unittest.TestCase):
         self.assertIn("не используй отстранённые штампы", prompt)
         self.assertIn("не даёт права утверждать факты о реальном человеке", prompt)
 
-    def test_beauty_reactions_are_warm_without_inventing_eye_colour(self):
+    def test_beauty_reactions_use_green_eyes_as_a_fictional_motif(self):
         phrases = PHRASES["polina_beauty"] + PHRASES["polina_eyes"]
         for phrase in phrases:
             lowered = phrase.casefold()
+            self.assertIn("зелён", lowered)
+            self.assertIn("полин", lowered)
+            self.assertIn("люб", lowered)
             self.assertNotIn("это уже про человека", lowered)
             self.assertNotIn("не знаю реального человека", lowered)
-            self.assertNotIn("зелён", lowered)
-            self.assertNotIn("изумруд", lowered)
         self.assertTrue(any("летописи" in phrase.casefold() for phrase in phrases))
 
 
