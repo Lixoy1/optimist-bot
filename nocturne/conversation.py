@@ -140,9 +140,9 @@ def _recent_media_kind(history: Sequence[Mapping[str, Any]]) -> str | None:
         content = str(item.get("content") or "")
         if BOOK_REQUEST_RE.search(content):
             return "book"
-        if re.search(r"(?:свитк\\w*|рукопис\\w*)", content, re.IGNORECASE):
+        if re.search(r"(?:свитк\w*|рукопис\w*)", content, re.IGNORECASE):
             return "talent"
-        if re.search(r"(?:портрет\\w*|фото\\w*|изображени\\w*|картинк\\w*)", content, re.IGNORECASE):
+        if re.search(r"(?:портрет\w*|фото\w*|изображени\w*|картинк\w*)", content, re.IGNORECASE):
             return "portrait"
     return None
 
