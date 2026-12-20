@@ -1203,38 +1203,6 @@ class NocturneApplication:
                 )
             await self._reply_message(message, "\n\n".join(lines)[:3900])
 
-        @self.dispatcher.message(Command("sources"))
-        async def sources_command(message: Message) -> None:
-            lines = ["<b>Источники Ноктюрна</b>", ""]
-            for source in self.knowledge._sources:
-                source_id = str(source.get("id") or "")
-                title = html.escape(str(source.get("title") or source_id or "Источник"))
-                url = html.escape(str(source.get("url") or ""), quote=True)
-                source_type = html.escape(str(source.get("source_type") or "unknown"))
-                trust = html.escape(str(source.get("trust") or "не оценён"))
-                state = self.store.get_sync_source_state(source_id) if source_id else None
-                sync_note = ""
-                if source.get("sync_enabled"):
-                    if state and state.get("last_checked_at"):
-                        checked = time.strftime("%d.%m.%Y %H:%M UTC", time.gmtime(state["last_checked_at"]))
-                        sync_note = (
-                            f" · sync: {html.escape(str(state.get('last_status') or 'unknown'))}, "
-                            f"{checked}"
-                        )
-                    else:
-                        sync_note = " · sync: ещё не проверялся"
-                if url:
-                    lines.append(f'• <a href="{url}">{title}</a> — {source_type}, доверие: {trust}{sync_note}')
-                else:
-                    lines.append(f"• {title} — {source_type}, доверие: {trust}{sync_note}")
-            local = self.store.list_sources()
-            if local:
-                lines += ["", "<b>Загруженные локальные материалы</b>"]
-                lines.extend(f"• {html.escape(source)}" for source in local)
-            if len(lines) == 2:
-                lines.append("Каталог источников пока пуст.")
-            await self._reply_message(message, "\n".join(lines)[:3900])
-
         @self.dispatcher.message(Command("webstatus"))
         async def webstatus_command(message: Message) -> None:
             ready = self.web_discovery.is_ready
