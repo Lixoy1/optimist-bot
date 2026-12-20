@@ -2868,11 +2868,35 @@ class NocturneApplication:
             await asyncio.sleep(max(300, int(interval_seconds)))
 
     async def _delete_panel_message(self, message: Message) -> None:
-        """Delete a bot-owned inline panel so it does not remain as stale group UI."""
+        """Delete an inline panel, or at least remove its buttons if Telegram denies deletion."""
         try:
             await message.delete()
+            return
         except Exception as exc:
-            log.debug("Could not delete NOCTURNE panel message %s: %s", message.message_id, exc)
+            log.debug(
+                "Could not delete NOCTURNE panel message %s: %s",
+                getattr(message, "message_id", "unknown"),
+                exc,
+            )
+
+        try:
+            await message.edit_text("✅ Настройки сохранены. Панель закрыта.", reply_markup=None)
+            return
+        except Exception as exc:
+            log.debug(
+                "Could not replace NOCTURNE panel message %s: %s",
+                getattr(message, "message_id", "unknown"),
+                exc,
+            )
+
+        try:
+            await message.edit_reply_markup(reply_markup=None)
+        except Exception as exc:
+            log.debug(
+                "Could not remove buttons from NOCTURNE panel message %s: %s",
+                getattr(message, "message_id", "unknown"),
+                exc,
+            )
 
     async def _delete_command_message(self, message: Message) -> None:
         """Best-effort removal of a group command; requires bot delete-message permission."""
@@ -3779,9 +3803,6 @@ class NocturneApplication:
         # Source links are available on explicit /sources request. Do not append
         # repetitive link cards to every conversational answer.
         answer = clean_assistant_answer(answer, allow_links=asks_for_sources(user_text))[:2600]
-        answer = apply_response_preferences(
-            answer, user_preferences, user_text=user_text
-        )
         answer = apply_response_preferences(
             answer, user_preferences, user_text=user_text
         )
