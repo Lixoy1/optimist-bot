@@ -4,6 +4,7 @@ from pathlib import Path
 
 from nocturne.preferences import (
     DEFAULT_USER_PREFERENCES,
+    apply_response_preferences,
     format_user_preference_context,
     normalize_user_preferences,
 )
@@ -57,6 +58,31 @@ class UserPreferenceTests(unittest.TestCase):
         self.assertIn("приватной хроники", context)
         self.assertIn("не переноси настройки одного участника", context.lower())
         self.assertIn("обсценная лексика", context.lower())
+
+    def test_short_preference_limits_answer_to_three_sentences(self):
+        text = (
+            "Первый вывод. Второй вывод. Третья мысль. "
+            "Четвёртый абзац с подробностями. Пятый абзац с повтором."
+        )
+        result = apply_response_preferences(
+            text, {"length": "short"}
+        )
+        self.assertLessEqual(result.count("."), 3)
+        self.assertTrue(result.endswith("…"))
+
+    def test_short_preference_respects_explicit_request_for_more_detail(self):
+        text = "Первое предложение. Второе предложение. Третье. Четвёртое."
+        result = apply_response_preferences(
+            text, {"length": "short"}, user_text="Объясни подробнее"
+        )
+        self.assertEqual(result, text)
+
+    def test_normal_preference_does_not_trim_answer(self):
+        text = "Первое. Второе. Третье. Четвёртое."
+        self.assertEqual(
+            apply_response_preferences(text, {"length": "normal"}),
+            text,
+        )
 
     def test_community_feed_channel_subscription_can_be_saved_and_disabled(self):
         self.store.save_community_feed_channel(
