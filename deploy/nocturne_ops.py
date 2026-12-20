@@ -315,7 +315,7 @@ def process_entrypoint(pid_text: str) -> str:
         raw = Path(f"/proc/{pid_text}/cmdline").read_bytes()
     except OSError:
         return "unavailable"
-    argv = [os.fsdecode(part) for part in raw.split(b"\\0") if part]
+    argv = [os.fsdecode(part) for part in raw.split(b"\0") if part]
     try:
         cwd = Path(os.readlink(f"/proc/{pid_text}/cwd"))
     except OSError:
