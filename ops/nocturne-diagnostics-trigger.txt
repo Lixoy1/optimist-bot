@@ -1,5 +1,4 @@
-post_deploy_read_only_health_check=true
-release_commit=464f90a3b2ec08b26db0f153c037dbb4909ef327
-expected_schema_version=7
-expected_group_settings_rows=2
-requested_at=2026-12-20T16:05:00Z
+post_helper_update_read_only_check=true
+expected_release_commit=fa118b1f083377625ea0b2145aa1e8b3599a51fe
+requested_at=2026-12-20T16:27:00Z
+purpose=verify-installed-nocturne-ops-helper
