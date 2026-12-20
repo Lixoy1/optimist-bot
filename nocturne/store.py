@@ -1419,20 +1419,41 @@ class SQLiteStore:
         self, *, source_id: str | None = None, limit: int = 40
     ) -> list[dict[str, Any]]:
         from datetime import timedelta
-        cutoff = (datetime.now(ZoneInfo("Europe/Moscow")) - timedelta(days=21)).isoformat()
+        tz = ZoneInfo("Europe/Moscow")
+        cutoff = datetime.now(tz) - timedelta(days=21)
         query = """
             SELECT source_id,position,title,source_url,published_at,updated_at
-            FROM game_ranking_forecasts
-            WHERE active=1 AND published_at IS NOT NULL AND published_at>=?
+            FROM game_ranking_forecasts WHERE active=1
         """
-        params: list[Any] = [cutoff]
+        params: list[Any] = []
         if source_id:
             query += " AND source_id=?"
             params.append(str(source_id))
-        query += " ORDER BY published_at DESC,source_id,position LIMIT ?"
-        params.append(max(1, min(200, int(limit))))
         rows = self.connection.execute(query, tuple(params)).fetchall()
-        return [dict(row) for row in rows]
+        current: list[dict[str, Any]] = []
+        for row in rows:
+            item = dict(row)
+            try:
+                published = datetime.fromisoformat(str(item.get("published_at") or ""))
+                if published.tzinfo is None:
+                    published = published.replace(tzinfo=tz)
+                else:
+                    published = published.astimezone(tz)
+            except ValueError:
+                continue
+            if published < cutoff:
+                continue
+            item["published_at"] = published.isoformat()
+            current.append(item)
+        current.sort(
+            key=lambda item: (
+                str(item["published_at"]),
+                str(item["source_id"]),
+                int(item["position"]),
+            ),
+            reverse=True,
+        )
+        return current[:max(1, min(200, int(limit)))]
 
 
     def replace_game_event_forecasts(
