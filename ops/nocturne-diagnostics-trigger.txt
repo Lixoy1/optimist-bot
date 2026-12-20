@@ -2,3 +2,4 @@ Run NOCTURNE root-read-only diagnostics after SSH forced-command update. Trigger
 diagnostic refresh 2026-12-20T12:21:11.801Z
 diagnostic refresh after verified install 2026-12-20T12:22:34.354Z
 diagnostic refresh after sudo validation 2026-12-20T13:36Z
+diagnostic refresh retry 2026-12-20T13:40Z
