@@ -29,22 +29,25 @@ def table_snapshot(connection: sqlite3.Connection) -> tuple[dict[str, str | None
 
 
 def parse_last_json(output: str, label: str) -> dict:
-    """Parse the final JSON document from CLI output that may contain migration notices."""
+    """Parse the last top-level JSON document emitted by the Core v2 CLI."""
     decoder = json.JSONDecoder()
     documents = []
-    for index, character in enumerate(output):
-        if character != "{":
-            continue
-        try:
-            value, end = decoder.raw_decode(output[index:])
-        except json.JSONDecodeError:
-            continue
-        if isinstance(value, dict):
-            documents.append((index, value))
+    offset = 0
+    for line in output.splitlines(keepends=True):
+        if line.startswith("{"):
+            try:
+                value, consumed = decoder.raw_decode(output[offset:])
+            except json.JSONDecodeError:
+                value = None
+                consumed = 0
+            if isinstance(value, dict):
+                documents.append(value)
+                offset += consumed
+                continue
+        offset += len(line)
     if not documents:
-        raise RuntimeError(f"{label}: command did not emit a JSON object")
-    return documents[-1][1]
-
+        raise RuntimeError(f"{label}: command did not emit a top-level JSON object")
+    return documents[-1]
 
 def run_step(label: str, command: list[str], cwd: Path, env: dict[str, str], timeout: int = 300) -> str:
     try:
