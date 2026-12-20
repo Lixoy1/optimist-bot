@@ -420,3 +420,48 @@ def test_process_environment_summary_reads_only_allowlisted_dotenv_values(tmp_pa
     assert result["NOCTURNE_BOT_TOKEN_CONFIGURED"] == "true"
     assert "NEVER-PRINT" not in repr(result)
     assert "UNKNOWN_PRIVATE" not in repr(result)
+
+
+def test_create_sqlite_backup_is_wal_safe_verified_and_private(tmp_path):
+    import sqlite3
+    import stat
+
+    source = tmp_path / "source.sqlite3"
+    source_conn = sqlite3.connect(source)
+    source_conn.execute("PRAGMA journal_mode=WAL")
+    source_conn.execute("CREATE TABLE sample (value TEXT)")
+    source_conn.execute("INSERT INTO sample VALUES('committed-in-wal')")
+    source_conn.commit()
+
+    backup_dir = tmp_path / "protected"
+    backup_dir.mkdir(mode=0o700)
+    destination = backup_dir / "backup.sqlite3"
+
+    report = ops.create_sqlite_backup(source, destination)
+
+    assert report["integrity_check"] == "ok"
+    assert report["mode"] == "0600"
+    assert int(report["backup_bytes"]) > 0
+    assert len(report["backup_sha256"]) == 64
+    assert stat.S_IMODE(destination.stat().st_mode) == 0o600
+    copied = sqlite3.connect(destination)
+    assert copied.execute("SELECT value FROM sample").fetchone()[0] == "committed-in-wal"
+    copied.close()
+    source_conn.close()
+
+
+def test_create_sqlite_backup_refuses_to_overwrite(tmp_path):
+    import sqlite3
+
+    source = tmp_path / "source.sqlite3"
+    sqlite3.connect(source).close()
+    destination = tmp_path / "existing.sqlite3"
+    destination.write_bytes(b"keep-me")
+
+    try:
+        ops.create_sqlite_backup(source, destination)
+    except FileExistsError:
+        pass
+    else:
+        raise AssertionError("existing backup must not be overwritten")
+    assert destination.read_bytes() == b"keep-me"
