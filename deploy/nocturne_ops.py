@@ -21,9 +21,9 @@ from typing import Sequence
 SERVICE = "nocturne"
 REHEARSAL_REPO = "https://github.com/Lixoy1/optimist-bot.git"
 REHEARSAL_BRANCH = "integration/nocturne-unified-20261220"
-REHEARSAL_COMMIT = "972cbde20c9e1e2291684c33610bf94b5d4d17ee"
+REHEARSAL_COMMIT = "3f928821b7e382c1a9e913002ba4c2e1c9c6bb7a"
 DEPLOY_BRANCH = "integration/nocturne-unified-20261220"
-DEPLOY_COMMIT = "972cbde20c9e1e2291684c33610bf94b5d4d17ee"
+DEPLOY_COMMIT = "3f928821b7e382c1a9e913002ba4c2e1c9c6bb7a"
 APP_DIR = Path("/opt/nocturne")
 PYTHON = APP_DIR / "venv" / "bin" / "python"
 JOURNAL_LIMIT = 500
@@ -58,11 +58,14 @@ def run_command(args: Sequence[str], timeout: int = 10) -> subprocess.CompletedP
 
 
 def summarize_journal(text: str) -> str:
-    """Summarize journal entries from JSON or short-iso text without exposing messages."""
+    """Summarize warnings and metadata-only usage events without exposing message content."""
     counts: collections.Counter[str] = collections.Counter()
     priorities: collections.Counter[str] = collections.Counter()
     events: list[tuple[str, str, str, str]] = []
     records: list[tuple[str, str | None]] = []
+    usage_counts: collections.Counter[str] = collections.Counter()
+    private_users: set[str] = set()
+    groups: dict[str, dict[str, object]] = {}
 
     for line in text.splitlines():
         if not line.strip():
@@ -107,6 +110,57 @@ def summarize_journal(text: str) -> str:
         records.append((message, timestamp))
 
     for message, timestamp in records:
+        usage_payload = None
+        marker = "NOCTURNE_USAGE "
+        if marker in message:
+            raw_payload = message.split(marker, 1)[1].strip()
+            try:
+                candidate = json.loads(raw_payload)
+                if isinstance(candidate, dict):
+                    usage_payload = candidate
+            except (json.JSONDecodeError, TypeError):
+                usage_payload = None
+
+        if usage_payload is not None:
+            event_name = str(usage_payload.get("event") or "")
+            if event_name in {
+                "private_message_received", "reply_sent",
+                "group_interaction_received", "group_membership",
+            }:
+                usage_counts[event_name] += 1
+
+            if event_name == "private_message_received":
+                user_ref = str(usage_payload.get("user_ref") or "")
+                if re.fullmatch(r"[0-9a-f]{16}", user_ref):
+                    private_users.add(user_ref)
+
+            chat_id = str(usage_payload.get("chat_id") or "")
+            if (
+                usage_payload.get("chat_type") in {"group", "supergroup"}
+                and re.fullmatch(r"-?\\d{1,20}", chat_id)
+            ):
+                group = groups.setdefault(chat_id, {
+                    "title": "", "username": "", "interactions": 0,
+                    "replies": 0, "membership": "unknown", "last_seen": timestamp,
+                })
+                title = str(usage_payload.get("chat_title") or "")
+                title = "".join(char for char in title if char.isprintable()).strip()[:100]
+                username = str(usage_payload.get("chat_username") or "")
+                username = username.lstrip("@")
+                if re.fullmatch(r"[A-Za-z0-9_]{0,64}", username):
+                    group["username"] = username
+                if title:
+                    group["title"] = title
+                if event_name == "group_interaction_received":
+                    group["interactions"] = int(group["interactions"]) + 1
+                elif event_name == "reply_sent":
+                    group["replies"] = int(group["replies"]) + 1
+                elif event_name == "group_membership":
+                    action = str(usage_payload.get("action") or "")
+                    if action in {"added", "removed", "admin_granted", "admin_removed", "status_changed"}:
+                        group["membership"] = action
+                group["last_seen"] = timestamp
+
         tags = [name for name, pattern in _SIGNATURES if pattern.search(message)]
         exception_match = _EXCEPTION_RE.search(message)
         location_match = _LOCATION_RE.search(message)
@@ -129,6 +183,23 @@ def summarize_journal(text: str) -> str:
         output.append("Priority counts:")
         for name in sorted(priorities):
             output.append(f"  {name}={priorities[name]}")
+    if usage_counts:
+        output.append("Usage telemetry (metadata only; message bodies omitted):")
+        for name in sorted(usage_counts):
+            output.append(f"  {name}={usage_counts[name]}")
+        output.append(f"  private_unique_users={len(private_users)}")
+        output.append(f"  group_chats_seen={len(groups)}")
+        if groups:
+            output.append("Groups:")
+            for chat_id, group in sorted(groups.items(), key=lambda item: str(item[1]["title"]).casefold()):
+                title = str(group["title"] or "без названия")
+                username = str(group["username"] or "")
+                label = f"{title} (@{username})" if username else title
+                output.append(
+                    f"  {label} | chat_id={chat_id} | "
+                    f"interactions={group['interactions']} | replies={group['replies']} | "
+                    f"membership={group['membership']} | last_seen={group['last_seen']}"
+                )
     if counts:
         output.append("Signature counts:")
         for name in sorted(counts):
@@ -138,7 +209,7 @@ def summarize_journal(text: str) -> str:
     if events:
         output.append("Recent sanitized events (raw messages omitted):")
         output.extend("  %s | %s | %s | %s" % event for event in events[-12:])
-    return "\n".join(output)
+    return "\\n".join(output)
 
 def code_file_inventory(
     root: Path = APP_DIR,
