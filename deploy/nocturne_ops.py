@@ -334,7 +334,8 @@ _SAFE_USER_RE = re.compile(r"[a-z_][a-z0-9_-]{0,31]")
 
 
 def process_environment_summary(
-    pid_text: str, proc_root: Path = Path("/proc")
+    pid_text: str, proc_root: Path = Path("/proc"),
+    env_file: Path = APP_DIR / ".env",
 ) -> dict[str, str] | None:
     """Expose only allowlisted non-secret runtime paths and boolean feature state."""
     if not pid_text.isdigit() or int(pid_text) <= 0:
@@ -344,21 +345,42 @@ def process_environment_summary(
     except OSError:
         return None
 
+    allowed = {
+        "NOCTURNE_ROOT", "NOCTURNE_DATA_DIR",
+        "NOCTURNE_ASSETS_DIR", "NOCTURNE_DATABASE_PATH",
+        "NOCTURNE_CORE_V2_ENABLED", "NOCTURNE_CORE_V2_AUTO_MIGRATE",
+        "NOCTURNE_SYNC_ENABLED", "NOCTURNE_SYNC_ON_START",
+        "NOCTURNE_WEB_SEARCH_ENABLED",
+        "NOCTURNE_BOT_TOKEN", "DEEPSEEK_API_KEY",
+        "OPENROUTER_API_KEY", "GROQ_API_KEY", "NOCTURNE_TAVILY_API_KEY",
+    }
     values: dict[str, str] = {}
+    # dotenv values are loaded after process start and may not appear in procfs environ.
+    # Parse only allowlisted keys and never return any secret value.
+    try:
+        if env_file.is_file() and not env_file.is_symlink() and env_file.stat().st_size <= 128 * 1024:
+            for line in env_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.startswith("export "):
+                    line = line[7:].lstrip()
+                key_raw, separator, value = line.partition("=")
+                key = key_raw.strip()
+                if separator and key in allowed:
+                    value = value.strip()
+                    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+                        value = value[1:-1]
+                    values[key] = value
+    except OSError:
+        pass
+
     for item in raw.split(b"\0"):
         if b"=" not in item:
             continue
         key_raw, value_raw = item.split(b"=", 1)
         key = os.fsdecode(key_raw)
-        if key in {
-            "NOCTURNE_ROOT", "NOCTURNE_DATA_DIR",
-            "NOCTURNE_ASSETS_DIR", "NOCTURNE_DATABASE_PATH",
-            "NOCTURNE_CORE_V2_ENABLED", "NOCTURNE_CORE_V2_AUTO_MIGRATE",
-            "NOCTURNE_SYNC_ENABLED", "NOCTURNE_SYNC_ON_START",
-            "NOCTURNE_WEB_SEARCH_ENABLED",
-            "NOCTURNE_BOT_TOKEN", "DEEPSEEK_API_KEY",
-            "OPENROUTER_API_KEY", "GROQ_API_KEY", "NOCTURNE_TAVILY_API_KEY",
-        }:
+        if key in allowed:
             values[key] = os.fsdecode(value_raw)
 
     result: dict[str, str] = {}
@@ -788,7 +810,7 @@ def main() -> int:
     print_section("SYSTEMD SERVICE")
     props = (
         "ActiveState", "SubState", "MainPID", "User", "WorkingDirectory",
-        "FragmentPath", "ExecMainStartTimestamp", "NRestarts",
+        "FragmentPath", "ExecMainStartTimestamp", "NRestarts", "EnvironmentFiles",
     )
     status = run_command((
         "systemctl", "show", SERVICE, "--no-pager",
