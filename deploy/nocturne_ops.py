@@ -137,7 +137,7 @@ def summarize_journal(text: str) -> str:
             chat_id = str(usage_payload.get("chat_id") or "")
             if (
                 usage_payload.get("chat_type") in {"group", "supergroup"}
-                and re.fullmatch(r"-?\\d{1,20}", chat_id)
+                and re.fullmatch(r"-?\d{1,20}", chat_id)
             ):
                 group = groups.setdefault(chat_id, {
                     "title": "", "username": "", "interactions": 0,
@@ -209,7 +209,7 @@ def summarize_journal(text: str) -> str:
     if events:
         output.append("Recent sanitized events (raw messages omitted):")
         output.extend("  %s | %s | %s | %s" % event for event in events[-12:])
-    return "\\n".join(output)
+    return "\n".join(output)
 
 def code_file_inventory(
     root: Path = APP_DIR,
