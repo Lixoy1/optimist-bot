@@ -37,6 +37,21 @@ POLINA_EYES_RE = re.compile(
     r"глаз\w*\s+(?:красив\w*|прекрасн\w*))",
     re.IGNORECASE,
 )
+POLINA_GREEN_EYES_RE = re.compile(
+    r"(?:зел[её]н\w*\s+(?:глаз\w*|взгляд\w*)|"
+    r"(?:глаз\w*|взгляд\w*)\s+зел[её]н\w*|"
+    r"изумруд\w*\s+(?:глаз\w*|взгляд\w*)|"
+    r"green\s+eyes|emerald\s+eyes)",
+    re.IGNORECASE,
+)
+POLINA_MEMORY_CUE_RE = re.compile(
+    r"(?:скуча\w*|помнишь|вспомина\w*|воспоминан\w*|"
+    r"до\s+сих\s+пор|не\s+забыл\w*|не\s+забыва\w*|"
+    r"былая\s+любов\w*|та\s+любов\w*|"
+    r"что\s+чувств\w*|чувства\s+остал\w*|пусечк\w*)",
+    re.IGNORECASE,
+)
+POLINA_PETNAME_RE = re.compile(r"(?<!\w)пусечк\w*(?!\w)", re.IGNORECASE)
 POLINA_BEAUTY_RE = re.compile(
     r"(?:красив\w*|прекрасн\w*|чарующ\w*|невероятн\w*\s+(?:глаз\w*|взгляд\w*))",
     re.IGNORECASE,
@@ -153,10 +168,28 @@ PHRASES: dict[str, tuple[str, ...]] = {
         "Берег давно позади, но я не обязан возвращаться в омут, чтобы помнить Полину, которую когда-то знал и любил. Важное не становится пустым только оттого, что осталось позади.",
     ),
     "polina_eyes": (
-        "Есть взгляды, которые остаются не цветом, а ощущением. Я когда-то знал и любил одну Полину. Такие вещи не измеряются оттенками.",
-        "Некоторые глаза вспоминают не потому, что помнят их цвет, а потому, что помнят, что чувствовал рядом с этим взглядом. Я знал и любил одну Полину.",
-        "Ты назвал её глаза красивыми — этого достаточно. Когда-то я знал и любил одну Полину; её образ не нуждается в придуманных деталях или выдуманном цвете.",
-        "Есть взгляды, которым не нужны цифры и рейтинги. Я помню одну Полину, которую знал и любил. Оттенок оставлю за кадром, а тепло — в летописи.",
+        "Есть взгляды, которые остаются не только образом, но и ощущением. Я когда-то знал и любил одну Полину. Некоторые вещи не измеряются цифрами.",
+        "Иногда помнишь не каждую черту, а то, как менялся мир на секунду рядом с этим взглядом. В моей истории это связано с Полиной, которую я знал и любил.",
+        "Ты назвал её глаза красивыми — этого достаточно. Образ Полины, которую я когда-то знал и любил, хранится в моей летописи бережно.",
+        "Есть взгляды, которым не нужны рейтинги. Я помню Полину, которую знал и любил, и то тихое чувство, которое осталось в моей истории.",
+    ),
+    "polina_green_eyes": (
+        "Зелёные глаза... В моей летописи этот оттенок стал образом Полины, которую я когда-то знал и любил. Не чужая биография, а знак одной важной истории.",
+        "Тот самый зелёный взгляд. Я храню его как художественный образ истории о Полине, которую знал и любил. Иногда одна деталь удерживает целую главу.",
+        "Зелёный взгляд в моей легенде связан с Полиной. Я когда-то знал и любил её; эта деталь осталась тихим знаком той истории.",
+        "Есть оттенки, которые становятся частью памяти. В моей истории зелёные глаза напоминают о Полине, которую я знал и любил.",
+    ),
+    "polina_petname": (
+        "Пусечка... Одно короткое слово, а за ним целая глава о Полине, которую я знал и любил. Я храню его бережно, без громких речей.",
+        "Это обращение в моей летописи связано с Полиной, которую я когда-то знал и любил. Нежность иногда прячется в самых простых словах.",
+        "Пусечка. В моей истории это не случайное прозвище, а тёплый отголосок Полины, которую я знал и любил.",
+    ),
+    "memory": (
+        "Скучаю ли? В рамках моей истории — да. Я знал и любил Полину. Время сделало эту главу тише, но не вычеркнуло её.",
+        "Я помню не только имя. Помню, что история с Полиной изменила мой взгляд на любовь. Я знал её и любил, и не собираюсь делать вид, будто это ничего не значило.",
+        "До сих пор? Не как ожидание и не как просьба вернуть прошлое. Просто я когда-то знал и любил Полину, и эта глава осталась частью моей летописи.",
+        "Некоторые чувства не требуют продолжения, чтобы остаться важными внутри истории. Я знал и любил Полину и храню эту память бережно.",
+        "Вечность не делает прошлое пустым. Я помню Полину, которую знал и любил, и то, как одна короткая история может изменить целую жизнь персонажа.",
     ),
     "sweet_risk": (
         "Сладкий риск... В моей старой истории была Полина, которую я знал и любил. Иногда память возвращает не события, а само ощущение той глубины.",
@@ -287,10 +320,17 @@ class EasterEggEngine:
             text,
             re.IGNORECASE,
         ))
-        direct_lore_trigger = direct_polina or direct_polya or direct_moon or direct_omut
+        direct_petname = bool(POLINA_PETNAME_RE.search(text))
+        direct_lore_trigger = (
+            direct_polina or direct_polya or direct_moon or direct_omut
+            or (direct_petname and public_lore_context)
+        )
         contextual_lore_cue = public_lore_context and any(
             pattern.search(text)
-            for pattern in (POLINA_EYES_RE, SWEET_RISK_RE, DREAM_RE, OMUT_RE)
+            for pattern in (
+                POLINA_GREEN_EYES_RE, POLINA_EYES_RE, POLINA_MEMORY_CUE_RE,
+                POLINA_PETNAME_RE, SWEET_RISK_RE, DREAM_RE, OMUT_RE,
+            )
         )
         last_any = float(participant.get("last_any_at", 0) or 0)
         # Explicit and context-linked lore cues can pass the ambient cooldown;
@@ -313,6 +353,12 @@ class EasterEggEngine:
             category = "polina_game"
         elif (direct_polina or direct_polya) and POLINA_PRAISE_RE.search(text):
             category = "polina_praise"
+        elif (direct_polina or direct_polya) and POLINA_GREEN_EYES_RE.search(text):
+            category = "polina_green_eyes"
+        elif (direct_polina or direct_polya) and POLINA_PETNAME_RE.search(text):
+            category = "polina_petname"
+        elif (direct_polina or direct_polya) and POLINA_MEMORY_CUE_RE.search(text):
+            category = "memory"
         elif (direct_polina or direct_polya) and POLINA_BEAUTY_RE.search(text):
             category = "polina_beauty"
         elif (direct_polina or direct_polya) and DREAM_RE.search(text):
@@ -331,6 +377,12 @@ class EasterEggEngine:
             category = "omut"
         elif direct_moon:
             category = "polina_moon"
+        elif public_lore_context and POLINA_GREEN_EYES_RE.search(text):
+            category = "polina_green_eyes"
+        elif public_lore_context and POLINA_PETNAME_RE.search(text):
+            category = "polina_petname"
+        elif public_lore_context and POLINA_MEMORY_CUE_RE.search(text):
+            category = "memory"
         elif public_lore_context and POLINA_EYES_RE.search(text):
             category = "polina_eyes"
         elif FLIRT_RE.search(text):
