@@ -58,6 +58,11 @@ PUBLIC_FEED_USER_AGENT = (
 class TelegramPublicPreviewParser(HTMLParser):
     """Extract only public text posts and timestamps from Telegram's public preview HTML."""
 
+    VOID_TAGS = {
+        "area", "base", "br", "col", "embed", "hr", "img", "input",
+        "link", "meta", "param", "source", "track", "wbr",
+    }
+
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.depth = 0
@@ -67,9 +72,10 @@ class TelegramPublicPreviewParser(HTMLParser):
         self.posts: list[dict[str, Any]] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        self.depth += 1
         values = {key.casefold(): (value or "").strip() for key, value in attrs}
         classes = set(values.get("class", "").split())
+        if tag not in self.VOID_TAGS:
+            self.depth += 1
 
         if (
             self.current is None
@@ -86,7 +92,6 @@ class TelegramPublicPreviewParser(HTMLParser):
 
         if self.current is None:
             return
-
         if tag == "time" and values.get("datetime"):
             self.current["published_at"] = values["datetime"]
         if tag == "div" and "tgme_widget_message_text" in classes:
@@ -96,13 +101,16 @@ class TelegramPublicPreviewParser(HTMLParser):
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.handle_starttag(tag, attrs)
-        self.handle_endtag(tag)
+        if tag not in self.VOID_TAGS:
+            self.handle_endtag(tag)
 
     def handle_data(self, data: str) -> None:
         if self.current is not None and self.text_depth is not None:
             self.current["text_parts"].append(data)
 
     def handle_endtag(self, tag: str) -> None:
+        if tag in self.VOID_TAGS:
+            return
         if self.current is not None:
             if self.text_depth == self.depth and tag == "div":
                 self.text_depth = None
