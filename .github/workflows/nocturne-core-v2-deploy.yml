@@ -22,11 +22,11 @@ jobs:
       - name: Load restricted NOCTURNE SSH key
         uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: \${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
+          ssh-private-key: ${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
 
       - name: Configure pinned SSH host key
         env:
-          NOCTURNE_KNOWN_HOSTS: \${{ secrets.NOCTURNE_KNOWN_HOSTS }}
+          NOCTURNE_KNOWN_HOSTS: ${{ secrets.NOCTURNE_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           test -n "$NOCTURNE_KNOWN_HOSTS"
@@ -37,16 +37,18 @@ jobs:
 
       - name: Run pinned transactional deployment
         env:
-          SSH_HOST: \${{ vars.NOCTURNE_SSH_HOST }}
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
         run: |
           set -euo pipefail
           test -n "$SSH_HOST"
-          ssh \
+          output="$(ssh \
             -T \
             -o BatchMode=yes \
             -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             -o ConnectTimeout=20 \
-            "nocturne-ops@\${SSH_HOST}" \
-            "deploy-core-v2"
+            ""nocturne-ops@${SSH_HOST}"" \
+            "deploy-core-v2")"
+          printf '%s\n' "$output"
+          grep -Fq "NOCTURNE_LIVE_DEPLOYMENT=success" <<< "$output"
