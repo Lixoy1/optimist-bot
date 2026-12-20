@@ -93,5 +93,102 @@ class NocturneVpsDeployTests(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(runtime_parent.stat().st_mode), 0o750)
             self.assertEqual(stat.S_IMODE(runtime_data.stat().st_mode), 0o750)
 
+    def test_service_unit_replaces_previous_runtime_override(self):
+        original = (
+            "[Unit]\\nDescription=NOCTURNE\\n"
+            "[Service]\\nUser=optimist\\nGroup=optimist\\n"
+            "WorkingDirectory=/opt/nocturne/releases/old\\n"
+            "EnvironmentFile=/opt/nocturne/runtime-data/old/runtime-overrides.env\\n"
+            "ExecStart=/opt/nocturne/releases/old/.venv/bin/python -u /opt/nocturne/releases/old/nocturne_bot.py\\n"
+            "Restart=always\\n"
+            "[Install]\\nWantedBy=multi-user.target\\n"
+        )
+        release = Path("/opt/nocturne/releases/new")
+        runtime_env = Path("/opt/nocturne/runtime-data/new/runtime-overrides.env")
+        updated = render_service_unit(original, release, runtime_env, "no")
+        self.assertNotIn("/opt/nocturne/runtime-data/old/runtime-overrides.env", updated)
+        self.assertIn(f"EnvironmentFile={runtime_env}\\n", updated)
+        self.assertEqual(updated.count("EnvironmentFile="), 1)
+        self.assertIn(f"WorkingDirectory={release}\\n", updated)
+
+    def test_runtime_data_upgrade_carries_guides_and_private_data_forward(self):
+        import tempfile
+
+        previous_commit = "a" * 40
+        target_commit = "b" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release = root / "release"
+            release_data = release / "nocturne" / "data"
+            release_data.mkdir(parents=True)
+            (release_data / "items.json").write_text('{"items": []}', encoding="utf-8")
+
+            previous = root / "runtime-data" / previous_commit
+            previous.mkdir(parents=True)
+            (previous / ".nocturne-release.json").write_text(
+                json.dumps({"commit": previous_commit}), encoding="utf-8"
+            )
+            (previous / "items.json").write_text('{"items": []}', encoding="utf-8")
+            (previous / "guides").mkdir()
+            (previous / "guides" / "player.md").write_text("player guide", encoding="utf-8")
+            (previous / "private_data").mkdir()
+            (previous / "private_data" / "chronicle.json").write_text(
+                '{"private": true}', encoding="utf-8"
+            )
+
+            target = root / "runtime-data" / target_commit
+            with patch.object(deploy, "RELEASE_COMMIT", target_commit), patch.object(
+                deploy.os, "chown"
+            ):
+                copied = deploy.prepare_runtime_data_from_previous(
+                    release,
+                    previous,
+                    target,
+                    previous_commit,
+                    service_uid=1000,
+                    service_gid=1234,
+                )
+
+            marker = json.loads((target / ".nocturne-release.json").read_text(encoding="utf-8"))
+            self.assertEqual(marker["commit"], target_commit)
+            self.assertEqual(marker["previous_commit"], previous_commit)
+            self.assertTrue(marker["runtime_data_carried_forward"])
+            self.assertEqual((target / "guides" / "player.md").read_text(), "player guide")
+            self.assertEqual(
+                (target / "private_data" / "chronicle.json").read_text(),
+                '{"private": true}',
+            )
+            self.assertGreaterEqual(copied, 3)
+
+    def test_runtime_data_upgrade_refuses_changed_game_catalogue(self):
+        import tempfile
+
+        previous_commit = "a" * 40
+        target_commit = "b" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release_data = root / "release" / "nocturne" / "data"
+            release_data.mkdir(parents=True)
+            (release_data / "items.json").write_text('{"new": true}', encoding="utf-8")
+            previous = root / "runtime-data" / previous_commit
+            previous.mkdir(parents=True)
+            (previous / ".nocturne-release.json").write_text(
+                json.dumps({"commit": previous_commit}), encoding="utf-8"
+            )
+            (previous / "items.json").write_text('{"old": true}', encoding="utf-8")
+            target = root / "runtime-data" / target_commit
+
+            with patch.object(deploy, "RELEASE_COMMIT", target_commit), patch.object(
+                deploy.os, "chown"
+            ), self.assertRaises(RuntimeError):
+                deploy.prepare_runtime_data_from_previous(
+                    root / "release",
+                    previous,
+                    target,
+                    previous_commit,
+                    service_uid=1000,
+                    service_gid=1234,
+                )
+
 if __name__ == "__main__":
     unittest.main()
