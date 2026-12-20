@@ -73,7 +73,7 @@ def test_journal_summary_aggregates_privacy_safe_usage_events_and_group_names():
             "message_kind": "text",
         },
     ]
-    journal = "\\n".join(
+    journal = "\n".join(
         json.dumps({
             "__REALTIME_TIMESTAMP": str(1797764400000000 + index * 1000000),
             "PRIORITY": "6",
