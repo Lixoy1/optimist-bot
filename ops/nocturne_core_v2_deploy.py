@@ -1013,7 +1013,15 @@ def deploy_existing_core_v2_runtime(
                 run(["/usr/bin/systemctl", "stop", SERVICE], timeout=60, label="stop failed upgraded runtime")
             except Exception:
                 pass
-            if database_backup and database_backup.is_file() and previous_groups is not None:
+            database_restored = False
+            if database_backup and database_backup.is_file():
+                try:
+                    verify_core_v2_database(release)
+                except Exception:
+                    restore_backup(database_backup, LIVE_DB)
+                    database_restored = True
+                    print("LIVE_DATABASE_RESTORED_FROM_BACKUP=true")
+            if not database_restored and database_backup and database_backup.is_file() and previous_groups is not None:
                 try:
                     _, _, current_groups = read_database_snapshot()
                     if current_groups != previous_groups:
@@ -1024,6 +1032,12 @@ def deploy_existing_core_v2_runtime(
             rolled_back = rollback_unit(unit_backup, previous_entrypoint)
             print("AUTOMATIC_SERVICE_ROLLBACK=" + ("completed" if rolled_back else "not_confirmed"))
         elif service_stopped:
+            if database_backup and database_backup.is_file():
+                try:
+                    restore_backup(database_backup, LIVE_DB)
+                    print("LIVE_DATABASE_RESTORED_FROM_BACKUP=true")
+                except Exception as restore_exc:
+                    print("LIVE_DATABASE_RESTORE_ERROR=" + type(restore_exc).__name__)
             try:
                 run(["/usr/bin/systemctl", "reset-failed", SERVICE], label="reset previous Core v2 service state")
                 started_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
