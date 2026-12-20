@@ -48,6 +48,7 @@ jobs:
           SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
         run: |
           set -Eeuo pipefail
+          set +e
           output="$(ssh -F /dev/null -T \
             -i "${HOME}/.ssh/nocturne_ops" \
             -o IdentitiesOnly=yes \
@@ -58,8 +59,18 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
             -o ConnectTimeout=10 \
-            "nocturne-ops@${SSH_HOST}" "rehearse-core-v2")"
-          printf '%s\n' "${output}"
+            "nocturne-ops@${SSH_HOST}" "rehearse-core-v2" 2>&1)"
+          ssh_status=$?
+          set -e
+          if [[ -n "${output}" ]]; then
+            printf '%s\n' "${output}"
+          else
+            echo "Rehearsal helper returned no output."
+          fi
+          if (( ssh_status != 0 )); then
+            echo "::error::Rehearsal helper exited with status ${ssh_status}."
+            exit "${ssh_status}"
+          fi
           grep -Fqx 'NOCTURNE Core v2 rehearsal completed.' <<< "${output}"
           grep -Fqx 'schema_version=7' <<< "${output}"
           grep -Fqx 'dampir_archive_import=passed' <<< "${output}"
