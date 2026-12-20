@@ -332,3 +332,64 @@ class ActiveSqliteHandleInventoryTests(unittest.TestCase):
             items, stats = result
             self.assertEqual(len(items), 1)
             self.assertEqual(stats["truncated_items"], 2)
+
+
+def test_process_environment_summary_exposes_only_allowlisted_paths_and_presence(tmp_path):
+    proc = tmp_path / "123"
+    proc.mkdir()
+    (proc / "environ").write_bytes(
+        b"NOCTURNE_DATABASE_PATH=/var/lib/nocturne/nocturne.sqlite3\0"
+        b"NOCTURNE_CORE_V2_ENABLED=true\0"
+        b"NOCTURNE_BOT_TOKEN=123456:SECRET\0"
+        b"DEEPSEEK_API_KEY=very-secret\0"
+        b"UNRELATED_PRIVATE=value\0"
+    )
+
+    result = ops.process_environment_summary("123", proc_root=tmp_path)
+
+    assert result is not None
+    assert result["NOCTURNE_DATABASE_PATH"] == "/var/lib/nocturne/nocturne.sqlite3"
+    assert result["NOCTURNE_CORE_V2_ENABLED"] == "true"
+    assert result["NOCTURNE_BOT_TOKEN_CONFIGURED"] == "true"
+    assert result["DEEPSEEK_API_KEY_CONFIGURED"] == "true"
+    assert "SECRET" not in repr(result)
+    assert "UNRELATED_PRIVATE" not in repr(result)
+
+
+def test_external_repository_summary_rejects_unexpected_checkout_and_entrypoint():
+    assert ops.external_repository_summary(
+        "external-script:/tmp/unknown.py"
+    ) is None
+    assert ops.external_repository_summary(
+        "external-script:/opt/optimist/repo/nocturne_bot.py",
+        user="../root",
+    ) is None
+
+
+def test_sqlite_schema_summary_is_read_only_and_reports_only_schema_metadata(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "nocturne.sqlite3"
+    conn = sqlite3.connect(database)
+    conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, body TEXT)")
+    conn.execute("INSERT INTO messages(body) VALUES('PRIVATE USER MESSAGE')")
+    conn.execute(
+        "CREATE TABLE nocturne_core_schema_migrations "
+        "(version INTEGER PRIMARY KEY, schema_sha256 TEXT, applied_at TEXT)"
+    )
+    conn.execute(
+        "INSERT INTO nocturne_core_schema_migrations VALUES(7,'digest','now')"
+    )
+    conn.commit()
+    conn.close()
+
+    before = database.stat().st_mtime_ns
+    result = ops.sqlite_schema_summary(database)
+    after = database.stat().st_mtime_ns
+
+    assert result is not None
+    assert result["quick_check"] == "ok"
+    assert result["core_v2_schema_version"] == "7"
+    assert "messages" in result["tables"]
+    assert "PRIVATE USER MESSAGE" not in repr(result)
+    assert after == before
