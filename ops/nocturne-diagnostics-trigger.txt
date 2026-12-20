@@ -7,3 +7,4 @@ diagnostic after manual script install 2026-12-20T13:50Z
 diagnostic confirmation 2026-12-20T13:52Z
 
 entrypoint diagnostic refresh 2026-12-20T14:00Z
+verified helper f99607c3c4f4d0a318d4a68a3fddbe41fafc77e7
