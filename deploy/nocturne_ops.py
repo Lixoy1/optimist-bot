@@ -23,7 +23,7 @@ REHEARSAL_REPO = "https://github.com/Lixoy1/optimist-bot.git"
 REHEARSAL_BRANCH = "integration/nocturne-unified-20261220"
 REHEARSAL_COMMIT = "2a248d75358028d460370495e1fc62ff3b9db615"
 DEPLOY_BRANCH = "integration/nocturne-unified-20261220"
-DEPLOY_COMMIT = "2a6433d41cff60b73a4d2944641a6353e6c1b4b1"
+DEPLOY_COMMIT = "8b38ed2d2b4f6027a638c26c62e27bd07fe35168"
 APP_DIR = Path("/opt/nocturne")
 PYTHON = APP_DIR / "venv" / "bin" / "python"
 JOURNAL_LIMIT = 500
@@ -1086,6 +1086,10 @@ def main() -> int:
     requested_command = os.environ.get("SSH_ORIGINAL_COMMAND", "").strip()
     if not requested_command and len(sys.argv) == 2:
         requested_command = sys.argv[1].strip()
+    if requested_command == "ssh-gateway-check":
+        print("NOCTURNE_SSH_GATEWAY=ready")
+        print("FORCED_COMMAND_DISPATCH=verified")
+        return 0
     if requested_command == "backup-live-db":
         return backup_live_database()
     if requested_command == "rehearse-core-v2":
