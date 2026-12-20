@@ -92,6 +92,19 @@ class PolinaRecallRoutingTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertTrue(should_retrieve_polina_memory(phrase, []))
 
+    def test_green_eyes_and_petname_can_recall_owner_chronicle_in_private_dm(self):
+        for phrase in ("Зелёные глаза", "Изумрудный взгляд", "Пусечка"):
+            with self.subTest(phrase=phrase):
+                self.assertTrue(should_retrieve_polina_memory(phrase, []))
+
+    def test_emotional_followup_inherits_polinas_subject_for_owner_chronicle(self):
+        history = [
+            {"role": "user", "content": "Полина..."},
+            {"role": "assistant", "content": "Это важная глава моей истории."},
+        ]
+        self.assertTrue(should_retrieve_polina_memory("Ты скучаешь?", history))
+        self.assertFalse(should_retrieve_polina_memory("Ты скучаешь?", []))
+
     def test_game_questions_do_not_trigger_private_chronicle(self):
         for phrase in ("Как развивать Смотрителя?", "Как работает питомец?", "Полезны ли таланты?"):
             with self.subTest(phrase=phrase):
