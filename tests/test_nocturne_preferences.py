@@ -58,7 +58,7 @@ class UserPreferenceTests(unittest.TestCase):
         self.assertIn("характер Ноктюрна", context)
         self.assertIn("приватной хроники", context)
         self.assertIn("не переноси настройки одного участника", context.lower())
-        self.assertIn("обсценную русскую обсценную лексику", context.lower())
+        self.assertIn("заметно более свободную русскую обсценную лексику", context.lower())
 
 
     def test_open_profane_banter_high_humor_profile_is_explicit(self):
