@@ -2569,6 +2569,25 @@ class NocturneApplication:
         if candidate is None:
             return
 
+        calendar_items = extract_calendar_items(candidate)
+        newly_tracked = 0
+        for calendar_item in calendar_items:
+            try:
+                newly_tracked += int(self.store.upsert_game_calendar_item(calendar_item))
+            except Exception as exc:
+                log.warning(
+                    "Could not index a dated game item from %s: %s",
+                    source.source_id,
+                    type(exc).__name__,
+                )
+        if calendar_items:
+            log.info(
+                "NOCTURNE_EVENT_RADAR source=%s parsed=%d new=%d",
+                source.source_id,
+                len(calendar_items),
+                newly_tracked,
+            )
+
         summary = ""
         try:
             conversation = [
@@ -2712,6 +2731,41 @@ class NocturneApplication:
             caption=caption,
             **kwargs,
         )
+        fields = self._usage_chat_fields(message.chat)
+        if message.chat.type == "private" and message.from_user:
+            fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
+        self._emit_usage_event("reply_sent", **fields, message_kind="photo")
+
+    async def _maybe_send_context_sticker(self, message: Message, answer: str) -> None:
+        """Occasionally reuse a sticker already shared in this chat, never a foreign set."""
+        media = self.store.get_chat_media_settings(message.chat.id)
+        chance = float(media.get("sticker_chance", 0.05))
+        if not media.get("stickers_enabled", True) or chance <= 0 or random.random() >= chance:
+            return
+        text = str(answer or "").casefold()
+        if re.search(r"(?:груст|жаль|скуч|обид|тяжело|😔|💔)", text):
+            preferred = ("😔", "🥺", "💔", "😭")
+        elif re.search(r"(?:поздрав|побед|отличн|красав|супер|круто|🔥|❤️)", text):
+            preferred = ("😎", "🥳", "🔥", "❤️", "👍")
+        elif re.search(r"(?:думаю|возможно|провер|не уверен|🤔)", text):
+            preferred = ("🤔", "🧐", "🙄")
+        else:
+            preferred = ("🙂", "😉", "😏", "🦇")
+        stickers = self.store.list_chat_stickers(message.chat.id, preferred)
+        if not stickers:
+            return
+        selected = random.choice(stickers)
+        kwargs = {"chat_id": message.chat.id, "sticker": selected["file_id"]}
+        if message.message_thread_id:
+            kwargs["message_thread_id"] = message.message_thread_id
+        try:
+            await self.bot.send_sticker(**kwargs)
+            fields = self._usage_chat_fields(message.chat)
+            if message.chat.type == "private" and message.from_user:
+                fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
+            self._emit_usage_event("reply_sent", **fields, message_kind="sticker")
+        except Exception as exc:
+            log.debug("Could not send a learned NOCTURNE sticker: %s", type(exc).__name__)
 
 
     @staticmethod
@@ -2809,6 +2863,18 @@ class NocturneApplication:
     async def _handle_dialogue(self, message: Message) -> None:
         if not message.from_user or message.from_user.is_bot:
             return
+
+        if message.sticker:
+            try:
+                self.store.remember_chat_sticker(
+                    message.chat.id,
+                    message.sticker.file_id,
+                    message.sticker.emoji or "",
+                    message.sticker.set_name or "",
+                    limit=80,
+                )
+            except Exception as exc:
+                log.debug("Could not remember a chat sticker: %s", type(exc).__name__)
 
         user_text = (message.text or message.caption or "").strip()
         if not user_text:
@@ -3101,6 +3167,11 @@ class NocturneApplication:
             egg_hint,
             personal_context=personal_context,
             web_context=web_context,
+        )
+        system_prompt += (
+            "\n\nЭМОДЗИ В ОБЩЕНИИ: используй 0–2 уместных эмодзи, когда они "
+            "помогают передать реакцию или настроение. Не украшай ими каждый абзац и "
+            "не заменяй ими содержательный ответ."
         )
         # Per-user style preferences are an overlay on answer presentation only.
         # They never mutate the shared character canon or Polina memory instructions.
@@ -3459,6 +3530,9 @@ class NocturneApplication:
                 )
             lines.append("\nРешение за тобой. Посмотреть очередь можно через /memory.")
             await self._reply_message(message, "\n".join(lines)[:3000])
+
+        if not media_target:
+            await self._maybe_send_context_sticker(message, answer)
 
     async def run(self) -> None:
         self.settings.validate_for_startup()
