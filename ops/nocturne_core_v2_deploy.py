@@ -294,7 +294,8 @@ def render_service_unit(original: str, release: Path, runtime_env: Path,
     if not found_service or not found_exec or not found_workdir:
         raise DeployError("Existing systemd unit is not in the expected shape; refusing to replace it.")
     if not found_restart:
-        output.append("Restart=" + temporary_restart)
+        install_index = next((i for i, line in enumerate(output) if line.strip() == "[Install]"), len(output))
+        output.insert(install_index, "Restart=" + temporary_restart)
     if not found_env:
         insert_at = next((i + 1 for i, line in enumerate(output) if line.strip() == "[Service]"), None)
         if insert_at is None:
@@ -375,11 +376,15 @@ def install_release() -> Path:
         ], timeout=600, env=pip_env | {"PYTHONPATH": str(staging)}, label="run NOCTURNE unit tests")
         os.chown(staging, 0, 0)
         for path in [staging, *staging.rglob("*")]:
+            if path.is_symlink():
+                # Do not dereference virtualenv interpreter/activation symlinks.
+                continue
             if path.is_dir():
                 os.chmod(path, 0o755)
             elif path.is_file():
-                os.chmod(path, 0o644)
-            os.chown(path, 0, 0)
+                current_mode = stat.S_IMODE(path.stat().st_mode)
+                os.chmod(path, 0o755 if current_mode & 0o111 else 0o644)
+            os.chown(path, 0, 0, follow_symlinks=False)
         os.replace(staging, release)
         return release
     except Exception:
