@@ -6,6 +6,8 @@ from pathlib import Path
 from nocturne.reminders import (
     DEFAULT_EVENTS,
     MOSCOW_TZ,
+    calendar_notice_due_at,
+    calendar_reminder_text,
     event_due_at,
     format_schedule,
     normalize_event_id,
@@ -74,6 +76,51 @@ class ReminderScheduleTests(unittest.TestCase):
         self.assertIn("Твоё участие может привести ГИ к победе", guild_war_message)
         self.assertIn("очки зданий", guild_war_message)
         self.assertIn("три корзины наград", guild_war_message)
+
+
+    def test_calendar_window_due_check_and_notice_preserve_forecast_status(self):
+        item = {
+            "item_key": "ranking-1",
+            "title": "Рост таланта",
+            "item_type": "ranking",
+            "starts_at": "2026-12-20T12:00:00+03:00",
+            "ends_at": "2026-12-21T22:00:00+03:00",
+            "confidence": "forecast",
+            "source_url": "https://t.me/dampirology/650",
+        }
+        now = datetime(2026, 12, 20, 12, 1, tzinfo=MOSCOW_TZ)
+        self.assertEqual(
+            calendar_notice_due_at(item["starts_at"], now),
+            datetime(2026, 12, 20, 12, 0, tzinfo=MOSCOW_TZ),
+        )
+        self.assertIsNone(
+            calendar_notice_due_at(
+                item["starts_at"],
+                datetime(2026, 12, 20, 12, 3, tzinfo=MOSCOW_TZ),
+            )
+        )
+        notice = calendar_reminder_text(item, "start")
+        self.assertIn("Рост таланта", notice)
+        self.assertIn("прогноз игроков", notice)
+        self.assertIn("https://t.me/dampirology/650", notice)
+        self.assertIn("Начинается", notice)
+
+
+    def test_in_game_screenshot_calendar_reminder_keeps_observation_provenance(self):
+        item = {
+            "item_key": "event-screenshot-1",
+            "source_id": "in_game_ui_screenshot_2026-12-20",
+            "title": "Ночной музей",
+            "item_type": "event",
+            "starts_at": "2026-12-19T07:00:00+03:00",
+            "ends_at": "2026-12-21T22:00:00+03:00",
+            "confidence": "community",
+            "source_url": "",
+        }
+        notice = calendar_reminder_text(item, "end")
+        self.assertIn("Ночной музей", notice)
+        self.assertIn("наблюдение игрового интерфейса", notice)
+        self.assertIn("Завершается", notice)
 
     def test_guild_war_only_triggers_on_saturday_at_1000(self):
         saturday = datetime(2026, 12, 19, 10, 1, tzinfo=MOSCOW_TZ)

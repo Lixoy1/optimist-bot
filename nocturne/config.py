@@ -59,6 +59,7 @@ class Settings:
     expert_repair_attempts: int = 1
     polina_chronicle_path: Path | None = None
     auto_translate_approved_guides: bool = True
+    community_feeds_enabled: bool = True
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -127,6 +128,7 @@ class Settings:
             auto_translate_approved_guides=_bool(
                 "NOCTURNE_AUTO_TRANSLATE_APPROVED_GUIDES", True
             ),
+            community_feeds_enabled=_bool("NOCTURNE_COMMUNITY_FEEDS_ENABLED", True),
         )
 
     def validate_for_startup(self) -> None:

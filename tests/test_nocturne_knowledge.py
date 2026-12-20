@@ -477,7 +477,7 @@ class UnifiedRussianKnowledgeCorpusTests(unittest.TestCase):
                 store,
             )
             loaded = knowledge.ingest_guides(repository_root / "knowledge")
-            self.assertEqual(loaded, 9)
+            self.assertEqual(loaded, 10)
 
             pet_guides = knowledge.search_guides("эволюция питомцев")
             self.assertTrue(any(

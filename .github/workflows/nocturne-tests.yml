@@ -8,6 +8,7 @@ on:
       - feature/nocturne-wiki-trust-reminders
       - 'deploy/nocturne-*'
       - integration/nocturne-unified-20261220
+      - feature/nocturne-group-ops-event-radar-20261220
       - feature/nocturne-conversation-intelligence
       - feature/nocturne-conversation-depth-final-20261220
   pull_request:
@@ -41,6 +42,7 @@ jobs:
       - name: Validate VPS installer and deployment scripts
         run: |
           bash -n deploy/install-nocturne-vps.sh
+          bash -n deploy/update-nocturne-vps.sh
           python -m py_compile ops/nocturne_core_v2_deploy.py
       - name: Run NOCTURNE tests
         run: python -m unittest discover -s tests -p "test_nocturne_*.py" -v

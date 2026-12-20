@@ -11,9 +11,12 @@ import json
 import io
 import logging
 import re
+import random
 import shlex
 import time
 from pathlib import Path
+
+import aiohttp
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -58,14 +61,23 @@ from .translation import (
 )
 from .preferences import (
     DEFAULT_USER_PREFERENCES,
+    PREFERENCE_CHOICES,
     PREFERENCE_LABELS,
+    apply_response_preferences,
+    format_group_preference_context,
     format_user_preference_context,
 )
 from .conversation import is_contextual_followup, resolve_media_target
 from .community_feeds import (
     COMMUNITY_CHANNELS,
+    PUBLIC_TELEGRAM_FEEDS,
     build_channel_post_candidate,
+    extract_calendar_items,
+    extract_ranking_forecasts,
+    extract_relative_event_forecasts,
+    fetch_public_telegram_posts,
     format_channel_candidate_body,
+    initial_in_game_calendar_observations,
     resolve_community_channel,
 )
 
@@ -431,11 +443,10 @@ class NocturneApplication:
             [
                 BotCommand(command="start", description="Открыть главное меню"),
                 BotCommand(command="help", description="Что умеет Ноктюрн"),
+                BotCommand(command="bag", description="Книги, свитки и предметы"),
+                BotCommand(command="calendar", description="Рейтинги и игровые события"),
                 BotCommand(command="settings", description="Настроить манеру общения"),
                 BotCommand(command="reminders", description="Игровые напоминания"),
-                BotCommand(command="bag", description="Книги, свитки и предметы"),
-                BotCommand(command="guide", description="Найти игровой совет или гайд"),
-                BotCommand(command="learn", description="Источники и новые материалы"),
             ],
             scope=BotCommandScopeAllPrivateChats(),
         )
@@ -443,6 +454,8 @@ class NocturneApplication:
             [
                 BotCommand(command="start", description="Познакомиться с Ноктюрном"),
                 BotCommand(command="help", description="Что умеет Ноктюрн"),
+                BotCommand(command="bag", description="Книги, свитки и предметы"),
+                BotCommand(command="calendar", description="Рейтинги и игровые события"),
                 BotCommand(command="nocturne", description="Настройки Ноктюрна в группе"),
                 BotCommand(command="settings", description="Настройки Ноктюрна в группе"),
                 BotCommand(command="reminders", description="Оповещения для этой группы"),
@@ -593,7 +606,7 @@ class NocturneApplication:
         async def help_command(message: Message) -> None:
             if message.chat.type in {"group", "supergroup"}:
                 help_text = (
-                    "<b>Ноктюрн в группе</b>\\n"
+                    "<b>Ноктюрн в группе</b>\n"
                     "Задавайте игровые вопросы, обсуждайте события, делитесь результатами и скриншотами. "
                     "Я подключаюсь к общим вопросам выборочно, не перебивая каждую реплику.\\n\\n"
                     "Администратор может включить меня: <code>/nocturne on</code>. "
@@ -602,18 +615,18 @@ class NocturneApplication:
                 )
             else:
                 help_text = (
-                    "<b>Что умеет Ноктюрн</b>\\n"
+                    "<b>Что умеет Ноктюрн</b>\n"
                     "• Обсуждать механику, героев, Партнёров, питомцев и гильдии.\\n"
                     "• Подсказывать стратегии, билды и подготовку к рейтингам.\\n"
                     "• Разбирать скриншоты и предметы из сумки.\\n"
                     "• Искать по загруженным руководствам и новым материалам сообщества.\\n\\n"
-                    "<b>Главные команды</b>\\n"
+                    "<b>Главные команды</b>\n"
                     "/start — главное меню\\n"
+                    "/bag — книги, свитки, артефакты и предметы\\n"
+                    "/calendar — рейтинги и игровые события\\n"
                     "/settings — мат, манера, юмор и длина ответа\\n"
                     "/reminders — включить игровые напоминания\\n"
-                    "/bag — книги, свитки и предметы\\n"
-                    "/guide тема — найти гайд\\n"
-                    "/learn — источники и новые материалы\\n\\n"
+                    "Предметы, артефакты и игровые механики можно искать обычными вопросами.\\n\\n"
                     "Технические команды и управление базой остаются доступны администраторам, "
                     "но не мешают обычному меню. Можно просто писать мне без команд."
                 )
@@ -623,8 +636,13 @@ class NocturneApplication:
                 reply_markup=self._main_menu_keyboard() if message.chat.type == "private" else None,
             )
 
+        @self.dispatcher.message(Command("calendar"))
+        async def calendar_command(message: Message) -> None:
+            await self._reply_message(message, self._calendar_text())
+
         @self.dispatcher.message(Command("settings"))
         async def settings_command(message: Message) -> None:
+            log.info("NOCTURNE_SETTINGS_HANDLER chat_type=%s", message.chat.type)
             if message.chat.type in {"group", "supergroup"}:
                 if not message.from_user:
                     return
@@ -656,11 +674,18 @@ class NocturneApplication:
                 await self._reply_message(
                     message,
                     self._group_settings_text(settings, message.chat.id),
-                    reply_markup=self._group_settings_keyboard(settings),
+                    reply_markup=self._group_settings_keyboard(settings, message.chat.id),
                 )
                 await self._delete_command_message(message)
                 return
             preferences = self.store.get_user_preferences(message.from_user.id) if message.from_user else dict(DEFAULT_USER_PREFERENCES)
+            if message.from_user:
+                self._emit_usage_event(
+                    "settings_opened",
+                    **self._usage_chat_fields(message.chat),
+                    user_ref=self._usage_user_ref(int(message.from_user.id)) if message.chat.type == "private" else "",
+                    source="command",
+                )
             await self._reply_message(
                 message,
                 self._settings_text(preferences),
@@ -707,13 +732,25 @@ class NocturneApplication:
             if message.chat.type != "private":
                 await query.answer()
                 return
+            if action in {"reminders-on", "reminders-off"}:
+                enabled = action == "reminders-on"
+                self.store.set_reminder_subscription(message.chat.id, enabled)
+                await query.answer("Напоминания включены" if enabled else "Напоминания выключены")
+                await self._delete_panel_message(message)
+                return
             await query.answer()
             if action == "home":
                 await message.edit_text(
-                    "Главное меню Ноктюрна 🦇\\nВыбирай нужное или просто продолжай разговор.",
+                    "Главное меню Ноктюрна 🦇\nВыбирай нужное или просто продолжай разговор.",
                     reply_markup=self._main_menu_keyboard(),
                 )
             elif action == "settings":
+                self._emit_usage_event(
+                    "settings_opened",
+                    **self._usage_chat_fields(message.chat),
+                    user_ref=self._usage_user_ref(int(query.from_user.id)),
+                    source="inline_menu",
+                )
                 preferences = self.store.get_user_preferences(query.from_user.id)
                 await message.edit_text(
                     self._settings_text(preferences),
@@ -725,23 +762,22 @@ class NocturneApplication:
                     self._reminders_text(message.chat.id),
                     reply_markup=self._reminders_keyboard(enabled),
                 )
-            elif action in {"reminders-on", "reminders-off"}:
-                enabled = action == "reminders-on"
-                self.store.set_reminder_subscription(message.chat.id, enabled)
-                await message.edit_text(
-                    self._reminders_text(message.chat.id),
-                    reply_markup=None,
-                )
             elif action == "help":
                 await message.edit_text(
-                    "<b>Помощь</b>\\n"
-                    "/settings — настройки подачи\\n"
-                    "/reminders — игровые уведомления\\n"
-                    "/bag — предметы и книги\\n"
-                    "/guide тема — поиск гайда\\n"
-                    "/learn — источники и пополнение базы\\n\\n"
+                    "<b>Помощь</b>\n"
+                    "/bag — книги, свитки и предметы\n"
+                    "/calendar — рейтинги и игровые события\n"
+                    "/settings — настройки подачи\n"
+                    "/reminders — игровые уведомления\n\n"
+                    "Предметы, артефакты и игровые механики можно искать обычными вопросами. "
                     "Игровые вопросы можно просто писать сообщением.",
                     reply_markup=self._main_menu_keyboard(),
+                )
+            elif action == "calendar":
+                await message.edit_text(
+                    self._calendar_text(),
+                    reply_markup=self._main_menu_keyboard(),
+                    disable_web_page_preview=True,
                 )
             elif action == "learn":
                 await message.edit_text(
@@ -807,6 +843,24 @@ class NocturneApplication:
                 await query.answer("Ноктюрн отключён")
                 await self._delete_panel_message(message)
                 return
+            elif action == "pref" and len(parts) == 4:
+                try:
+                    self.store.set_group_preference(message.chat.id, parts[2], parts[3])
+                    current = self.store.get_group_settings(message.chat.id)
+                    await query.answer("Настройки подачи группы сохранены")
+                except ValueError as exc:
+                    await query.answer(str(exc), show_alert=True)
+                    return
+            elif action == "stickers":
+                media = self.store.get_chat_media_settings(message.chat.id)
+                updated = self.store.set_chat_media_settings(
+                    message.chat.id,
+                    stickers_enabled=not bool(media.get("stickers_enabled", True)),
+                )
+                current = self.store.get_group_settings(message.chat.id)
+                await query.answer(
+                    "Стикеры включены" if updated["stickers_enabled"] else "Стикеры выключены"
+                )
             elif action == "clear":
                 removed = self.store.clear_group_history(message.chat.id)
                 await query.answer(f"Удалено сообщений: {removed}")
@@ -814,7 +868,7 @@ class NocturneApplication:
                 await query.answer()
             await message.edit_text(
                 self._group_settings_text(current, message.chat.id),
-                reply_markup=self._group_settings_keyboard(current),
+                reply_markup=self._group_settings_keyboard(current, message.chat.id),
             )
 
         @self.dispatcher.callback_query(F.data.startswith("pref:"))
@@ -833,6 +887,13 @@ class NocturneApplication:
             try:
                 preferences = self.store.set_user_preference(
                     query.from_user.id, parts[1], parts[2]
+                )
+                self._emit_usage_event(
+                    "preference_changed",
+                    chat_type="private",
+                    user_ref=self._usage_user_ref(int(query.from_user.id)),
+                    preference=parts[1],
+                    value=parts[2],
                 )
             except ValueError as exc:
                 await query.answer(str(exc), show_alert=True)
@@ -1142,38 +1203,6 @@ class NocturneApplication:
                 )
             await self._reply_message(message, "\n\n".join(lines)[:3900])
 
-        @self.dispatcher.message(Command("sources"))
-        async def sources_command(message: Message) -> None:
-            lines = ["<b>Источники Ноктюрна</b>", ""]
-            for source in self.knowledge._sources:
-                source_id = str(source.get("id") or "")
-                title = html.escape(str(source.get("title") or source_id or "Источник"))
-                url = html.escape(str(source.get("url") or ""), quote=True)
-                source_type = html.escape(str(source.get("source_type") or "unknown"))
-                trust = html.escape(str(source.get("trust") or "не оценён"))
-                state = self.store.get_sync_source_state(source_id) if source_id else None
-                sync_note = ""
-                if source.get("sync_enabled"):
-                    if state and state.get("last_checked_at"):
-                        checked = time.strftime("%d.%m.%Y %H:%M UTC", time.gmtime(state["last_checked_at"]))
-                        sync_note = (
-                            f" · sync: {html.escape(str(state.get('last_status') or 'unknown'))}, "
-                            f"{checked}"
-                        )
-                    else:
-                        sync_note = " · sync: ещё не проверялся"
-                if url:
-                    lines.append(f'• <a href="{url}">{title}</a> — {source_type}, доверие: {trust}{sync_note}')
-                else:
-                    lines.append(f"• {title} — {source_type}, доверие: {trust}{sync_note}")
-            local = self.store.list_sources()
-            if local:
-                lines += ["", "<b>Загруженные локальные материалы</b>"]
-                lines.extend(f"• {html.escape(source)}" for source in local)
-            if len(lines) == 2:
-                lines.append("Каталог источников пока пуст.")
-            await self._reply_message(message, "\n".join(lines)[:3900])
-
         @self.dispatcher.message(Command("webstatus"))
         async def webstatus_command(message: Message) -> None:
             ready = self.web_discovery.is_ready
@@ -1463,7 +1492,7 @@ class NocturneApplication:
                 await self._reply_message(
                     message,
                     self._group_settings_text(settings, message.chat.id),
-                    reply_markup=self._group_settings_keyboard(settings),
+                    reply_markup=self._group_settings_keyboard(settings, message.chat.id),
                 )
                 await self._delete_command_message(message)
                 return
@@ -1969,8 +1998,12 @@ class NocturneApplication:
         return digest[:16]
 
     def _emit_usage_event(self, event: str, **fields) -> None:
-        """Write metadata-only usage events. Never pass message text or user names."""
+        """Persist and log metadata-only usage events; message content is never stored."""
         payload = {"event": event, **fields}
+        try:
+            self.store.record_usage_event(event, fields)
+        except Exception as exc:
+            log.debug("Could not persist NOCTURNE usage event: %s", type(exc).__name__)
         log.info("NOCTURNE_USAGE %s", json.dumps(payload, ensure_ascii=False, sort_keys=True))
 
     @staticmethod
@@ -2291,17 +2324,126 @@ class NocturneApplication:
                 InlineKeyboardButton(text="⚙️ Настройки", callback_data="menu:settings"),
                 InlineKeyboardButton(text="⏰ Напоминания", callback_data="menu:reminders"),
             ],
-            [
-                InlineKeyboardButton(text="❔ Помощь", callback_data="menu:help"),
-                InlineKeyboardButton(text="📚 База знаний", callback_data="menu:learn"),
-            ],
+            [InlineKeyboardButton(text="📅 Рейтинги и события", callback_data="menu:calendar")],
+            [InlineKeyboardButton(text="❔ Помощь", callback_data="menu:help")],
         ])
+
+    def _calendar_text(self) -> str:
+        items = self.store.list_game_calendar_items(limit=30)
+        forecasts = self.store.list_game_ranking_forecasts(limit=40)
+        event_forecasts = self.store.list_game_event_forecasts(limit=40)
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo("Europe/Moscow")
+        now = datetime.now(tz)
+        lines = ["📅 <b>Рейтинги и события</b>", ""]
+
+        if items:
+            lines.append("<b>Расписание по опубликованным датам</b>")
+            for item in items:
+                start = datetime.fromisoformat(str(item["starts_at"])).astimezone(tz)
+                end = datetime.fromisoformat(str(item["ends_at"])).astimezone(tz)
+                state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
+                kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
+                if str(item.get("source_id") or "").startswith("in_game_ui_screenshot"):
+                    confidence = "наблюдение игрового интерфейса"
+                else:
+                    confidence = {
+                        "confirmed": "официальное объявление",
+                        "forecast": "прогноз игроков",
+                        "community": "наблюдение сообщества",
+                    }.get(str(item.get("confidence") or ""), "данные сообщества")
+                title = html.escape(str(item.get("title") or "Без названия"))
+                url = str(item.get("source_url") or "").strip()
+                link = (
+                    f' · <a href="{html.escape(url, quote=True)}">источник</a>'
+                    if url.startswith("https://") else ""
+                )
+                lines.append(
+                    f"<b>{kind}: {title}</b>\n{state} · {confidence}\n"
+                    f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК{link}\n"
+                )
+        else:
+            lines.append("Пока нет актуальных событий с точными датами.")
+
+        if forecasts:
+            lines.extend(["", "<b>Прогноз следующей ротации (рейтинги и события)</b>"])
+            latest_by_source: dict[str, list[dict]] = {}
+            for item in forecasts:
+                latest_by_source.setdefault(str(item["source_id"]), []).append(item)
+            for source_id, rows in latest_by_source.items():
+                source_name = {
+                    "academy_vampires": "Академия Вампиров",
+                    "dampirology": "Дампирология",
+                }.get(source_id, source_id)
+                lines.append(f"\n{html.escape(source_name)} · прогноз игроков")
+                for item in sorted(rows, key=lambda value: int(value["position"])):
+                    lines.append(
+                        f"{int(item['position'])}. {html.escape(str(item['title']))}"
+                    )
+                published = str(rows[0].get("published_at") or "")
+                if published:
+                    lines.append(f"<i>Публикация: {html.escape(published[:16])}</i>")
+                source_url = str(rows[0].get("source_url") or "")
+                if source_url.startswith("https://"):
+                    lines.append(
+                        f'<a href="{html.escape(source_url, quote=True)}">Источник прогноза</a>'
+                    )
+        else:
+            lines.extend(["", "Прогнозы следующей ротации пока не получены."])
+
+        if event_forecasts:
+            lines.extend(["", "<b>Ожидаемые события · точное время не указано</b>"])
+            latest_by_source: dict[str, list[dict]] = {}
+            for item in event_forecasts:
+                latest_by_source.setdefault(str(item["source_id"]), []).append(item)
+            for source_id, rows in latest_by_source.items():
+                source_name = {
+                    "academy_vampires": "Академия Вампиров",
+                    "dampirology": "Дампирология",
+                    "gov_announcements": "Официальные объявления",
+                }.get(source_id, source_id)
+                lines.append(f"\n{html.escape(source_name)}")
+                for item in rows:
+                    certainty = (
+                        "официальный анонс"
+                        if item.get("confidence") == "confirmed"
+                        else "сообщение сообщества"
+                    )
+                    lines.append(
+                        f"• {html.escape(str(item['title']))} — "
+                        f"{html.escape(str(item['expected_date']))} · {certainty}"
+                    )
+                source_url = str(rows[0].get("source_url") or "")
+                if source_url.startswith("https://"):
+                    lines.append(
+                        f'<a href="{html.escape(source_url, quote=True)}">Источник ожидаемого события</a>'
+                    )
+        else:
+            lines.extend(["", "Предстоящие события без точного времени пока не обнаружены."])
+
+        lines.extend([
+            "",
+            "<i>Точные даты показываются только при наличии источника с датами. "
+            "Прогнозы не считаются подтверждённым расписанием.</i>",
+        ])
+        return "\n".join(lines)[:3900]
 
     def _group_settings_text(self, settings: dict, chat_id: int) -> str:
         enabled = bool(settings.get("enabled") or self.settings.listen_group_history)
         mode = str(settings.get("mode") or "companion")
         muted_until = self._group_muted_until.get(int(chat_id), 0.0)
         mute_hint = "На паузе" if muted_until > time.monotonic() else "Активен"
+        media = self.store.get_chat_media_settings(chat_id)
+        sticker_hint = "включены" if media["stickers_enabled"] else "выключены"
+        preferences = self.store.get_group_preferences(chat_id)
+        preference_summary = " · ".join(
+            f"{label}: {PREFERENCE_LABELS[key].get(preferences.get(key, ''), preferences.get(key, ''))}"
+            for key, label in (
+                ("profanity", "Мат"), ("tone", "Манера"),
+                ("length", "Длина"), ("humor", "Юмор"),
+            )
+        )
         mode_labels = {
             "quiet": "Тихий · только прямые обращения",
             "companion": "Собеседник · выборочно участвует в разговоре",
@@ -2311,18 +2453,44 @@ class NocturneApplication:
             "<b>NOCTURNE · НАСТРОЙКИ ГРУППЫ</b>\n"
             f"Статус: <b>{'подключён' if enabled else 'отключён'}</b>\n"
             f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>\n"
-            f"Состояние: <b>{mute_hint}</b>\n\n"
+            f"Состояние: <b>{mute_hint}</b> · стикеры: <b>{sticker_hint}</b>\n"
+            f"Подача: {html.escape(preference_summary)}\n\n"
+            "Эти параметры общие для всех участников группы и не меняют личные настройки в ЛС. "
             "Добавление с правами администратора подключает меня автоматически. "
-            "Фраза «помолчи» включает паузу на 10 минут; «проснись» возвращает меня раньше."
+            "Фраза «помолчи» включает паузу на 10 минут; «проснись» возвращает меня раньше. "
+            "Стикеры беру только из тех, что уже отправляли в этом чате."
         )
 
-    def _group_settings_keyboard(self, settings: dict) -> InlineKeyboardMarkup:
+    def _group_settings_keyboard(
+        self, settings: dict, chat_id: int | None = None
+    ) -> InlineKeyboardMarkup:
         mode = str(settings.get("mode") or "companion")
-        return InlineKeyboardMarkup(inline_keyboard=[
+        sticker_enabled = True
+        preferences = dict(DEFAULT_USER_PREFERENCES)
+        if chat_id is not None:
+            sticker_enabled = bool(self.store.get_chat_media_settings(chat_id)["stickers_enabled"])
+            preferences = self.store.get_group_preferences(chat_id)
+        rows = [
             [
                 InlineKeyboardButton(text=("✓ " if mode == "quiet" else "") + "🌙 Тихий", callback_data="group:mode:quiet"),
                 InlineKeyboardButton(text=("✓ " if mode == "companion" else "") + "💬 Собеседник", callback_data="group:mode:companion"),
                 InlineKeyboardButton(text=("✓ " if mode == "active" else "") + "⚡ Активный", callback_data="group:mode:active"),
+            ],
+        ]
+        for key in ("profanity", "tone", "length", "humor"):
+            rows.append([
+                InlineKeyboardButton(
+                    text=("✓ " if preferences.get(key) == value else "") + PREFERENCE_LABELS[key][value],
+                    callback_data=f"group:pref:{key}:{value}",
+                )
+                for value in PREFERENCE_CHOICES[key]
+            ])
+        rows.extend([
+            [
+                InlineKeyboardButton(
+                    text=("✓ " if sticker_enabled else "") + "🎭 Стикеры",
+                    callback_data="group:stickers",
+                ),
             ],
             [
                 InlineKeyboardButton(text="🧹 Очистить историю", callback_data="group:clear"),
@@ -2330,6 +2498,7 @@ class NocturneApplication:
             ],
             [InlineKeyboardButton(text="✖ Скрыть меню", callback_data="group:close")],
         ])
+        return InlineKeyboardMarkup(inline_keyboard=rows)
 
     def _settings_text(self, preferences: dict[str, str]) -> str:
         lines = [
@@ -2393,45 +2562,18 @@ class NocturneApplication:
         ])
 
     def _learn_text(self) -> str:
-        connected = {
-            str(item.get("source_id")): item
-            for item in self.store.list_community_feed_channels()
-            if item.get("enabled")
-        }
-        pending = self.store.count_knowledge_candidates("pending")
-        lines = [
-            "<b>Живые игровые источники</b>",
-            "Новые публикации попадают в очередь как краткие пересказы с датой и ссылкой. "
-            "В основную поисковую базу они идут только после проверки и одобрения.",
-            "",
-        ]
-        for username, source in (
-            ("academyvam", COMMUNITY_CHANNELS["academyvam"]),
-            ("dampirology", COMMUNITY_CHANNELS["dampirology"]),
-            ("gov_announcements", COMMUNITY_CHANNELS["gov_announcements"]),
-        ):
-            state = "🟢 подключён" if source.source_id in connected else "⚪ пока не подключён"
-            lines.append(
-                f"• <b>{html.escape(source.title)}</b> (@{html.escape(username)}) — {state}"
-            )
-        lines.extend([
-            "",
-            f"Материалы ожидают проверки: <b>{pending}</b>.",
-            "Чтобы получать новые посты, добавь Ноктюрна в нужный Telegram-канал администратором "
-            "без права публикации, редактирования или удаления постов. Когда Telegram пришлёт "
-            "первую публикацию, канал появится как подключённый.",
-            "Прогнозы игроков останутся прогнозами; советы — советами сообщества. "
-            "Ничего не становится подтверждённой механикой автоматически.",
-            "",
-            "Администратор может проверить очередь командой <code>/review</code>.",
-        ])
-        return "\n".join(lines)
+        return (
+            "<b>Игровая база Ноктюрна</b>\n\n"
+            "Внутри собраны игровые механики, предметы, артефакты, события и практические "
+            "руководства сообщества. Материалы пополняются и проверяются служебно.\n\n"
+            "Ничего подключать или настраивать не нужно — просто спроси о нужной механике "
+            "или пришли скриншот."
+        )
 
     async def _ingest_community_channel_post(self, message: Message, *, edited: bool = False) -> None:
         source = resolve_community_channel(message.chat.username)
         if source is None:
             return
-        # Receiving a channel_post is direct proof that this channel is connected.
         self.store.save_community_feed_channel(
             message.chat.id,
             source.source_id,
@@ -2439,18 +2581,165 @@ class NocturneApplication:
             message.chat.title or source.title,
             enabled=True,
         )
-        text_body = (message.text or message.caption or "").strip()
         candidate = build_channel_post_candidate(
             username=message.chat.username,
             chat_id=message.chat.id,
             message_id=message.message_id,
-            text=text_body,
+            text=(message.text or message.caption or "").strip(),
             published_at=message.date,
             edited_at=message.edit_date,
             edited=edited,
         )
         if candidate is None:
             return
+        if not self.store.claim_community_feed_post(
+            source.source_id,
+            message.message_id,
+            candidate["content_hash"],
+            candidate.get("published_at"),
+        ):
+            return
+        await self._process_community_candidate(
+            candidate,
+            source,
+            post_label=f"{source.username}/{message.message_id}",
+        )
+
+    async def _process_community_candidate(
+        self,
+        candidate: dict,
+        source,
+        *,
+        post_label: str,
+    ) -> None:
+        """Process one new or edited post from an allowlisted community source."""
+        calendar_items = extract_calendar_items(candidate)
+        new_calendar_items = []
+        for calendar_item in calendar_items:
+            try:
+                if self.store.upsert_game_calendar_item(calendar_item):
+                    new_calendar_items.append(calendar_item)
+            except Exception as exc:
+                log.warning(
+                    "Could not index a dated game item from %s: %s",
+                    source.source_id,
+                    type(exc).__name__,
+                )
+
+        forecasts = extract_ranking_forecasts(candidate)
+        forecast_changed = False
+        dated_event_titles = {
+            str(item.get("title") or "").casefold()
+            for item in calendar_items
+            if item.get("item_type") == "event"
+        }
+        event_forecasts = [
+            item for item in extract_relative_event_forecasts(candidate)
+            if str(item.get("title") or "").casefold() not in dated_event_titles
+        ]
+        event_forecast_changed = False
+        if event_forecasts:
+            try:
+                event_forecast_changed = self.store.replace_game_event_forecasts(
+                    source.source_id,
+                    str(candidate.get("source_url") or ""),
+                    candidate.get("published_at"),
+                    event_forecasts,
+                )
+            except Exception as exc:
+                log.warning(
+                    "Could not update date-only event forecasts from %s: %s",
+                    source.source_id,
+                    type(exc).__name__,
+                )
+        if forecasts:
+            try:
+                forecast_changed = self.store.replace_game_ranking_forecasts(
+                    source.source_id,
+                    str(candidate.get("source_url") or ""),
+                    candidate.get("published_at"),
+                    forecasts,
+                )
+            except Exception as exc:
+                log.warning(
+                    "Could not update ranking forecast from %s: %s",
+                    source.source_id,
+                    type(exc).__name__,
+                )
+
+        if calendar_items or forecasts or event_forecasts:
+            log.info(
+                "NOCTURNE_EVENT_RADAR source=%s post=%s dated_items=%d new_items=%d ranking_rows=%d ranking_changed=%s event_rows=%d event_changed=%s",
+                source.source_id,
+                post_label,
+                len(calendar_items),
+                len(new_calendar_items),
+                len(forecasts),
+                forecast_changed,
+                len(event_forecasts),
+                event_forecast_changed,
+            )
+
+        if new_calendar_items or forecast_changed or event_forecast_changed:
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+            tz = ZoneInfo("Europe/Moscow")
+            notice_lines = ["📅 <b>Календарь рейтингов и событий обновлён</b>"]
+            for item in new_calendar_items[:8]:
+                start = datetime.fromisoformat(item["starts_at"]).astimezone(tz)
+                end = datetime.fromisoformat(item["ends_at"]).astimezone(tz)
+                kind = "Рейтинг" if item["item_type"] == "ranking" else "Событие"
+                confidence = (
+                    "наблюдение игрового интерфейса"
+                    if str(item.get("source_id") or "").startswith("in_game_ui_screenshot")
+                    else {
+                        "confirmed": "официальное объявление",
+                        "forecast": "прогноз игроков",
+                        "community": "наблюдение сообщества",
+                    }.get(item["confidence"], "данные сообщества")
+                )
+                notice_lines.append(
+                    f"\n<b>{kind}: {html.escape(item['title'])}</b>\n"
+                    f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК · {confidence}"
+                )
+            if forecast_changed:
+                notice_lines.append("\n<b>Прогноз следующей ротации (рейтинги и события):</b>")
+                notice_lines.extend(
+                    f"{int(item['position'])}. {html.escape(str(item['title']))}"
+                    for item in forecasts[:12]
+                )
+            if event_forecast_changed:
+                notice_lines.append("\n<b>Ожидаемые события · без точного времени:</b>")
+                for item in event_forecasts[:8]:
+                    source_label = (
+                        "дата из официального объявления"
+                        if item.get("confidence") == "confirmed"
+                        else "сообщение сообщества"
+                    )
+                    notice_lines.append(
+                        f"• {html.escape(str(item['title']))} — "
+                        f"{html.escape(str(item['expected_date']))} · {source_label}"
+                    )
+            source_link = str(candidate.get("source_url") or "")
+            if source_link.startswith("https://"):
+                notice_lines.append(
+                    f'\n<a href="{html.escape(source_link, quote=True)}">Открыть публикацию</a>'
+                )
+            notice_text = "\n".join(notice_lines)[:3500]
+            for subscriber_id in self.store.list_reminder_subscribers():
+                try:
+                    await self.bot.send_message(
+                        subscriber_id,
+                        notice_text,
+                        parse_mode="HTML",
+                        disable_web_page_preview=True,
+                    )
+                except Exception as exc:
+                    log.info(
+                        "Could not send calendar update to subscribed chat %s: %s",
+                        subscriber_id,
+                        type(exc).__name__,
+                    )
 
         summary = ""
         try:
@@ -2500,12 +2789,83 @@ class NocturneApplication:
         )
         if created:
             log.info(
-                "Staged community post #%s from %s as candidate #%s (%s)",
-                message.message_id,
+                "Staged community post %s from %s as candidate #%s (%s)",
+                post_label,
                 source.source_id,
                 candidate_id,
                 candidate["category"],
             )
+
+    async def _run_public_community_feeds(self, interval_seconds: int = 15 * 60) -> None:
+        """Poll only the allowlisted public Telegram preview pages at a restrained interval."""
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+
+        timeout = aiohttp.ClientTimeout(total=22, connect=7)
+        cutoff_days = 21
+        while True:
+            try:
+                async with aiohttp.ClientSession(timeout=timeout) as session:
+                    for username in PUBLIC_TELEGRAM_FEEDS:
+                        source = resolve_community_channel(username)
+                        if source is None:
+                            continue
+                        try:
+                            posts = await fetch_public_telegram_posts(username, session)
+                            cutoff = datetime.now(ZoneInfo("Europe/Moscow")) - timedelta(days=cutoff_days)
+                            processed = 0
+                            for post in posts:
+                                published_text = str(post.get("published_at") or "")
+                                try:
+                                    published_at = datetime.fromisoformat(published_text)
+                                    if published_at.tzinfo is None:
+                                        published_at = published_at.replace(tzinfo=ZoneInfo("Europe/Moscow"))
+                                    else:
+                                        published_at = published_at.astimezone(ZoneInfo("Europe/Moscow"))
+                                except ValueError:
+                                    continue
+                                if published_at < cutoff:
+                                    continue
+                                candidate = build_channel_post_candidate(
+                                    username=username,
+                                    chat_id=0,
+                                    message_id=int(post["message_id"]),
+                                    text=str(post.get("text") or ""),
+                                    published_at=published_text,
+                                )
+                                if candidate is None:
+                                    continue
+                                if not self.store.claim_community_feed_post(
+                                    source.source_id,
+                                    int(post["message_id"]),
+                                    candidate["content_hash"],
+                                    published_text,
+                                ):
+                                    continue
+                                await self._process_community_candidate(
+                                    candidate,
+                                    source,
+                                    post_label=f"{username}/{post['message_id']}",
+                                )
+                                processed += 1
+                            log.info(
+                                "NOCTURNE_PUBLIC_FEED source=%s posts_seen=%d posts_processed=%d",
+                                source.source_id,
+                                len(posts),
+                                processed,
+                            )
+                        except Exception as exc:
+                            log.warning(
+                                "NOCTURNE_PUBLIC_FEED source=%s failed: %s",
+                                source.source_id,
+                                type(exc).__name__,
+                            )
+                        await asyncio.sleep(2)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("NOCTURNE public community feed poll failed")
+            await asyncio.sleep(max(300, int(interval_seconds)))
 
     async def _delete_panel_message(self, message: Message) -> None:
         """Delete a bot-owned inline panel so it does not remain as stale group UI."""
@@ -2595,6 +2955,41 @@ class NocturneApplication:
             caption=caption,
             **kwargs,
         )
+        fields = self._usage_chat_fields(message.chat)
+        if message.chat.type == "private" and message.from_user:
+            fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
+        self._emit_usage_event("reply_sent", **fields, message_kind="photo")
+
+    async def _maybe_send_context_sticker(self, message: Message, answer: str) -> None:
+        """Occasionally reuse a sticker already shared in this chat, never a foreign set."""
+        media = self.store.get_chat_media_settings(message.chat.id)
+        chance = float(media.get("sticker_chance", 0.05))
+        if not media.get("stickers_enabled", True) or chance <= 0 or random.random() >= chance:
+            return
+        text = str(answer or "").casefold()
+        if re.search(r"(?:груст|жаль|скуч|обид|тяжело|😔|💔)", text):
+            preferred = ("😔", "🥺", "💔", "😭")
+        elif re.search(r"(?:поздрав|побед|отличн|красав|супер|круто|🔥|❤️)", text):
+            preferred = ("😎", "🥳", "🔥", "❤️", "👍")
+        elif re.search(r"(?:думаю|возможно|провер|не уверен|🤔)", text):
+            preferred = ("🤔", "🧐", "🙄")
+        else:
+            preferred = ("🙂", "😉", "😏", "🦇")
+        stickers = self.store.list_chat_stickers(message.chat.id, preferred)
+        if not stickers:
+            return
+        selected = random.choice(stickers)
+        kwargs = {"chat_id": message.chat.id, "sticker": selected["file_id"]}
+        if message.message_thread_id:
+            kwargs["message_thread_id"] = message.message_thread_id
+        try:
+            await self.bot.send_sticker(**kwargs)
+            fields = self._usage_chat_fields(message.chat)
+            if message.chat.type == "private" and message.from_user:
+                fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
+            self._emit_usage_event("reply_sent", **fields, message_kind="sticker")
+        except Exception as exc:
+            log.debug("Could not send a learned NOCTURNE sticker: %s", type(exc).__name__)
 
 
     @staticmethod
@@ -2692,6 +3087,18 @@ class NocturneApplication:
     async def _handle_dialogue(self, message: Message) -> None:
         if not message.from_user or message.from_user.is_bot:
             return
+
+        if message.sticker:
+            try:
+                self.store.remember_chat_sticker(
+                    message.chat.id,
+                    message.sticker.file_id,
+                    message.sticker.emoji or "",
+                    message.sticker.set_name or "",
+                    limit=80,
+                )
+            except Exception as exc:
+                log.debug("Could not remember a chat sticker: %s", type(exc).__name__)
 
         user_text = (message.text or message.caption or "").strip()
         if not user_text:
@@ -2918,6 +3325,69 @@ class NocturneApplication:
             self.core_knowledge.format_context(core_query)
             if self.core_knowledge is not None else ""
         )
+
+        calendar_items: list[dict] = []
+        ranking_forecasts: list[dict] = []
+        event_forecasts: list[dict] = []
+        calendar_context = ""
+        if re.search(
+            r"(?:рейтин|ranking|ивент|событи|на этой неделе|на недел|"
+            r"что сейчас ид[её]т|что проходит|календар|следующ\w* ротац|"
+            r"завтра|послезавтра|предстоящ\w*|какие события)",
+            user_text,
+            re.IGNORECASE,
+        ):
+            calendar_items = self.store.list_game_calendar_items(limit=40)
+            ranking_forecasts = self.store.list_game_ranking_forecasts(limit=40)
+            event_forecasts = self.store.list_game_event_forecasts(limit=40)
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+            calendar_tz = ZoneInfo("Europe/Moscow")
+            current_time = datetime.now(calendar_tz)
+            calendar_lines = ["АКТУАЛЬНЫЕ РЕЙТИНГИ И СОБЫТИЯ ИЗ КАЛЕНДАРЯ NOCTURNE:"]
+            for item in calendar_items:
+                start = datetime.fromisoformat(str(item["starts_at"])).astimezone(calendar_tz)
+                end = datetime.fromisoformat(str(item["ends_at"])).astimezone(calendar_tz)
+                state = "идёт сейчас" if start <= current_time <= end else "предстоящее"
+                kind = "рейтинг" if item.get("item_type") == "ranking" else "событие"
+                certainty = (
+                    "наблюдение игрового интерфейса"
+                    if str(item.get("source_id") or "").startswith("in_game_ui_screenshot")
+                    else {
+                        "confirmed": "официальное объявление",
+                        "forecast": "прогноз игроков, не гарантия",
+                        "community": "наблюдение сообщества",
+                    }.get(str(item.get("confidence") or ""), "данные сообщества")
+                )
+                calendar_lines.append(
+                    f"- {kind}: {item['title']}; {state}; "
+                    f"{start:%d.%m.%Y %H:%M}–{end:%d.%m.%Y %H:%M} МСК; "
+                    f"{certainty}; источник: {item.get('source_url') or 'игровой интерфейс'}"
+                )
+            if ranking_forecasts:
+                calendar_lines.append("ПРОГНОЗЫ СЛЕДУЮЩЕЙ РОТАЦИИ РЕЙТИНГОВ И СОБЫТИЙ (НЕ ТОЧНОЕ РАСПИСАНИЕ):")
+                for item in ranking_forecasts:
+                    calendar_lines.append(
+                        f"- {item['source_id']}, позиция {item['position']}: {item['title']}; "
+                        f"прогноз игроков; опубликовано {item.get('published_at') or 'без даты'}; "
+                        f"источник: {item.get('source_url') or 'не указан'}"
+                    )
+            if event_forecasts:
+                calendar_lines.append("ОЖИДАЕМЫЕ СОБЫТИЯ С ДАТОЙ, НО БЕЗ ТОЧНОГО ВРЕМЕНИ:")
+                for item in event_forecasts:
+                    certainty = (
+                        "официальный анонс"
+                        if item.get("confidence") == "confirmed"
+                        else "сообщение сообщества"
+                    )
+                    calendar_lines.append(
+                        f"- {item['title']}; ожидаемая дата {item['expected_date']}; "
+                        f"{certainty}; опубликовано {item.get('published_at') or 'без даты'}; "
+                        f"источник: {item.get('source_url') or 'не указан'}"
+                    )
+            if calendar_items or ranking_forecasts or event_forecasts:
+                calendar_context = "\n".join(calendar_lines)
+
         core_facts: list[dict] = []
         core_relations: list[dict] = []
         if self.core_knowledge is not None:
@@ -2929,7 +3399,8 @@ class NocturneApplication:
                 format_game_domain_context(
                     user_text, docs, contextual_query=contextual_domain_query
                 ),
-                guide_context, wiki_context, wiki_relation_context, entity_context, calculator_context, core_context
+                guide_context, wiki_context, wiki_relation_context, entity_context,
+                calculator_context, core_context, calendar_context
             ) if part
         ]
         knowledge_context = "\n\n---\n\n".join(context_parts)
@@ -2985,10 +3456,18 @@ class NocturneApplication:
             personal_context=personal_context,
             web_context=web_context,
         )
+        system_prompt += (
+            "\n\nЭМОДЗИ В ОБЩЕНИИ: используй 0–2 уместных эмодзи, когда они "
+            "помогают передать реакцию или настроение. Не украшай ими каждый абзац и "
+            "не заменяй ими содержательный ответ."
+        )
         # Per-user style preferences are an overlay on answer presentation only.
         # They never mutate the shared character canon or Polina memory instructions.
-        user_preferences = self.store.get_user_preferences(message.from_user.id)
-        system_prompt += "\n\n" + format_user_preference_context(user_preferences)
+        user_preferences = (
+            self.store.get_user_preferences(message.from_user.id)
+            if is_private
+            else self.store.get_group_preferences(message.chat.id)
+        )
         if polina_public_triggered:
             system_prompt += (
                 "\n\nПУБЛИЧНАЯ ЛЕТОПИСЬ ПЕРСОНАЖА НОКТЮРНА: "
@@ -3023,6 +3502,13 @@ class NocturneApplication:
             if item_visual_context:
                 system_prompt += "\n\n" + item_visual_context
 
+        # Keep personal style controls last so later character/media context cannot override them.
+        preference_context = (
+            format_user_preference_context(user_preferences)
+            if is_private
+            else format_group_preference_context(user_preferences)
+        )
+        system_prompt += "\n\n" + preference_context
         conversation = [{"role": "system", "content": system_prompt}]
         for item in history:
             historical_content = item["content"]
@@ -3055,11 +3541,15 @@ class NocturneApplication:
         task = "vision" if image_data_url else (
             "reasoning" if REASONING_TERMS.search(user_text) else "chat"
         )
-        response_tokens = {"vision": 520, "reasoning": 680, "chat": 420}[task]
+        response_tokens = {
+            "short": {"vision": 320, "reasoning": 400, "chat": 260},
+            "normal": {"vision": 520, "reasoning": 680, "chat": 420},
+            "detailed": {"vision": 1050, "reasoning": 1500, "chat": 1100},
+        }.get(user_preferences.get("length", "normal"), {"vision": 520, "reasoning": 680, "chat": 420})[task]
         try:
             game_context_available = bool(
                 docs or wiki_facts or entity_context or calculator_context or core_context
-                or GAME_TERMS.search(guide_query) or polina_context
+                or calendar_context or GAME_TERMS.search(guide_query) or polina_context
             )
             use_expert_contract = bool(getattr(
                 self.settings, "expert_validation_enabled", True
@@ -3156,6 +3646,49 @@ class NocturneApplication:
                         "predicate": "live_search_excerpts",
                         "value": web_context,
                     })
+                for index, item in enumerate(calendar_items, start=1):
+                    observed_in_game = str(item.get("source_id") or "").startswith("in_game_ui_screenshot")
+                    offered_facts.append({
+                        "fact_id": f"calendar:{item['item_key']}",
+                        "status": "community",
+                        "predicate": f"current_game_{item.get('item_type', 'event')}_{index}",
+                        "value": {
+                            "title": item.get("title"),
+                            "starts_at": item.get("starts_at"),
+                            "ends_at": item.get("ends_at"),
+                            "confidence": "in_game_ui_observation" if observed_in_game else item.get("confidence"),
+                            "source_url": item.get("source_url"),
+                        },
+                    })
+                for index, item in enumerate(ranking_forecasts, start=1):
+                    offered_facts.append({
+                        "fact_id": f"ranking_forecast:{item['source_id']}:{item['position']}",
+                        "status": "community",
+                        "predicate": f"next_ranking_forecast_{index}",
+                        "value": {
+                            "position": item["position"],
+                            "title": item["title"],
+                            "published_at": item.get("published_at"),
+                            "source_url": item.get("source_url"),
+                            "confidence": "player_forecast",
+                        },
+                    })
+                for index, item in enumerate(event_forecasts, start=1):
+                    offered_facts.append({
+                        "fact_id": f"event_forecast:{item['source_id']}:{index}",
+                        "status": "official" if item.get("confidence") == "confirmed" else "community",
+                        "predicate": f"upcoming_date_only_event_{index}",
+                        "value": {
+                            "title": item["title"],
+                            "expected_date": item["expected_date"],
+                            "published_at": item.get("published_at"),
+                            "source_url": item.get("source_url"),
+                            "confidence": "official_date_only_announcement"
+                                if item.get("confidence") == "confirmed"
+                                else "community_date_only_announcement",
+                            "time_window": "not_published",
+                        },
+                    })
                 offered_facts.extend(core_facts)
                 if self.core_knowledge is not None:
                     offered_facts.extend(
@@ -3246,6 +3779,12 @@ class NocturneApplication:
         # Source links are available on explicit /sources request. Do not append
         # repetitive link cards to every conversational answer.
         answer = clean_assistant_answer(answer, allow_links=asks_for_sources(user_text))[:2600]
+        answer = apply_response_preferences(
+            answer, user_preferences, user_text=user_text
+        )
+        answer = apply_response_preferences(
+            answer, user_preferences, user_text=user_text
+        )
         if is_private or group_history_enabled or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
@@ -3332,8 +3871,44 @@ class NocturneApplication:
             lines.append("\nРешение за тобой. Посмотреть очередь можно через /memory.")
             await self._reply_message(message, "\n".join(lines)[:3000])
 
+        if not media_target:
+            await self._maybe_send_context_sticker(message, answer)
+
+    async def _usage_metrics_loop(self, interval_seconds: int = 6 * 60 * 60) -> None:
+        """Write aggregate product telemetry to server logs; there is no user-facing usage command."""
+        while True:
+            try:
+                summary = self.store.get_usage_summary(days=7)
+                payload = {
+                    "groups_seen": summary["groups_total"],
+                    "groups_active": summary["groups_active"],
+                    "groups_recent": summary["groups_seen_recently"],
+                    "private_users_pseudonymous": summary["private_users"],
+                    "lifetime": summary["lifetime"],
+                    "last_7_days": summary["recent"],
+                    "top_groups": summary["top_groups"],
+                }
+                log.info(
+                    "NOCTURNE_METRICS_SNAPSHOT %s",
+                    json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                )
+            except Exception:
+                log.exception("Could not write NOCTURNE metrics snapshot")
+            await asyncio.sleep(max(300, int(interval_seconds)))
+
     async def run(self) -> None:
         self.settings.validate_for_startup()
+        seeded_calendar_items = 0
+        for item in initial_in_game_calendar_observations():
+            try:
+                seeded_calendar_items += int(self.store.upsert_game_calendar_item(item))
+            except Exception:
+                log.exception("Could not seed an in-game calendar observation: %s", item.get("title"))
+        if seeded_calendar_items:
+            log.info(
+                "NOCTURNE_EVENT_RADAR seeded %d dated observations from the 20 Dec 2026 in-game screenshots",
+                seeded_calendar_items,
+            )
         if self.settings.core_v2_enabled:
             migration_applied = False
             backup_path_text = "not-needed"
@@ -3392,10 +3967,20 @@ class NocturneApplication:
         )
         await self.setup()
         sync_task = None
+        public_feed_task = None
         reminder_task = asyncio.create_task(
             run_reminder_loop(self.bot, self.store, log),
             name="nocturne-game-reminders",
         )
+        metrics_task = asyncio.create_task(
+            self._usage_metrics_loop(),
+            name="nocturne-internal-usage-metrics",
+        )
+        if getattr(self.settings, "community_feeds_enabled", True):
+            public_feed_task = asyncio.create_task(
+                self._run_public_community_feeds(),
+                name="nocturne-public-community-feeds",
+            )
         if self.settings.sync_enabled:
             sync_task = asyncio.create_task(
                 self.sync_engine.run_forever(
@@ -3425,9 +4010,14 @@ class NocturneApplication:
         finally:
             self.sync_engine.stop()
             reminder_task.cancel()
-            await asyncio.gather(reminder_task, return_exceptions=True)
+            metrics_task.cancel()
+            await asyncio.gather(reminder_task, metrics_task, return_exceptions=True)
             if sync_task:
+                self.sync_engine.stop()
                 await asyncio.gather(sync_task, return_exceptions=True)
+            if public_feed_task:
+                public_feed_task.cancel()
+                await asyncio.gather(public_feed_task, return_exceptions=True)
             self.store.close()
             await self.bot.session.close()
 

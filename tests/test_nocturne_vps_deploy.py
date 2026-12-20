@@ -20,6 +20,23 @@ class NocturneVpsDeployTests(unittest.TestCase):
             deploy.SUPPORTED_PREVIOUS_CORE_V2_RELEASES,
         )
 
+
+    def test_existing_vps_update_script_is_fast_forward_only_and_rollback_safe(self):
+        script = (Path(__file__).resolve().parents[1] / "deploy" / "update-nocturne-vps.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('REPO_BRANCH="integration/nocturne-unified-20261220"', script)
+        self.assertIn('git -C "${APP_DIR}" merge --ff-only "${NEW_SHA}"', script)
+        self.assertIn("PRAGMA integrity_check", script)
+        self.assertIn("rollback_on_error", script)
+        self.assertIn('git -C "${APP_DIR}" reset --hard "${PREVIOUS_SHA}"', script)
+        self.assertIn('systemctl stop "${SERVICE_NAME}"', script)
+        self.assertIn('systemctl start "${SERVICE_NAME}"', script)
+        self.assertIn('unittest discover -s tests -p "test_nocturne_*.py"', script)
+        self.assertIn('NOCTURNE_DATABASE_PATH=', script)
+        self.assertNotIn("install-nocturne-vps.sh | sudo bash", script)
+        self.assertNotIn("git reset --hard origin/", script)
+
     def test_parser_uses_last_top_level_json_document(self):
         output = (
             '{"migration":"applied","schema_version":7}\n'
