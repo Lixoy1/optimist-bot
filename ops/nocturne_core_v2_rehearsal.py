@@ -36,14 +36,11 @@ def parse_last_json(output: str, label: str) -> dict:
     for line in output.splitlines(keepends=True):
         if line.startswith("{"):
             try:
-                value, consumed = decoder.raw_decode(output[offset:])
+                value, _ = decoder.raw_decode(output[offset:])
             except json.JSONDecodeError:
                 value = None
-                consumed = 0
             if isinstance(value, dict):
                 documents.append(value)
-                offset += consumed
-                continue
         offset += len(line)
     if not documents:
         raise RuntimeError(f"{label}: command did not emit a top-level JSON object")
