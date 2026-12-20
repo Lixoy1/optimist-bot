@@ -33,6 +33,8 @@ class NocturnePersonalityPreservationTests(unittest.TestCase):
             "Серьёзный личный вопрос получает серьёзный ответ.",
             "Никогда не раскрывай приватную хронику",
             "Не заканчивай каждый ответ вопросом.",
+            "зелёными глазами",
+            "пусечка",
         ):
             with self.subTest(phrase=required):
                 self.assertIn(required, text)
@@ -41,6 +43,13 @@ class NocturnePersonalityPreservationTests(unittest.TestCase):
         for relative_path in PROTECTED_FILES:
             with self.subTest(path=relative_path):
                 self.assertTrue((ROOT / relative_path).is_file())
+
+    def test_public_polina_legend_keeps_emotional_depth_without_claiming_real_world_facts(self):
+        path = ROOT / "nocturne" / "docs" / "POLINA_LEGEND.md"
+        text = path.read_text(encoding="utf-8").casefold()
+        for required in ("зелёными глазами", "пусечка", "эмоциональный", "не ожидание возвращения"):
+            with self.subTest(phrase=required):
+                self.assertIn(required, text)
 
     def test_domain_tools_do_not_import_personality_or_private_memory(self):
         protected_modules = (
@@ -73,6 +82,7 @@ class NocturnePersonalityPreservationTests(unittest.TestCase):
             "75%", "15%", "10%",
             "not a help-desk script",
             "private Polina chronicle",
+            "green eyes",
             "must not replace who is speaking",
         ):
             with self.subTest(phrase=required):
