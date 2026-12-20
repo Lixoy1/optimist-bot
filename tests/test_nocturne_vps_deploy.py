@@ -95,21 +95,21 @@ class NocturneVpsDeployTests(unittest.TestCase):
 
     def test_service_unit_replaces_previous_runtime_override(self):
         original = (
-            "[Unit]\\nDescription=NOCTURNE\\n"
-            "[Service]\\nUser=optimist\\nGroup=optimist\\n"
-            "WorkingDirectory=/opt/nocturne/releases/old\\n"
-            "EnvironmentFile=/opt/nocturne/runtime-data/old/runtime-overrides.env\\n"
-            "ExecStart=/opt/nocturne/releases/old/.venv/bin/python -u /opt/nocturne/releases/old/nocturne_bot.py\\n"
-            "Restart=always\\n"
-            "[Install]\\nWantedBy=multi-user.target\\n"
+            "[Unit]\nDescription=NOCTURNE\n"
+            "[Service]\nUser=optimist\nGroup=optimist\n"
+            "WorkingDirectory=/opt/nocturne/releases/old\n"
+            "EnvironmentFile=/opt/nocturne/runtime-data/old/runtime-overrides.env\n"
+            "ExecStart=/opt/nocturne/releases/old/.venv/bin/python -u /opt/nocturne/releases/old/nocturne_bot.py\n"
+            "Restart=always\n"
+            "[Install]\nWantedBy=multi-user.target\n"
         )
         release = Path("/opt/nocturne/releases/new")
         runtime_env = Path("/opt/nocturne/runtime-data/new/runtime-overrides.env")
         updated = render_service_unit(original, release, runtime_env, "no")
         self.assertNotIn("/opt/nocturne/runtime-data/old/runtime-overrides.env", updated)
-        self.assertIn(f"EnvironmentFile={runtime_env}\\n", updated)
+        self.assertIn(f"EnvironmentFile={runtime_env}\n", updated)
         self.assertEqual(updated.count("EnvironmentFile="), 1)
-        self.assertIn(f"WorkingDirectory={release}\\n", updated)
+        self.assertIn(f"WorkingDirectory={release}\n", updated)
 
     def test_runtime_data_upgrade_carries_guides_and_private_data_forward(self):
         import tempfile
