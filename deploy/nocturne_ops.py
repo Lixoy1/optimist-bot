@@ -19,6 +19,9 @@ from pathlib import Path
 from typing import Sequence
 
 SERVICE = "nocturne"
+REHEARSAL_REPO = "https://github.com/Lixoy1/optimist-bot.git"
+REHEARSAL_BRANCH = "integration/nocturne-unified-20261220"
+REHEARSAL_COMMIT = "79a058be6320c4e028bdd8eb67fb6e6a1ff62527"
 APP_DIR = Path("/opt/nocturne")
 PYTHON = APP_DIR / "venv" / "bin" / "python"
 JOURNAL_LIMIT = 500
@@ -914,6 +917,100 @@ def backup_live_database() -> int:
     return 0
 
 
+
+def core_v2_rehearsal() -> int:
+    """Run the release migration/import pipeline on a disposable copy of the newest verified backup."""
+    backup_dir = Path("/var/backups/nocturne")
+    try:
+        candidates = [
+            path for path in backup_dir.glob("nocturne-live-*.sqlite3")
+            if path.is_file() and not path.is_symlink()
+        ]
+        if not candidates:
+            print("Rehearsal refused: no live backup file exists.")
+            return 2
+        backup = max(candidates, key=lambda path: path.stat().st_mtime_ns)
+        metadata = backup.lstat()
+        if (
+            not stat.S_ISREG(metadata.st_mode)
+            or metadata.st_uid != 0
+            or stat.S_IMODE(metadata.st_mode) != 0o600
+        ):
+            print("Rehearsal refused: newest backup is not root-owned mode 0600.")
+            return 2
+
+        git = Path("/usr/bin/git")
+        python = Path("/usr/bin/python3.12")
+        if not git.is_file() or not python.is_file():
+            print("Rehearsal refused: required system Git/Python executable is unavailable.")
+            return 2
+
+        with tempfile.TemporaryDirectory(
+            prefix="nocturne-core-v2-rehearsal-", dir="/var/tmp"
+        ) as temporary:
+            root = Path(temporary)
+            os.chmod(root, 0o700)
+            checkout = root / "repo"
+            clone = subprocess.run(
+                [
+                    str(git), "clone", "--quiet", "--depth", "1",
+                    "--single-branch", "--branch", REHEARSAL_BRANCH,
+                    REHEARSAL_REPO, str(checkout),
+                ],
+                check=False, capture_output=True, text=True, timeout=300,
+                errors="replace",
+                env={
+                    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/bin",
+                    "LC_ALL": "C", "HOME": str(root), "GIT_TERMINAL_PROMPT": "0",
+                },
+            )
+            if clone.returncode != 0:
+                print("Rehearsal failed: release checkout could not be downloaded.")
+                return 2
+            revision = subprocess.run(
+                [str(git), "-C", str(checkout), "rev-parse", "HEAD"],
+                check=False, capture_output=True, text=True, timeout=15,
+                errors="replace",
+                env={
+                    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/bin",
+                    "LC_ALL": "C", "HOME": str(root),
+                },
+            )
+            if revision.returncode != 0 or revision.stdout.strip() != REHEARSAL_COMMIT:
+                print("Rehearsal refused: release checkout commit differs from audited revision.")
+                return 2
+            script = checkout / "ops" / "nocturne_core_v2_rehearsal.py"
+            if not script.is_file():
+                print("Rehearsal refused: isolated rehearsal script is missing.")
+                return 2
+            print("Running Core v2 rehearsal against a disposable copy of " + backup.name)
+            result = subprocess.run(
+                [
+                    str(python), str(script),
+                    "--backup", str(backup),
+                    "--repo", str(checkout),
+                ],
+                check=False, capture_output=True, text=True, timeout=1200,
+                errors="replace",
+                env={
+                    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/bin",
+                    "LC_ALL": "C", "HOME": str(root), "PYTHONDONTWRITEBYTECODE": "1",
+                    "PYTHONNOUSERSITE": "1",
+                },
+            )
+            if result.stdout.strip():
+                print(result.stdout.strip())
+            if result.returncode != 0:
+                print("Rehearsal command failed with exit=" + str(result.returncode))
+                if result.stderr.strip():
+                    print("Rehearsal error: " + result.stderr.strip()[-3000:])
+                return 2
+            return 0
+    except Exception as exc:
+        print("Rehearsal failed: " + type(exc).__name__ + ".")
+        return 2
+
+
 def print_section(title: str) -> None:
     print(f"\n===== {title} =====")
 
@@ -924,6 +1021,8 @@ def main() -> int:
         requested_command = sys.argv[1].strip()
     if requested_command == "backup-live-db":
         return backup_live_database()
+    if requested_command == "rehearse-core-v2":
+        return core_v2_rehearsal()
     if requested_command not in {"", "diagnostics"}:
         print("Unsupported NOCTURNE operations command.")
         return 2
