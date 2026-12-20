@@ -1,0 +1,76 @@
+name: NOCTURNE Core v2 migration rehearsal
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "ops/nocturne-core-v2-rehearsal-trigger.txt"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nocturne-core-v2-rehearsal
+  cancel-in-progress: false
+
+jobs:
+  rehearsal:
+    name: Test release migration on disposable live-DB copy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate connection settings and prepare SSH
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.NOCTURNE_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
+        run: |
+          set -Eeuo pipefail
+          [[ -n "${SSH_PRIVATE_KEY}" ]] || { echo "::error::NOCTURNE_SSH_PRIVATE_KEY is missing."; exit 1; }
+          [[ -n "${SSH_KNOWN_HOSTS}" ]] || { echo "::error::NOCTURNE_KNOWN_HOSTS is missing."; exit 1; }
+          [[ -n "${SSH_HOST}" && "${SSH_HOST}" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::NOCTURNE_SSH_HOST is invalid."; exit 1; }
+          install -d -m 700 "${HOME}/.ssh"
+          if [[ "${SSH_PRIVATE_KEY}" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
+            printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/nocturne_ops"
+          else
+            printf '%s' "${SSH_PRIVATE_KEY}" | base64 --decode > "${HOME}/.ssh/nocturne_ops"
+          fi
+          printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
+          chmod 600 "${HOME}/.ssh/nocturne_ops" "${HOME}/.ssh/known_hosts"
+          ssh-keygen -y -f "${HOME}/.ssh/nocturne_ops" >/dev/null
+
+      - name: Rehearse Core v2 migration, catalogue and knowledge import
+        shell: bash
+        env:
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
+        run: |
+          set -Eeuo pipefail
+          output="$(ssh -F /dev/null -T \
+            -i "${HOME}/.ssh/nocturne_ops" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o PreferredAuthentications=publickey \
+            -o PasswordAuthentication=no \
+            -o KbdInteractiveAuthentication=no \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
+            -o ConnectTimeout=10 \
+            "nocturne-ops@@AT@@${SSH_HOST}" "rehearse-core-v2")"
+          printf '%s\n' "${output}"
+          grep -Fqx 'NOCTURNE Core v2 rehearsal completed.' <<< "${output}"
+          grep -Fqx 'schema_version=7' <<< "${output}"
+          grep -Fqx 'dampir_archive_import=passed' <<< "${output}"
+          grep -Fqx 'event_catalogue_import=passed' <<< "${output}"
+          grep -Fqx 'knowledge_package_dry_run=passed' <<< "${output}"
+          grep -Fqx 'curated_knowledge_import=passed' <<< "${output}"
+          grep -Fqx 'integrity_check=ok' <<< "${output}"
+          grep -Fqx 'foreign_key_violations=0' <<< "${output}"
+          grep -Fqx 'legacy_tables_preserved=true' <<< "${output}"
+          grep -Fqx 'legacy_schema_unchanged=true' <<< "${output}"
+          grep -Fqx 'legacy_row_counts_unchanged=true' <<< "${output}"
+          grep -Fqx 'staging_copy_removed=true' <<< "${output}"
+          grep -Fqx 'live_database_touched=false' <<< "${output}"
+          grep -Fqx 'live_service_touched=false' <<< "${output}"
