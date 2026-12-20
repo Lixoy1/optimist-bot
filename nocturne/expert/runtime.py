@@ -544,6 +544,7 @@ def _numeric_evidence_sets(
         "historical_estimate", "historical_workbook_estimate", "outdated",
         "unknown", "unverified", "unreviewed", "user_provided", "disputed",
     }
+    grounded_statuses = {"official", "community", "confirmed", "verified", "reviewed", "observed"}
     for fact in offered_facts:
         if not isinstance(fact, Mapping):
             continue
@@ -556,12 +557,12 @@ def _numeric_evidence_sets(
         if status == "hypothesis":
             provisional.update(values)
             hypotheses.update(values)
-        elif status in provisional_statuses:
+        elif status in provisional_statuses or status not in grounded_statuses:
             provisional.update(values)
         else:
             grounded.update(values)
     for calculation in offered_calculations:
-        if not isinstance(calculation, Mapping) or calculation.get("executable") is False:
+        if not isinstance(calculation, Mapping) or calculation.get("executable") is not True:
             continue
         grounded.update(extract_numbers(calculation.get("result")))
     provisional.difference_update(grounded)
@@ -577,6 +578,189 @@ def _plain_answer_numbers(text: str) -> set[str]:
         values.update(extract_numbers(without_list_marker))
     return values
 
+NUMERIC_TOPIC_STOPWORDS = {
+    "что", "как", "когда", "сколько", "почему", "зачем", "можно", "нужно",
+    "обычно", "примерно", "точный", "точно", "через", "после", "перед",
+    "также", "этот", "эта", "эти", "для", "при", "если", "или", "или",
+    "после", "потому", "поэтому", "который", "которая", "которые", "будет",
+    "день", "дня", "дней", "дни", "неделя", "недели", "недель",
+    "час", "часа", "часов", "минута", "минуты", "минут", "day", "days",
+    "week", "weeks", "hour", "hours", "minute", "minutes",
+}
+NUMERIC_TOPIC_EQUIVALENTS = {
+    "рейтинговое": {"ranking", "ranked", "leaderboard"},
+    "рейтинговый": {"ranking", "ranked", "leaderboard"},
+    "рейтинговая": {"ranking", "ranked", "leaderboard"},
+    "рейтингов": {"ranking", "ranked", "leaderboard"},
+    "рейтинг": {"ranking", "ranked", "leaderboard"},
+    "ranking": {"рейтинг", "рейтинговое", "рейтинговый", "рейтинговая"},
+    "ranked": {"рейтинг", "рейтинговое", "рейтинговый", "рейтинговая"},
+    "leaderboard": {"рейтинг", "рейтинговое", "рейтинговый"},
+    "событие": {"event", "events", "ивент"},
+    "события": {"event", "events", "ивент"},
+    "ивент": {"event", "events", "событие", "события"},
+    "event": {"событие", "события", "ивент"},
+    "events": {"событие", "события", "ивент"},
+    "рыбалка": {"fishing"},
+    "рыбалки": {"fishing"},
+    "fishing": {"рыбалка", "рыбалки"},
+    "гильдия": {"guild"},
+    "гильдии": {"guild"},
+    "гильдейский": {"guild"},
+    "guild": {"гильдия", "гильдии", "гильдейский"},
+    "арена": {"arena"},
+    "арене": {"arena"},
+    "arena": {"арена", "арене"},
+    "смотритель": {"warden", "wardens"},
+    "смотрители": {"warden", "wardens"},
+    "warden": {"смотритель", "смотрители"},
+    "wardens": {"смотритель", "смотрители"},
+    "талант": {"talent"},
+    "таланты": {"talent"},
+    "talent": {"талант", "таланты"},
+    "кровь": {"blood"},
+    "крови": {"blood"},
+    "blood": {"кровь", "крови"},
+    "нижний": {"underworld"},
+    "нижнем": {"underworld"},
+    "underworld": {"нижний", "нижнем"},
+    "господство": {"dominance"},
+    "господства": {"dominance"},
+    "dominance": {"господство", "господства"},
+    "престиж": {"prestige"},
+    "prestige": {"престиж"},
+}
+NUMERIC_UNIT_GROUPS = {
+    "time": {
+        "день", "дня", "дней", "дни", "неделя", "недели", "недель",
+        "час", "часа", "часов", "минута", "минуты", "минут",
+        "day", "days", "week", "weeks", "hour", "hours", "minute", "minutes",
+    },
+    "points": {
+        "очко", "очка", "очков", "балл", "балла", "баллов",
+        "point", "points", "score", "scores",
+    },
+    "percent": {"процент", "процента", "процентов", "percent", "percentage"},
+    "blood": {"кровь", "крови", "blood"},
+    "level": {"уровень", "уровня", "уровне", "level", "levels", "lv"},
+    "resource": {"ресурс", "ресурса", "ресурсов", "resource", "resources"},
+}
+
+
+def _numeric_topic_tokens(value: Any) -> set[str]:
+    tokens = set(re.findall(r"[a-zа-яё]{3,}", str(value or "").casefold()))
+    expanded = set(tokens)
+    for token in tokens:
+        expanded.update(NUMERIC_TOPIC_EQUIVALENTS.get(token, set()))
+    return expanded - NUMERIC_TOPIC_STOPWORDS
+
+
+def _numeric_unit_groups(value: Any) -> set[str]:
+    tokens = set(re.findall(r"[a-zа-яё]+", str(value or "").casefold()))
+    return {
+        group
+        for group, words in NUMERIC_UNIT_GROUPS.items()
+        if tokens & words
+    }
+
+
+def _numeric_claim_evidence_status(
+    claim: str,
+    number: str,
+    offered_facts: Sequence[Mapping[str, Any]],
+    offered_calculations: Sequence[Mapping[str, Any]],
+) -> str | None:
+    claim_tokens = _numeric_topic_tokens(claim)
+    if not claim_tokens:
+        return None
+    claim_units = _numeric_unit_groups(claim)
+    ranks = {"grounded": 0, "provisional": 1, "hypothesis": 2}
+    best_status: str | None = None
+
+    blocked = {"rejected", "restricted", "false", "invalid", "superseded_rejected"}
+    provisional_statuses = {
+        "archive_record", "archived", "historical", "historical_estimate",
+        "historical_workbook_estimate", "outdated", "unknown", "unverified",
+        "unreviewed", "user_provided", "disputed",
+    }
+    grounded_statuses = {"official", "community", "confirmed", "verified", "reviewed", "observed"}
+
+    for fact in offered_facts:
+        if not isinstance(fact, Mapping):
+            continue
+        status = str(fact.get("status") or "unknown").casefold()
+        if status in blocked:
+            continue
+        if status == "hypothesis":
+            evidence_status = "hypothesis"
+        elif status in provisional_statuses or status not in grounded_statuses:
+            evidence_status = "provisional"
+        else:
+            evidence_status = "grounded"
+
+        value = fact.get("value")
+        if isinstance(value, str):
+            segments = re.split(r"(?<=[.!?])\s+|\n+", value)
+        else:
+            segments = [json.dumps(value, ensure_ascii=False, default=str)]
+        predicate = str(fact.get("predicate") or "")
+        for segment in segments:
+            if number not in extract_numbers(segment):
+                continue
+            evidence_tokens = _numeric_topic_tokens(f"{predicate} {segment}")
+            if not (claim_tokens & evidence_tokens):
+                continue
+            evidence_units = _numeric_unit_groups(segment)
+            if claim_units and evidence_units and not (claim_units & evidence_units):
+                continue
+            if best_status is None or ranks[evidence_status] < ranks[best_status]:
+                best_status = evidence_status
+                if best_status == "grounded":
+                    return best_status
+
+    for calculation in offered_calculations:
+        if not isinstance(calculation, Mapping) or calculation.get("executable") is not True:
+            continue
+        result = calculation.get("result")
+        segments = re.split(r"(?<=[.!?])\s+|\n+", str(result or ""))
+        calculation_label = str(calculation.get("calculation_id") or "")
+        for segment in segments:
+            if number not in extract_numbers(segment):
+                continue
+            evidence_tokens = _numeric_topic_tokens(f"{calculation_label} {segment}")
+            if not (claim_tokens & evidence_tokens):
+                continue
+            evidence_units = _numeric_unit_groups(segment)
+            if claim_units and evidence_units and not (claim_units & evidence_units):
+                continue
+            return "grounded"
+
+    return best_status
+
+
+def _numeric_answer_support_statuses(
+    text: str,
+    offered_facts: Sequence[Mapping[str, Any]],
+    offered_calculations: Sequence[Mapping[str, Any]],
+) -> tuple[set[str], set[str], set[str]]:
+    unsupported: set[str] = set()
+    provisional: set[str] = set()
+    hypotheses: set[str] = set()
+    for chunk in re.split(r"(?<=[.!?])\s+|\n+", str(text or "")):
+        claim = re.sub(r"^\s*\d+[.)]\s+", "", chunk).strip()
+        for number in extract_numbers(claim):
+            status = _numeric_claim_evidence_status(
+                claim, number, offered_facts, offered_calculations
+            )
+            if status is None:
+                unsupported.add(number)
+            elif status == "hypothesis":
+                hypotheses.add(number)
+            elif status == "provisional":
+                provisional.add(number)
+    return unsupported, provisional, hypotheses
+
+
 
 def _extract_plain_answer(raw: Any) -> str:
     parsed = _parse_envelope(raw) if isinstance(raw, str) else raw
@@ -591,6 +775,8 @@ def _clean_natural_answer(
     allowed_numbers: set[str],
     offered_memories: Sequence[str] = (),
     allow_source_attribution: bool = False,
+    offered_facts: Sequence[Mapping[str, Any]] | None = None,
+    offered_calculations: Sequence[Mapping[str, Any]] = (),
 ) -> tuple[str, list[str]]:
     """Remove only unsafe/unsupported fragments while preserving useful advice."""
     warnings: list[str] = []
@@ -632,7 +818,17 @@ def _clean_natural_answer(
                     continue
         part_for_numbers = re.sub(r"^\s*\d+[.)]\s+", "", part)
         numbers = extract_numbers(part_for_numbers)
-        if numbers - allowed_numbers:
+        unsupported_numbers = numbers - allowed_numbers
+        if offered_facts is not None:
+            for number in numbers:
+                if _numeric_claim_evidence_status(
+                    part_for_numbers,
+                    number,
+                    offered_facts,
+                    offered_calculations,
+                ) is None:
+                    unsupported_numbers.add(number)
+        if unsupported_numbers:
             removed_numbers = True
             continue
         if not personal_allowed and PERSONAL_MEMORY_MENTION_RE.search(part):
@@ -697,8 +893,10 @@ async def _complete_natural_language_reply(
     )
     answer = _extract_plain_answer(raw)
     answer_numbers = _plain_answer_numbers(answer)
-    unsupported = answer_numbers - grounded - provisional
-    unqualified_hypotheses = bool(answer_numbers & hypotheses) and not HEDGE_RE.search(answer)
+    unsupported, provisional_in_answer, hypotheses_in_answer = _numeric_answer_support_statuses(
+        answer, offered_facts, offered_calculations
+    )
+    unqualified_hypotheses = bool(hypotheses_in_answer) and not HEDGE_RE.search(answer)
 
     attempts = 1
     fence = chr(96) * 3
@@ -746,10 +944,12 @@ async def _complete_natural_language_reply(
         allowed_numbers=allowed_numbers,
         offered_memories=offered_memories,
         allow_source_attribution=show_sources,
+        offered_facts=offered_facts,
+        offered_calculations=offered_calculations,
     )
-    remaining_numbers = _plain_answer_numbers(cleaned)
-    weak_numbers_used = remaining_numbers & provisional
-    hypothesis_numbers_used = remaining_numbers & hypotheses
+    _, weak_numbers_used, hypothesis_numbers_used = _numeric_answer_support_statuses(
+        cleaned, offered_facts, offered_calculations
+    )
 
     if hypothesis_numbers_used and not HEDGE_RE.search(cleaned):
         cleaned = "Это предварительная оценка, а не гарантированное значение: " + cleaned

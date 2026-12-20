@@ -162,6 +162,23 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Летучие мыши (Bats)", prompt)
         self.assertIn("Английское название давай в скобках", prompt)
 
+
+    def test_unknown_fact_status_is_provisional_and_unexecutable_calculation_is_ignored(self):
+        facts = [{
+            "fact_id": "guide:unknown",
+            "status": "new_unmapped_status",
+            "predicate": "fishing guide",
+            "value": "Fishing opens after 9 days.",
+        }]
+        grounded, provisional, hypotheses = _numeric_evidence_sets(
+            facts,
+            [{"calculation_id": "calc:test", "result": "Fishing needs 42 blood."}],
+        )
+        self.assertNotIn("9", grounded)
+        self.assertIn("9", provisional)
+        self.assertNotIn("42", grounded)
+        self.assertFalse(hypotheses)
+
     def test_community_guide_numbers_are_working_evidence_not_auto_provisional(self):
         facts = [{
             "fact_id": "guide:ranking",
@@ -582,6 +599,49 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Не хочу выдавать предположение", result.text)
         self.assertEqual(len(llm.calls), 3)
         self.assertIn("generic_numeric_refusal_removed", result.warnings)
+
+    async def test_natural_language_numbers_are_bound_to_matching_game_topic(self):
+        guide = {
+            "fact_id": "guide:fishing",
+            "status": "community",
+            "predicate": "fishing event guide",
+            "value": "Fishing usually opens after 7 days.",
+        }
+        answer = (
+            "Рыбалка обычно открывается через 7 дней. "
+            "На Арене награда составляет 7 очков."
+        )
+        llm = FakeLLM([answer, answer])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Когда открывается рыбалка?"}],
+            offered_facts=[guide],
+            natural_language=True,
+        )
+        self.assertIn("Рыбалка обычно открывается через 7 дней", result.text)
+        self.assertNotIn("На Арене", result.text)
+        self.assertIn("unsupported_numeric_sentences_removed", result.warnings)
+
+    async def test_natural_language_numbers_reject_unit_mismatch_even_on_same_topic(self):
+        guide = {
+            "fact_id": "guide:fishing",
+            "status": "community",
+            "predicate": "fishing event guide",
+            "value": "Fishing usually opens after 7 days.",
+        }
+        answer = "Рыбалка обычно открывается через 7 очков."
+        llm = FakeLLM([answer, answer, "Проверь расписание события в игре и ориентируйся на фактическое открытие."])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Когда открывается рыбалка?"}],
+            offered_facts=[guide],
+            natural_language=True,
+        )
+        self.assertNotIn("7 очков", result.text)
+        self.assertIn("расписание события", result.text)
+
 
 if __name__ == "__main__":
     unittest.main()

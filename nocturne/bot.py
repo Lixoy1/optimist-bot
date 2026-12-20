@@ -3054,7 +3054,7 @@ class NocturneApplication:
                         offered_relations.append(relation)
                         seen_relation_ids.add(relation_id)
                 offered_calculations = (
-                    [{"calculation_id": "calculator:current", "result": calculator_context}]
+                    [{"calculation_id": "calculator:current", "executable": True, "method": "deterministic_local_calculator", "result": calculator_context}]
                     if calculator_context else []
                 )
                 offered_memories = (
