@@ -85,6 +85,54 @@ class NocturneOperationsStoreTests(unittest.TestCase):
             "academy_vampires", 700, "hash-v2", "2026-12-20T15:00:00+00:00"
         ))
 
+
+    def test_date_only_event_forecasts_are_persisted_without_a_time_window(self):
+        forecasts = [{
+            "title": "Властители Неба",
+            "expected_date": "2026-12-21",
+            "confidence": "community",
+        }]
+        self.assertTrue(self.store.replace_game_event_forecasts(
+            "academy_vampires",
+            "https://t.me/academyvam/103",
+            "2026-12-20T18:16:00+03:00",
+            forecasts,
+        ))
+        self.assertFalse(self.store.replace_game_event_forecasts(
+            "academy_vampires",
+            "https://t.me/academyvam/103",
+            "2026-12-20T18:16:00+03:00",
+            forecasts,
+        ))
+        result = self.store.list_game_event_forecasts(source_id="academy_vampires")
+        self.assertEqual(result[0]["title"], "Властители Неба")
+        self.assertEqual(result[0]["expected_date"], "2026-12-21")
+        self.assertNotIn("starts_at", result[0])
+        self.assertNotIn("ends_at", result[0])
+
+    def test_updated_date_only_event_forecast_replaces_its_expected_date(self):
+        first = [{
+            "title": "Властители Неба",
+            "expected_date": "2026-12-21",
+            "confidence": "community",
+        }]
+        second = [{
+            "title": "Властители Неба",
+            "expected_date": "2026-12-22",
+            "confidence": "community",
+        }]
+        self.assertTrue(self.store.replace_game_event_forecasts(
+            "academy_vampires", "https://t.me/academyvam/103",
+            "2026-12-20T18:16:00+03:00", first,
+        ))
+        self.assertTrue(self.store.replace_game_event_forecasts(
+            "academy_vampires", "https://t.me/academyvam/103",
+            "2026-12-20T18:16:00+03:00", second,
+        ))
+        result = self.store.list_game_event_forecasts(source_id="academy_vampires")
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["expected_date"], "2026-12-22")
+
     def test_ranking_forecasts_replace_old_rotation_without_dates(self):
         first = [
             {"position": 1, "title": "Рост таланта"},
