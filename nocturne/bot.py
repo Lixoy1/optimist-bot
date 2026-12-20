@@ -59,6 +59,37 @@ from .translation import (
 from .preferences import (
     DEFAULT_USER_PREFERENCES,
     PREFERENCE_LABELS,
+ 
+ 
+ 
+ 
+a
+p
+p
+l
+y
+_
+r
+e
+s
+p
+o
+n
+s
+e
+_
+p
+r
+e
+f
+e
+r
+e
+n
+c
+e
+s
+,
     format_user_preference_context,
 )
 from .conversation import is_contextual_followup, resolve_media_target
@@ -433,9 +464,6 @@ class NocturneApplication:
                 BotCommand(command="help", description="Что умеет Ноктюрн"),
                 BotCommand(command="settings", description="Настроить манеру общения"),
                 BotCommand(command="reminders", description="Игровые напоминания"),
-                BotCommand(command="bag", description="Книги, свитки и предметы"),
-                BotCommand(command="guide", description="Найти игровой совет или гайд"),
-                BotCommand(command="learn", description="Источники и новые материалы"),
             ],
             scope=BotCommandScopeAllPrivateChats(),
         )
@@ -611,9 +639,7 @@ class NocturneApplication:
                     "/start — главное меню\\n"
                     "/settings — мат, манера, юмор и длина ответа\\n"
                     "/reminders — включить игровые напоминания\\n"
-                    "/bag — книги, свитки и предметы\\n"
-                    "/guide тема — найти гайд\\n"
-                    "/learn — источники и новые материалы\\n\\n"
+                    "Предметы, артефакты и игровые механики можно искать обычными вопросами.\\n\\n"
                     "Технические команды и управление базой остаются доступны администраторам, "
                     "но не мешают обычному меню. Можно просто писать мне без команд."
                 )
@@ -625,6 +651,7 @@ class NocturneApplication:
 
         @self.dispatcher.message(Command("settings"))
         async def settings_command(message: Message) -> None:
+            log.info("NOCTURNE_SETTINGS_HANDLER chat_type=%s", message.chat.type)
             if message.chat.type in {"group", "supergroup"}:
                 if not message.from_user:
                     return
@@ -661,6 +688,13 @@ class NocturneApplication:
                 await self._delete_command_message(message)
                 return
             preferences = self.store.get_user_preferences(message.from_user.id) if message.from_user else dict(DEFAULT_USER_PREFERENCES)
+            if message.from_user:
+                self._emit_usage_event(
+                    "settings_opened",
+                    **self._usage_chat_fields(message.chat),
+                    user_ref=self._usage_user_ref(int(message.from_user.id)) if message.chat.type == "private" else "",
+                    source="command",
+                )
             await self._reply_message(
                 message,
                 self._settings_text(preferences),
@@ -705,6 +739,12 @@ class NocturneApplication:
                 await query.answer("Личные настройки доступны только в личном чате.", show_alert=True)
                 return
             if message.chat.type != "private":
+            if action in {"reminders-on", "reminders-off"}:
+                enabled = action == "reminders-on"
+                self.store.set_reminder_subscription(message.chat.id, enabled)
+                await query.answer("Напоминания включены" if enabled else "Напоминания выключены")
+                await self._delete_panel_message(message)
+                return
                 await query.answer()
                 return
             await query.answer()
@@ -714,6 +754,12 @@ class NocturneApplication:
                     reply_markup=self._main_menu_keyboard(),
                 )
             elif action == "settings":
+                self._emit_usage_event(
+                    "settings_opened",
+                    **self._usage_chat_fields(message.chat),
+                    user_ref=self._usage_user_ref(int(query.from_user.id)),
+                    source="inline_menu",
+                )
                 preferences = self.store.get_user_preferences(query.from_user.id)
                 await message.edit_text(
                     self._settings_text(preferences),
@@ -725,21 +771,12 @@ class NocturneApplication:
                     self._reminders_text(message.chat.id),
                     reply_markup=self._reminders_keyboard(enabled),
                 )
-            elif action in {"reminders-on", "reminders-off"}:
-                enabled = action == "reminders-on"
-                self.store.set_reminder_subscription(message.chat.id, enabled)
-                await message.edit_text(
-                    self._reminders_text(message.chat.id),
-                    reply_markup=None,
-                )
             elif action == "help":
                 await message.edit_text(
                     "<b>Помощь</b>\\n"
                     "/settings — настройки подачи\\n"
                     "/reminders — игровые уведомления\\n"
-                    "/bag — предметы и книги\\n"
-                    "/guide тема — поиск гайда\\n"
-                    "/learn — источники и пополнение базы\\n\\n"
+                    "Предметы, артефакты и игровые механики можно искать обычными вопросами. "
                     "Игровые вопросы можно просто писать сообщением.",
                     reply_markup=self._main_menu_keyboard(),
                 )
@@ -833,6 +870,13 @@ class NocturneApplication:
             try:
                 preferences = self.store.set_user_preference(
                     query.from_user.id, parts[1], parts[2]
+                self._emit_usage_event(
+                    "preference_changed",
+                    chat_type="private",
+                    user_ref=self._usage_user_ref(int(query.from_user.id)),
+                    preference=parts[1],
+                    value=parts[2],
+                )
                 )
             except ValueError as exc:
                 await query.answer(str(exc), show_alert=True)
@@ -2292,8 +2336,7 @@ class NocturneApplication:
                 InlineKeyboardButton(text="⏰ Напоминания", callback_data="menu:reminders"),
             ],
             [
-                InlineKeyboardButton(text="❔ Помощь", callback_data="menu:help"),
-                InlineKeyboardButton(text="📚 База знаний", callback_data="menu:learn"),
+            [InlineKeyboardButton(text="❔ Помощь", callback_data="menu:help")],
             ],
         ])
 
@@ -2393,39 +2436,13 @@ class NocturneApplication:
         ])
 
     def _learn_text(self) -> str:
-        connected = {
-            str(item.get("source_id")): item
-            for item in self.store.list_community_feed_channels()
-            if item.get("enabled")
-        }
-        pending = self.store.count_knowledge_candidates("pending")
-        lines = [
-            "<b>Живые игровые источники</b>",
-            "Новые публикации попадают в очередь как краткие пересказы с датой и ссылкой. "
-            "В основную поисковую базу они идут только после проверки и одобрения.",
-            "",
-        ]
-        for username, source in (
-            ("academyvam", COMMUNITY_CHANNELS["academyvam"]),
-            ("dampirology", COMMUNITY_CHANNELS["dampirology"]),
-            ("gov_announcements", COMMUNITY_CHANNELS["gov_announcements"]),
-        ):
-            state = "🟢 подключён" if source.source_id in connected else "⚪ пока не подключён"
-            lines.append(
-                f"• <b>{html.escape(source.title)}</b> (@{html.escape(username)}) — {state}"
-            )
-        lines.extend([
-            "",
-            f"Материалы ожидают проверки: <b>{pending}</b>.",
-            "Чтобы получать новые посты, добавь Ноктюрна в нужный Telegram-канал администратором "
-            "без права публикации, редактирования или удаления постов. Когда Telegram пришлёт "
-            "первую публикацию, канал появится как подключённый.",
-            "Прогнозы игроков останутся прогнозами; советы — советами сообщества. "
-            "Ничего не становится подтверждённой механикой автоматически.",
-            "",
-            "Администратор может проверить очередь командой <code>/review</code>.",
-        ])
-        return "\n".join(lines)
+        return (
+            "<b>Игровая база Ноктюрна</b>\\n\\n"
+            "Внутри собраны игровые механики, предметы, артефакты, события и практические "
+            "руководства сообщества. Материалы пополняются и проверяются служебно.\\n\\n"
+            "Ничего подключать или настраивать не нужно — просто спроси о нужной механике "
+            "или пришли скриншот."
+        )
 
     async def _ingest_community_channel_post(self, message: Message, *, edited: bool = False) -> None:
         source = resolve_community_channel(message.chat.username)
@@ -2988,7 +3005,6 @@ class NocturneApplication:
         # Per-user style preferences are an overlay on answer presentation only.
         # They never mutate the shared character canon or Polina memory instructions.
         user_preferences = self.store.get_user_preferences(message.from_user.id)
-        system_prompt += "\n\n" + format_user_preference_context(user_preferences)
         if polina_public_triggered:
             system_prompt += (
                 "\n\nПУБЛИЧНАЯ ЛЕТОПИСЬ ПЕРСОНАЖА НОКТЮРНА: "
@@ -3023,6 +3039,8 @@ class NocturneApplication:
             if item_visual_context:
                 system_prompt += "\n\n" + item_visual_context
 
+        # Keep personal style controls last so later character/media context cannot override them.
+        system_prompt += "\\n\\n" + format_user_preference_context(user_preferences)
         conversation = [{"role": "system", "content": system_prompt}]
         for item in history:
             historical_content = item["content"]
@@ -3055,7 +3073,11 @@ class NocturneApplication:
         task = "vision" if image_data_url else (
             "reasoning" if REASONING_TERMS.search(user_text) else "chat"
         )
-        response_tokens = {"vision": 520, "reasoning": 680, "chat": 420}[task]
+        response_tokens = {
+            "short": {"vision": 320, "reasoning": 400, "chat": 260},
+            "normal": {"vision": 520, "reasoning": 680, "chat": 420},
+            "detailed": {"vision": 1050, "reasoning": 1500, "chat": 1100},
+        }.get(user_preferences.get("length", "normal"), {"vision": 520, "reasoning": 680, "chat": 420})[task]
         try:
             game_context_available = bool(
                 docs or wiki_facts or entity_context or calculator_context or core_context
@@ -3246,6 +3268,9 @@ class NocturneApplication:
         # Source links are available on explicit /sources request. Do not append
         # repetitive link cards to every conversational answer.
         answer = clean_assistant_answer(answer, allow_links=asks_for_sources(user_text))[:2600]
+        answer = apply_response_preferences(
+            answer, user_preferences, user_text=user_text
+        )
         if is_private or group_history_enabled or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
