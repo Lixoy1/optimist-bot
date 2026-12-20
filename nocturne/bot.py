@@ -633,53 +633,6 @@ class NocturneApplication:
         async def calendar_command(message: Message) -> None:
             await self._reply_message(message, self._calendar_text())
 
-        @self.dispatcher.message(Command("usage"))
-        async def usage_command(message: Message) -> None:
-            if not self._is_sync_admin(message):
-                await self._reply_message(message, self._admin_denied_text())
-                return
-            summary = self.store.get_usage_summary(days=7)
-            lifetime = summary["lifetime"]
-            recent = summary["recent"]
-            lines = [
-                "<b>NOCTURNE · ИСПОЛЬЗОВАНИЕ</b>",
-                "",
-                f"Групп, замеченных счётчиком: <b>{summary['groups_total']}</b>",
-                f"Групп с активным подключением: <b>{summary['groups_active']}</b>",
-                f"Групп с обращениями за 7 дней: <b>{summary['groups_seen_recently']}</b>",
-                f"Личных пользователей, писавших боту: <b>{summary['private_users']}</b>",
-                "",
-                "<b>За всё время</b>",
-                f"Личные обращения: {lifetime['private_requests']}",
-                f"Групповые обращения: {lifetime['group_requests']}",
-                f"Отправленные ответы/сообщения: {lifetime['replies']}",
-                "",
-                "<b>За последние 7 дней</b>",
-                f"Личные обращения: {recent['private_requests']}",
-                f"Групповые обращения: {recent['group_requests']}",
-                f"Отправленные ответы/сообщения: {recent['replies']}",
-                "",
-                "<b>Где Ноктюрн работал на этой неделе</b>",
-            ]
-            if summary["top_groups"]:
-                for group in summary["top_groups"][:8]:
-                    title = html.escape(str(group.get("title") or "Группа без названия"))
-                    username = str(group.get("username") or "").strip()
-                    suffix = f" · @{html.escape(username)}" if username else ""
-                    lines.append(
-                        f"• <b>{title}</b>{suffix}: "
-                        f"{int(group.get('requests') or 0)} обращ. / "
-                        f"{int(group.get('replies') or 0)} ответов"
-                    )
-            else:
-                lines.append("Пока нет групповых обращений за выбранный период.")
-            lines.extend([
-                "",
-                "Счётчик хранит только агрегаты и псевдонимные ключи личных пользователей. "
-                "Тексты сообщений и Telegram ID участников в статистику не записываются.",
-            ])
-            await self._reply_message(message, "\n".join(lines)[:3900])
-
         @self.dispatcher.message(Command("settings"))
         async def settings_command(message: Message) -> None:
             log.info("NOCTURNE_SETTINGS_HANDLER chat_type=%s", message.chat.type)
@@ -3664,6 +3617,28 @@ class NocturneApplication:
         if not media_target:
             await self._maybe_send_context_sticker(message, answer)
 
+    async def _usage_metrics_loop(self, interval_seconds: int = 6 * 60 * 60) -> None:
+        """Write aggregate product telemetry to server logs; there is no user-facing usage command."""
+        while True:
+            try:
+                summary = self.store.get_usage_summary(days=7)
+                payload = {
+                    "groups_seen": summary["groups_total"],
+                    "groups_active": summary["groups_active"],
+                    "groups_recent": summary["groups_seen_recently"],
+                    "private_users_pseudonymous": summary["private_users"],
+                    "lifetime": summary["lifetime"],
+                    "last_7_days": summary["recent"],
+                    "top_groups": summary["top_groups"],
+                }
+                log.info(
+                    "NOCTURNE_METRICS_SNAPSHOT %s",
+                    json.dumps(payload, ensure_ascii=False, sort_keys=True),
+                )
+            except Exception:
+                log.exception("Could not write NOCTURNE metrics snapshot")
+            await asyncio.sleep(max(300, int(interval_seconds)))
+
     async def run(self) -> None:
         self.settings.validate_for_startup()
         if self.settings.core_v2_enabled:
@@ -3728,6 +3703,10 @@ class NocturneApplication:
             run_reminder_loop(self.bot, self.store, log),
             name="nocturne-game-reminders",
         )
+        metrics_task = asyncio.create_task(
+            self._usage_metrics_loop(),
+            name="nocturne-internal-usage-metrics",
+        )
         if self.settings.sync_enabled:
             sync_task = asyncio.create_task(
                 self.sync_engine.run_forever(
@@ -3757,7 +3736,8 @@ class NocturneApplication:
         finally:
             self.sync_engine.stop()
             reminder_task.cancel()
-            await asyncio.gather(reminder_task, return_exceptions=True)
+            metrics_task.cancel()
+            await asyncio.gather(reminder_task, metrics_task, return_exceptions=True)
             if sync_task:
                 await asyncio.gather(sync_task, return_exceptions=True)
             self.store.close()
