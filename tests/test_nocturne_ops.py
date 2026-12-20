@@ -430,6 +430,14 @@ def test_safe_user_allowlist_accepts_service_account_names():
     assert not ops._SAFE_USER_RE.fullmatch("root;id")
     assert not ops._SAFE_USER_RE.fullmatch("")
 
+
+def test_ops_command_line_accepts_explicit_core_v2_rehearsal(monkeypatch):
+    monkeypatch.delenv("SSH_ORIGINAL_COMMAND", raising=False)
+    monkeypatch.setattr(ops.sys, "argv", ["nocturne-ops", "rehearse-core-v2"])
+    monkeypatch.setattr(ops, "core_v2_rehearsal", lambda: 0)
+    assert ops.main() == 0
+
+
 def test_create_sqlite_backup_is_wal_safe_verified_and_private(tmp_path):
     import sqlite3
     import stat
