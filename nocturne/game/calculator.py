@@ -5,6 +5,7 @@ kept separate and are always labelled estimates. No cost interpolation is perfor
 """
 from __future__ import annotations
 
+import html
 import json
 import math
 import re
