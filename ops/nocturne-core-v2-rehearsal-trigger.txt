@@ -2,5 +2,5 @@ Run the pinned NOCTURNE Core v2 migration rehearsal against the latest verified 
 release_commit=fa118b1f083377625ea0b2145aa1e8b3599a51fe
 backup_path=/var/backups/nocturne/nocturne-live-20261220T162307Z-156274.sqlite3
 backup_sha256=714d26deff2f85843656c58e960e6203f4a140043cbe23ab3ffcec3a77d0763e
-requested_at=2026-12-20T16:23:15Z
-purpose=pre-conversation-intelligence-production-release
+requested_at=2026-12-20T16:28:30Z
+purpose=retry-after-helper-refresh
