@@ -1,1 +1,1 @@
-deployment workflow trigger is intentionally inert until an audited release is pinned
+authorized production deployment trigger 2026-12-20T15:29:45.010Z
