@@ -397,5 +397,43 @@ class PlayerContextFreshnessTests(unittest.TestCase):
         self.assertNotIn("СТАРЫЙ СНИМОК", context)
 
 
+class UsageTelemetryPrivacyTests(unittest.TestCase):
+    def test_private_user_reference_is_stable_and_not_the_telegram_id(self):
+        app = NocturneApplication.__new__(NocturneApplication)
+        app.settings = SimpleNamespace(telegram_token="test-bot-secret")
+        app.bot = SimpleNamespace(token="test-bot-secret")
+
+        first = app._usage_user_ref(123456789)
+        second = app._usage_user_ref(123456789)
+
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), 16)
+        self.assertNotEqual(first, "123456789")
+
+    def test_group_usage_fields_identify_group_but_not_participants(self):
+        chat = SimpleNamespace(
+            id=-1001234567890, type="supergroup",
+            title="Vampire Guild", username="vampire_guild",
+        )
+
+        fields = NocturneApplication._usage_chat_fields(chat)
+
+        self.assertEqual(fields["chat_type"], "supergroup")
+        self.assertEqual(fields["chat_id"], -1001234567890)
+        self.assertEqual(fields["chat_title"], "Vampire Guild")
+        self.assertEqual(fields["chat_username"], "vampire_guild")
+        self.assertNotIn("user_id", fields)
+        self.assertNotIn("username_member", fields)
+
+    def test_private_usage_fields_do_not_include_chat_or_message_content(self):
+        chat = SimpleNamespace(id=123456789, type="private")
+
+        fields = NocturneApplication._usage_chat_fields(chat)
+
+        self.assertEqual(fields, {"chat_type": "private"})
+        self.assertNotIn("chat_id", fields)
+        self.assertNotIn("text", fields)
+
+
 if __name__ == "__main__":
     unittest.main()
