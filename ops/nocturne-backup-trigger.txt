@@ -1,3 +1,4 @@
-Create a fresh WAL-safe local backup of the active NOCTURNE SQLite database before Core v2 rehearsal. No migration or service restart.
-requested_at=2026-12-20T12:00:00+01:00
-run=pre-core-v2-rehearsal-464f90a3b2ec08b26db0f153c037dbb4909ef327
+Create a fresh WAL-safe local backup of the active NOCTURNE SQLite database before deploying conversational intelligence release. Do not migrate or restart the live service.
+release_commit=fa118b1f083377625ea0b2145aa1e8b3599a51fe
+requested_at=2026-12-20T16:22:30Z
+purpose=pre-conversation-intelligence-production-release
