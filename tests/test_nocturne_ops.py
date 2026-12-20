@@ -393,3 +393,30 @@ def test_sqlite_schema_summary_is_read_only_and_reports_only_schema_metadata(tmp
     assert "messages" in result["tables"]
     assert "PRIVATE USER MESSAGE" not in repr(result)
     assert after == before
+
+
+def test_process_environment_summary_reads_only_allowlisted_dotenv_values(tmp_path):
+    proc = tmp_path / "321"
+    proc.mkdir()
+    (proc / "environ").write_bytes(b"PROCESS_FLAG=private\0")
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "NOCTURNE_DATA_DIR=/opt/nocturne/data\n"
+        "NOCTURNE_DATABASE_PATH=/opt/nocturne/data/nocturne.sqlite3\n"
+        "NOCTURNE_CORE_V2_ENABLED=false\n"
+        "NOCTURNE_BOT_TOKEN=123456:NEVER-PRINT\n"
+        "UNKNOWN_PRIVATE=value\n",
+        encoding="utf-8",
+    )
+
+    result = ops.process_environment_summary(
+        "321", proc_root=tmp_path, env_file=env_file
+    )
+
+    assert result is not None
+    assert result["NOCTURNE_DATA_DIR"] == "/opt/nocturne/data"
+    assert result["NOCTURNE_DATABASE_PATH"] == "/opt/nocturne/data/nocturne.sqlite3"
+    assert result["NOCTURNE_CORE_V2_ENABLED"] == "false"
+    assert result["NOCTURNE_BOT_TOKEN_CONFIGURED"] == "true"
+    assert "NEVER-PRINT" not in repr(result)
+    assert "UNKNOWN_PRIVATE" not in repr(result)
