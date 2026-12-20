@@ -1,4 +1,4 @@
-post_helper_update_read_only_check=true
-expected_release_commit=fa118b1f083377625ea0b2145aa1e8b3599a51fe
-requested_at=2026-12-20T16:27:00Z
-purpose=verify-installed-nocturne-ops-helper
+post_rollback_read_only_check=true
+expected_release_commit=70773085a7f70fc2469208f5452c1c0e2f798795
+requested_at=2026-12-20T16:47:00Z
+purpose=verify_automatic_rollback_after_wrong_entrypoint_readiness_failure
