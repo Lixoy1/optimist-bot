@@ -170,7 +170,8 @@ def resolve_community_channel(username: str | None) -> CommunityChannel | None:
 
 
 def is_game_relevant_post(text: str) -> bool:
-    return bool(GAME_RELEVANCE_RE.search(str(text or "")))
+    value = str(text or "")
+    return bool(GAME_RELEVANCE_RE.search(value) or CALENDAR_RANGE_RE.search(value))
 
 
 def classify_community_post(text: str, source_type: str) -> str:
