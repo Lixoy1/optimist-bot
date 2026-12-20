@@ -2,6 +2,11 @@ name: NOCTURNE VPS diagnostics
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "ops/nocturne-diagnostics-trigger.txt"
 
 permissions:
   contents: read
