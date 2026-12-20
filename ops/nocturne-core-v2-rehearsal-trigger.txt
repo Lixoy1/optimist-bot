@@ -1,6 +1,6 @@
 Run pinned NOCTURNE Core v2 migration rehearsal against the latest protected WAL-safe live backup. Exact group_chat_settings snapshot must remain unchanged; live database and service must remain untouched.
-release_commit=70773085a7f70fc2469208f5452c1c0e2f798795
-backup_path=/var/backups/nocturne/nocturne-live-20261220T164123Z-156274.sqlite3
-backup_sha256=714d26deff2f85843656c58e960e6203f4a140043cbe23ab3ffcec3a77d0763e
-requested_at=2026-12-20T16:42:00Z
-purpose=final-rehearsal-before-core-v2-runtime-upgrade
+release_commit=8fbe1db989a6c755386869d23e803e695b4a2505
+backup_path=/var/backups/nocturne/nocturne-live-20261220T170356Z-158394.sqlite3
+backup_sha256=5cc0a3d56e7f2fab7ec72db29e0c1381b66899e5e9242f5f0fc7b5f923f53fc2
+requested_at=2026-12-20T17:05:00Z
+purpose=rehearsal-before-corrected-code-only-core-v2-upgrade
