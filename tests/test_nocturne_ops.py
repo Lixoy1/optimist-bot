@@ -1,4 +1,5 @@
 import json
+import unittest
 
 from deploy import nocturne_ops as ops
 
@@ -259,3 +260,75 @@ def test_process_entrypoint_splits_proc_cmdline_on_nul_bytes(monkeypatch):
     assert ops.process_entrypoint("123") == (
         ops.APP_DIR / "nocturne_bot.py"
     ).as_posix()
+
+
+
+class ActiveSqliteHandleInventoryTests(unittest.TestCase):
+    def test_reports_only_sqlite_descriptor_names_and_metadata(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            proc_root = root / "proc"
+            fd_dir = proc_root / "123" / "fd"
+            fd_dir.mkdir(parents=True)
+            database = root / "nocturne.sqlite3"
+            wal = root / "nocturne.sqlite3-wal"
+            other = root / "ordinary.txt"
+            secret = root / "session.sqlite3"
+            database.write_bytes(b"PRIVATE DATABASE CONTENT")
+            wal.write_bytes(b"PRIVATE WAL CONTENT")
+            other.write_text("ordinary", encoding="utf-8")
+            secret.write_bytes(b"SECRET DATABASE")
+            (fd_dir / "10").symlink_to(database)
+            (fd_dir / "11").symlink_to(wal)
+            (fd_dir / "12").symlink_to(other)
+            (fd_dir / "13").symlink_to(secret)
+
+            result = ops.process_sqlite_handle_inventory("123", proc_root=proc_root)
+            self.assertIsNotNone(result)
+            items, stats = result
+            self.assertEqual(
+                [item["path"] for item in items],
+                sorted([str(database), str(wal)]),
+            )
+            self.assertEqual(stats["fd_entries_scanned"], 4)
+            self.assertEqual(stats["sensitive_paths_skipped"], 1)
+            self.assertTrue(all("bytes" in item and "mode" in item for item in items))
+            self.assertNotIn("PRIVATE DATABASE CONTENT", repr(items))
+            self.assertNotIn("PRIVATE WAL CONTENT", repr(items))
+            self.assertNotIn("SECRET DATABASE", repr(items))
+
+    def test_missing_process_or_descriptor_directory_is_unavailable(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as temporary:
+            self.assertIsNone(
+                ops.process_sqlite_handle_inventory("0", proc_root=Path(temporary))
+            )
+            self.assertIsNone(
+                ops.process_sqlite_handle_inventory("123", proc_root=Path(temporary))
+            )
+
+    def test_sqlite_handle_inventory_respects_limit(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fd_dir = root / "proc" / "321" / "fd"
+            fd_dir.mkdir(parents=True)
+            for index in range(3):
+                database = root / f"db{index}.sqlite3"
+                database.write_bytes(b"x")
+                (fd_dir / str(index + 3)).symlink_to(database)
+
+            result = ops.process_sqlite_handle_inventory(
+                "321", proc_root=root / "proc", limit=1
+            )
+            self.assertIsNotNone(result)
+            items, stats = result
+            self.assertEqual(len(items), 1)
+            self.assertEqual(stats["truncated_items"], 2)

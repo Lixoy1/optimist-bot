@@ -499,6 +499,86 @@ def safe_file_inventory(
     return items, stats
 
 
+_SQLITE_HANDLE_RE = re.compile(
+    r"\.(?:sqlite3?|db)(?:-(?:wal|shm|journal))?$",
+    re.I,
+)
+
+
+def process_sqlite_handle_inventory(
+    pid_text: str,
+    proc_root: Path = Path("/proc"),
+    limit: int = 24,
+) -> tuple[list[dict[str, object]], dict[str, int]] | None:
+    """Identify open SQLite files by procfs descriptor metadata only."""
+    if not pid_text.isdigit() or int(pid_text) <= 0:
+        return None
+    fd_dir = proc_root / pid_text / "fd"
+    try:
+        descriptors = sorted(
+            (entry for entry in fd_dir.iterdir() if entry.name.isdigit()),
+            key=lambda entry: int(entry.name),
+        )
+    except OSError:
+        return None
+
+    items: list[dict[str, object]] = []
+    stats = {
+        "fd_entries_scanned": len(descriptors),
+        "non_sqlite_targets_skipped": 0,
+        "sensitive_paths_skipped": 0,
+        "unsafe_paths_skipped": 0,
+        "metadata_errors": 0,
+        "truncated_items": 0,
+    }
+    for descriptor in descriptors:
+        try:
+            target = os.readlink(descriptor)
+        except OSError:
+            stats["metadata_errors"] += 1
+            continue
+
+        deleted = target.endswith(" (deleted)")
+        clean_target = target[:-10] if deleted else target
+        if not clean_target.startswith("/") or not _SQLITE_HANDLE_RE.search(clean_target):
+            stats["non_sqlite_targets_skipped"] += 1
+            continue
+        if _SENSITIVE_PATH_RE.search(clean_target):
+            stats["sensitive_paths_skipped"] += 1
+            continue
+        if not _SAFE_PATH_RE.fullmatch(clean_target):
+            stats["unsafe_paths_skipped"] += 1
+            continue
+        try:
+            metadata = os.stat(descriptor)
+        except OSError:
+            stats["metadata_errors"] += 1
+            continue
+        if not stat.S_ISREG(metadata.st_mode):
+            stats["non_sqlite_targets_skipped"] += 1
+            continue
+        if len(items) >= max(0, limit):
+            stats["truncated_items"] += 1
+            continue
+
+        modified = datetime.fromtimestamp(
+            metadata.st_mtime, timezone.utc
+        ).strftime("%Y-%m-%dT%H:%M:%SZ")
+        items.append({
+            "fd": descriptor.name,
+            "path": clean_target,
+            "deleted": deleted,
+            "bytes": metadata.st_size,
+            "uid": metadata.st_uid,
+            "gid": metadata.st_gid,
+            "mode": f"{stat.S_IMODE(metadata.st_mode):04o}",
+            "modified_utc": modified,
+        })
+
+    items.sort(key=lambda item: (str(item["path"]), str(item["fd"])))
+    return items, stats
+
+
 def expected_path_inventory() -> list[tuple[str, str]]:
     """Check only fixed NOCTURNE paths; environment contents are never opened."""
     return [
@@ -607,6 +687,28 @@ def main() -> int:
         if execstart and execstart.returncode == 0
         else "Application entrypoint (systemd ExecStart): unavailable"
     )
+
+    print_section("ACTIVE SQLITE FILE DESCRIPTORS (METADATA ONLY)")
+    sqlite_inventory = process_sqlite_handle_inventory(pid_text)
+    if sqlite_inventory is None:
+        print("Active SQLite handles unavailable.")
+    else:
+        sqlite_items, sqlite_stats = sqlite_inventory
+        if sqlite_items:
+            for item in sqlite_items:
+                print(
+                    f"fd={item['fd']} path={item['path']!r} "
+                    f"deleted={item['deleted']} bytes={item['bytes']} "
+                    f"uid={item['uid']} gid={item['gid']} mode={item['mode']} "
+                    f"modified_utc={item['modified_utc']}"
+                )
+        else:
+            print("No open SQLite database/WAL/SHM file descriptors identified.")
+        print("SQLite fd entries scanned=" + str(sqlite_stats["fd_entries_scanned"]))
+        print("SQLite sensitive paths skipped=" + str(sqlite_stats["sensitive_paths_skipped"]))
+        print("SQLite unsafe paths skipped=" + str(sqlite_stats["unsafe_paths_skipped"]))
+        print("SQLite metadata errors=" + str(sqlite_stats["metadata_errors"]))
+        print("SQLite truncated items=" + str(sqlite_stats["truncated_items"]))
 
     print_section("PYTHON RUNTIME")
     if PYTHON.is_file() and os.access(PYTHON, os.X_OK):
