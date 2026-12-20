@@ -35,6 +35,9 @@ UNIT_PATH = Path("/etc/systemd/system/nocturne.service")
 SERVICE = "nocturne"
 SERVICE_USER = "optimist"
 OLD_ENTRYPOINT = "/opt/optimist/repo/nocturne_bot.py"
+SUPPORTED_PREVIOUS_CORE_V2_RELEASES = frozenset({
+    "464f90a3b2ec08b26db0f153c037dbb4909ef327",
+})
 PYTHON = Path("/usr/bin/python3.12")
 GIT = Path("/usr/bin/git")
 RUNUSER = Path("/usr/sbin/runuser")
@@ -67,6 +70,7 @@ def systemd_properties() -> dict[str, str]:
         "/usr/bin/systemctl", "show", SERVICE, "--no-pager",
         "--property=ActiveState", "--property=SubState", "--property=MainPID",
         "--property=User", "--property=ExecStart", "--property=NRestarts",
+        "--property=WorkingDirectory", "--property=EnvironmentFiles",
     ], label="read current service state")
     return dict(line.split("=", 1) for line in output.splitlines() if "=" in line)
 
@@ -311,6 +315,13 @@ def render_service_unit(original: str, release: Path, runtime_env: Path,
                 found_restart = True
                 continue
             if stripped.startswith("EnvironmentFile="):
+                configured = stripped.split("=", 1)[1].strip()
+                configured_path = configured.lstrip("-")
+                if configured_path.startswith(str(RUNTIME_DATA_ROOT) + "/"):
+                    if not found_env:
+                        output.append("EnvironmentFile=" + str(runtime_env))
+                        found_env = True
+                    continue
                 output.append(line)
                 if not found_env:
                     output.append("EnvironmentFile=" + str(runtime_env))
@@ -566,7 +577,7 @@ def wait_for_service(expected_entrypoint: str, started_at: str, timeout: int = 1
     return False, last_state
 
 
-def rollback_unit(unit_backup: Path) -> bool:
+def rollback_unit(unit_backup: Path, expected_entrypoint: str = OLD_ENTRYPOINT) -> bool:
     try:
         shutil.copy2(unit_backup, UNIT_PATH)
         os.chown(UNIT_PATH, 0, 0)
@@ -575,13 +586,452 @@ def rollback_unit(unit_backup: Path) -> bool:
         run(["/usr/bin/systemctl", "reset-failed", SERVICE], label="reset failed service state")
         started_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
         run(["/usr/bin/systemctl", "start", SERVICE], timeout=60, label="restart previous NOCTURNE runtime")
-        ok, state = wait_for_service(OLD_ENTRYPOINT, started_at, 60)
+        ok, state = wait_for_service(expected_entrypoint, started_at, 60)
         print("ROLLBACK_OLD_RUNTIME=" + ("active" if ok else "not-confirmed"))
         print("ROLLBACK_SERVICE_STATE=" + state)
         return ok
     except Exception as exc:
         print("ROLLBACK_ERROR=" + type(exc).__name__)
         return False
+
+
+
+def validate_active_core_v2_runtime(
+    props: dict[str, str], process_argv: str, unit_text: str
+) -> tuple[Path, Path, str, dict[str, str]]:
+    """Recognize only the explicitly audited Core v2 release currently on this VPS."""
+    working = Path(props.get("WorkingDirectory", ""))
+    if not working.is_absolute() or working.is_symlink() or not working.is_dir():
+        raise DeployError("Active Core v2 working directory is missing or unsafe.")
+    try:
+        working.resolve(strict=True).relative_to(RELEASES_ROOT.resolve(strict=True))
+    except (OSError, ValueError) as exc:
+        raise DeployError("Active runtime is not inside the audited NOCTURNE releases directory.") from exc
+
+    previous_commit = working.name
+    if previous_commit not in SUPPORTED_PREVIOUS_CORE_V2_RELEASES:
+        raise DeployError("Active Core v2 release is not in the explicit upgrade allowlist.")
+    current_entrypoint = str(working / "nocturne_bot.py")
+    if current_entrypoint not in process_argv or current_entrypoint not in unit_text:
+        raise DeployError("Active Core v2 process and systemd entrypoint do not match.")
+    if not (working / "nocturne_bot.py").is_file() or not (working / ".venv" / "bin" / "python").is_file():
+        raise DeployError("Active Core v2 release runtime is incomplete.")
+    current_revision = run(
+        [str(GIT), "-C", str(working), "rev-parse", "HEAD"],
+        label="verify active Core v2 release revision",
+    )
+    if current_revision != previous_commit:
+        raise DeployError("Active Core v2 release directory does not match its audited Git revision.")
+
+    runtime_data = RUNTIME_DATA_ROOT / previous_commit
+    if runtime_data.is_symlink() or not runtime_data.is_dir():
+        raise DeployError("Active Core v2 runtime-data directory is missing or unsafe.")
+    marker_path = runtime_data / ".nocturne-release.json"
+    if marker_path.is_symlink() or not marker_path.is_file():
+        raise DeployError("Active Core v2 runtime-data marker is missing or unsafe.")
+    try:
+        marker = json.loads(marker_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise DeployError("Active Core v2 runtime-data marker is invalid.") from exc
+    if not isinstance(marker, dict) or marker.get("commit") != previous_commit:
+        raise DeployError("Active Core v2 runtime-data marker does not match the active release.")
+
+    runtime_env = runtime_data / "runtime-overrides.env"
+    if runtime_env.is_symlink() or not runtime_env.is_file():
+        raise DeployError("Active Core v2 runtime environment file is missing or unsafe.")
+    metadata = runtime_env.stat()
+    service_account = pwd.getpwnam(SERVICE_USER)
+    if (
+        metadata.st_uid != 0
+        or metadata.st_gid != service_account.pw_gid
+        or stat.S_IMODE(metadata.st_mode) != 0o640
+    ):
+        raise DeployError("Active Core v2 runtime environment ownership or permissions are unsafe.")
+    if str(runtime_env) not in props.get("EnvironmentFiles", "") or str(runtime_env) not in unit_text:
+        raise DeployError("Systemd is not loading the audited active Core v2 environment file.")
+
+    config = parse_env_file(runtime_env)
+    expected = {
+        "NOCTURNE_ROOT": str(working),
+        "NOCTURNE_DATA_DIR": str(runtime_data),
+        "NOCTURNE_DATABASE_PATH": str(LIVE_DB),
+        "NOCTURNE_CORE_V2_ENABLED": "true",
+        "NOCTURNE_CORE_V2_AUTO_MIGRATE": "false",
+        "NOCTURNE_PURGE_INACTIVE_GROUP_HISTORY_ON_START": "false",
+    }
+    for key, value in expected.items():
+        if config.get(key) != value:
+            raise DeployError("Active Core v2 environment differs from the audited runtime layout.")
+    if not LIVE_DB.is_file() or LIVE_DB.is_symlink():
+        raise DeployError("Active Core v2 database is missing or unsafe.")
+    return working, runtime_data, current_entrypoint, config
+
+
+def _assert_plain_runtime_tree(root: Path) -> None:
+    if root.is_symlink() or not root.is_dir():
+        raise DeployError("Existing runtime-data tree is missing or unsafe.")
+    for current, dirs, filenames in os.walk(root, topdown=True, followlinks=False):
+        base = Path(current)
+        for name in list(dirs):
+            candidate = base / name
+            if candidate.is_symlink() or not candidate.is_dir():
+                raise DeployError("Existing runtime-data tree contains an unsafe directory entry.")
+        for name in filenames:
+            candidate = base / name
+            if candidate.is_symlink() or not candidate.is_file():
+                raise DeployError("Existing runtime-data tree contains an unsafe file entry.")
+            if name == ".env" or candidate.suffix.lower() in {".sqlite3", ".db", ".bak"}:
+                raise DeployError("Runtime-data tree unexpectedly contains an environment or database file.")
+
+
+def _assert_release_data_matches_runtime(release_data: Path, previous_runtime_data: Path) -> None:
+    """Only allow code-only upgrades to carry runtime data forward unchanged."""
+    if release_data.is_symlink() or not release_data.is_dir():
+        raise DeployError("New release data directory is missing or unsafe.")
+    for source in release_data.rglob("*"):
+        if source.is_symlink():
+            raise DeployError("New release data directory contains a symlink.")
+        if not source.is_file():
+            continue
+        relative = source.relative_to(release_data)
+        existing = previous_runtime_data / relative
+        if existing.is_symlink() or not existing.is_file():
+            raise DeployError("New release changes the runtime data layout; a data migration is required.")
+        if hashlib.sha256(source.read_bytes()).digest() != hashlib.sha256(existing.read_bytes()).digest():
+            raise DeployError("New release changes game data; a separate data migration is required.")
+
+
+def prepare_runtime_data_from_previous(
+    release: Path,
+    previous_runtime_data: Path,
+    runtime_data: Path,
+    previous_commit: str,
+    service_uid: int,
+    service_gid: int,
+) -> int:
+    """Carry user guides/private data forward for an audited code-only Core v2 upgrade."""
+    ensure_service_group_access(runtime_data.parent, service_gid)
+    if runtime_data.exists():
+        marker = runtime_data / ".nocturne-release.json"
+        if marker.is_file() and not marker.is_symlink():
+            try:
+                payload = json.loads(marker.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                payload = {}
+            if isinstance(payload, dict) and payload.get("commit") == RELEASE_COMMIT:
+                os.chown(runtime_data, service_uid, service_gid)
+                os.chmod(runtime_data, 0o750)
+                return 0
+        raise DeployError("Target runtime-data path already exists and is not owned by this release.")
+
+    _assert_plain_runtime_tree(previous_runtime_data)
+    _assert_release_data_matches_runtime(release / "nocturne" / "data", previous_runtime_data)
+    staging = runtime_data.with_name(runtime_data.name + ".staging-" + str(os.getpid()))
+    if staging.exists():
+        raise DeployError("Runtime-data staging path already exists.")
+    try:
+        shutil.copytree(previous_runtime_data, staging, symlinks=False)
+        marker_path = staging / ".nocturne-release.json"
+        marker = json.loads(marker_path.read_text(encoding="utf-8"))
+        if not isinstance(marker, dict) or marker.get("commit") != previous_commit:
+            raise DeployError("Copied runtime-data marker does not match the previous release.")
+        marker["previous_commit"] = previous_commit
+        marker["commit"] = RELEASE_COMMIT
+        marker["runtime_data_carried_forward"] = True
+        marker["updated_at"] = datetime.now(timezone.utc).isoformat()
+        marker_path.write_text(json.dumps(marker, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        copied = 0
+        for path in sorted(staging.rglob("*"), reverse=True):
+            if path.is_symlink():
+                raise DeployError("Copied runtime-data tree contains a symlink.")
+            if path.is_dir():
+                mode = 0o700 if "private_data" in path.parts else 0o750
+                os.chmod(path, mode)
+                os.chown(path, service_uid, service_gid)
+            elif path.is_file():
+                mode = 0o600 if "private_data" in path.parts else 0o640
+                os.chmod(path, mode)
+                os.chown(path, service_uid, service_gid)
+                copied += 1
+        os.chmod(staging, 0o750)
+        os.chown(staging, service_uid, service_gid)
+        os.replace(staging, runtime_data)
+        return copied
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+
+
+def verify_core_v2_database(release: Path) -> dict:
+    python = str(release / ".venv" / "bin" / "python")
+    env = {
+        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/bin",
+        "LC_ALL": "C",
+        "PYTHONPATH": str(release),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONNOUSERSITE": "1",
+    }
+    output = run(
+        [python, "-m", "nocturne.core_v2", "--database", str(LIVE_DB), "verify"],
+        timeout=300,
+        env=env,
+        cwd=release,
+        label="verify existing Core v2 database",
+    )
+    report = parse_last_json(output, "Core v2 database verification")
+    if (
+        int(report.get("schema_version", 0)) != 7
+        or report.get("integrity_check") != "ok"
+        or int(report.get("foreign_key_violations", -1)) != 0
+    ):
+        raise DeployError("Existing Core v2 database failed schema/integrity/foreign-key verification.")
+    return report
+
+
+def read_database_snapshot() -> tuple[dict[str, str | None], dict[str, int], tuple]:
+    uri = "file:" + quote(str(LIVE_DB.resolve())) + "?mode=ro"
+    connection = sqlite3.connect(uri, uri=True, timeout=30)
+    try:
+        connection.execute("PRAGMA query_only=ON")
+        schema, counts = table_snapshot(connection)
+        groups = group_settings_snapshot(connection)
+        return schema, counts, groups
+    finally:
+        connection.close()
+
+
+def restore_group_settings_from_backup(backup_path: Path, database_path: Path = LIVE_DB) -> None:
+    """Restore only group settings, preserving any new messages/knowledge rows."""
+    connection = sqlite3.connect(str(database_path), timeout=30)
+    try:
+        connection.execute("ATTACH DATABASE ? AS rollback_source", (str(backup_path),))
+        destination_columns = [
+            str(row[1]) for row in connection.execute("PRAGMA main.table_info(group_chat_settings)")
+        ]
+        source_columns = [
+            str(row[1]) for row in connection.execute("PRAGMA rollback_source.table_info(group_chat_settings)")
+        ]
+        if not destination_columns or destination_columns != source_columns:
+            raise DeployError("Cannot safely restore group settings from the pre-deploy backup.")
+        column_sql = ", ".join('"' + name.replace('"', '""') + '"' for name in destination_columns)
+        connection.execute("BEGIN IMMEDIATE")
+        connection.execute("DELETE FROM main.group_chat_settings")
+        connection.execute(
+            f"INSERT INTO main.group_chat_settings ({column_sql}) "
+            f"SELECT {column_sql} FROM rollback_source.group_chat_settings"
+        )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        try:
+            connection.execute("DETACH DATABASE rollback_source")
+        except sqlite3.Error:
+            pass
+        connection.close()
+
+
+def deploy_existing_core_v2_runtime(
+    props: dict[str, str], pid_text: str, process_argv: str
+) -> int:
+    """Safely replace an already deployed Core v2 runtime without rerunning migrations."""
+    unit_backup: Path | None = None
+    database_backup: Path | None = None
+    service_stopped = False
+    unit_switched = False
+    previous_entrypoint = ""
+    previous_groups: tuple | None = None
+    timestamp = now_stamp()
+
+    if props.get("ActiveState") != "active" or props.get("User") != SERVICE_USER:
+        raise DeployError("Current Core v2 service is not active under the expected service account.")
+    working_text = props.get("WorkingDirectory", "")
+    if not working_text:
+        raise DeployError("Current Core v2 service does not expose a working directory.")
+    working, previous_runtime_data, previous_entrypoint, previous_config = validate_active_core_v2_runtime(
+        props,
+        process_argv,
+        UNIT_PATH.read_text(encoding="utf-8"),
+    )
+    previous_commit = working.name
+    if not UNIT_PATH.is_file() or UNIT_PATH.is_symlink():
+        raise DeployError("Existing systemd unit is missing or unsafe.")
+    original_unit = UNIT_PATH.read_text(encoding="utf-8")
+    service_account = pwd.getpwnam(SERVICE_USER)
+
+    # Download/test the new code before stopping the currently healthy service.
+    release = install_release(service_account.pw_gid)
+    runtime_data = RUNTIME_DATA_ROOT / RELEASE_COMMIT
+    copied_files = prepare_runtime_data_from_previous(
+        release,
+        previous_runtime_data,
+        runtime_data,
+        previous_commit,
+        service_account.pw_uid,
+        service_account.pw_gid,
+    )
+    env_override = runtime_data / "runtime-overrides.env"
+    env_text = (
+        f"NOCTURNE_ROOT={release}\n"
+        f"NOCTURNE_DATA_DIR={runtime_data}\n"
+        f"NOCTURNE_ASSETS_DIR={ASSETS_DIR}\n"
+        f"NOCTURNE_DATABASE_PATH={LIVE_DB}\n"
+        "NOCTURNE_CORE_V2_ENABLED=true\n"
+        "NOCTURNE_CORE_V2_AUTO_MIGRATE=false\n"
+        "NOCTURNE_PURGE_INACTIVE_GROUP_HISTORY_ON_START=false\n"
+    )
+    atomic_write(env_override, env_text, 0o640)
+    os.chown(env_override, 0, service_account.pw_gid)
+
+    unit_backup = BACKUP_DIR / f"nocturne.service.pre-core-v2-upgrade-{timestamp}"
+    if unit_backup.exists():
+        raise DeployError("A service-unit backup with the same timestamp already exists.")
+    shutil.copy2(UNIT_PATH, unit_backup)
+    os.chown(unit_backup, 0, 0)
+    os.chmod(unit_backup, 0o600)
+    database_backup = BACKUP_DIR / f"nocturne-pre-core-v2-upgrade-{timestamp}.sqlite3"
+    print("NOCTURNE_DEPLOY_RELEASE=" + RELEASE_COMMIT)
+    print("PREVIOUS_CORE_V2_RELEASE=" + previous_commit)
+    print("RELEASE_VIRTUALENV=ready")
+    print("RUNTIME_DATA_CARRIED_FORWARD=true")
+    print("RUNTIME_DATA_FILES_CARRIED=" + str(copied_files))
+
+    try:
+        run(["/usr/bin/systemctl", "stop", SERVICE], timeout=60, label="stop previous Core v2 service")
+        service_stopped = True
+        inactive = systemd_properties()
+        if inactive.get("ActiveState") not in {"inactive", "failed"}:
+            raise DeployError("Previous Core v2 service did not stop cleanly.")
+        backup_sha, backup_bytes = create_backup(LIVE_DB, database_backup)
+        print("PRE_DEPLOY_BACKUP=" + str(database_backup))
+        print("PRE_DEPLOY_BACKUP_BYTES=" + str(backup_bytes))
+        print("PRE_DEPLOY_BACKUP_SHA256=" + backup_sha)
+
+        old_schema, old_counts, previous_groups = read_database_snapshot()
+        before_verify = verify_core_v2_database(release)
+        if int(before_verify.get("schema_version", 0)) != 7:
+            raise DeployError("Existing Core v2 database schema is not version 7.")
+        smoke = smoke_test_runtime(release, runtime_data, service_account.pw_uid, service_account.pw_gid)
+        smoke_schema, smoke_counts, smoke_groups = read_database_snapshot()
+        if (
+            smoke_schema != old_schema
+            or smoke_counts != old_counts
+            or smoke_groups != previous_groups
+        ):
+            raise DeployError("Read-only runtime smoke test unexpectedly changed the live database.")
+
+        new_unit = render_service_unit(original_unit, release, env_override, "no")
+        write_unit(UNIT_PATH, new_unit)
+        unit_switched = True
+        run(["/usr/bin/systemctl", "daemon-reload"], label="reload NOCTURNE service unit")
+        run(["/usr/bin/systemctl", "reset-failed", SERVICE], label="reset NOCTURNE service state")
+        started_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        run(["/usr/bin/systemctl", "start", SERVICE], timeout=60, label="start upgraded Core v2 NOCTURNE service")
+        healthy, state = wait_for_service(str(release / "nocturne_bot.py"), started_at, 180)
+        if not healthy:
+            raise DeployError("Upgraded NOCTURNE runtime did not reach the ready state: " + state)
+
+        # Startup may refresh guide indexes; verify integrity and group settings after it is ready.
+        after_verify = verify_core_v2_database(release)
+        _, _, after_groups = read_database_snapshot()
+        if after_groups != previous_groups:
+            restore_group_settings_from_backup(database_backup)
+            raise DeployError("Group settings changed during startup; original settings were restored.")
+        if (
+            after_verify.get("integrity_check") != "ok"
+            or int(after_verify.get("foreign_key_violations", -1)) != 0
+        ):
+            raise DeployError("Upgraded runtime failed post-start database verification.")
+
+        # Restore the original restart policy after the one-shot first-start check.
+        old_restart = "always"
+        for line in original_unit.splitlines():
+            if line.strip().startswith("Restart="):
+                old_restart = line.strip().split("=", 1)[1]
+                break
+        final_unit = render_service_unit(original_unit, release, env_override, old_restart)
+        write_unit(UNIT_PATH, final_unit)
+        run(["/usr/bin/systemctl", "daemon-reload"], label="restore NOCTURNE restart policy")
+        final_props = systemd_properties()
+        if final_props.get("ActiveState") != "active":
+            raise DeployError("Upgraded NOCTURNE service stopped after the ready check.")
+        final_pid = final_props.get("MainPID", "0")
+        if not final_pid.isdigit() or int(final_pid) < 2:
+            raise DeployError("Upgraded NOCTURNE service has no live main process.")
+        final_argv = Path(f"/proc/{final_pid}/cmdline").read_bytes().replace(b"\0", b" ").decode("utf-8", "replace")
+        if str(release / "nocturne_bot.py") not in final_argv:
+            raise DeployError("Running NOCTURNE process is not using the selected release.")
+
+        report = {
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "release_commit": RELEASE_COMMIT,
+            "previous_core_v2_release": previous_commit,
+            "database_backup": str(database_backup),
+            "database_backup_sha256": backup_sha,
+            "schema_version": 7,
+            "database_schema_unchanged_before_start": smoke_schema == old_schema,
+            "database_row_counts_unchanged_before_start": smoke_counts == old_counts,
+            "group_settings_preserved": after_groups == previous_groups,
+            "group_settings_rows": len(after_groups),
+            "runtime_data_carried_forward": True,
+            "service_state": final_props.get("ActiveState"),
+            "main_pid": int(final_pid),
+            "restart_count": final_props.get("NRestarts", "unknown"),
+            "group_history_purge_on_start": False,
+        }
+        report_path = BACKUP_DIR / f"nocturne-upgrade-report-{timestamp}.json"
+        fd = os.open(report_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as report_file:
+            json.dump(report, report_file, ensure_ascii=False, indent=2)
+            report_file.write("\n")
+        os.chown(report_path, 0, 0)
+        print("LIVE_SCHEMA_VERSION=7")
+        print("LIVE_GROUP_SETTINGS_PRESERVED=true")
+        print("LIVE_GROUP_SETTINGS_ROWS=" + str(len(after_groups)))
+        print("LIVE_INTEGRITY_CHECK=ok")
+        print("LIVE_FOREIGN_KEY_VIOLATIONS=0")
+        print("RUNTIME_SMOKE_TEST=passed")
+        print("NOCTURNE_LIVE_DEPLOYMENT=success")
+        print("SERVICE_STATE=" + final_props.get("ActiveState", "unknown"))
+        print("SERVICE_MAIN_PID=" + str(final_pid))
+        print("RUNTIME_ENTRYPOINT=" + str(release / "nocturne_bot.py"))
+        print("SERVICE_RESTART_COUNT=" + final_props.get("NRestarts", "unknown"))
+        print("DATABASE_BACKUP_RETAINED=true")
+        print("OLD_RELEASE_PRESERVED=true")
+        print("ROLLBACK_UNIT_BACKUP=" + str(unit_backup))
+        print("DEPLOY_REPORT=" + str(report_path))
+        return 0
+    except Exception as exc:
+        print("UPGRADE_FAILURE=" + type(exc).__name__)
+        print("UPGRADE_ERROR=" + str(exc)[-2500:])
+        if unit_switched:
+            try:
+                run(["/usr/bin/systemctl", "stop", SERVICE], timeout=60, label="stop failed upgraded runtime")
+            except Exception:
+                pass
+            if database_backup and database_backup.is_file() and previous_groups is not None:
+                try:
+                    _, _, current_groups = read_database_snapshot()
+                    if current_groups != previous_groups:
+                        restore_group_settings_from_backup(database_backup)
+                        print("GROUP_SETTINGS_RESTORED_FROM_BACKUP=true")
+                except Exception as restore_exc:
+                    print("GROUP_SETTINGS_RESTORE_ERROR=" + type(restore_exc).__name__)
+            rolled_back = rollback_unit(unit_backup, previous_entrypoint)
+            print("AUTOMATIC_SERVICE_ROLLBACK=" + ("completed" if rolled_back else "not_confirmed"))
+        elif service_stopped:
+            try:
+                run(["/usr/bin/systemctl", "reset-failed", SERVICE], label="reset previous Core v2 service state")
+                started_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+                run(["/usr/bin/systemctl", "start", SERVICE], timeout=60, label="restart previous Core v2 service")
+                recovered, state = wait_for_service(previous_entrypoint, started_at, 90)
+                print("PREVIOUS_CORE_V2_RECOVERY=" + ("active" if recovered else "not-confirmed"))
+                print("PREVIOUS_CORE_V2_STATE=" + state)
+            except Exception as restart_exc:
+                print("PREVIOUS_CORE_V2_RECOVERY_ERROR=" + type(restart_exc).__name__)
+        return 2
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -612,7 +1062,7 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as exc:
         raise DeployError("Could not validate current NOCTURNE process.") from exc
     if OLD_ENTRYPOINT not in argv:
-        raise DeployError("Current process entrypoint differs from the audited legacy runtime.")
+        return deploy_existing_core_v2_runtime(props, pid_text, argv)
     if not LIVE_ENV.is_file() or LIVE_ENV.is_symlink() or not LIVE_DB.is_file() or LIVE_DB.is_symlink():
         raise DeployError("Expected live environment/database files are missing or unsafe.")
     env_stat = LIVE_ENV.stat()
