@@ -1,3 +1,4 @@
+import re
 import unittest
 
 from nocturne.conversation import is_contextual_followup, resolve_media_target
@@ -16,14 +17,33 @@ class FakeKnowledge:
             {"id": 3028, "name": "TALENT_EXP_50", "name_ru": "Свиток опыта талантов (50)", "category": "talent", "tags": ["talent_exp"], "icon_path": "items/3028.webp"},
         ]
 
-    def find_entities_in_text(self, text, limit=8):
+    @staticmethod
+    def _localized_name_matches(name, text):
         value = (text or "").casefold()
+        tokens = re.findall(r"[a-zа-яё0-9]+", str(name).casefold())
+        if not tokens:
+            return False
+        # The production catalogue matcher handles Russian inflections; this
+        # lightweight fake mirrors the common final-vowel case changes.
+        stems = [
+            token[:-1] if len(token) > 3 and token.endswith(("а", "я", "ы", "и", "у", "ю", "е", "о")) else token
+            for token in tokens
+        ]
+        return all(stem in value for stem in stems)
+
+    def find_entities_in_text(self, text, limit=8):
         found = []
         for entity in self.wardens:
-            if entity["name"].casefold() in value or entity["name_ru"].casefold() in value:
+            if (
+                entity["name"].casefold() in (text or "").casefold()
+                or self._localized_name_matches(entity["name_ru"], text)
+            ):
                 found.append(("wardens", entity))
         for entity in self.items:
-            if entity["name"].casefold() in value or entity["name_ru"].casefold() in value:
+            if (
+                entity["name"].casefold() in (text or "").casefold()
+                or self._localized_name_matches(entity["name_ru"], text)
+            ):
                 found.append(("items", entity))
         return found[:limit]
 
