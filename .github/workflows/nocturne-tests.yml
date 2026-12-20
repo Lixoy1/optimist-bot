@@ -42,6 +42,7 @@ jobs:
       - name: Validate VPS installer and deployment scripts
         run: |
           bash -n deploy/install-nocturne-vps.sh
+          bash -n deploy/update-nocturne-vps.sh
           python -m py_compile ops/nocturne_core_v2_deploy.py
       - name: Run NOCTURNE tests
         run: python -m unittest discover -s tests -p "test_nocturne_*.py" -v
