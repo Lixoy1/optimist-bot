@@ -976,8 +976,11 @@ def core_v2_rehearsal() -> int:
                     "LC_ALL": "C", "HOME": str(root),
                 },
             )
-            if revision.returncode != 0 or revision.stdout.strip() != REHEARSAL_COMMIT:
+            actual_revision = revision.stdout.strip() if revision.returncode == 0 else "unavailable"
+            if actual_revision != REHEARSAL_COMMIT:
                 print("Rehearsal refused: release checkout commit differs from audited revision.")
+                print("Expected release commit: " + REHEARSAL_COMMIT)
+                print("Downloaded release commit: " + actual_revision)
                 return 2
             script = checkout / "ops" / "nocturne_core_v2_rehearsal.py"
             if not script.is_file():
