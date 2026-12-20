@@ -7,7 +7,7 @@ from deploy import nocturne_ops as ops
 def test_release_pins_match_the_audited_integration_branch():
     assert ops.REHEARSAL_BRANCH == ops.DEPLOY_BRANCH
     assert ops.REHEARSAL_COMMIT == ops.DEPLOY_COMMIT == (
-        "972cbde20c9e1e2291684c33610bf94b5d4d17ee"
+        "3f928821b7e382c1a9e913002ba4c2e1c9c6bb7a"
     )
 
 
@@ -31,6 +31,69 @@ def test_journal_summary_reports_signatures_without_raw_log_content():
     assert "123456:" not in result
     assert "prompt=" not in result
 
+
+
+def test_journal_summary_aggregates_privacy_safe_usage_events_and_group_names():
+    events = [
+        {
+            "event": "private_message_received",
+            "chat_type": "private",
+            "user_ref": "0123456789abcdef",
+            "message_kind": "text",
+            "command": "",
+        },
+        {
+            "event": "reply_sent",
+            "chat_type": "private",
+            "user_ref": "0123456789abcdef",
+            "message_kind": "text",
+        },
+        {
+            "event": "group_membership",
+            "chat_type": "supergroup",
+            "chat_id": "-1001234567890",
+            "chat_title": "Vampire Guild",
+            "chat_username": "vampire_guild",
+            "action": "added",
+        },
+        {
+            "event": "group_interaction_received",
+            "chat_type": "supergroup",
+            "chat_id": "-1001234567890",
+            "chat_title": "Vampire Guild",
+            "chat_username": "vampire_guild",
+            "message_kind": "text",
+        },
+        {
+            "event": "reply_sent",
+            "chat_type": "supergroup",
+            "chat_id": "-1001234567890",
+            "chat_title": "Vampire Guild",
+            "chat_username": "vampire_guild",
+            "message_kind": "text",
+        },
+    ]
+    journal = "\\n".join(
+        json.dumps({
+            "__REALTIME_TIMESTAMP": str(1797764400000000 + index * 1000000),
+            "PRIORITY": "6",
+            "MESSAGE": "NOCTURNE_USAGE " + json.dumps(event),
+        })
+        for index, event in enumerate(events)
+    )
+
+    result = ops.summarize_journal(journal)
+
+    assert "private_message_received=1" in result
+    assert "private_unique_users=1" in result
+    assert "group_membership=1" in result
+    assert "group_interaction_received=1" in result
+    assert "reply_sent=2" in result
+    assert "group_chats_seen=1" in result
+    assert "Vampire Guild (@vampire_guild)" in result
+    assert "chat_id=-1001234567890" in result
+    assert "interactions=1" in result
+    assert "replies=1" in result
 
 def test_empty_journal_is_reported_without_errors():
     result = ops.summarize_journal("")
