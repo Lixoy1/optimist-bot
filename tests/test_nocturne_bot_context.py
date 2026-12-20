@@ -104,6 +104,8 @@ class PolinaRecallRoutingTests(unittest.TestCase):
         ]
         self.assertTrue(should_retrieve_polina_memory("Ты скучаешь?", history))
         self.assertFalse(should_retrieve_polina_memory("Ты скучаешь?", []))
+        self.assertTrue(should_retrieve_polina_memory("Ты до сих пор любишь?", history))
+        self.assertFalse(should_retrieve_polina_memory("Ты до сих пор любишь?", []))
 
     def test_game_questions_do_not_trigger_private_chronicle(self):
         for phrase in ("Как развивать Смотрителя?", "Как работает питомец?", "Полезны ли таланты?"):
