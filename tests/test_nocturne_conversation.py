@@ -102,6 +102,13 @@ class MediaIntentTests(unittest.TestCase):
         self.assertEqual(target.kind, "wardens")
         self.assertEqual(target.entity["id"], 10510)
 
+    def test_reply_to_bot_only_context_can_resolve_a_book_without_group_transcript(self):
+        history = [{"role": "assistant", "content": "У Рудры основной атрибут — Сила."}]
+        target = resolve_media_target(self.knowledge, "Как выглядит его книга?", history)
+        self.assertIsNotNone(target)
+        self.assertEqual(target.kind, "items")
+        self.assertEqual(target.entity["id"], 3140)
+
     def test_ambiguous_book_request_does_not_guess_an_image(self):
         target = resolve_media_target(self.knowledge, "Как выглядит книга?", [])
         self.assertIsNone(target)
