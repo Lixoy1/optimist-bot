@@ -710,7 +710,7 @@ class NocturneApplication:
                 await self._reply_message(
                     message,
                     self._group_settings_text(settings, message.chat.id),
-                    reply_markup=self._group_settings_keyboard(settings),
+                    reply_markup=self._group_settings_keyboard(settings, message.chat.id),
                 )
                 await self._delete_command_message(message)
                 return
@@ -801,11 +801,19 @@ class NocturneApplication:
             elif action == "help":
                 await message.edit_text(
                     "<b>Помощь</b>\n"
+                    "/bag — книги, свитки и предметы\n"
+                    "/calendar — рейтинги и игровые события\n"
                     "/settings — настройки подачи\n"
                     "/reminders — игровые уведомления\n\n"
                     "Предметы, артефакты и игровые механики можно искать обычными вопросами. "
                     "Игровые вопросы можно просто писать сообщением.",
                     reply_markup=self._main_menu_keyboard(),
+                )
+            elif action == "calendar":
+                await message.edit_text(
+                    self._calendar_text(),
+                    reply_markup=self._main_menu_keyboard(),
+                    disable_web_page_preview=True,
                 )
             elif action == "learn":
                 await message.edit_text(
@@ -871,6 +879,16 @@ class NocturneApplication:
                 await query.answer("Ноктюрн отключён")
                 await self._delete_panel_message(message)
                 return
+            elif action == "stickers":
+                media = self.store.get_chat_media_settings(message.chat.id)
+                updated = self.store.set_chat_media_settings(
+                    message.chat.id,
+                    stickers_enabled=not bool(media.get("stickers_enabled", True)),
+                )
+                current = self.store.get_group_settings(message.chat.id)
+                await query.answer(
+                    "Стикеры включены" if updated["stickers_enabled"] else "Стикеры выключены"
+                )
             elif action == "clear":
                 removed = self.store.clear_group_history(message.chat.id)
                 await query.answer(f"Удалено сообщений: {removed}")
@@ -878,7 +896,7 @@ class NocturneApplication:
                 await query.answer()
             await message.edit_text(
                 self._group_settings_text(current, message.chat.id),
-                reply_markup=self._group_settings_keyboard(current),
+                reply_markup=self._group_settings_keyboard(current, message.chat.id),
             )
 
         @self.dispatcher.callback_query(F.data.startswith("pref:"))
@@ -1534,7 +1552,7 @@ class NocturneApplication:
                 await self._reply_message(
                     message,
                     self._group_settings_text(settings, message.chat.id),
-                    reply_markup=self._group_settings_keyboard(settings),
+                    reply_markup=self._group_settings_keyboard(settings, message.chat.id),
                 )
                 await self._delete_command_message(message)
                 return
@@ -2040,8 +2058,12 @@ class NocturneApplication:
         return digest[:16]
 
     def _emit_usage_event(self, event: str, **fields) -> None:
-        """Write metadata-only usage events. Never pass message text or user names."""
+        """Persist and log metadata-only usage events; message content is never stored."""
         payload = {"event": event, **fields}
+        try:
+            self.store.record_usage_event(event, fields)
+        except Exception as exc:
+            log.debug("Could not persist NOCTURNE usage event: %s", type(exc).__name__)
         log.info("NOCTURNE_USAGE %s", json.dumps(payload, ensure_ascii=False, sort_keys=True))
 
     @staticmethod
@@ -2362,14 +2384,55 @@ class NocturneApplication:
                 InlineKeyboardButton(text="⚙️ Настройки", callback_data="menu:settings"),
                 InlineKeyboardButton(text="⏰ Напоминания", callback_data="menu:reminders"),
             ],
+            [InlineKeyboardButton(text="📅 Рейтинги и события", callback_data="menu:calendar")],
             [InlineKeyboardButton(text="❔ Помощь", callback_data="menu:help")],
         ])
+
+    def _calendar_text(self) -> str:
+        items = self.store.list_game_calendar_items(limit=30)
+        if not items:
+            return (
+                "📅 <b>Рейтинги и события</b>\n\n"
+                "Пока нет актуальных дат в календаре. Новые публикации с явным периодом "
+                "будут добавляться автоматически. Прогнозы игроков помечаются отдельно "
+                "и не выдаются за официальные анонсы."
+            )
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        now = datetime.now(ZoneInfo("Europe/Moscow"))
+        lines = ["📅 <b>Рейтинги и события</b>", ""]
+        for item in items:
+            start = datetime.fromisoformat(str(item["starts_at"])).astimezone(ZoneInfo("Europe/Moscow"))
+            end = datetime.fromisoformat(str(item["ends_at"])).astimezone(ZoneInfo("Europe/Moscow"))
+            if start <= now <= end:
+                state = "🟢 Идёт сейчас"
+            else:
+                state = "🕒 Скоро"
+            kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
+            confidence = {
+                "confirmed": "официально",
+                "forecast": "прогноз игроков",
+                "community": "наблюдение сообщества",
+            }.get(str(item.get("confidence") or ""), "данные сообщества")
+            title = html.escape(str(item.get("title") or "Без названия"))
+            url = str(item.get("source_url") or "").strip()
+            link = (
+                f' · <a href="{html.escape(url, quote=True)}">источник</a>'
+                if url.startswith("https://") else ""
+            )
+            lines.append(
+                f"<b>{kind}: {title}</b>\n{state} · {confidence}\n"
+                f"{start:%d.%m %H:%M} – {end:%d.%m.%Y %H:%M} МСК{link}\n"
+            )
+        return "\n".join(lines)[:3900]
 
     def _group_settings_text(self, settings: dict, chat_id: int) -> str:
         enabled = bool(settings.get("enabled") or self.settings.listen_group_history)
         mode = str(settings.get("mode") or "companion")
         muted_until = self._group_muted_until.get(int(chat_id), 0.0)
         mute_hint = "На паузе" if muted_until > time.monotonic() else "Активен"
+        media = self.store.get_chat_media_settings(chat_id)
+        sticker_hint = "включены" if media["stickers_enabled"] else "выключены"
         mode_labels = {
             "quiet": "Тихий · только прямые обращения",
             "companion": "Собеседник · выборочно участвует в разговоре",
@@ -2379,18 +2442,30 @@ class NocturneApplication:
             "<b>NOCTURNE · НАСТРОЙКИ ГРУППЫ</b>\n"
             f"Статус: <b>{'подключён' if enabled else 'отключён'}</b>\n"
             f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>\n"
-            f"Состояние: <b>{mute_hint}</b>\n\n"
+            f"Состояние: <b>{mute_hint}</b> · стикеры: <b>{sticker_hint}</b>\n\n"
             "Добавление с правами администратора подключает меня автоматически. "
-            "Фраза «помолчи» включает паузу на 10 минут; «проснись» возвращает меня раньше."
+            "Фраза «помолчи» включает паузу на 10 минут; «проснись» возвращает меня раньше. "
+            "Стикеры беру только из тех, что уже отправляли в этом чате."
         )
 
-    def _group_settings_keyboard(self, settings: dict) -> InlineKeyboardMarkup:
+    def _group_settings_keyboard(
+        self, settings: dict, chat_id: int | None = None
+    ) -> InlineKeyboardMarkup:
         mode = str(settings.get("mode") or "companion")
+        sticker_enabled = True
+        if chat_id is not None:
+            sticker_enabled = bool(self.store.get_chat_media_settings(chat_id)["stickers_enabled"])
         return InlineKeyboardMarkup(inline_keyboard=[
             [
                 InlineKeyboardButton(text=("✓ " if mode == "quiet" else "") + "🌙 Тихий", callback_data="group:mode:quiet"),
                 InlineKeyboardButton(text=("✓ " if mode == "companion" else "") + "💬 Собеседник", callback_data="group:mode:companion"),
                 InlineKeyboardButton(text=("✓ " if mode == "active" else "") + "⚡ Активный", callback_data="group:mode:active"),
+            ],
+            [
+                InlineKeyboardButton(
+                    text=("✓ " if sticker_enabled else "") + "🎭 Стикеры",
+                    callback_data="group:stickers",
+                ),
             ],
             [
                 InlineKeyboardButton(text="🧹 Очистить историю", callback_data="group:clear"),
