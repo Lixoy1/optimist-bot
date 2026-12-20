@@ -866,5 +866,70 @@ class SupplementaryGameplayCorpusTests(unittest.TestCase):
                 store.close()
 
 
+class GuidePrivacyIngestionTests(unittest.TestCase):
+    def test_private_and_temporary_material_is_excluded_but_historical_guides_remain(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            data = root / "data"
+            assets = root / "assets"
+            guides = root / "guides"
+            data.mkdir()
+            assets.mkdir()
+            (guides / "community").mkdir(parents=True)
+            (guides / "archive").mkdir()
+            (guides / "private").mkdir()
+            (guides / "personal").mkdir()
+            (guides / ".local-backups").mkdir()
+
+            (guides / "community" / "public-guide.md").write_text(
+                "# Public guide\\nGame strategy.",
+                encoding="utf-8",
+            )
+            (guides / "archive" / "historical-guide.md").write_text(
+                "# Historical guide\\nOlder game mechanics.",
+                encoding="utf-8",
+            )
+            (guides / "private" / "profile.md").write_text(
+                "# Private profile\\nPersonal account notes.",
+                encoding="utf-8",
+            )
+            (guides / "personal" / "notes.md").write_text(
+                "# Personal notes\\nNot a game guide.",
+                encoding="utf-8",
+            )
+            (guides / ".local-backups" / "old.md").write_text(
+                "# Backup\\nOld copied material.",
+                encoding="utf-8",
+            )
+            (guides / "community" / "owner-private.md").write_text(
+                "# Owner private\\nNot indexable.",
+                encoding="utf-8",
+            )
+            (guides / "community" / "opt-out.md").write_text(
+                "---\\nnocturne_index: false\\n---\\n# Do not index",
+                encoding="utf-8",
+            )
+            (guides / "community" / "private-frontmatter.md").write_text(
+                "---\\nvisibility: private\\n---\\n# Private guide",
+                encoding="utf-8",
+            )
+
+            store = SQLiteStore(root / "test.sqlite3")
+            try:
+                knowledge = GameKnowledge(data, assets, store)
+                loaded = knowledge.ingest_guides(guides)
+                rows = store.connection.execute(
+                    "SELECT source FROM knowledge_documents WHERE category='guide'"
+                ).fetchall()
+                indexed = {row["source"] for row in rows}
+                self.assertEqual(loaded, 2)
+                self.assertEqual(indexed, {
+                    "community/public-guide.md",
+                    "archive/historical-guide.md",
+                })
+            finally:
+                store.close()
+
+
 if __name__ == "__main__":
     unittest.main()

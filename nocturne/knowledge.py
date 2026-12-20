@@ -25,6 +25,50 @@ from .game_domains import (
 
 log = logging.getLogger(__name__)
 
+GUIDE_EXCLUDED_DIRECTORY_NAMES = frozenset({
+    ".git",
+    ".local-backups",
+    "backup",
+    "backups",
+    "draft",
+    "drafts",
+    "export",
+    "exports",
+    "personal",
+    "personal-notes",
+    "personal_notes",
+    "private",
+    "private-notes",
+    "private_notes",
+    "temp",
+    "temporary",
+    "tmp",
+    "telegram-exports",
+    "telegram_exports",
+    "user-private",
+    "user_private",
+})
+GUIDE_PRIVATE_FILENAME_RE = re.compile(
+    r"(?:^|[_-])(?:personal|private|chat[_-]?history|chat[_-]?export|"
+    r"conversation[_-]?export|telegram[_-]?export)(?:[_-]|$)",
+    re.IGNORECASE,
+)
+GUIDE_PRIVATE_METADATA_RE = re.compile(
+    r"(?im)^(?:nocturne_index|index_for_nocturne)\\s*:\\s*(?:false|no|off|0)\\s*$"
+    r"|^(?:visibility|audience|privacy)\\s*:\\s*(?:private|personal|owner[-_ ]only)\\s*$"
+)
+
+
+def _guide_frontmatter_is_private(body: str) -> bool:
+    stripped = (body or "").lstrip()
+    if not stripped.startswith("---"):
+        return False
+    parts = stripped.split("---", 2)
+    if len(parts) < 3:
+        return False
+    return bool(GUIDE_PRIVATE_METADATA_RE.search(parts[1]))
+
+
 ATTRIBUTE_NAMES = {
     "strength": "Сила",
     "allure": "Харизма",
@@ -1802,23 +1846,38 @@ class GameKnowledge:
         return "\n\n---\n\n".join(blocks)
 
     def ingest_guides(self, guides_dir: Path) -> int:
-        """Index all Markdown/text reference materials below a local guide directory."""
-        if not guides_dir.exists():
+        """Index guide documents while excluding private, temporary and out-of-root files."""
+        root = Path(guides_dir).resolve()
+        if not root.exists() or not root.is_dir():
             return 0
         count = 0
-        for path in sorted(guides_dir.rglob("*")):
-            if not path.is_file() or path.suffix.lower() not in {".md", ".txt"}:
+        for path in sorted(root.rglob("*")):
+            if path.is_symlink() or not path.is_file() or path.suffix.lower() not in {".md", ".txt"}:
+                continue
+            relative = path.relative_to(root)
+            directory_parts = {
+                part.casefold().replace(" ", "-")
+                for part in relative.parts[:-1]
+            }
+            if any(
+                part.startswith(".") or part in GUIDE_EXCLUDED_DIRECTORY_NAMES
+                for part in directory_parts
+            ):
+                continue
+            if GUIDE_PRIVATE_FILENAME_RE.search(path.stem):
                 continue
             try:
+                resolved = path.resolve(strict=True)
+                resolved.relative_to(root)
                 body = path.read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError):
+            except (OSError, UnicodeDecodeError, ValueError):
                 continue
-            if not body.strip():
+            if not body.strip() or _guide_frontmatter_is_private(body):
                 continue
             self.store.index_document(
                 title=path.stem,
                 body=body[:200_000],
-                source=str(path.relative_to(guides_dir)),
+                source=str(relative),
                 category="guide",
             )
             count += 1
