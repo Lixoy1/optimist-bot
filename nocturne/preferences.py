@@ -111,6 +111,24 @@ def format_user_preference_context(value: Any) -> str:
     return "ОБЯЗАТЕЛЬНЫЕ НАСТРОЙКИ ПОДАЧИ ЭТОГО ПОЛЬЗОВАТЕЛЯ:\n- " + "\n- ".join(instructions)
 
 
+def format_group_preference_context(value: Any) -> str:
+    """Describe preferences as chat-wide rules, not as the last speaker's personal style."""
+    context = format_user_preference_context(value)
+    context = context.replace(
+        "ОБЯЗАТЕЛЬНЫЕ НАСТРОЙКИ ПОДАЧИ ЭТОГО ПОЛЬЗОВАТЕЛЯ:",
+        "ОБЯЗАТЕЛЬНЫЕ НАСТРОЙКИ ПОДАЧИ ЭТОЙ ГРУППЫ:",
+    )
+    context = context.replace(
+        "Это обязательные индивидуальные настройки текущего собеседника. Их нужно заметно применять в каждом обычном ответе, а не считать необязательной подсказкой.",
+        "Это общие настройки для всех участников текущей группы. Применяй их ко всем обычным ответам в этом чате.",
+    )
+    context = context.replace(
+        "Не переноси настройки одного участника на других людей в группе.",
+        "Не переноси эти групповые настройки в личные чаты или другие группы.",
+    )
+    return context
+
+
 def apply_response_preferences(
     text: str,
     preferences: Any,
