@@ -258,7 +258,11 @@ class GroupSettingsMenuTests(unittest.TestCase):
         app.store = SimpleNamespace(
             get_chat_media_settings=lambda chat_id: {
                 "stickers_enabled": True, "sticker_chance": 0.05,
-            }
+            },
+            get_group_preferences=lambda chat_id: {
+                "profanity": "adaptive", "tone": "classic",
+                "length": "normal", "humor": "normal",
+            },
         )
         settings = {"enabled": True, "mode": "companion"}
 
@@ -274,8 +278,16 @@ class GroupSettingsMenuTests(unittest.TestCase):
         }
         self.assertEqual(
             callbacks,
-            {"group:mode:quiet", "group:mode:companion", "group:mode:active",
-             "group:stickers", "group:clear", "group:off", "group:close"},
+            {
+                "group:mode:quiet", "group:mode:companion", "group:mode:active",
+                "group:pref:profanity:off", "group:pref:profanity:adaptive",
+                "group:pref:profanity:open", "group:pref:tone:calm",
+                "group:pref:tone:classic", "group:pref:tone:banter",
+                "group:pref:length:short", "group:pref:length:normal",
+                "group:pref:length:detailed", "group:pref:humor:low",
+                "group:pref:humor:normal", "group:pref:humor:high",
+                "group:stickers", "group:clear", "group:off", "group:close",
+            },
         )
 
 
