@@ -132,6 +132,21 @@ def _recent_character_subject(
     return None
 
 
+def _recent_media_kind(history: Sequence[Mapping[str, Any]]) -> str | None:
+    """Remember the last clearly named visual object/category in this dialogue."""
+    for item in reversed(list(history or [])[-8:]):
+        if not isinstance(item, Mapping) or item.get("role") not in {"user", "assistant"}:
+            continue
+        content = str(item.get("content") or "")
+        if BOOK_REQUEST_RE.search(content):
+            return "book"
+        if re.search(r"(?:свитк\\w*|рукопис\\w*)", content, re.IGNORECASE):
+            return "talent"
+        if re.search(r"(?:портрет\\w*|фото\\w*|изображени\\w*|картинк\\w*)", content, re.IGNORECASE):
+            return "portrait"
+    return None
+
+
 def _book_for_character(
     knowledge: Any,
     character: Mapping[str, Any],
@@ -217,9 +232,22 @@ def resolve_media_target(
         if character:
             kind, entity = character
             return MediaTarget(kind, entity, True, "portrait", "exact")
-        # A visual follow-up without an explicit entity must inherit only one
-        # unambiguous character subject from the nearby conversation.
+
+        recent_kind = _recent_media_kind(history or [])
         subject = _recent_character_subject(knowledge, history or [])
+        if recent_kind == "book" and subject:
+            book = _book_for_character(knowledge, subject[1])
+            if book is not None:
+                attribute = next(
+                    str(value).casefold()
+                    for value in (subject[1].get("attributes") or [])
+                    if str(value).casefold() in ATTRIBUTE_NAMES_RU
+                )
+                return MediaTarget(
+                    "items", book, True, "book", f"representative_{attribute}"
+                )
+        # A visual follow-up without a typed recent item inherits a character
+        # portrait only when the nearby conversation has one unambiguous subject.
         if subject:
             kind, entity = subject
             return MediaTarget(kind, entity, True, "portrait", "context")
