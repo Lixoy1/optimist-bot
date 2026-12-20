@@ -202,7 +202,7 @@ def calendar_reminder_text(item: dict, phase: str) -> str:
         if url.startswith("https://") else ""
     )
     return (
-        f"🦇 <b>{kind}: {action.lower()}</b>\n"
+        f"🦇 <b>{kind}: {action}</b>\n"
         f"<b>{title}</b>\n"
         f"Период: {start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК.\n"
         f"Статус данных: {confidence}.{source_line}"
