@@ -105,6 +105,23 @@ class ReminderScheduleTests(unittest.TestCase):
         self.assertIn("https://t.me/dampirology/650", notice)
         self.assertIn("Начинается", notice)
 
+
+    def test_in_game_screenshot_calendar_reminder_keeps_observation_provenance(self):
+        item = {
+            "item_key": "event-screenshot-1",
+            "source_id": "in_game_ui_screenshot_2026-12-20",
+            "title": "Ночной музей",
+            "item_type": "event",
+            "starts_at": "2026-12-19T07:00:00+03:00",
+            "ends_at": "2026-12-21T22:00:00+03:00",
+            "confidence": "community",
+            "source_url": "",
+        }
+        notice = calendar_reminder_text(item, "end")
+        self.assertIn("Ночной музей", notice)
+        self.assertIn("наблюдение игрового интерфейса", notice)
+        self.assertIn("Завершается", notice)
+
     def test_guild_war_only_triggers_on_saturday_at_1000(self):
         saturday = datetime(2026, 12, 19, 10, 1, tzinfo=MOSCOW_TZ)
         friday = datetime(2026, 12, 18, 10, 1, tzinfo=MOSCOW_TZ)
