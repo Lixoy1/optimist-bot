@@ -19,36 +19,48 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Load restricted NOCTURNE SSH key
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
-
-      - name: Configure pinned SSH host key
+      - name: Validate connection settings and prepare SSH
+        shell: bash
         env:
-          NOCTURNE_KNOWN_HOSTS: ${{ secrets.NOCTURNE_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          test -n "$NOCTURNE_KNOWN_HOSTS"
-          mkdir -p "$HOME/.ssh"
-          chmod 700 "$HOME/.ssh"
-          printf '%s\n' "$NOCTURNE_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
-          chmod 600 "$HOME/.ssh/known_hosts"
-
-      - name: Run pinned transactional deployment
-        env:
+          SSH_PRIVATE_KEY: ${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.NOCTURNE_KNOWN_HOSTS }}
           SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          test -n "$SSH_PRIVATE_KEY"
+          test -n "$SSH_KNOWN_HOSTS"
           test -n "$SSH_HOST"
-          output="$(ssh \
-            -T \
-            -o BatchMode=yes \
+          if [[ ! "$SSH_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo "::error::NOCTURNE_SSH_HOST contains invalid characters."
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.ssh"
+          if [[ "$SSH_PRIVATE_KEY" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
+            printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/nocturne_ops"
+          else
+            printf '%s' "$SSH_PRIVATE_KEY" | base64 --decode > "$HOME/.ssh/nocturne_ops"
+          fi
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/nocturne_ops" "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/nocturne_ops" >/dev/null
+
+      - name: Run pinned transactional deployment
+        shell: bash
+        env:
+          SSH_HOST: __HOST_EXPR__
+        run: |
+          set -euo pipefail
+          output="$(ssh -F /dev/null -T \
+            -i "$HOME/.ssh/nocturne_ops" \
             -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o PreferredAuthentications=publickey \
+            -o PasswordAuthentication=no \
+            -o KbdInteractiveAuthentication=no \
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             -o ConnectTimeout=20 \
-            "nocturne-ops@${SSH_HOST}" \
+            ""nocturne-ops@${SSH_HOST}"" \
             "deploy-core-v2")"
           printf '%s\n' "$output"
           grep -Fq "NOCTURNE_LIVE_DEPLOYMENT=success" <<< "$output"
