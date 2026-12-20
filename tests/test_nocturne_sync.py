@@ -91,5 +91,123 @@ Disallow: /private""",
         self.assertEqual([item["id"] for item in engine.sources], ["enabled"])
 
 
+class _FakeStream:
+    def __init__(self, body=b""):
+        self.body = body
+
+    async def read(self, size=-1):
+        return self.body if size < 0 else self.body[:size]
+
+    async def iter_chunked(self, size):
+        for offset in range(0, len(self.body), size):
+            yield self.body[offset:offset + size]
+
+
+class _FakeResponse:
+    def __init__(self, status, url, headers=None, body=b""):
+        self.status = status
+        self.url = url
+        self.headers = headers or {}
+        self.content = _FakeStream(body)
+        self.content_length = len(body)
+        self.charset = "utf-8"
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        return False
+
+
+class _FakeSession:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+
+    def get(self, url, **kwargs):
+        self.calls.append((url, kwargs))
+        if not self.responses:
+            raise AssertionError(f"Unexpected request: {url}")
+        return self.responses.pop(0)
+
+
+class _FakeSyncStore:
+    def get_sync_source_state(self, source_id):
+        return {}
+
+
+class RedirectSecurityTests(unittest.IsolatedAsyncioTestCase):
+    async def test_robots_redirect_to_untrusted_host_is_blocked_before_following(self):
+        session = _FakeSession([
+            _FakeResponse(
+                302,
+                "https://gameofvampires.com/robots.txt",
+                {"Location": "http://127.0.0.1/robots.txt"},
+            )
+        ])
+        engine = GuideSyncEngine(store=None, sources=[])
+
+        allowed, error = await engine._robots_allowed(
+            "https://gameofvampires.com/guide",
+            session,
+        )
+
+        self.assertFalse(allowed)
+        self.assertIn("outside", error)
+        self.assertEqual(len(session.calls), 1)
+        self.assertFalse(session.calls[0][1]["allow_redirects"])
+
+    async def test_source_redirect_to_untrusted_host_is_blocked_before_following(self):
+        session = _FakeSession([
+            _FakeResponse(404, "https://gameofvampires.com/robots.txt"),
+            _FakeResponse(
+                302,
+                "https://gameofvampires.com/guide",
+                {"Location": "http://127.0.0.1/admin"},
+            ),
+        ])
+        engine = GuideSyncEngine(store=_FakeSyncStore(), sources=[])
+
+        result = await engine._fetch(
+            {"id": "guide", "url": "https://gameofvampires.com/guide"},
+            session,
+        )
+
+        self.assertEqual(result.status, "blocked")
+        self.assertEqual(len(session.calls), 2)
+        self.assertTrue(all(not call[1]["allow_redirects"] for call in session.calls))
+        self.assertNotIn("http://127.0.0.1/admin", [call[0] for call in session.calls])
+
+    async def test_allowlisted_cross_host_redirect_checks_destination_robots(self):
+        destination = "https://www.ranzo.ru/guide"
+        body = ("A useful community guide with practical game information. " * 8).encode()
+        session = _FakeSession([
+            _FakeResponse(404, "https://gameofvampires.com/robots.txt"),
+            _FakeResponse(
+                302,
+                "https://gameofvampires.com/guide",
+                {"Location": destination},
+            ),
+            _FakeResponse(404, "https://www.ranzo.ru/robots.txt"),
+            _FakeResponse(
+                200,
+                destination,
+                {"Content-Type": "text/plain", "ETag": '"v1"'},
+                body,
+            ),
+        ])
+        engine = GuideSyncEngine(store=_FakeSyncStore(), sources=[])
+
+        result = await engine._fetch(
+            {"id": "guide", "url": "https://gameofvampires.com/guide", "title": "Community guide"},
+            session,
+        )
+
+        self.assertEqual(result.status, "changed")
+        self.assertEqual(result.final_url, destination)
+        self.assertIn("useful community guide", result.body)
+        self.assertEqual(len(session.calls), 4)
+        self.assertTrue(all(not call[1]["allow_redirects"] for call in session.calls))
+
 if __name__ == "__main__":
     unittest.main()

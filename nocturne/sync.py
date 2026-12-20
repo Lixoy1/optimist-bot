@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from html import unescape
 from html.parser import HTMLParser
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 from urllib.robotparser import RobotFileParser
 from typing import Any, Awaitable, Callable
 
@@ -28,6 +28,8 @@ ALLOWED_HOSTS = {
     "www.ranzo.ru",
 }
 MAX_SOURCE_BYTES = 2_000_000
+MAX_REDIRECTS = 5
+REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 MAX_SOURCE_CHARS = 200_000
 MIN_USEFUL_CHARS = 250
 FETCH_TIMEOUT = aiohttp.ClientTimeout(total=22, connect=7)
@@ -171,23 +173,44 @@ class GuideSyncEngine:
         if cached and cached[0] > time.time():
             return cached[1].can_fetch("NOCTURNE-Guide-Sync", url), None
 
-        robots_url = f"{origin}/robots.txt"
+        request_url = f"{origin}/robots.txt"
         try:
-            async with session.get(
-                robots_url,
-                headers={"User-Agent": "NOCTURNE-Guide-Sync/1.0"},
-                allow_redirects=True,
-            ) as response:
-                if not self._allowed_url(str(response.url)):
-                    return False, "robots.txt redirect left the HTTPS allowlist."
-                if response.status == 404:
-                    parser = self._robots_parser("", str(response.url))
-                elif response.status == 200:
-                    raw = await response.content.read(128_000)
-                    text = raw.decode(response.charset or "utf-8", errors="replace")
-                    parser = self._robots_parser(text, str(response.url))
-                else:
-                    return False, f"robots.txt returned HTTP {response.status}; refusing to fetch."
+            for redirect_count in range(MAX_REDIRECTS + 1):
+                if not self._allowed_url(request_url):
+                    return False, "robots.txt URL is not on the HTTPS allowlist."
+                async with session.get(
+                    request_url,
+                    headers={"User-Agent": "NOCTURNE-Guide-Sync/1.0"},
+                    allow_redirects=False,
+                ) as response:
+                    response_url = str(response.url)
+                    if not self._allowed_url(response_url):
+                        return False, "robots.txt response URL left the HTTPS allowlist."
+                    if response.status in REDIRECT_STATUSES:
+                        location = response.headers.get("Location")
+                        if not location:
+                            return False, "robots.txt redirect has no Location header."
+                        target_url = urljoin(response_url, location)
+                        if not self._allowed_url(target_url):
+                            return False, "robots.txt redirect target is outside the HTTPS allowlist."
+                    else:
+                        if response.status == 404:
+                            parser = self._robots_parser("", response_url)
+                        elif response.status == 200:
+                            raw = await response.content.read(128_000)
+                            text = raw.decode(response.charset or "utf-8", errors="replace")
+                            parser = self._robots_parser(text, response_url)
+                        else:
+                            return False, f"robots.txt returned HTTP {response.status}; refusing to fetch."
+                        break
+
+                if response.status in REDIRECT_STATUSES:
+                    if redirect_count >= MAX_REDIRECTS:
+                        return False, "robots.txt exceeded the redirect limit."
+                    request_url = target_url
+            else:
+                return False, "robots.txt exceeded the redirect limit."
+
             self._robots_cache[origin] = (time.time() + 24 * 3600, parser)
             if not parser.can_fetch("NOCTURNE-Guide-Sync", url):
                 return False, "robots.txt disallows this URL."
@@ -215,85 +238,135 @@ class GuideSyncEngine:
         if state.get("last_modified"):
             headers["If-Modified-Since"] = str(state["last_modified"])
 
+        request_url = url
         try:
-            async with session.get(url, headers=headers, allow_redirects=True) as response:
-                final_url = str(response.url)
-                if not self._allowed_url(final_url):
+            for redirect_count in range(MAX_REDIRECTS + 1):
+                if not self._allowed_url(request_url):
                     return FetchResult(
                         status="blocked",
-                        final_url=final_url,
-                        error="Redirect left the HTTPS allowlist.",
+                        final_url=request_url,
+                        error="Request URL is not on the HTTPS allowlist.",
                     )
-                etag = response.headers.get("ETag")
-                last_modified = response.headers.get("Last-Modified")
-                if response.status == 304:
-                    return FetchResult(
-                        status="unchanged",
-                        etag=etag,
-                        last_modified=last_modified,
-                        content_hash=state.get("last_content_hash"),
-                        final_url=final_url,
-                    )
-                if response.status != 200:
-                    return FetchResult(
-                        status="http_error",
-                        etag=etag,
-                        last_modified=last_modified,
-                        final_url=final_url,
-                        error=f"HTTP {response.status}",
-                    )
-                content_type = response.headers.get("Content-Type", "").casefold()
-                if not any(
-                    accepted in content_type
-                    for accepted in ("text/html", "application/xhtml+xml", "text/plain")
-                ):
-                    return FetchResult(
-                        status="unsupported_content",
-                        final_url=final_url,
-                        error=f"Unsupported Content-Type: {content_type or 'unknown'}",
-                    )
-                if response.content_length and response.content_length > MAX_SOURCE_BYTES:
-                    return FetchResult(status="too_large", error="Source exceeds the 2 MB limit.")
+                redirect_target = None
+                async with session.get(
+                    request_url,
+                    headers=headers,
+                    allow_redirects=False,
+                ) as response:
+                    final_url = str(response.url)
+                    if not self._allowed_url(final_url):
+                        return FetchResult(
+                            status="blocked",
+                            final_url=final_url,
+                            error="Response URL is outside the HTTPS allowlist.",
+                        )
+                    if response.status in REDIRECT_STATUSES:
+                        location = response.headers.get("Location")
+                        if not location:
+                            return FetchResult(
+                                status="http_error",
+                                final_url=final_url,
+                                error=f"HTTP {response.status} without a Location header.",
+                            )
+                        redirect_target = urljoin(final_url, location)
+                        if not self._allowed_url(redirect_target):
+                            return FetchResult(
+                                status="blocked",
+                                final_url=redirect_target,
+                                error="Redirect target is outside the HTTPS allowlist.",
+                            )
+                    else:
+                        etag = response.headers.get("ETag")
+                        last_modified = response.headers.get("Last-Modified")
+                        if response.status == 304:
+                            return FetchResult(
+                                status="unchanged",
+                                etag=etag,
+                                last_modified=last_modified,
+                                content_hash=state.get("last_content_hash"),
+                                final_url=final_url,
+                            )
+                        if response.status != 200:
+                            return FetchResult(
+                                status="http_error",
+                                etag=etag,
+                                last_modified=last_modified,
+                                final_url=final_url,
+                                error=f"HTTP {response.status}",
+                            )
+                        content_type = response.headers.get("Content-Type", "").casefold()
+                        if not any(
+                            accepted in content_type
+                            for accepted in ("text/html", "application/xhtml+xml", "text/plain")
+                        ):
+                            return FetchResult(
+                                status="unsupported_content",
+                                final_url=final_url,
+                                error=f"Unsupported Content-Type: {content_type or 'unknown'}",
+                            )
+                        if response.content_length and response.content_length > MAX_SOURCE_BYTES:
+                            return FetchResult(status="too_large", error="Source exceeds the 2 MB limit.")
 
-                raw = bytearray()
-                async for chunk in response.content.iter_chunked(32 * 1024):
-                    raw.extend(chunk)
-                    if len(raw) > MAX_SOURCE_BYTES:
-                        return FetchResult(status="too_large", error="Source exceeds the 2 MB limit.")
-                encoding = response.charset or "utf-8"
-                try:
-                    decoded = bytes(raw).decode(encoding, errors="replace")
-                except LookupError:
-                    decoded = bytes(raw).decode("utf-8", errors="replace")
+                        raw = bytearray()
+                        async for chunk in response.content.iter_chunked(32 * 1024):
+                            raw.extend(chunk)
+                            if len(raw) > MAX_SOURCE_BYTES:
+                                return FetchResult(status="too_large", error="Source exceeds the 2 MB limit.")
+                        encoding = response.charset or "utf-8"
+                        try:
+                            decoded = bytes(raw).decode(encoding, errors="replace")
+                        except LookupError:
+                            decoded = bytes(raw).decode("utf-8", errors="replace")
 
-                if "text/plain" in content_type:
-                    title = str(source.get("title") or source_id)
-                    body = decoded[:MAX_SOURCE_CHARS]
-                    published = None
-                else:
-                    title, body, published = self._extract_html(decoded)
-                    title = title or str(source.get("title") or source_id)
+                        if "text/plain" in content_type:
+                            title = str(source.get("title") or source_id)
+                            body = decoded[:MAX_SOURCE_CHARS]
+                            published = None
+                        else:
+                            title, body, published = self._extract_html(decoded)
+                            title = title or str(source.get("title") or source_id)
 
-                body = body.strip()
-                if len(body) < MIN_USEFUL_CHARS:
-                    return FetchResult(
-                        status="empty_or_blocked",
-                        final_url=final_url,
-                        error="Could not extract enough visible text; page may be blocked or script-rendered.",
-                    )
-                digest = hashlib.sha256(
-                    (title.strip() + "\\n" + body).encode("utf-8")
-                ).hexdigest()
-                return FetchResult(
-                    status="changed",
-                    title=title,
-                    body=body,
-                    published_at=published,
-                    etag=etag,
-                    last_modified=last_modified,
-                    content_hash=digest,
-                    final_url=final_url,
-                )
+                        body = body.strip()
+                        if len(body) < MIN_USEFUL_CHARS:
+                            return FetchResult(
+                                status="empty_or_blocked",
+                                final_url=final_url,
+                                error="Could not extract enough visible text; page may be blocked or script-rendered.",
+                            )
+                        digest = hashlib.sha256(
+                            (title.strip() + "\\n" + body).encode("utf-8")
+                        ).hexdigest()
+                        return FetchResult(
+                            status="changed",
+                            title=title,
+                            body=body,
+                            published_at=published,
+                            etag=etag,
+                            last_modified=last_modified,
+                            content_hash=digest,
+                            final_url=final_url,
+                        )
+
+                if redirect_target:
+                    if redirect_count >= MAX_REDIRECTS:
+                        return FetchResult(
+                            status="blocked",
+                            final_url=redirect_target,
+                            error="Source exceeded the redirect limit.",
+                        )
+                    robots_ok, robots_error = await self._robots_allowed(redirect_target, session)
+                    if not robots_ok:
+                        return FetchResult(
+                            status="robots_blocked",
+                            final_url=redirect_target,
+                            error=robots_error or "robots.txt blocked the redirected URL.",
+                        )
+                    request_url = redirect_target
+            return FetchResult(
+                status="blocked",
+                final_url=request_url,
+                error="Source exceeded the redirect limit.",
+            )
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError) as exc:
             return FetchResult(status="error", error=f"{type(exc).__name__}: {exc}"[:500])
 
