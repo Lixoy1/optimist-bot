@@ -1,9 +1,9 @@
-authorized production deployment of audited NOCTURNE Core v2 conversational intelligence release.
-release_commit=fa118b1f083377625ea0b2145aa1e8b3599a51fe
+Authorized production upgrade of the already-running NOCTURNE Core v2 runtime to the audited release. Code-only runtime upgrade; do not rerun database migrations. Preserve exact group_chat_settings and carry runtime data forward.
+release_commit=70773085a7f70fc2469208f5452c1c0e2f798795
 confirmed_group_settings_preservation=true
 confirmed_group_settings_rows=2
-successful_rehearsal_run_id=50650362608
-successful_rehearsal_commit=fa118b1f083377625ea0b2145aa1e8b3599a51fe
-verified_backup_path=/var/backups/nocturne/nocturne-live-20261220T162307Z-156274.sqlite3
+successful_rehearsal_run_id=50651903931
+successful_rehearsal_commit=70773085a7f70fc2469208f5452c1c0e2f798795
+verified_backup_path=/var/backups/nocturne/nocturne-live-20261220T164123Z-156274.sqlite3
 verified_backup_sha256=714d26deff2f85843656c58e960e6203f4a140043cbe23ab3ffcec3a77d0763e
 production_authorization=explicit_user_instruction_in_conversation
