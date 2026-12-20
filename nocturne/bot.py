@@ -11,6 +11,7 @@ import json
 import io
 import logging
 import re
+import random
 import shlex
 import time
 from pathlib import Path
@@ -66,6 +67,7 @@ from .conversation import is_contextual_followup, resolve_media_target
 from .community_feeds import (
     COMMUNITY_CHANNELS,
     build_channel_post_candidate,
+    extract_calendar_items,
     format_channel_candidate_body,
     resolve_community_channel,
 )
@@ -432,6 +434,8 @@ class NocturneApplication:
             [
                 BotCommand(command="start", description="Открыть главное меню"),
                 BotCommand(command="help", description="Что умеет Ноктюрн"),
+                BotCommand(command="bag", description="Книги, свитки и предметы"),
+                BotCommand(command="calendar", description="Рейтинги и игровые события"),
                 BotCommand(command="settings", description="Настроить манеру общения"),
                 BotCommand(command="reminders", description="Игровые напоминания"),
             ],
@@ -441,6 +445,8 @@ class NocturneApplication:
             [
                 BotCommand(command="start", description="Познакомиться с Ноктюрном"),
                 BotCommand(command="help", description="Что умеет Ноктюрн"),
+                BotCommand(command="bag", description="Книги, свитки и предметы"),
+                BotCommand(command="calendar", description="Рейтинги и игровые события"),
                 BotCommand(command="nocturne", description="Настройки Ноктюрна в группе"),
                 BotCommand(command="settings", description="Настройки Ноктюрна в группе"),
                 BotCommand(command="reminders", description="Оповещения для этой группы"),
@@ -618,6 +624,57 @@ class NocturneApplication:
                 help_text,
                 reply_markup=self._main_menu_keyboard() if message.chat.type == "private" else None,
             )
+
+        @self.dispatcher.message(Command("calendar"))
+        async def calendar_command(message: Message) -> None:
+            await self._reply_message(message, self._calendar_text())
+
+        @self.dispatcher.message(Command("usage"))
+        async def usage_command(message: Message) -> None:
+            if not self._is_sync_admin(message):
+                await self._reply_message(message, self._admin_denied_text())
+                return
+            summary = self.store.get_usage_summary(days=7)
+            lifetime = summary["lifetime"]
+            recent = summary["recent"]
+            lines = [
+                "<b>NOCTURNE · ИСПОЛЬЗОВАНИЕ</b>",
+                "",
+                f"Групп установлено: <b>{summary['groups_total']}</b>",
+                f"Групп активны сейчас: <b>{summary['groups_active']}</b>",
+                f"Групп с обращениями за 7 дней: <b>{summary['groups_seen_recently']}</b>",
+                f"Уникальных личных пользователей: <b>{summary['private_users']}</b>",
+                "",
+                "<b>За всё время</b>",
+                f"Личные обращения: {lifetime['private_requests']}",
+                f"Групповые обращения: {lifetime['group_requests']}",
+                f"Отправленные ответы/сообщения: {lifetime['replies']}",
+                "",
+                "<b>За последние 7 дней</b>",
+                f"Личные обращения: {recent['private_requests']}",
+                f"Групповые обращения: {recent['group_requests']}",
+                f"Отправленные ответы/сообщения: {recent['replies']}",
+                "",
+                "<b>Где Ноктюрн работал на этой неделе</b>",
+            ]
+            if summary["top_groups"]:
+                for group in summary["top_groups"][:8]:
+                    title = html.escape(str(group.get("title") or "Группа без названия"))
+                    username = str(group.get("username") or "").strip()
+                    suffix = f" · @{html.escape(username)}" if username else ""
+                    lines.append(
+                        f"• <b>{title}</b>{suffix}: "
+                        f"{int(group.get('requests') or 0)} обращ. / "
+                        f"{int(group.get('replies') or 0)} ответов"
+                    )
+            else:
+                lines.append("Пока нет групповых обращений за выбранный период.")
+            lines.extend([
+                "",
+                "Счётчик хранит только агрегаты и псевдонимные ключи личных пользователей. "
+                "Тексты сообщений и Telegram ID участников в статистику не записываются.",
+            ])
+            await self._reply_message(message, "\n".join(lines)[:3900])
 
         @self.dispatcher.message(Command("settings"))
         async def settings_command(message: Message) -> None:
