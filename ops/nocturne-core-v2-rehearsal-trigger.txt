@@ -1,0 +1,1 @@
+Run the Core v2 migration rehearsal on a disposable copy of the latest verified live backup.
