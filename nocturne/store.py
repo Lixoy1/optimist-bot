@@ -1201,6 +1201,10 @@ class SQLiteStore:
         if item["confidence"] not in {"confirmed", "forecast", "community"}:
             raise ValueError("Unknown calendar confidence.")
         now = time.time()
+        existing = self.connection.execute(
+            "SELECT 1 FROM game_calendar_items WHERE item_key=?",
+            (str(item["item_key"]),),
+        ).fetchone()
         with self.connection:
             self.connection.execute(
                 """
@@ -1209,7 +1213,7 @@ class SQLiteStore:
                 """,
                 (now, str(item["source_id"]), str(item["title"]), str(item["item_key"])),
             )
-            cursor = self.connection.execute(
+            self.connection.execute(
                 """
                 INSERT INTO game_calendar_items(
                     item_key,source_id,source_url,title,item_type,starts_at,ends_at,
@@ -1232,7 +1236,7 @@ class SQLiteStore:
                     str(item.get("published_at") or "") or None,now,
                 ),
             )
-            return cursor.rowcount == 1
+            return existing is None
 
     def list_game_calendar_items(self, limit: int = 50) -> list[dict[str, Any]]:
         now = datetime.now(ZoneInfo("Europe/Moscow")) - timedelta(minutes=3)
