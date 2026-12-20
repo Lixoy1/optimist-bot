@@ -50,7 +50,7 @@ jobs:
           SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
         run: |
           set -Eeuo pipefail
-          ssh -F /dev/null -T \
+          backup_output="$(ssh -F /dev/null -T \
             -i "${HOME}/.ssh/nocturne_ops" \
             -o IdentitiesOnly=yes \
             -o BatchMode=yes \
@@ -60,4 +60,17 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
             -o ConnectTimeout=10 \
-            "nocturne-ops@${SSH_HOST}" "backup-live-db"
+            "nocturne-ops@${SSH_HOST}" "backup-live-db")"
+          printf '%s\n' "${backup_output}"
+
+          grep -Fqx 'NOCTURNE live SQLite backup completed.' <<< "${backup_output}"
+          grep -Fqx 'integrity_check=ok' <<< "${backup_output}"
+          grep -Fqx 'mode=0600' <<< "${backup_output}"
+          grep -Fqx 'service_state=unchanged' <<< "${backup_output}"
+          grep -Fqx 'database_rows_or_contents=not_printed' <<< "${backup_output}"
+          grep -Eq '^backup_path=/var/backups/nocturne/nocturne-live-[0-9]{8}T[0-9]{6}Z-[0-9]+\.sqlite3
+ <<< "${backup_output}"
+          grep -Eq '^backup_bytes=[1-9][0-9]*
+ <<< "${backup_output}"
+          grep -Eq '^backup_sha256=[a-f0-9]{64}
+ <<< "${backup_output}"
