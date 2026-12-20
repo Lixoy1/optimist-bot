@@ -334,7 +334,7 @@ class GuideSyncEngine:
                                 error="Could not extract enough visible text; page may be blocked or script-rendered.",
                             )
                         digest = hashlib.sha256(
-                            (title.strip() + "\\n" + body).encode("utf-8")
+                            (title.strip() + "\n" + body).encode("utf-8")
                         ).hexdigest()
                         return FetchResult(
                             status="changed",
