@@ -62,6 +62,7 @@ from .preferences import (
     PREFERENCE_CHOICES,
     PREFERENCE_LABELS,
     apply_response_preferences,
+    format_group_preference_context,
     format_user_preference_context,
 )
 from .conversation import is_contextual_followup, resolve_media_target
@@ -3322,7 +3323,12 @@ class NocturneApplication:
                 system_prompt += "\n\n" + item_visual_context
 
         # Keep personal style controls last so later character/media context cannot override them.
-        system_prompt += "\n\n" + format_user_preference_context(user_preferences)
+        preference_context = (
+            format_user_preference_context(user_preferences)
+            if is_private
+            else format_group_preference_context(user_preferences)
+        )
+        system_prompt += "\n\n" + preference_context
         conversation = [{"role": "system", "content": system_prompt}]
         for item in history:
             historical_content = item["content"]
