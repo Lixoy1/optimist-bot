@@ -1,6 +1,6 @@
 import unittest
 
-from nocturne.bot import asks_for_sources, clean_assistant_answer, resolve_portrait_target
+from nocturne.bot import asks_for_sources, clean_assistant_answer, resolve_portrait_gender, resolve_portrait_target
 from nocturne.personality import build_system_prompt
 
 
@@ -113,6 +113,15 @@ class AssistantFormattingTests(unittest.TestCase):
 
     def test_does_not_confuse_source_with_ordinary_word_usage(self):
         self.assertFalse(asks_for_sources("Источник проблемы — нехватка энергии."))
+
+    def test_natural_lover_portrait_honors_explicit_gender(self):
+        self.assertEqual(resolve_portrait_gender("lovers", "Покажи Michael female"), "female")
+        self.assertEqual(resolve_portrait_gender("lovers", "Покажи её"), "female")
+        self.assertEqual(resolve_portrait_gender("lovers", "Покажи Michael male"), "male")
+        self.assertEqual(resolve_portrait_gender("lovers", "Покажи Michael"), "male")
+        self.assertEqual(resolve_portrait_gender("wardens", "Покажи её"), "male")
+
+
 
 if __name__ == "__main__":
     unittest.main()

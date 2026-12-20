@@ -164,6 +164,18 @@ SHOW_IMAGE_INTENT = re.compile(
 )
 
 
+def resolve_portrait_gender(kind: str, user_text: str, default: str = "male") -> str:
+    """Honor explicit female wording for Lover portraits; otherwise preserve the default."""
+    if kind != "lovers":
+        return default
+    text = (user_text or "").casefold()
+    if re.search(r"\\b(?:female|женск\\w*|девушк\\w*|она|её|ее)\\b", text):
+        return "female"
+    if re.search(r"\\b(?:male|мужск\\w*|парень)\\b", text):
+        return "male"
+    return default
+
+
 def resolve_portrait_target(knowledge, user_text: str, history: list[dict]):
     """Resolve an explicit catalogue image request for a character or inventory item."""
     if not SHOW_IMAGE_INTENT.search(user_text or ""):
@@ -2697,7 +2709,10 @@ class NocturneApplication:
             )
             if portrait_target:
                 kind, entity = portrait_target
-                image_path = await self.knowledge.ensure_image(kind, entity)
+                image_gender = resolve_portrait_gender(kind, user_text)
+                image_path = await self.knowledge.ensure_image(
+                    kind, entity, gender=image_gender
+                )
                 display_name = self.knowledge._display_name(kind, entity)
                 if image_path and image_path.is_file():
                     image_label = "иконка предмета" if kind == "items" else "портрет"
