@@ -3197,13 +3197,17 @@ class NocturneApplication:
                 "NOCTURNE Core v2 enabled; schema=%s; migrated=%s; backup=%s",
                 schema_version, migration_applied, backup_path_text,
             )
-        if not self.settings.listen_group_history:
+        if self.settings.purge_inactive_group_history_on_start:
             purged = self.store.clear_inactive_group_history()
             if purged:
                 log.info(
                     "Purged %d legacy group messages from chats without an explicit group opt-in.",
                     purged,
                 )
+        elif not self.settings.listen_group_history:
+            log.info(
+                "Legacy group history is retained but remains inaccessible without explicit group opt-in."
+            )
         user_guides_loaded = self.knowledge.ingest_guides(self.settings.data_dir / "guides", source_namespace="user_guides")
         bundled_guides_loaded = self.knowledge.ingest_guides(Path(__file__).parent / "guides", source_namespace="bundled_guides")
         wiki_synthesis_loaded = self.knowledge.ingest_guides(
