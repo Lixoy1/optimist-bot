@@ -465,3 +465,14 @@ def test_create_sqlite_backup_refuses_to_overwrite(tmp_path):
     else:
         raise AssertionError("existing backup must not be overwritten")
     assert destination.read_bytes() == b"keep-me"
+
+
+def test_ops_command_line_only_accepts_explicit_backup_mode(monkeypatch, capsys):
+    monkeypatch.delenv("SSH_ORIGINAL_COMMAND", raising=False)
+    monkeypatch.setattr(ops.sys, "argv", ["nocturne-ops", "backup-live-db"])
+    monkeypatch.setattr(ops, "backup_live_database", lambda: 0)
+    assert ops.main() == 0
+
+    monkeypatch.setattr(ops.sys, "argv", ["nocturne-ops", "rm -rf /"])
+    assert ops.main() == 2
+    assert "Unsupported NOCTURNE operations command." in capsys.readouterr().out
