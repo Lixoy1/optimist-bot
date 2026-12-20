@@ -1,2 +1,5 @@
-Run the Core v2 migration rehearsal on a disposable copy of the latest verified live backup.
-run_after_verified_backup_79319c814a8eb1b9=2026-12-20T15:42:01Z
+Run the pinned NOCTURNE Core v2 migration rehearsal against the latest verified WAL-safe live backup. Exact group_chat_settings snapshot must remain unchanged; live database and service must remain untouched.
+release_commit=464f90a3b2ec08b26db0f153c037dbb4909ef327
+backup_path=/var/backups/nocturne/nocturne-live-20261220T160142Z-155564.sqlite3
+backup_sha256=948f2dbebbe473c4603fe6a4e0bf91d4ca241e4d44c0e53f70d94d733d43d470
+requested_at=2026-12-20T16:02:00Z
