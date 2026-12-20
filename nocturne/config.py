@@ -42,6 +42,7 @@ class Settings:
     easter_eggs_in_groups: bool
     easter_eggs_enabled: bool
     polina_memory_enabled: bool
+    purge_inactive_group_history_on_start: bool = False
     private_memory_owner_ids: tuple[int, ...]
     sync_enabled: bool
     sync_on_start: bool
@@ -100,6 +101,7 @@ class Settings:
             easter_eggs_in_groups=_bool("NOCTURNE_EASTER_EGGS_IN_GROUPS", True),
             easter_eggs_enabled=_bool("NOCTURNE_EASTER_EGGS_ENABLED", True),
             polina_memory_enabled=_bool("NOCTURNE_POLINA_MEMORY_ENABLED", False),
+            purge_inactive_group_history_on_start=_bool("NOCTURNE_PURGE_INACTIVE_GROUP_HISTORY_ON_START", False),
             private_memory_owner_ids=_int_ids("NOCTURNE_PRIVATE_MEMORY_OWNER_IDS"),
             sync_enabled=_bool("NOCTURNE_SYNC_ENABLED", True),
             sync_on_start=_bool("NOCTURNE_SYNC_ON_START", True),
