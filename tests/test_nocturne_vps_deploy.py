@@ -13,6 +13,9 @@ class NocturneVpsDeployTests(unittest.TestCase):
     def test_currently_deployed_core_v2_release_is_allowlisted_for_next_upgrade(self):
         self.assertIn(
             "8fbe1db989a6c755386869d23e803e695b4a2505",
+            deploy.SUPPORTED_PREVIOUS_CORE_V2_RELEASES,
+        )
+        self.assertIn(
             "972cbde20c9e1e2291684c33610bf94b5d4d17ee",
             deploy.SUPPORTED_PREVIOUS_CORE_V2_RELEASES,
         )
