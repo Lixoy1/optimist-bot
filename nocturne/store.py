@@ -265,6 +265,19 @@ class SQLiteStore:
             );
             CREATE INDEX IF NOT EXISTS idx_game_ranking_forecasts_active
                 ON game_ranking_forecasts(active, source_id, position);
+            CREATE TABLE IF NOT EXISTS game_event_forecasts (
+                source_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                expected_date TEXT NOT NULL,
+                source_url TEXT NOT NULL DEFAULT '',
+                published_at TEXT,
+                confidence TEXT NOT NULL CHECK(confidence IN ('confirmed','community')),
+                active INTEGER NOT NULL DEFAULT 1,
+                updated_at REAL NOT NULL,
+                PRIMARY KEY(source_id, title)
+            );
+            CREATE INDEX IF NOT EXISTS idx_game_event_forecasts_active_date
+                ON game_event_forecasts(active, expected_date);
 
             CREATE TABLE IF NOT EXISTS chat_media_settings (
                 chat_id INTEGER PRIMARY KEY,
@@ -1414,6 +1427,85 @@ class SQLiteStore:
             query += " AND source_id=?"
             params.append(str(source_id))
         query += " ORDER BY published_at DESC,source_id,position LIMIT ?"
+        params.append(max(1, min(200, int(limit))))
+        rows = self.connection.execute(query, tuple(params)).fetchall()
+        return [dict(row) for row in rows]
+
+
+    def replace_game_event_forecasts(
+        self,
+        source_id: str,
+        source_url: str,
+        published_at: str | None,
+        forecasts: list[dict[str, Any]],
+    ) -> bool:
+        """Replace one source's current date-only event forecasts."""
+        source = str(source_id or "").strip()
+        normalized = [
+            {
+                "title": str(item.get("title") or "").strip()[:180],
+                "expected_date": str(item.get("expected_date") or "").strip(),
+                "confidence": str(item.get("confidence") or "community"),
+            }
+            for item in forecasts
+            if str(item.get("title") or "").strip()
+            and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(item.get("expected_date") or ""))
+            and str(item.get("confidence") or "community") in {"confirmed", "community"}
+        ][:20]
+        if not source or not normalized:
+            return False
+        existing = self.list_game_event_forecasts(source_id=source, limit=30)
+        current_signature = sorted(
+            (str(item["title"]), str(item["expected_date"]), str(item["confidence"]))
+            for item in existing
+        )
+        next_signature = sorted(
+            (item["title"], item["expected_date"], item["confidence"])
+            for item in normalized
+        )
+        if current_signature == next_signature:
+            return False
+        now = time.time()
+        with self.connection:
+            self.connection.execute(
+                "UPDATE game_event_forecasts SET active=0,updated_at=? WHERE source_id=? AND active=1",
+                (now, source),
+            )
+            for item in normalized:
+                self.connection.execute(
+                    """
+                    INSERT INTO game_event_forecasts(
+                        source_id,title,expected_date,source_url,published_at,
+                        confidence,active,updated_at
+                    ) VALUES(?,?,?,?,?,?,1,?)
+                    ON CONFLICT(source_id,title) DO UPDATE SET
+                        expected_date=excluded.expected_date,
+                        source_url=excluded.source_url,
+                        published_at=excluded.published_at,
+                        confidence=excluded.confidence,
+                        active=1,
+                        updated_at=excluded.updated_at
+                    """,
+                    (
+                        source, item["title"], item["expected_date"],
+                        str(source_url or "")[:500], str(published_at or "") or None,
+                        item["confidence"], now,
+                    ),
+                )
+        return True
+
+    def list_game_event_forecasts(
+        self, *, source_id: str | None = None, limit: int = 40
+    ) -> list[dict[str, Any]]:
+        query = """
+            SELECT source_id,title,expected_date,source_url,published_at,confidence
+            FROM game_event_forecasts WHERE active=1
+        """
+        params: list[Any] = []
+        if source_id:
+            query += " AND source_id=?"
+            params.append(str(source_id))
+        query += " ORDER BY expected_date,source_id,title LIMIT ?"
         params.append(max(1, min(200, int(limit))))
         rows = self.connection.execute(query, tuple(params)).fetchall()
         return [dict(row) for row in rows]
