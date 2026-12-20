@@ -1,6 +1,6 @@
 import unittest
 
-from nocturne.bot import clean_assistant_answer, resolve_portrait_target
+from nocturne.bot import asks_for_sources, clean_assistant_answer, resolve_portrait_target
 from nocturne.personality import build_system_prompt
 
 
@@ -74,6 +74,45 @@ class AssistantFormattingTests(unittest.TestCase):
             "Поговорим о Ноктюрне после расчёта.",
         )
 
+    def test_removes_bare_urls_from_ordinary_answers(self):
+        self.assertEqual(
+            clean_assistant_answer("Механика описана в подробном гайде. https://example.com/guide"),
+            "Механика описана в подробном гайде.",
+        )
+
+    def test_keeps_markdown_link_label_without_url(self):
+        self.assertEqual(
+            clean_assistant_answer("Посмотри [гайд по рыбалке](https://example.com/fishing)."),
+            "Посмотри гайд по рыбалке.",
+        )
+
+    def test_keeps_html_link_label_without_url(self):
+        self.assertEqual(
+            clean_assistant_answer('Гайд: <a href="https://example.com">Рыбалка</a>.'),
+            "Гайд: Рыбалка.",
+        )
+
+    def test_preserves_markdown_link_url_when_requested(self):
+        self.assertEqual(
+            clean_assistant_answer(
+                "Посмотри [гайд по рыбалке](https://example.com/fishing).",
+                allow_links=True,
+            ),
+            "Посмотри гайд по рыбалке (https://example.com/fishing).",
+        )
+
+    def test_detects_explicit_source_requests(self):
+        for text in (
+            "Дай ссылку на гайд",
+            "Какие источники использовал?",
+            "Откуда информация?",
+            "Покажи источник",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(asks_for_sources(text))
+
+    def test_does_not_confuse_source_with_ordinary_word_usage(self):
+        self.assertFalse(asks_for_sources("Источник проблемы — нехватка энергии."))
 
 if __name__ == "__main__":
     unittest.main()

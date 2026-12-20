@@ -73,8 +73,27 @@ POLINA_PUBLIC_REACTION_CATEGORIES = frozenset({
     "polina_beauty", "polina_moon", "polina_eyes", "omut", "sweet_risk", "dream",
 })
 
-def clean_assistant_answer(text: str) -> str:
-    """Remove model-added speaker labels; Telegram already identifies the bot."""
+SOURCE_REQUEST_RE = re.compile(
+    r"(?:"
+    r"\b(?:дай|пришли|скинь|покажи|укажи|найди|предоставь)\s+(?:мне\s+)?(?:ссылк\w*|источник\w*)\b"
+    r"|\bссылк\w*\s+на\b"
+    r"|\b(?:какие|назови|перечисли)\s+(?:основные\s+)?источник\w*\b"
+    r"|\b(?:где|как)\s+(?:это\s+)?(?:прочитать|посмотреть|найти)\b"
+    r"|\bоткуда\s+(?:ты\s+)?(?:взял[аи]?|эту\s+информац\w*|информац\w*)\b"
+    r"|\b(?:source|sources|citation|citations|reference|references|url|link)\b"
+    r"|\b(?:ссылк\w*|источник\w*)\s*[?!.]*$"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def asks_for_sources(user_text: str) -> bool:
+    """Detect an explicit request for sources or links in the current message."""
+    return bool(SOURCE_REQUEST_RE.search(user_text or ""))
+
+
+def clean_assistant_answer(text: str, *, allow_links: bool = False) -> str:
+    """Remove unsolicited URLs while preserving useful link labels."""
     cleaned = re.sub(
         r"^(?:\s*\[Ноктюрн\]\s*)+",
         "",
@@ -82,6 +101,58 @@ def clean_assistant_answer(text: str) -> str:
         flags=re.IGNORECASE,
     )
     cleaned = re.sub(r"^\s*Ноктюрн\s*:\s*", "", cleaned, flags=re.IGNORECASE)
+
+    def replace_markdown_link(match):
+        label, url = match.group(1), match.group(2)
+        return f"{label} ({url})" if allow_links else label
+
+    cleaned = re.sub(
+        r"\[([^\]]+)\]\(\s*((?:https?://|www\.)[^)\s]+)\s*\)",
+        replace_markdown_link,
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+
+    def replace_html_link(match):
+        attributes, body = match.group(1), match.group(2)
+        href = re.search(
+            r"""\bhref\s*=\s*(["'])(.*?)\1""",
+            attributes,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        label = html.unescape(re.sub(r"<[^>]+>", "", body)).strip()
+        if allow_links and href:
+            return f"{label} ({html.unescape(href.group(2))})"
+        return label
+
+    cleaned = re.sub(
+        r"<a\b([^>]*)>(.*?)</a\s*>",
+        replace_html_link,
+        cleaned,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    cleaned = re.sub(r"<(https?://[^>\s]+)>", r"\1", cleaned)
+
+    if not allow_links:
+        def remove_url(match):
+            value = match.group(0)
+            return value[len(value.rstrip(".,!?;:")):]
+
+        cleaned = re.sub(
+            r"\b(?:https?://|www\.)[^\s<>()]+",
+            remove_url,
+            cleaned,
+            flags=re.IGNORECASE,
+        )
+        cleaned = re.sub(
+            r"(?i)\b(?:источник|ссылка|url|source|link|подробнее)\s*:\s*(?=[.!?]?(?:\s|$))",
+            "",
+            cleaned,
+        )
+
+    cleaned = re.sub(r"[ \t]+", " ", cleaned)
+    cleaned = re.sub(r" *\n *", "\n", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
     return cleaned.strip()
 
 
@@ -3059,7 +3130,7 @@ class NocturneApplication:
 
         # Source links are available on explicit /sources request. Do not append
         # repetitive link cards to every conversational answer.
-        answer = clean_assistant_answer(answer)[:2600]
+        answer = clean_assistant_answer(answer, allow_links=asks_for_sources(user_text))[:2600]
         if is_private or group_history_enabled or self.settings.listen_group_history:
             self.store.add_message(
                 message.chat.id,
