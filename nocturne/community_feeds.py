@@ -174,9 +174,14 @@ async def fetch_public_telegram_posts(
     ) as response:
         if response.status != 200:
             raise RuntimeError(f"Telegram public preview returned HTTP {response.status}")
-        raw = await response.content.read(PUBLIC_FEED_MAX_BYTES + 1)
-        if len(raw) > PUBLIC_FEED_MAX_BYTES:
-            raise ValueError("Telegram public preview exceeded the response-size limit")
+        chunks: list[bytes] = []
+        total_bytes = 0
+        async for chunk in response.content.iter_chunked(64 * 1024):
+            total_bytes += len(chunk)
+            if total_bytes > PUBLIC_FEED_MAX_BYTES:
+                raise ValueError("Telegram public preview exceeded the response-size limit")
+            chunks.append(chunk)
+        raw = b"".join(chunks)
         body = raw.decode(response.charset or "utf-8", errors="replace")
     parser = TelegramPublicPreviewParser()
     parser.feed(body)
