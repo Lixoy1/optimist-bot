@@ -103,15 +103,22 @@ def _recent_character_subject(
     knowledge: Any,
     history: Sequence[Mapping[str, Any]],
 ) -> tuple[str, Mapping[str, Any]] | None:
-    """Recover one recent Warden/Lover from the nearest user turns only."""
+    """Recover one Warden/Lover from nearby user turns or a replied-to bot answer.
+
+    In a group without transcript opt-in, history may intentionally contain only
+    the exact NOCTURNE message the player replied to. That bot message is valid
+    conversational context; unrelated member messages are never consulted.
+    """
     user_turns = 0
     for item in reversed(list(history or [])[-12:]):
-        if not isinstance(item, Mapping) or item.get("role") != "user":
+        if not isinstance(item, Mapping) or item.get("role") not in {"user", "assistant"}:
             continue
-        user_turns += 1
+        role = str(item.get("role") or "")
+        if role == "user":
+            user_turns += 1
         content = str(item.get("content") or "").strip()
         if not content:
-            if user_turns >= 3:
+            if role == "user" and user_turns >= 3:
                 break
             continue
         matches = _catalogue_matches(knowledge, content)
@@ -120,7 +127,7 @@ def _recent_character_subject(
             return characters[0]
         if len(characters) > 1:
             return None
-        if user_turns >= 3:
+        if role == "user" and user_turns >= 3:
             break
     return None
 
