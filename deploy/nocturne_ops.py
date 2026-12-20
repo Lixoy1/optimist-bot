@@ -283,6 +283,9 @@ def extract_process_entrypoint(argv: Sequence[str], cwd: Path = APP_DIR) -> str:
         try:
             relative = candidate.relative_to(APP_DIR)
         except ValueError:
+            # Expose only the normalized script path, never argv values or source contents.
+            if _SAFE_PATH_RE.fullmatch(candidate.as_posix()):
+                return "external-script:" + candidate.as_posix()
             return "python-script-outside-app-dir"
         if candidate.suffix.lower() == ".py":
             return (APP_DIR / relative).as_posix()
