@@ -228,12 +228,12 @@ def extract_relative_event_forecasts(candidate: dict[str, Any]) -> list[dict[str
     except ValueError:
         return []
 
-    title_match = re.search(
+    title_matches = list(re.finditer(
         r"(?:событи[еяю]|ивент)\s*[«\"“](?P<title>[^»\"”]{3,120})[»\"”]",
         text,
         re.IGNORECASE,
-    )
-    if not title_match:
+    ))
+    if not title_matches:
         return []
     start_match = re.search(
         r"(?:старт\w*|начал\w*|начн[её]тся|откроется)\s+"
@@ -246,16 +246,25 @@ def extract_relative_event_forecasts(candidate: dict[str, Any]) -> list[dict[str
     relative = start_match.group("when").casefold()
     offset = {"сегодня": 0, "завтра": 1, "послезавтра": 2}[relative]
     expected_date = (published_at + timedelta(days=offset)).date().isoformat()
-    title = re.sub(r"\s+", " ", title_match.group("title")).strip()
-    if not title:
-        return []
-    return [{
-        "title": title[:180],
-        "expected_date": expected_date,
-        "confidence": "confirmed"
-            if str(candidate.get("source_type") or "") == "official_community"
-            else "community",
-    }]
+    confidence = (
+        "confirmed"
+        if str(candidate.get("source_type") or "") == "official_community"
+        else "community"
+    )
+    results = []
+    seen_titles: set[str] = set()
+    for title_match in title_matches:
+        title = re.sub(r"\s+", " ", title_match.group("title")).strip()
+        key = title.casefold()
+        if not title or key in seen_titles:
+            continue
+        seen_titles.add(key)
+        results.append({
+            "title": title[:180],
+            "expected_date": expected_date,
+            "confidence": confidence,
+        })
+    return results[:20]
 
 
 def initial_in_game_calendar_observations() -> list[dict[str, Any]]:
