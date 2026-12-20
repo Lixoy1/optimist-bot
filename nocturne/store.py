@@ -1418,11 +1418,14 @@ class SQLiteStore:
     def list_game_ranking_forecasts(
         self, *, source_id: str | None = None, limit: int = 40
     ) -> list[dict[str, Any]]:
+        from datetime import timedelta
+        cutoff = (datetime.now(ZoneInfo("Europe/Moscow")) - timedelta(days=21)).isoformat()
         query = """
             SELECT source_id,position,title,source_url,published_at,updated_at
-            FROM game_ranking_forecasts WHERE active=1
+            FROM game_ranking_forecasts
+            WHERE active=1 AND published_at IS NOT NULL AND published_at>=?
         """
-        params: list[Any] = []
+        params: list[Any] = [cutoff]
         if source_id:
             query += " AND source_id=?"
             params.append(str(source_id))
@@ -1497,11 +1500,13 @@ class SQLiteStore:
     def list_game_event_forecasts(
         self, *, source_id: str | None = None, limit: int = 40
     ) -> list[dict[str, Any]]:
+        today = datetime.now(ZoneInfo("Europe/Moscow")).date().isoformat()
         query = """
             SELECT source_id,title,expected_date,source_url,published_at,confidence
-            FROM game_event_forecasts WHERE active=1
+            FROM game_event_forecasts
+            WHERE active=1 AND expected_date>=?
         """
-        params: list[Any] = []
+        params: list[Any] = [today]
         if source_id:
             query += " AND source_id=?"
             params.append(str(source_id))
