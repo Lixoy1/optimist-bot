@@ -1457,24 +1457,24 @@ class SQLiteStore:
         ][:20]
         if not source or not normalized:
             return False
-        existing = self.list_game_event_forecasts(source_id=source, limit=30)
-        current_signature = sorted(
-            (str(item["title"]), str(item["expected_date"]), str(item["confidence"]))
-            for item in existing
-        )
-        next_signature = sorted(
-            (item["title"], item["expected_date"], item["confidence"])
-            for item in normalized
-        )
-        if current_signature == next_signature:
-            return False
         now = time.time()
+        changed = False
         with self.connection:
-            self.connection.execute(
-                "UPDATE game_event_forecasts SET active=0,updated_at=? WHERE source_id=? AND active=1",
-                (now, source),
-            )
             for item in normalized:
+                existing = self.connection.execute(
+                    """
+                    SELECT expected_date,confidence FROM game_event_forecasts
+                    WHERE source_id=? AND title=?
+                    """,
+                    (source, item["title"]),
+                ).fetchone()
+                if (
+                    existing
+                    and str(existing["expected_date"]) == item["expected_date"]
+                    and str(existing["confidence"]) == item["confidence"]
+                ):
+                    continue
+                changed = True
                 self.connection.execute(
                     """
                     INSERT INTO game_event_forecasts(
@@ -1495,7 +1495,7 @@ class SQLiteStore:
                         item["confidence"], now,
                     ),
                 )
-        return True
+        return changed
 
     def list_game_event_forecasts(
         self, *, source_id: str | None = None, limit: int = 40
