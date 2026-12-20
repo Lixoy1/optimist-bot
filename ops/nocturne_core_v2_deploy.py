@@ -197,10 +197,22 @@ def safe_copy_tree(source: Path, destination: Path, *, allowed_suffixes: set[str
     return copied
 
 
+def ensure_service_group_access(path: Path, service_gid: int) -> None:
+    """Ensure a root-owned parent directory can be traversed by the service group."""
+    path.mkdir(parents=True, exist_ok=True, mode=0o750)
+    os.chown(path, 0, service_gid)
+    os.chmod(path, 0o750)
+
+
 def prepare_runtime_data(release: Path, runtime_data: Path, service_uid: int, service_gid: int) -> int:
+    # Parent must be traversable by the service account. Repair it even when a
+    # previous failed deployment already created it under the root umask.
+    ensure_service_group_access(runtime_data.parent, service_gid)
     if runtime_data.exists():
         marker = runtime_data / ".nocturne-release.json"
         if marker.is_file() and json.loads(marker.read_text(encoding="utf-8")).get("commit") == RELEASE_COMMIT:
+            os.chown(runtime_data, service_uid, service_gid)
+            os.chmod(runtime_data, 0o750)
             return 0
         raise DeployError(f"Runtime data path already exists and is not owned by this release: {runtime_data}")
     staging = runtime_data.with_name(runtime_data.name + ".staging-" + str(os.getpid()))
@@ -333,10 +345,13 @@ def atomic_write(path: Path, content: str, mode: int = 0o644) -> None:
         raise
 
 
-def install_release() -> Path:
+def install_release(service_gid: int) -> Path:
     if not GIT.is_file() or not PYTHON.is_file():
         raise DeployError("Required system Git/Python 3.12 executable is unavailable.")
-    RELEASES_ROOT.mkdir(parents=True, exist_ok=True)
+    # The deploy process runs with umask 077. Explicitly make the release
+    # parent traversable by the service group, including on retry after a
+    # pre-cutover failure left an existing root-only directory behind.
+    ensure_service_group_access(RELEASES_ROOT, service_gid)
     release = RELEASES_ROOT / RELEASE_COMMIT
     if release.exists():
         revision = run([str(GIT), "-C", str(release), "rev-parse", "HEAD"], label="verify existing release")
@@ -609,7 +624,7 @@ def main(argv: list[str] | None = None) -> int:
         raise DeployError("Existing unit lacks the expected environment/entrypoint directives.")
 
     service_account = pwd.getpwnam(SERVICE_USER)
-    release = install_release()
+    release = install_release(service_account.pw_gid)
     runtime_data = RUNTIME_DATA_ROOT / RELEASE_COMMIT
     copied_guides = prepare_runtime_data(release, runtime_data, service_account.pw_uid, service_account.pw_gid)
     env_override = runtime_data / "runtime-overrides.env"
