@@ -1,0 +1,52 @@
+name: NOCTURNE Core v2 VPS deployment
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ops/nocturne-core-v2-deploy-trigger.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nocturne-vps-live-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Load restricted NOCTURNE SSH key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: \${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
+
+      - name: Configure pinned SSH host key
+        env:
+          NOCTURNE_KNOWN_HOSTS: \${{ secrets.NOCTURNE_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$NOCTURNE_KNOWN_HOSTS"
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$NOCTURNE_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+      - name: Run pinned transactional deployment
+        env:
+          SSH_HOST: \${{ vars.NOCTURNE_SSH_HOST }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_HOST"
+          ssh \
+            -T \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=20 \
+            "nocturne-ops@\${SSH_HOST}" \
+            "deploy-core-v2"
