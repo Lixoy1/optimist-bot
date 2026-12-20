@@ -43,6 +43,40 @@ class CalculatorTests(unittest.TestCase):
             self.assertIn("рабочей модели сообщества", answer)
             self.assertNotIn("не подтверждено разработчиком", answer)
 
+
+    def test_power_calculator_accepts_decimal_talent_and_book_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            answer = calculator.execute([
+                "power",
+                "level=100",
+                "strength_talents=20.5",
+                "book_bonus=400.5",
+            ])
+            self.assertIn("20.5", answer)
+            self.assertIn("400.5", answer)
+            self.assertIn("Оценка Боевой мощи Смотрителя", answer)
+
+    def test_power_calculator_rejects_fractional_warden_level(self):
+        with self.assertRaisesRegex(ValueError, "целым числом"):
+            calc_warden_power_estimate(100.5, 20, 400)
+
+        with tempfile.TemporaryDirectory() as temp:
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            answer = calculator.execute([
+                "power",
+                "level=100.5",
+                "strength_talents=20",
+                "book_bonus=400",
+            ])
+            self.assertIn("целым числом", answer)
+
+    def test_item_count_calculator_rejects_fractional_counts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            calculator = GameCalculator(Path(temp), knowledge=None)
+            answer = calculator.execute(["intimacy", "4211=1.5"])
+            self.assertIn("должно быть целым числом", answer)
+
     def test_natural_power_question_uses_named_formula_inputs(self):
         with tempfile.TemporaryDirectory() as temp:
             calculator = GameCalculator(Path(temp), knowledge=None)

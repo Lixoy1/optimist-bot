@@ -65,7 +65,13 @@ def calc_warden_power_estimate(
     EUs56 Khena / a Discord contributor. Inputs are intentionally explicit:
     talent multipliers are not the same as the Warden's total Strength attribute.
     """
-    level = int(warden_level)
+    try:
+        numeric_level = float(warden_level)
+    except (TypeError, ValueError):
+        raise ValueError("Уровень Смотрителя должен быть целым числом.") from None
+    if not math.isfinite(numeric_level) or not numeric_level.is_integer():
+        raise ValueError("Уровень Смотрителя должен быть целым числом, без дробной части.")
+    level = int(numeric_level)
     talent_multipliers = float(total_strength_talents)
     book_bonus = float(strength_book_bonus)
     if level < 1:
@@ -423,15 +429,39 @@ class GameCalculator:
         mode = args[0].casefold()
         if mode in {"мощь", "боевая_мощь", "power"}:
             mode = "power"
-        values: dict[str, int] = {}
+        values: dict[str, int | float] = {}
+        invalid_fractional_keys: list[str] = []
         for token in args[1:]:
             if "=" not in token:
                 continue
             key, raw = token.split("=", 1)
+            normalized = raw.strip().replace(" ", "")
+            if "," in normalized and "." not in normalized:
+                whole, separator, fraction = normalized.partition(",")
+                normalized = (
+                    whole + "." + fraction
+                    if separator and 1 <= len(fraction) <= 2
+                    else whole + fraction
+                )
+            else:
+                normalized = normalized.replace(",", "")
             try:
-                values[key.casefold()] = int(raw.replace(",", "").replace(" ", ""))
+                number = float(normalized)
             except ValueError:
                 continue
+            if not math.isfinite(number):
+                return "Не могу рассчитать: все входные значения должны быть конечными числами."
+            parsed_value: int | float = int(number) if number.is_integer() else number
+            key = key.casefold()
+            if mode != "power" and isinstance(parsed_value, float):
+                invalid_fractional_keys.append(key)
+            values[key] = parsed_value
+
+        if invalid_fractional_keys:
+            return (
+                "Не могу рассчитать: количество предметов, дней и уровней должно быть целым числом. "
+                "Дробные значения разрешены только для множителей талантов и бонусов в расчёте мощи."
+            )
 
         def fmt(value: float | int) -> str:
             return f"{value:,.2f}".replace(",", " ") if isinstance(value, float) and not value.is_integer() else f"{int(value):,}".replace(",", " ")
