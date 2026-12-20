@@ -1,4 +1,5 @@
-Read-only post-rollback and pre-upgrade diagnostics. Do not restart services or modify files.
-expected_release_commit=464f90a3b2ec08b26db0f153c037dbb4909ef327
-requested_at=2026-12-20T17:02:00Z
-purpose=verify_active_core_v2_before_fresh_backup_and_upgrade_retry
+Read-only post-deployment verification. Do not restart services or modify files.
+expected_release_commit=8fbe1db989a6c755386869d23e803e695b4a2505
+expected_schema_version=7
+requested_at=2026-12-20T17:07:00Z
+purpose=verify_active_release_after_successful_core_v2_upgrade
