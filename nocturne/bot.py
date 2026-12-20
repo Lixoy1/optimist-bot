@@ -3101,6 +3101,39 @@ class NocturneApplication:
             self.core_knowledge.format_context(core_query)
             if self.core_knowledge is not None else ""
         )
+
+        calendar_items: list[dict] = []
+        calendar_context = ""
+        if re.search(
+            r"(?:рейтин|ranking|ивент|событи|на этой неделе|на недел|"
+            r"что сейчас ид[её]т|что проходит|календар)",
+            user_text,
+            re.IGNORECASE,
+        ):
+            calendar_items = self.store.list_game_calendar_items(limit=40)
+            if calendar_items:
+                from datetime import datetime
+                from zoneinfo import ZoneInfo
+                calendar_tz = ZoneInfo("Europe/Moscow")
+                current_time = datetime.now(calendar_tz)
+                calendar_lines = ["АКТУАЛЬНЫЕ РЕЙТИНГИ И СОБЫТИЯ ИЗ КАЛЕНДАРЯ NOCTURNE:"]
+                for item in calendar_items:
+                    start = datetime.fromisoformat(str(item["starts_at"])).astimezone(calendar_tz)
+                    end = datetime.fromisoformat(str(item["ends_at"])).astimezone(calendar_tz)
+                    state = "идёт сейчас" if start <= current_time <= end else "предстоящее"
+                    kind = "рейтинг" if item.get("item_type") == "ranking" else "событие"
+                    certainty = {
+                        "confirmed": "официальное объявление",
+                        "forecast": "прогноз игроков, не гарантия",
+                        "community": "наблюдение сообщества",
+                    }.get(str(item.get("confidence") or ""), "данные сообщества")
+                    calendar_lines.append(
+                        f"- {kind}: {item['title']}; {state}; "
+                        f"{start:%d.%m.%Y %H:%M}–{end:%d.%m.%Y %H:%M} МСК; "
+                        f"{certainty}; источник: {item.get('source_url') or 'не указан'}"
+                    )
+                calendar_context = "\\n".join(calendar_lines)
+
         core_facts: list[dict] = []
         core_relations: list[dict] = []
         if self.core_knowledge is not None:
@@ -3112,7 +3145,8 @@ class NocturneApplication:
                 format_game_domain_context(
                     user_text, docs, contextual_query=contextual_domain_query
                 ),
-                guide_context, wiki_context, wiki_relation_context, entity_context, calculator_context, core_context
+                guide_context, wiki_context, wiki_relation_context, entity_context,
+                calculator_context, core_context, calendar_context
             ) if part
         ]
         knowledge_context = "\n\n---\n\n".join(context_parts)
@@ -3252,7 +3286,7 @@ class NocturneApplication:
         try:
             game_context_available = bool(
                 docs or wiki_facts or entity_context or calculator_context or core_context
-                or GAME_TERMS.search(guide_query) or polina_context
+                or calendar_context or GAME_TERMS.search(guide_query) or polina_context
             )
             use_expert_contract = bool(getattr(
                 self.settings, "expert_validation_enabled", True
@@ -3348,6 +3382,19 @@ class NocturneApplication:
                         "status": "community",
                         "predicate": "live_search_excerpts",
                         "value": web_context,
+                    })
+                for index, item in enumerate(calendar_items, start=1):
+                    offered_facts.append({
+                        "fact_id": f"calendar:{item['item_key']}",
+                        "status": "official" if item.get("confidence") == "confirmed" else "community",
+                        "predicate": f"current_game_{item.get('item_type', 'event')}_{index}",
+                        "value": {
+                            "title": item.get("title"),
+                            "starts_at": item.get("starts_at"),
+                            "ends_at": item.get("ends_at"),
+                            "confidence": item.get("confidence"),
+                            "source_url": item.get("source_url"),
+                        },
                     })
                 offered_facts.extend(core_facts)
                 if self.core_knowledge is not None:
