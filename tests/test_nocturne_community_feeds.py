@@ -6,6 +6,7 @@ from nocturne.community_feeds import (
     classify_community_post,
     extract_calendar_items,
     extract_ranking_forecasts,
+    extract_relative_event_forecasts,
     fetch_public_telegram_posts,
     format_channel_candidate_body,
     initial_in_game_calendar_observations,
@@ -168,6 +169,38 @@ class CommunityFeedTests(unittest.TestCase):
         )
         self.assertEqual([item["position"] for item in forecasts], [1, 2, 3, 4, 5])
         self.assertFalse(any("starts_at" in item or "ends_at" in item for item in forecasts))
+
+
+    def test_relative_event_announcement_uses_post_date_without_inventing_time(self):
+        candidate = build_channel_post_candidate(
+            username="academyvam",
+            chat_id=0,
+            message_id=103,
+            text="❄️ ЗИМНЕЕ СОЛНЦЕСТОЯНИЕ ❄️ Стартует уже завтра с события «Властители Неба».",
+            published_at="2026-12-20T18:16:00+03:00",
+        )
+
+        events = extract_relative_event_forecasts(candidate)
+
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["title"], "Властители Неба")
+        self.assertEqual(events[0]["expected_date"], "2026-12-21")
+        self.assertEqual(events[0]["confidence"], "community")
+        self.assertNotIn("starts_at", events[0])
+        self.assertNotIn("ends_at", events[0])
+
+    def test_official_relative_event_announcement_is_confirmed_but_date_only(self):
+        candidate = build_channel_post_candidate(
+            username="gov_announcements",
+            chat_id=0,
+            message_id=104,
+            text="Событие «Властители Неба» начнётся завтра.",
+            published_at="2026-12-20T18:16:00+03:00",
+        )
+        events = extract_relative_event_forecasts(candidate)
+        self.assertEqual(events[0]["expected_date"], "2026-12-21")
+        self.assertEqual(events[0]["confidence"], "confirmed")
+        self.assertNotIn("starts_at", events[0])
 
     def test_game_calendar_is_seeded_from_the_four_visible_in_game_cards(self):
         items = initial_in_game_calendar_observations()
