@@ -73,6 +73,43 @@ class NocturneOperationsStoreTests(unittest.TestCase):
         self.assertEqual(row["title"], "")
         self.assertEqual(row["username"], "")
 
+
+    def test_public_feed_post_claim_is_idempotent_but_detects_edits(self):
+        self.assertTrue(self.store.claim_community_feed_post(
+            "academy_vampires", 700, "hash-v1", "2026-12-20T15:00:00+00:00"
+        ))
+        self.assertFalse(self.store.claim_community_feed_post(
+            "academy_vampires", 700, "hash-v1", "2026-12-20T15:00:00+00:00"
+        ))
+        self.assertTrue(self.store.claim_community_feed_post(
+            "academy_vampires", 700, "hash-v2", "2026-12-20T15:00:00+00:00"
+        ))
+
+    def test_ranking_forecasts_replace_old_rotation_without_dates(self):
+        first = [
+            {"position": 1, "title": "Рост таланта"},
+            {"position": 2, "title": "Траты летучих мышей"},
+        ]
+        self.assertTrue(self.store.replace_game_ranking_forecasts(
+            "academy_vampires", "https://t.me/academyvam/700",
+            "2026-12-20T15:00:00+00:00", first,
+        ))
+        self.assertFalse(self.store.replace_game_ranking_forecasts(
+            "academy_vampires", "https://t.me/academyvam/700",
+            "2026-12-20T15:00:00+00:00", first,
+        ))
+        updated = [
+            {"position": 1, "title": "Рост влечения"},
+            {"position": 2, "title": "Близость межсервер"},
+        ]
+        self.assertTrue(self.store.replace_game_ranking_forecasts(
+            "academy_vampires", "https://t.me/academyvam/701",
+            "2026-12-21T15:00:00+00:00", updated,
+        ))
+        results = self.store.list_game_ranking_forecasts(source_id="academy_vampires")
+        self.assertEqual([row["title"] for row in results], ["Рост влечения", "Близость межсервер"])
+        self.assertFalse(any("starts_at" in row or "ends_at" in row for row in results))
+
     def test_chat_stickers_are_isolated_and_limited_per_chat(self):
         self.assertEqual(
             self.store.get_chat_media_settings(-100),
