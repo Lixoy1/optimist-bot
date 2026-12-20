@@ -2,6 +2,7 @@
 """Transactional NOCTURNE Core v2 VPS cutover with an automatic service rollback."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -19,7 +20,7 @@ from urllib.parse import quote
 
 REPO_URL = "https://github.com/Lixoy1/optimist-bot.git"
 REPO_BRANCH = "integration/nocturne-unified-20261220"
-RELEASE_COMMIT = "REPLACE_RELEASE_COMMIT"
+RELEASE_COMMIT = ""
 
 APP_ROOT = Path("/opt/nocturne")
 RELEASES_ROOT = APP_ROOT / "releases"
@@ -46,7 +47,7 @@ def now_stamp() -> str:
 
 
 def run(command: list[str], *, timeout: int = 300, env: dict[str, str] | None = None,
-        label: str = "command") -> str:
+        cwd: Path | None = None, label: str = "command") -> str:
     try:
         result = subprocess.run(
             command, check=False, capture_output=True, text=True, timeout=timeout,
@@ -373,7 +374,7 @@ def install_release() -> Path:
         run([
             str(venv_python), "-m", "unittest", "discover", "-s", "tests",
             "-p", "test_nocturne_*.py",
-        ], timeout=600, env=pip_env | {"PYTHONPATH": str(staging)}, label="run NOCTURNE unit tests")
+        ], timeout=600, env=pip_env | {"PYTHONPATH": str(staging)}, cwd=staging, label="run NOCTURNE unit tests")
         os.chown(staging, 0, 0)
         for path in [staging, *staging.rglob("*")]:
             if path.is_symlink():
@@ -550,12 +551,17 @@ def rollback_unit(unit_backup: Path) -> bool:
         return False
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    global RELEASE_COMMIT
+    parser = argparse.ArgumentParser(description="Deploy the pinned NOCTURNE Core v2 release.")
+    parser.add_argument("--release-commit", required=True, help="Audited 40-character release commit SHA.")
+    args = parser.parse_args(argv)
+    RELEASE_COMMIT = args.release_commit.strip().lower()
+    if len(RELEASE_COMMIT) != 40 or any(ch not in "0123456789abcdef" for ch in RELEASE_COMMIT):
+        print("Refusing deployment: release commit must be a full Git SHA.", file=sys.stderr)
+        return 2
     if os.geteuid() != 0:
         print("Refusing deployment: run through the root-restricted NOCTURNE operations helper.", file=sys.stderr)
-        return 2
-    if RELEASE_COMMIT == "REPLACE_RELEASE_COMMIT":
-        print("Refusing deployment: release commit pin was not configured.", file=sys.stderr)
         return 2
 
     timestamp = now_stamp()
