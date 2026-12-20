@@ -26,7 +26,8 @@ APP_ROOT = Path("/opt/nocturne")
 RELEASES_ROOT = APP_ROOT / "releases"
 LIVE_ENV = APP_ROOT / ".env"
 LIVE_DB = APP_ROOT / "data" / "nocturne.sqlite3"
-LEGACY_ROOT = Path("/opt/optimist/repo/nocturne/data")
+LEGACY_REPO_ROOT = Path("/opt/optimist/repo")
+LEGACY_ROOT = LEGACY_REPO_ROOT / "nocturne" / "data"
 ASSETS_DIR = APP_ROOT / "assets"
 RUNTIME_DATA_ROOT = APP_ROOT / "runtime-data"
 BACKUP_DIR = Path("/var/backups/nocturne")
@@ -208,20 +209,29 @@ def prepare_runtime_data(release: Path, runtime_data: Path, service_uid: int, se
     staging.mkdir(parents=True, mode=0o700)
     try:
         shutil.copytree(release / "nocturne" / "data", staging, dirs_exist_ok=True, symlinks=False)
+        try:
+            legacy_repo = LEGACY_REPO_ROOT.resolve(strict=True)
+            legacy_root = LEGACY_ROOT.resolve(strict=True)
+            legacy_root.relative_to(legacy_repo)
+        except (OSError, ValueError) as exc:
+            raise DeployError("Legacy NOCTURNE data directory is missing or resolves outside its audited checkout.") from exc
+        if not legacy_root.is_dir():
+            raise DeployError("Legacy NOCTURNE data path is not a directory.")
         old_guides = safe_copy_tree(
-            LEGACY_ROOT / "guides", staging / "guides" / "legacy_user_guides"
+            legacy_root / "guides", staging / "guides" / "legacy_user_guides"
         )
         old_wiki = safe_copy_tree(
-            LEGACY_ROOT / "knowledge_base",
+            legacy_root / "knowledge_base",
             staging / "guides" / "legacy_wiki_synthesis",
             allowed_suffixes={".md", ".txt", ".rst"},
         )
-        safe_copy_tree(LEGACY_ROOT / "private_data", staging / "private_data")
+        old_private = safe_copy_tree(legacy_root / "private_data", staging / "private_data")
         marker = {
             "commit": RELEASE_COMMIT,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "legacy_user_guides_copied": old_guides,
             "legacy_wiki_documents_copied": old_wiki,
+            "legacy_private_data_files_copied": old_private,
         }
         (staging / ".nocturne-release.json").write_text(
             json.dumps(marker, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -552,6 +562,7 @@ def rollback_unit(unit_backup: Path) -> bool:
 
 
 def main(argv: list[str] | None = None) -> int:
+    os.umask(0o077)
     global RELEASE_COMMIT
     parser = argparse.ArgumentParser(description="Deploy the pinned NOCTURNE Core v2 release.")
     parser.add_argument("--release-commit", required=True, help="Audited 40-character release commit SHA.")
