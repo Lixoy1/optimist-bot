@@ -32,9 +32,11 @@ file contents are never printed or executed.
 
 - Host time, hostname, uptime, disk and memory availability.
 - Selected non-secret systemd properties for `nocturne.service`.
-- Process PID, elapsed time, CPU/memory usage, process state, executable and working directory.
+- Process PID, elapsed time, CPU/memory usage, process state, executable, working directory, and a sanitized Python entrypoint/module identifier. Raw process arguments are never printed.
 - The configured virtualenv Python version and identity (`sys.prefix`, executable, and venv status), checked as `optimist`.
 - A SHA-256 fingerprint over source and knowledge files under `/opt/nocturne`, including hidden knowledge directories while excluding virtualenvs, Git metadata, caches, logs, backups, and environment files. Aggregate inventory counters show why files were included or skipped.
+- Metadata-only checks for the expected NOCTURNE entrypoint, runtime module, knowledge package, guide corpus, virtualenvs, persistent SQLite path, and known environment-file locations. Environment contents are never opened.
+- Aggregate file layout counts by approved top-level category and extension; filenames and file contents are never emitted.
 - A 24-hour journal summary across all priorities (up to 500 entries), with severity totals and recognized signatures only; raw messages are omitted.
 
 ## One-time VPS setup
