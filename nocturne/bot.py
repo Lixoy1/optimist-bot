@@ -2660,7 +2660,15 @@ class NocturneApplication:
 
         forecasts = extract_ranking_forecasts(candidate)
         forecast_changed = False
-        event_forecasts = extract_relative_event_forecasts(candidate)
+        dated_event_titles = {
+            str(item.get("title") or "").casefold()
+            for item in calendar_items
+            if item.get("item_type") == "event"
+        }
+        event_forecasts = [
+            item for item in extract_relative_event_forecasts(candidate)
+            if str(item.get("title") or "").casefold() not in dated_event_titles
+        ]
         event_forecast_changed = False
         if event_forecasts:
             try:
