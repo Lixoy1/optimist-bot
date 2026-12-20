@@ -2361,40 +2361,72 @@ class NocturneApplication:
 
     def _calendar_text(self) -> str:
         items = self.store.list_game_calendar_items(limit=30)
-        if not items:
-            return (
-                "📅 <b>Рейтинги и события</b>\n\n"
-                "Пока нет актуальных дат в календаре. Новые публикации с явным периодом "
-                "будут добавляться автоматически. Прогнозы игроков помечаются отдельно "
-                "и не выдаются за официальные анонсы."
-            )
+        forecasts = self.store.list_game_ranking_forecasts(limit=40)
         from datetime import datetime
         from zoneinfo import ZoneInfo
-        now = datetime.now(ZoneInfo("Europe/Moscow"))
+        tz = ZoneInfo("Europe/Moscow")
+        now = datetime.now(tz)
         lines = ["📅 <b>Рейтинги и события</b>", ""]
-        for item in items:
-            start = datetime.fromisoformat(str(item["starts_at"])).astimezone(ZoneInfo("Europe/Moscow"))
-            end = datetime.fromisoformat(str(item["ends_at"])).astimezone(ZoneInfo("Europe/Moscow"))
-            if start <= now <= end:
-                state = "🟢 Идёт сейчас"
-            else:
-                state = "🕒 Скоро"
-            kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
-            confidence = {
-                "confirmed": "официально",
-                "forecast": "прогноз игроков",
-                "community": "наблюдение сообщества",
-            }.get(str(item.get("confidence") or ""), "данные сообщества")
-            title = html.escape(str(item.get("title") or "Без названия"))
-            url = str(item.get("source_url") or "").strip()
-            link = (
-                f' · <a href="{html.escape(url, quote=True)}">источник</a>'
-                if url.startswith("https://") else ""
-            )
-            lines.append(
-                f"<b>{kind}: {title}</b>\n{state} · {confidence}\n"
-                f"{start:%d.%m %H:%M} – {end:%d.%m.%Y %H:%M} МСК{link}\n"
-            )
+
+        if items:
+            lines.append("<b>Расписание по опубликованным датам</b>")
+            for item in items:
+                start = datetime.fromisoformat(str(item["starts_at"])).astimezone(tz)
+                end = datetime.fromisoformat(str(item["ends_at"])).astimezone(tz)
+                state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
+                kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
+                if str(item.get("source_id") or "").startswith("in_game_ui_screenshot"):
+                    confidence = "наблюдение игрового интерфейса"
+                else:
+                    confidence = {
+                        "confirmed": "официальное объявление",
+                        "forecast": "прогноз игроков",
+                        "community": "наблюдение сообщества",
+                    }.get(str(item.get("confidence") or ""), "данные сообщества")
+                title = html.escape(str(item.get("title") or "Без названия"))
+                url = str(item.get("source_url") or "").strip()
+                link = (
+                    f' · <a href="{html.escape(url, quote=True)}">источник</a>'
+                    if url.startswith("https://") else ""
+                )
+                lines.append(
+                    f"<b>{kind}: {title}</b>\n{state} · {confidence}\n"
+                    f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК{link}\n"
+                )
+        else:
+            lines.append("Пока нет актуальных событий с точными датами.")
+
+        if forecasts:
+            lines.extend(["", "<b>Прогноз следующей ротации рейтингов</b>"])
+            latest_by_source: dict[str, list[dict]] = {}
+            for item in forecasts:
+                latest_by_source.setdefault(str(item["source_id"]), []).append(item)
+            for source_id, rows in latest_by_source.items():
+                source_name = {
+                    "academy_vampires": "Академия Вампиров",
+                    "dampirology": "Дампирология",
+                }.get(source_id, source_id)
+                lines.append(f"\n{html.escape(source_name)} · прогноз игроков")
+                for item in sorted(rows, key=lambda value: int(value["position"])):
+                    lines.append(
+                        f"{int(item['position'])}. {html.escape(str(item['title']))}"
+                    )
+                published = str(rows[0].get("published_at") or "")
+                if published:
+                    lines.append(f"<i>Публикация: {html.escape(published[:16])}</i>")
+                source_url = str(rows[0].get("source_url") or "")
+                if source_url.startswith("https://"):
+                    lines.append(
+                        f'<a href="{html.escape(source_url, quote=True)}">Источник прогноза</a>'
+                    )
+        else:
+            lines.extend(["", "Прогнозы следующей ротации пока не получены."])
+
+        lines.extend([
+            "",
+            "<i>Точные даты показываются только при наличии источника с датами. "
+            "Прогнозы не считаются подтверждённым расписанием.</i>",
+        ])
         return "\n".join(lines)[:3900]
 
     def _group_settings_text(self, settings: dict, chat_id: int) -> str:
@@ -3257,35 +3289,49 @@ class NocturneApplication:
         )
 
         calendar_items: list[dict] = []
+        ranking_forecasts: list[dict] = []
         calendar_context = ""
         if re.search(
             r"(?:рейтин|ranking|ивент|событи|на этой неделе|на недел|"
-            r"что сейчас ид[её]т|что проходит|календар)",
+            r"что сейчас ид[её]т|что проходит|календар|следующ\w* ротац)",
             user_text,
             re.IGNORECASE,
         ):
             calendar_items = self.store.list_game_calendar_items(limit=40)
-            if calendar_items:
-                from datetime import datetime
-                from zoneinfo import ZoneInfo
-                calendar_tz = ZoneInfo("Europe/Moscow")
-                current_time = datetime.now(calendar_tz)
-                calendar_lines = ["АКТУАЛЬНЫЕ РЕЙТИНГИ И СОБЫТИЯ ИЗ КАЛЕНДАРЯ NOCTURNE:"]
-                for item in calendar_items:
-                    start = datetime.fromisoformat(str(item["starts_at"])).astimezone(calendar_tz)
-                    end = datetime.fromisoformat(str(item["ends_at"])).astimezone(calendar_tz)
-                    state = "идёт сейчас" if start <= current_time <= end else "предстоящее"
-                    kind = "рейтинг" if item.get("item_type") == "ranking" else "событие"
-                    certainty = {
+            ranking_forecasts = self.store.list_game_ranking_forecasts(limit=40)
+            from datetime import datetime
+            from zoneinfo import ZoneInfo
+            calendar_tz = ZoneInfo("Europe/Moscow")
+            current_time = datetime.now(calendar_tz)
+            calendar_lines = ["АКТУАЛЬНЫЕ РЕЙТИНГИ И СОБЫТИЯ ИЗ КАЛЕНДАРЯ NOCTURNE:"]
+            for item in calendar_items:
+                start = datetime.fromisoformat(str(item["starts_at"])).astimezone(calendar_tz)
+                end = datetime.fromisoformat(str(item["ends_at"])).astimezone(calendar_tz)
+                state = "идёт сейчас" if start <= current_time <= end else "предстоящее"
+                kind = "рейтинг" if item.get("item_type") == "ranking" else "событие"
+                certainty = (
+                    "наблюдение игрового интерфейса"
+                    if str(item.get("source_id") or "").startswith("in_game_ui_screenshot")
+                    else {
                         "confirmed": "официальное объявление",
                         "forecast": "прогноз игроков, не гарантия",
                         "community": "наблюдение сообщества",
                     }.get(str(item.get("confidence") or ""), "данные сообщества")
+                )
+                calendar_lines.append(
+                    f"- {kind}: {item['title']}; {state}; "
+                    f"{start:%d.%m.%Y %H:%M}–{end:%d.%m.%Y %H:%M} МСК; "
+                    f"{certainty}; источник: {item.get('source_url') or 'игровой интерфейс'}"
+                )
+            if ranking_forecasts:
+                calendar_lines.append("ПРОГНОЗЫ СЛЕДУЮЩЕЙ РОТАЦИИ (НЕ ТОЧНОЕ РАСПИСАНИЕ):")
+                for item in ranking_forecasts:
                     calendar_lines.append(
-                        f"- {kind}: {item['title']}; {state}; "
-                        f"{start:%d.%m.%Y %H:%M}–{end:%d.%m.%Y %H:%M} МСК; "
-                        f"{certainty}; источник: {item.get('source_url') or 'не указан'}"
+                        f"- {item['source_id']}, позиция {item['position']}: {item['title']}; "
+                        f"прогноз игроков; опубликовано {item.get('published_at') or 'без даты'}; "
+                        f"источник: {item.get('source_url') or 'не указан'}"
                     )
+            if calendar_items or ranking_forecasts:
                 calendar_context = "\n".join(calendar_lines)
 
         core_facts: list[dict] = []
@@ -3547,16 +3593,30 @@ class NocturneApplication:
                         "value": web_context,
                     })
                 for index, item in enumerate(calendar_items, start=1):
+                    observed_in_game = str(item.get("source_id") or "").startswith("in_game_ui_screenshot")
                     offered_facts.append({
                         "fact_id": f"calendar:{item['item_key']}",
-                        "status": "official" if item.get("confidence") == "confirmed" else "community",
+                        "status": "community",
                         "predicate": f"current_game_{item.get('item_type', 'event')}_{index}",
                         "value": {
                             "title": item.get("title"),
                             "starts_at": item.get("starts_at"),
                             "ends_at": item.get("ends_at"),
-                            "confidence": item.get("confidence"),
+                            "confidence": "in_game_ui_observation" if observed_in_game else item.get("confidence"),
                             "source_url": item.get("source_url"),
+                        },
+                    })
+                for index, item in enumerate(ranking_forecasts, start=1):
+                    offered_facts.append({
+                        "fact_id": f"ranking_forecast:{item['source_id']}:{item['position']}",
+                        "status": "community",
+                        "predicate": f"next_ranking_forecast_{index}",
+                        "value": {
+                            "position": item["position"],
+                            "title": item["title"],
+                            "published_at": item.get("published_at"),
+                            "source_url": item.get("source_url"),
+                            "confidence": "player_forecast",
                         },
                     })
                 offered_facts.extend(core_facts)
@@ -3768,6 +3828,17 @@ class NocturneApplication:
 
     async def run(self) -> None:
         self.settings.validate_for_startup()
+        seeded_calendar_items = 0
+        for item in initial_in_game_calendar_observations():
+            try:
+                seeded_calendar_items += int(self.store.upsert_game_calendar_item(item))
+            except Exception:
+                log.exception("Could not seed an in-game calendar observation: %s", item.get("title"))
+        if seeded_calendar_items:
+            log.info(
+                "NOCTURNE_EVENT_RADAR seeded %d dated observations from the 20 Dec 2026 in-game screenshots",
+                seeded_calendar_items,
+            )
         if self.settings.core_v2_enabled:
             migration_applied = False
             backup_path_text = "not-needed"
@@ -3826,6 +3897,7 @@ class NocturneApplication:
         )
         await self.setup()
         sync_task = None
+        public_feed_task = None
         reminder_task = asyncio.create_task(
             run_reminder_loop(self.bot, self.store, log),
             name="nocturne-game-reminders",
@@ -3835,6 +3907,10 @@ class NocturneApplication:
             name="nocturne-internal-usage-metrics",
         )
         if self.settings.sync_enabled:
+            public_feed_task = asyncio.create_task(
+                self._run_public_community_feeds(),
+                name="nocturne-public-community-feeds",
+            )
             sync_task = asyncio.create_task(
                 self.sync_engine.run_forever(
                     run_on_start=self.settings.sync_on_start,
@@ -3866,7 +3942,11 @@ class NocturneApplication:
             metrics_task.cancel()
             await asyncio.gather(reminder_task, metrics_task, return_exceptions=True)
             if sync_task:
+                self.sync_engine.stop()
                 await asyncio.gather(sync_task, return_exceptions=True)
+            if public_feed_task:
+                public_feed_task.cancel()
+                await asyncio.gather(public_feed_task, return_exceptions=True)
             self.store.close()
             await self.bot.session.close()
 
