@@ -188,11 +188,15 @@ def calendar_reminder_text(item: dict, phase: str) -> str:
     """Format a dated ranking/event alert without exposing internal source-channel labels."""
     title = html.escape(str(item.get("title") or "Игровое событие"))
     kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
-    confidence = {
-        "confirmed": "официальное объявление",
-        "forecast": "прогноз игроков",
-        "community": "наблюдение сообщества",
-    }.get(str(item.get("confidence") or ""), "данные сообщества")
+    confidence = (
+        "наблюдение игрового интерфейса"
+        if str(item.get("source_id") or "").startswith("in_game_ui_screenshot")
+        else {
+            "confirmed": "официальное объявление",
+            "forecast": "прогноз игроков",
+            "community": "наблюдение сообщества",
+        }.get(str(item.get("confidence") or ""), "данные сообщества")
+    )
     start = datetime.fromisoformat(str(item["starts_at"])).astimezone(MOSCOW_TZ)
     end = datetime.fromisoformat(str(item["ends_at"])).astimezone(MOSCOW_TZ)
     action = "Начинается" if phase == "start" else "Завершается"
