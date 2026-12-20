@@ -8,3 +8,4 @@ diagnostic confirmation 2026-12-20T13:52Z
 
 entrypoint diagnostic refresh 2026-12-20T14:00Z
 verified helper f99607c3c4f4d0a318d4a68a3fddbe41fafc77e7
+diagnostic after safe helper update 2026-12-20T14:12Z
