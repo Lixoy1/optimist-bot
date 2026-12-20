@@ -111,6 +111,24 @@ class NocturneOperationsStoreTests(unittest.TestCase):
         self.assertNotIn("ends_at", result[0])
 
 
+
+    def test_upcoming_events_from_separate_posts_in_same_source_coexist(self):
+        self.store.replace_game_event_forecasts(
+            "academy_vampires", "https://t.me/academyvam/103",
+            "2026-12-20T18:16:00+03:00",
+            [{"title": "Властители Неба", "expected_date": "2026-12-21", "confidence": "community"}],
+        )
+        self.store.replace_game_event_forecasts(
+            "academy_vampires", "https://t.me/academyvam/104",
+            "2026-12-20T19:16:00+03:00",
+            [{"title": "Зимний бал", "expected_date": "2026-12-22", "confidence": "community"}],
+        )
+        rows = self.store.list_game_event_forecasts(source_id="academy_vampires")
+        self.assertEqual(
+            {row["title"] for row in rows},
+            {"Властители Неба", "Зимний бал"},
+        )
+
     def test_past_date_only_event_forecasts_are_hidden_from_calendar(self):
         self.assertTrue(self.store.replace_game_event_forecasts(
             "academy_vampires",
