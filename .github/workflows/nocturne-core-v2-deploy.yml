@@ -60,7 +60,7 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             -o ConnectTimeout=20 \
-            ""nocturne-ops@${SSH_HOST}"" \
+            "nocturne-ops@${SSH_HOST}" \
             "deploy-core-v2")"
           printf '%s\n' "$output"
           grep -Fq "NOCTURNE_LIVE_DEPLOYMENT=success" <<< "$output"
