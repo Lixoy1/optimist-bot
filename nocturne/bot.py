@@ -59,39 +59,10 @@ from .translation import (
 from .preferences import (
     DEFAULT_USER_PREFERENCES,
     PREFERENCE_LABELS,
- 
- 
- 
- 
-a
-p
-p
-l
-y
-_
-r
-e
-s
-p
-o
-n
-s
-e
-_
-p
-r
-e
-f
-e
-r
-e
-n
-c
-e
-s
-,
+    apply_response_preferences,
     format_user_preference_context,
 )
+from .conversation import is_contextual_followup, resolve_media_target
 from .conversation import is_contextual_followup, resolve_media_target
 from .community_feeds import (
     COMMUNITY_CHANNELS,
@@ -739,13 +710,13 @@ class NocturneApplication:
                 await query.answer("Личные настройки доступны только в личном чате.", show_alert=True)
                 return
             if message.chat.type != "private":
+                await query.answer()
+                return
             if action in {"reminders-on", "reminders-off"}:
                 enabled = action == "reminders-on"
                 self.store.set_reminder_subscription(message.chat.id, enabled)
                 await query.answer("Напоминания включены" if enabled else "Напоминания выключены")
                 await self._delete_panel_message(message)
-                return
-                await query.answer()
                 return
             await query.answer()
             if action == "home":
@@ -775,7 +746,7 @@ class NocturneApplication:
                 await message.edit_text(
                     "<b>Помощь</b>\\n"
                     "/settings — настройки подачи\\n"
-                    "/reminders — игровые уведомления\\n"
+                    "/reminders — игровые уведомления\\n\\n"
                     "Предметы, артефакты и игровые механики можно искать обычными вопросами. "
                     "Игровые вопросы можно просто писать сообщением.",
                     reply_markup=self._main_menu_keyboard(),
@@ -870,13 +841,13 @@ class NocturneApplication:
             try:
                 preferences = self.store.set_user_preference(
                     query.from_user.id, parts[1], parts[2]
+                )
                 self._emit_usage_event(
                     "preference_changed",
                     chat_type="private",
                     user_ref=self._usage_user_ref(int(query.from_user.id)),
                     preference=parts[1],
                     value=parts[2],
-                )
                 )
             except ValueError as exc:
                 await query.answer(str(exc), show_alert=True)
@@ -2335,9 +2306,7 @@ class NocturneApplication:
                 InlineKeyboardButton(text="⚙️ Настройки", callback_data="menu:settings"),
                 InlineKeyboardButton(text="⏰ Напоминания", callback_data="menu:reminders"),
             ],
-            [
             [InlineKeyboardButton(text="❔ Помощь", callback_data="menu:help")],
-            ],
         ])
 
     def _group_settings_text(self, settings: dict, chat_id: int) -> str:
