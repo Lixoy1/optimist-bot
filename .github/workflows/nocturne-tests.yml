@@ -64,6 +64,15 @@ jobs:
             --audit-dir "$AUDIT_DIR" \
             --output-dir "$REVIEW_DIR"
           cat "$REVIEW_DIR/review_queue_summary.json"
+
+      - name: Upload prioritized domain review queue
+        uses: actions/upload-artifact@v4
+        with:
+          name: nocturne-domain-review-queue
+          path: ${{ runner.temp }}/nocturne-domain-review/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Validate partial P0 domain review decisions (validation only)
         env:
           REVIEW_DIR: ${{ runner.temp }}/nocturne-domain-review
@@ -80,10 +89,3 @@ jobs:
             --queue-dir "$REVIEW_DIR" \
             --decisions ./nocturne/data/reviews/2026-12-19_p1_cross_domain_decisions.json \
             --report "$REVIEW_DIR/p1_review_decisions_validation.json"
-      - name: Upload prioritized domain review queue
-        uses: actions/upload-artifact@v4
-        with:
-          name: nocturne-domain-review-queue
-          path: ${{ runner.temp }}/nocturne-domain-review/
-          if-no-files-found: error
-          retention-days: 7
