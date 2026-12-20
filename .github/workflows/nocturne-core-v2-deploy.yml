@@ -44,23 +44,28 @@ jobs:
           chmod 600 "$HOME/.ssh/nocturne_ops" "$HOME/.ssh/known_hosts"
           ssh-keygen -y -f "$HOME/.ssh/nocturne_ops" >/dev/null
 
-      - name: Run pinned transactional deployment
+      - name: Verify forced-command forwarding, then deploy
         shell: bash
         env:
           SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
         run: |
           set -euo pipefail
-          output="$(ssh -F /dev/null -T \
-            -i "$HOME/.ssh/nocturne_ops" \
-            -o IdentitiesOnly=yes \
-            -o BatchMode=yes \
-            -o PreferredAuthentications=publickey \
-            -o PasswordAuthentication=no \
-            -o KbdInteractiveAuthentication=no \
-            -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
-            -o ConnectTimeout=20 \
-            "nocturne-ops@${SSH_HOST}" \
-            "deploy-core-v2")"
+          nocturne_ssh() {
+            ssh -F /dev/null -T \
+              -i "$HOME/.ssh/nocturne_ops" \
+              -o IdentitiesOnly=yes \
+              -o BatchMode=yes \
+              -o PreferredAuthentications=publickey \
+              -o PasswordAuthentication=no \
+              -o KbdInteractiveAuthentication=no \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+              -o ConnectTimeout=20 \
+              "nocturne-ops@${SSH_HOST}" "$1"
+          }
+          gateway="$(nocturne_ssh "ssh-gateway-check")"
+          printf '%s\n' "$gateway"
+          grep -Fq "NOCTURNE_SSH_GATEWAY=ready" <<< "$gateway"
+          output="$(nocturne_ssh "deploy-core-v2")"
           printf '%s\n' "$output"
           grep -Fq "NOCTURNE_LIVE_DEPLOYMENT=success" <<< "$output"
