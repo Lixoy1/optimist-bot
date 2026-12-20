@@ -1,6 +1,6 @@
 [Unit]
 Description=NOCTURNE Telegram Game Expert
-Documentation=https://github.com/Lixoy1/optimist-bot/blob/feature/nocturne-master-v2-integration/docs/NOCTURNE_LAUNCH_RUNBOOK.md
+Documentation=https://github.com/Lixoy1/optimist-bot/blob/integration/nocturne-unified-20261220/docs/NOCTURNE_LAUNCH_RUNBOOK.md
 Wants=network-online.target
 After=network-online.target
 
