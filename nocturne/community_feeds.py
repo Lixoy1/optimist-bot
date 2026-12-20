@@ -210,6 +210,54 @@ def extract_ranking_forecasts(candidate: dict[str, Any]) -> list[dict[str, Any]]
     return rows[:20]
 
 
+def extract_relative_event_forecasts(candidate: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract 'starts tomorrow' style event notices as date-only forecasts."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
+    text = str(candidate.get("text") or "")
+    published = str(candidate.get("published_at") or "").strip()
+    if not text or not published:
+        return []
+    try:
+        published_at = datetime.fromisoformat(published)
+        if published_at.tzinfo is None:
+            published_at = published_at.replace(tzinfo=ZoneInfo("Europe/Moscow"))
+        else:
+            published_at = published_at.astimezone(ZoneInfo("Europe/Moscow"))
+    except ValueError:
+        return []
+
+    title_match = re.search(
+        r"(?:событи[еяю]|ивент)\s*[«\"“](?P<title>[^»\"”]{3,120})[»\"”]",
+        text,
+        re.IGNORECASE,
+    )
+    if not title_match:
+        return []
+    start_match = re.search(
+        r"(?:старт\w*|начал\w*|начн[её]тся|откроется)\s+"
+        r"(?:уже\s+)?(?P<when>сегодня|завтра|послезавтра)\b",
+        text,
+        re.IGNORECASE,
+    )
+    if not start_match:
+        return []
+    relative = start_match.group("when").casefold()
+    offset = {"сегодня": 0, "завтра": 1, "послезавтра": 2}[relative]
+    expected_date = (published_at + timedelta(days=offset)).date().isoformat()
+    title = re.sub(r"\s+", " ", title_match.group("title")).strip()
+    if not title:
+        return []
+    return [{
+        "title": title[:180],
+        "expected_date": expected_date,
+        "confidence": "confirmed"
+            if str(candidate.get("source_type") or "") == "official_community"
+            else "community",
+    }]
+
+
 def initial_in_game_calendar_observations() -> list[dict[str, Any]]:
     """Seed the calendar from the four dated items visible in the user's 20 Dec 2026 game screenshots."""
     observations = (
