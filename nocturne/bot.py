@@ -63,7 +63,6 @@ from .preferences import (
     format_user_preference_context,
 )
 from .conversation import is_contextual_followup, resolve_media_target
-from .conversation import is_contextual_followup, resolve_media_target
 from .community_feeds import (
     COMMUNITY_CHANNELS,
     build_channel_post_candidate,
@@ -721,7 +720,7 @@ class NocturneApplication:
             await query.answer()
             if action == "home":
                 await message.edit_text(
-                    "Главное меню Ноктюрна 🦇\\nВыбирай нужное или просто продолжай разговор.",
+                    "Главное меню Ноктюрна 🦇\nВыбирай нужное или просто продолжай разговор.",
                     reply_markup=self._main_menu_keyboard(),
                 )
             elif action == "settings":
@@ -744,9 +743,9 @@ class NocturneApplication:
                 )
             elif action == "help":
                 await message.edit_text(
-                    "<b>Помощь</b>\\n"
-                    "/settings — настройки подачи\\n"
-                    "/reminders — игровые уведомления\\n\\n"
+                    "<b>Помощь</b>\n"
+                    "/settings — настройки подачи\n"
+                    "/reminders — игровые уведомления\n\n"
                     "Предметы, артефакты и игровые механики можно искать обычными вопросами. "
                     "Игровые вопросы можно просто писать сообщением.",
                     reply_markup=self._main_menu_keyboard(),
@@ -2406,9 +2405,9 @@ class NocturneApplication:
 
     def _learn_text(self) -> str:
         return (
-            "<b>Игровая база Ноктюрна</b>\\n\\n"
+            "<b>Игровая база Ноктюрна</b>\n\n"
             "Внутри собраны игровые механики, предметы, артефакты, события и практические "
-            "руководства сообщества. Материалы пополняются и проверяются служебно.\\n\\n"
+            "руководства сообщества. Материалы пополняются и проверяются служебно.\n\n"
             "Ничего подключать или настраивать не нужно — просто спроси о нужной механике "
             "или пришли скриншот."
         )
@@ -3009,7 +3008,7 @@ class NocturneApplication:
                 system_prompt += "\n\n" + item_visual_context
 
         # Keep personal style controls last so later character/media context cannot override them.
-        system_prompt += "\\n\\n" + format_user_preference_context(user_preferences)
+        system_prompt += "\n\n" + format_user_preference_context(user_preferences)
         conversation = [{"role": "system", "content": system_prompt}]
         for item in history:
             historical_content = item["content"]
@@ -3237,6 +3236,9 @@ class NocturneApplication:
         # Source links are available on explicit /sources request. Do not append
         # repetitive link cards to every conversational answer.
         answer = clean_assistant_answer(answer, allow_links=asks_for_sources(user_text))[:2600]
+        answer = apply_response_preferences(
+            answer, user_preferences, user_text=user_text
+        )
         answer = apply_response_preferences(
             answer, user_preferences, user_text=user_text
         )
