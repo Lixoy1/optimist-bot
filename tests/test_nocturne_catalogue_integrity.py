@@ -24,7 +24,7 @@ EXPECTED_COUNTS = {
     "lover_presence_levels": 155,
 }
 IMAGE_PATH_RE = re.compile(
-    r"^(?:items|wardens|lovers|skins)/[A-Za-z0-9._-]+\\.webp$"
+    r"^(?:items|wardens|lovers|skins)/[A-Za-z0-9._-]+\.webp$"
 )
 
 
