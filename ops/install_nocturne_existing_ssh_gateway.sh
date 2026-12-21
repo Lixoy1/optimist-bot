@@ -61,7 +61,7 @@ install -o root -g root -m 0440 "${SUDOERS_TMP}" "${SUDOERS_PATH}"
 visudo -cf "${SUDOERS_PATH}" >/dev/null || die "The installed deploy sudoers rule failed validation."
 
 PLAYER_QA_SUDOERS_TMP="${TMP_DIR}/nocturne-player-answer-qa.sudoers"
-printf '%s ALL=(root) NOPASSWD: %s\\n' "${OPS_USER}" "${PLAYER_QA_PATH}" > "${PLAYER_QA_SUDOERS_TMP}"
+printf '%s ALL=(root) NOPASSWD: %s\n' "${OPS_USER}" "${PLAYER_QA_PATH}" > "${PLAYER_QA_SUDOERS_TMP}"
 visudo -cf "${PLAYER_QA_SUDOERS_TMP}" >/dev/null || die "The fixed player-answer QA sudoers rule failed validation."
 install -o root -g root -m 0440 "${PLAYER_QA_SUDOERS_TMP}" "${PLAYER_QA_SUDOERS}"
 visudo -cf "${PLAYER_QA_SUDOERS}" >/dev/null || die "The installed player-answer QA sudoers rule failed validation."
