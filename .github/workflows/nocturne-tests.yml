@@ -103,113 +103,6 @@ jobs:
             --report "$REVIEW_DIR/p1_review_decisions_validation.json"
 
 
-  nocturne-live-answer-qa:
-    name: NOCTURNE real-answer QA (isolated LLM run)
-    needs: nocturne-unit-tests
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/test/nocturne-player-answer-quality-20261221') ||
-      (github.event_name == 'pull_request' &&
-       github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout tested source
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Install dependencies
-        run: python -m pip install -r requirements.txt
-      - name: Detect configured LLM provider
-        id: provider
-        shell: bash
-        env:
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL || vars.OPENROUTER_MODEL }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: |
-          if [[ -n "${DEEPSEEK_API_KEY}" || -n "${GROQ_API_KEY}" || ( -n "${OPENROUTER_API_KEY}" && -n "${OPENROUTER_MODEL}" ) ]]; then
-            echo "available=true" >> "${GITHUB_OUTPUT}"
-            echo "A supported LLM provider is configured for the isolated answer-quality run."
-          else
-            echo "available=false" >> "${GITHUB_OUTPUT}"
-            printf '%s\\n' '{"status":"skipped","reason":"No usable LLM provider credentials were available to this workflow.","telegram_api_used":false,"production_database_used":false,"production_service_touched":false}' > "${RUNNER_TEMP}/nocturne-qa-generation.json"
-            {
-              echo "### Real-answer QA skipped"
-              echo "No usable DEEPSEEK_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY + OPENROUTER_MODEL was available to this workflow."
-              echo "Unit tests still ran. Add the provider credential as a repository Actions secret to enable live-runtime QA."
-            } >> "${GITHUB_STEP_SUMMARY}"
-          fi
-      - name: Generate answers through the real private dialogue handler
-        id: generate
-        if: steps.provider.outputs.available == 'true'
-        shell: bash
-        env:
-          # Dummy token: the harness constructs aiogram Message objects and never calls Telegram.
-          NOCTURNE_BOT_TOKEN: "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-          NOCTURNE_ROOT: ${{ github.workspace }}
-          NOCTURNE_DATA_DIR: ${{ github.workspace }}/nocturne/data
-          NOCTURNE_ASSETS_DIR: ${{ github.workspace }}/nocturne/assets
-          NOCTURNE_DATABASE_PATH: ${{ runner.temp }}/nocturne-answer-qa.sqlite3
-          NOCTURNE_CORE_V2_ENABLED: "true"
-          NOCTURNE_CORE_V2_AUTO_MIGRATE: "false"
-          NOCTURNE_SYNC_ENABLED: "false"
-          NOCTURNE_SYNC_ON_START: "false"
-          NOCTURNE_COMMUNITY_FEEDS_ENABLED: "false"
-          NOCTURNE_WEB_SEARCH_ENABLED: "false"
-          NOCTURNE_LISTEN_GROUP_HISTORY: "false"
-          NOCTURNE_PURGE_INACTIVE_GROUP_HISTORY_ON_START: "false"
-          NOCTURNE_POLINA_MEMORY_ENABLED: "false"
-          NOCTURNE_EASTER_EGGS_ENABLED: "false"
-          NOCTURNE_EASTER_EGGS_IN_GROUPS: "false"
-          NOCTURNE_AUTO_TRANSLATE_APPROVED_GUIDES: "false"
-          NOCTURNE_EXPERT_VALIDATION_ENABLED: "true"
-          NOCTURNE_EXPERT_REPAIR_ATTEMPTS: "1"
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          DEEPSEEK_BASE_URL: ${{ vars.DEEPSEEK_BASE_URL || 'https://ai.starimg.ru/v1' }}
-          NOCTURNE_DEEPSEEK_MODEL: ${{ vars.NOCTURNE_DEEPSEEK_MODEL || 'deepseek-v4.1-flash-1214' }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL || vars.OPENROUTER_MODEL }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          NOCTURNE_GROQ_FALLBACK_MODEL: ${{ vars.NOCTURNE_GROQ_FALLBACK_MODEL || 'openai/gpt-oss-120b' }}
-        run: |
-          python -m nocturne.qa_runtime \
-            --cases tests/fixtures/nocturne_answer_quality_cases.json \
-            --answers "${RUNNER_TEMP}/nocturne-answers.jsonl" \
-            --summary "${RUNNER_TEMP}/nocturne-qa-generation.json"
-      - name: Evaluate actual answers
-        if: always() && steps.provider.outputs.available == 'true'
-        shell: bash
-        run: |
-          if [[ ! -s "${RUNNER_TEMP}/nocturne-answers.jsonl" ]]; then
-            echo "::error::The live runtime did not produce an answer sample."
-            exit 1
-          fi
-          python -m nocturne.expert.evaluation \
-            --cases tests/fixtures/nocturne_answer_quality_cases.json \
-            --answers "${RUNNER_TEMP}/nocturne-answers.jsonl" \
-            --json-output "${RUNNER_TEMP}/nocturne-answer-evaluation.json"
-      - name: Publish QA artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: nocturne-real-answer-qa
-          path: |
-            ${{ runner.temp }}/nocturne-answers.jsonl
-            ${{ runner.temp }}/nocturne-qa-generation.json
-            ${{ runner.temp }}/nocturne-answer-evaluation.json
-          if-no-files-found: warn
-          retention-days: 7
-
-
   nocturne-vps-deepseek-preflight:
     name: NOCTURNE VPS DeepSeek config preflight (read-only)
     needs: nocturne-unit-tests
@@ -320,6 +213,134 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  nocturne-vps-live-answer-qa:
+    name: NOCTURNE VPS real-answer QA (existing DeepSeek)
+    needs: nocturne-vps-deepseek-preflight
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    concurrency:
+      group: nocturne-vps-player-answer-qa
+      cancel-in-progress: false
+    steps:
+      - name: Validate existing restricted SSH connection
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.NOCTURNE_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
+        run: |
+          set -Eeuo pipefail
+          [[ -n "${SSH_PRIVATE_KEY}" ]] || { echo "::error::Existing NOCTURNE SSH key secret is unavailable."; exit 1; }
+          [[ -n "${SSH_KNOWN_HOSTS}" ]] || { echo "::error::Existing NOCTURNE known-hosts secret is unavailable."; exit 1; }
+          [[ -n "${SSH_HOST}" && "${SSH_HOST}" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::Existing NOCTURNE SSH host variable is unavailable."; exit 1; }
+          install -d -m 0700 "${HOME}/.ssh"
+          if [[ "${SSH_PRIVATE_KEY}" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
+            printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/nocturne_ops"
+          else
+            printf '%s' "${SSH_PRIVATE_KEY}" | base64 --decode > "${HOME}/.ssh/nocturne_ops"
+          fi
+          printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
+          chmod 0600 "${HOME}/.ssh/nocturne_ops" "${HOME}/.ssh/known_hosts"
+          ssh-keygen -y -f "${HOME}/.ssh/nocturne_ops" >/dev/null
+
+      - name: Run the one fixed QA command on the VPS
+        id: remote_qa
+        shell: bash
+        env:
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
+        run: |
+          set -Eeuo pipefail
+          nocturne_ssh() {
+            ssh -F /dev/null -T \
+              -i "${HOME}/.ssh/nocturne_ops" \
+              -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o PreferredAuthentications=publickey \
+              -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
+              -o ConnectTimeout=20 \
+              "nocturne-ops@${SSH_HOST}" "$1"
+          }
+          gateway="$(nocturne_ssh "ssh-gateway-check")"
+          grep -Fxq "NOCTURNE_SSH_GATEWAY=ready" <<< "${gateway}"
+          grep -Fxq "FORCED_COMMAND_DISPATCH=verified" <<< "${gateway}"
+          grep -Fxq "DYNAMIC_RELEASE_SHA=enabled" <<< "${gateway}"
+          grep -Fxq "PLAYER_QA=enabled" <<< "${gateway}" || {
+            echo "::error::The fixed VPS QA helper is not installed. No paid LLM request was started."
+            exit 78
+          }
+          echo "Restricted VPS gateway and fixed QA helper: verified"
+          nocturne_ssh "qa-player-answers" > "${RUNNER_TEMP}/nocturne-vps-qa.tar.gz.b64"
+          base64 --decode "${RUNNER_TEMP}/nocturne-vps-qa.tar.gz.b64" > "${RUNNER_TEMP}/nocturne-vps-qa.tar.gz"
+          mkdir -p "${RUNNER_TEMP}/nocturne-vps-qa"
+          tar -tzf "${RUNNER_TEMP}/nocturne-vps-qa.tar.gz" > "${RUNNER_TEMP}/nocturne-vps-qa-files.txt"
+          expected=(answers.jsonl generation-summary.json evaluation.json run-manifest.json)
+          [[ "$(wc -l < "${RUNNER_TEMP}/nocturne-vps-qa-files.txt")" -eq "${#expected[@]}" ]] || { echo "::error::Unexpected VPS QA archive contents."; exit 1; }
+          for item in "${expected[@]}"; do
+            grep -Fxq "${item}" "${RUNNER_TEMP}/nocturne-vps-qa-files.txt" || { echo "::error::A VPS QA result file is missing."; exit 1; }
+          done
+          tar -xzf "${RUNNER_TEMP}/nocturne-vps-qa.tar.gz" -C "${RUNNER_TEMP}/nocturne-vps-qa"
+          python - "${RUNNER_TEMP}/nocturne-vps-qa/run-manifest.json" "${RUNNER_TEMP}/nocturne-vps-qa/generation-summary.json" <<'PY'
+          import json, sys
+          manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+          generation = json.load(open(sys.argv[2], encoding="utf-8"))
+          assert manifest.get("status") == "completed"
+          assert manifest.get("source_commit") == "7efa6d889a6419c74b3bc241b7205ad4341c4909"
+          assert manifest.get("provider_required") == "deepseek"
+          assert manifest.get("telegram_api_called") is False
+          assert manifest.get("production_database_opened") is False
+          assert manifest.get("production_service_restarted") is False
+          assert generation.get("telegram_api_used") is False
+          assert generation.get("production_database_used") is False
+          assert generation.get("production_service_touched") is False
+          assert generation.get("sqlite_integrity") == "ok"
+          assert generation.get("foreign_key_violations") == 0
+          providers = {str(item.get("provider", "")).casefold() for item in generation.get("scenarios", [])}
+          assert providers == {"deepseek"}, providers
+          print(json.dumps({
+              "status": manifest["status"],
+              "source_commit": manifest["source_commit"],
+              "provider": manifest["provider_required"],
+              "scenarios": len(generation.get("scenarios", [])),
+              "elapsed_seconds": generation.get("elapsed_seconds"),
+              "sqlite_integrity": generation.get("sqlite_integrity"),
+              "telegram_api_called": manifest["telegram_api_called"],
+              "production_database_opened": manifest["production_database_opened"],
+              "production_service_restarted": manifest["production_service_restarted"],
+          }, ensure_ascii=False))
+          PY
+          {
+            echo "### VPS live-answer QA completed"
+            echo "Used the existing server-side DeepSeek configuration. No API key was copied to GitHub."
+            echo "Source commit: `7efa6d889a6419c74b3bc241b7205ad4341c4909`"
+            echo "Answers, generation report and evaluation are attached as an artifact."
+            echo "The production database and running NOCTURNE service were not used or restarted."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload VPS real-answer QA results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nocturne-vps-real-answer-qa
+          path: ${{ runner.temp }}/nocturne-vps-qa/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Enforce answer-quality evaluation result
+        if: success()
+        shell: bash
+        run: |
+          python - "${RUNNER_TEMP}/nocturne-vps-qa/evaluation.json" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1], encoding="utf-8"))
+          print(f"Оценка NOCTURNE: {report.get('passed_cases')}/{report.get('answered_cases')} кейсов пройдено; средний балл {report.get('average_score')}/100.")
+          if report.get("passed") is not True:
+              print("::error::One or more real-player answers failed the deterministic QA rubric.")
+              raise SystemExit(1)
+          PY
   nocturne-vps-deploy:
     name: Deploy tested NOCTURNE release to VPS
     needs: nocturne-unit-tests
