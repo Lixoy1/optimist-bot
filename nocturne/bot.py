@@ -445,7 +445,7 @@ class NocturneApplication:
             [
                 BotCommand(command="start", description="Открыть главное меню"),
                 BotCommand(command="help", description="Что умеет Ноктюрн"),
-                BotCommand(command="bag", description="Книги, свитки и предметы"),
+                BotCommand(command="bag", description="Каталог игровых предметов"),
                 BotCommand(command="calendar", description="Рейтинги и игровые события"),
                 BotCommand(command="settings", description="Настроить манеру общения"),
                 BotCommand(command="reminders", description="Игровые напоминания"),
@@ -456,7 +456,7 @@ class NocturneApplication:
             [
                 BotCommand(command="start", description="Познакомиться с Ноктюрном"),
                 BotCommand(command="help", description="Что умеет Ноктюрн"),
-                BotCommand(command="bag", description="Книги, свитки и предметы"),
+                BotCommand(command="bag", description="Каталог игровых предметов"),
                 BotCommand(command="calendar", description="Рейтинги и игровые события"),
                 BotCommand(command="nocturne", description="Настройки Ноктюрна в группе"),
                 BotCommand(command="settings", description="Настройки Ноктюрна в группе"),
@@ -647,22 +647,23 @@ class NocturneApplication:
                     "Я подключаюсь к общим вопросам выборочно, не перебивая каждую реплику.\\n\\n"
                     "Администратор может включить меня: <code>/nocturne on</code>. "
                     "Проверить режим: <code>/nocturne status</code>.\\n"
-                    "Напоминания: <code>/reminders on</code>."
+                    "Игровые напоминания: <code>/reminders</code>.\\n"
+                    "Лента новостей: <code>/news</code> — открыть переключатель; доступно администраторам."
                 )
             else:
                 help_text = (
                     "<b>Что умеет Ноктюрн</b>\n"
                     "• Обсуждать механику, героев, Партнёров, питомцев и гильдии.\\n"
                     "• Подсказывать стратегии, билды и подготовку к рейтингам.\\n"
-                    "• Разбирать скриншоты и предметы из сумки.\\n"
+                    "• Разбирать скриншоты и помогать с предметами: что это, для чего нужно и как применяется.\\n"
                     "• Искать по загруженным руководствам и новым материалам сообщества.\\n\\n"
                     "<b>Главные команды</b>\n"
                     "/start — главное меню\\n"
-                    "/bag — книги, свитки, артефакты и предметы\\n"
+                    "/bag — каталог предметов из базы Ноктюрна, не личная игровая сумка\\n"
                     "/calendar — рейтинги и игровые события\\n"
-                    "/settings — мат, манера, юмор и длина ответа\\n"
-                    "/reminders — включить игровые напоминания\\n"
-                    "Предметы, артефакты и игровые механики можно искать обычными вопросами.\\n\\n"
+                    "/settings — мат, манера общения, юмор и длина ответа\\n"
+                    "/reminders — расписание и игровые напоминания\\n"
+                    "Чтобы узнать о предмете, напиши его название или пришли скриншот. Команда /bag открывает справочный каталог, а не инвентарь твоего аккаунта.\\n\\n"
                     "Технические команды и управление базой остаются доступны администраторам, "
                     "но не мешают обычному меню. Можно просто писать мне без команд."
                 )
@@ -800,14 +801,14 @@ class NocturneApplication:
                 )
             elif action == "help":
                 await message.edit_text(
-                    "<b>Помощь</b>\n"
-                    "/bag — книги, свитки и предметы\n"
-                    "/calendar — рейтинги и игровые события\n"
-                    "/settings — настройки подачи\n"
-                    "/reminders — игровые уведомления\n"
-                    "/news on|off — автопубликация игровых новостей в группе\n\n"
-                    "Предметы, артефакты и игровые механики можно искать обычными вопросами. "
-                    "Игровые вопросы можно просто писать сообщением.",
+                    "<b>Помощь</b>\\n"
+                    "Просто пиши игровой вопрос или название предмета — команды для этого не обязательны.\\n\\n"
+                    "<b>Разделы</b>\\n"
+                    "/bag — справочный каталог предметов: книги, свитки, материалы, жетоны и облики. Это не личная сумка игрока.\\n"
+                    "/calendar — рейтинги и игровые события\\n"
+                    "/settings — настройка манеры и длины ответов\\n"
+                    "/reminders — расписание и игровые напоминания\\n\\n"
+                    "Автопубликация новостей настраивается отдельно в группе: администратор вводит /news и включает ленту кнопкой.",
                     reply_markup=self._main_menu_keyboard(),
                 )
             elif action == "calendar":
@@ -822,6 +823,40 @@ class NocturneApplication:
                     reply_markup=self._main_menu_keyboard(),
                     disable_web_page_preview=True,
                 )
+
+        @self.dispatcher.callback_query(F.data.startswith("groupnews:"))
+        async def group_news_callback(query: CallbackQuery) -> None:
+            message = query.message
+            if (
+                not message
+                or message.chat.type not in {"group", "supergroup"}
+                or not query.from_user
+            ):
+                await query.answer()
+                return
+            action = str(query.data or "").split(":", 1)[1]
+            if action == "close":
+                await query.answer()
+                await self._delete_panel_message(message)
+                return
+            if action not in {"on", "off"}:
+                await query.answer("Неизвестное действие.", show_alert=True)
+                return
+            if not await self._is_group_admin(message.chat.id, query.from_user.id):
+                await query.answer(
+                    "Управлять игровой лентой могут только администраторы группы.",
+                    show_alert=True,
+                )
+                return
+            enabled = action == "on"
+            self.store.set_community_broadcast_subscription(message.chat.id, enabled)
+            await query.answer(
+                "Игровая лента включена" if enabled else "Игровая лента выключена"
+            )
+            await message.edit_text(
+                self._community_news_text(message.chat.id),
+                reply_markup=self._community_news_keyboard(enabled),
+            )
 
         @self.dispatcher.callback_query(F.data.startswith("grouprem:"))
         async def group_reminders_callback(query: CallbackQuery) -> None:
@@ -946,7 +981,7 @@ class NocturneApplication:
             if message.chat.type not in {"group", "supergroup"}:
                 await self._reply_message(
                     message,
-                    "Автопубликации настраиваются в группах: добавь меня туда и выполни /news on.",
+                    "Игровая лента новостей работает в группах. Добавь меня в группу, затем попроси администратора ввести /news и включить ленту кнопкой.",
                 )
                 return
             parts = (message.text or "").split()
@@ -977,12 +1012,15 @@ class NocturneApplication:
                 await self._reply_message(message, "Используй /news on, /news off или /news.")
                 return
             enabled = self.store.community_broadcast_subscription_enabled(message.chat.id)
+            is_admin = bool(message.from_user) and await self._is_group_admin(
+                message.chat.id, message.from_user.id
+            )
             await self._reply_message(
                 message,
-                "🦇 Автопубликация игровых новостей: <b>"
-                + ("включена" if enabled else "выключена")
-                + "</b>.\nАдминистратор может включить её командой /news on.",
+                self._community_news_text(message.chat.id),
+                reply_markup=self._community_news_keyboard(enabled) if is_admin else None,
             )
+            await self._delete_command_message(message)
 
         @self.dispatcher.message(Command("reminders"))
         async def reminders_command(message: Message) -> None:
@@ -1122,7 +1160,7 @@ class NocturneApplication:
                     category = str(item.get("category") or "other")
                     category_counts[category] = category_counts.get(category, 0) + 1
                 lines = [
-                    "<b>СУМКА · АРХИВ ПРЕДМЕТОВ</b>",
+                    "<b>КАТАЛОГ ИГРОВЫХ ПРЕДМЕТОВ</b>",
                     f"Всего записей каталога: <b>{sum(category_counts.values())}</b>",
                     f"Книги: <b>{category_counts.get('book', 0)}</b> · <code>/bag books</code>",
                     f"Свитки и материалы талантов: <b>{category_counts.get('talent', 0)}</b> · <code>/bag scrolls</code>",
@@ -1130,8 +1168,8 @@ class NocturneApplication:
                     f"Жетоны и прочие расходники: <b>{category_counts.get('coins', 0)}</b> · <code>/bag coins</code>",
                     f"Облики: <b>{category_counts.get('skin', 0)}</b> · <code>/bag skins</code>",
                     "",
-                    "Карточка предмета с его архивной иконкой: <code>/item ID</code> или <code>/item название</code>.",
-                    "Это справочник предметов, а не содержимое личной сумки игрока.",
+                    "Чтобы узнать о конкретном предмете, напиши его название или пришли скриншот.",
+                    "Это справочник из базы Ноктюрна, а не личный инвентарь: он не показывает твои предметы и их количество.",
                 ]
                 await self._reply_message(message, "\n".join(lines))
                 return
@@ -1184,7 +1222,7 @@ class NocturneApplication:
                 "skin": "КАРТОЧКИ ОБЛИКОВ",
             }.get(title, "ПРЕДМЕТЫ")
             lines = [
-                f"<b>СУМКА · {title_ru}</b>",
+                f"<b>КАТАЛОГ · {title_ru}</b>",
                 f"Записей: <b>{len(items)}</b> · страница {page}/{page_count}",
                 "",
             ]
@@ -1194,8 +1232,8 @@ class NocturneApplication:
                 lines.append(f"• <code>{item_id}</code> — {name}")
             lines.extend([
                 "",
-                "Посмотреть картинку и карточку: <code>/item ID</code>.",
-                "Каталог содержит архивные записи; наличие предмета в вашей сумке он не подтверждает.",
+                "Чтобы разобрать конкретный предмет, напиши его название или пришли скриншот.",
+                "Каталог справочный: он не показывает содержимое личной сумки и количество предметов у игрока.",
             ])
             await self._reply_message(message, "\n".join(lines)[:3900])
 
@@ -2716,8 +2754,8 @@ class NocturneApplication:
 
     def _settings_text(self, preferences: dict[str, str]) -> str:
         lines = [
-            "<b>Настройки общения</b>",
-            "Это личные настройки подачи ответа. Они не меняют характер Ноктюрна и его память.",
+            "⚙️ <b>Настройки общения</b>",
+            "Подстрой ответы Ноктюрна под себя. Эти параметры действуют только в твоём личном чате и меняют подачу, а не игровые знания, память или характер.",
             "",
         ]
         for key, title in (
@@ -2729,7 +2767,7 @@ class NocturneApplication:
             value = preferences.get(key, DEFAULT_USER_PREFERENCES[key])
             label = PREFERENCE_LABELS[key].get(value, value)
             lines.append(f"<b>{title}:</b> {label}")
-        lines.extend(["", "Нажми на вариант, чтобы переключить настройку."])
+        lines.extend(["", "Выбери нужный вариант на кнопках ниже. Галочка отмечает активный."])
         return "\n".join(lines)
 
     def _settings_keyboard(self, preferences: dict[str, str]) -> InlineKeyboardMarkup:
@@ -2773,6 +2811,33 @@ class NocturneApplication:
                 InlineKeyboardButton(text="🔕 Выключить", callback_data="menu:reminders-off"),
             ],
             [InlineKeyboardButton(text="↩️ Главное меню", callback_data="menu:home")],
+        ])
+
+    def _community_news_text(self, chat_id: int) -> str:
+        enabled = self.store.community_broadcast_subscription_enabled(chat_id)
+        status = "включена" if enabled else "выключена"
+        return (
+            "📰 <b>Игровая лента Ноктюрна</b>\\n\\n"
+            "Буду присылать в эту группу короткие сводки о важных игровых новостях, "
+            "обновлениях и событиях из открытых источников. Публикации пересказываются "
+            "своими словами, повторы отсекаются.\\n\\n"
+            "Это отдельная функция: игровые напоминания о времени активностей не затрагиваются.\\n\\n"
+            f"Сейчас лента <b>{status}</b>."
+        )
+
+    def _community_news_keyboard(self, enabled: bool) -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup(inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text=("✓ Включена" if enabled else "🔔 Включить"),
+                    callback_data="groupnews:on",
+                ),
+                InlineKeyboardButton(
+                    text=("🔕 Выключить" if enabled else "Выключена ✓"),
+                    callback_data="groupnews:off",
+                ),
+            ],
+            [InlineKeyboardButton(text="✖ Скрыть", callback_data="groupnews:close")],
         ])
 
     def _learn_text(self) -> str:
