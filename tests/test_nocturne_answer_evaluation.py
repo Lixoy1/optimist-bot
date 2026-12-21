@@ -92,8 +92,8 @@ class NocturneAnswerEvaluationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "answers.jsonl"
             path.write_text(
-                '{"case_id":"a","answer":"one"}\\n'
-                '{"case_id":"a","answer":"two"}\\n',
+                '{"case_id":"a","answer":"one"}\n'
+                '{"case_id":"a","answer":"two"}\n',
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "Duplicate answer"):
