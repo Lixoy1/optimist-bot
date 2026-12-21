@@ -170,6 +170,11 @@ class InventoryCatalogueTests(unittest.TestCase):
         self.assertEqual(len(item_lines), 2)
         self.assertIn("ID 4603", item_lines[0])
 
+    def test_visual_catalogue_does_not_inject_bag_items_into_arena_screens(self):
+        context = self.knowledge.item_visual_reference_context("Посмотри экран Арены")
+        self.assertIn("не подмешивай книги", context)
+        self.assertNotIn("ID 3140", context)
+
     def test_visual_catalogue_keeps_treasury_exhibits_separate_from_bag_items(self):
         context = self.knowledge.item_visual_reference_context("Скриншот Сокровищницы")
         self.assertIn("отдельной коллекционной системе", context)
