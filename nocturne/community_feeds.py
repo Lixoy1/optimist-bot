@@ -535,6 +535,37 @@ def build_channel_post_candidate(
     }
 
 
+def is_recent_community_post(
+    candidate: dict[str, Any],
+    *,
+    max_age_hours: int = 48,
+    now: datetime | None = None,
+) -> bool:
+    """Only broadcast fresh posts; historical backfill remains private knowledge ingestion."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
+    published = str(candidate.get("published_at") or "").strip()
+    if not published:
+        return False
+    try:
+        timestamp = datetime.fromisoformat(published)
+        timezone = ZoneInfo("Europe/Moscow")
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone)
+        else:
+            timestamp = timestamp.astimezone(timezone)
+        current = now or datetime.now(timezone)
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=timezone)
+        else:
+            current = current.astimezone(timezone)
+    except (ValueError, TypeError):
+        return False
+    age = current - timestamp
+    return timedelta(0) <= age <= timedelta(hours=max(1, min(168, int(max_age_hours))))
+
+
 def build_community_broadcast_key(
     candidate: dict[str, Any],
     calendar_items: list[dict[str, Any]] | None = None,
