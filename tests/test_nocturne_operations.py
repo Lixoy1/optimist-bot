@@ -227,6 +227,11 @@ class NocturneOperationsStoreTests(unittest.TestCase):
             -100, "event-1", "gov_announcements", "https://t.me/gov_announcements/1"
         ))
         self.assertTrue(self.store.community_broadcast_delivery_exists(-100, "event-1"))
+        self.store.release_community_broadcast_delivery(-100, "event-1")
+        self.assertFalse(self.store.community_broadcast_delivery_exists(-100, "event-1"))
+        self.assertTrue(self.store.claim_community_broadcast_delivery(
+            -100, "event-1", "gov_announcements", "https://t.me/gov_announcements/1"
+        ))
         self.assertFalse(self.store.claim_community_broadcast_delivery(
             -100, "event-1", "academyvam", "https://t.me/academyvam/2"
         ))
