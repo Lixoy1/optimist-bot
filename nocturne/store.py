@@ -170,6 +170,22 @@ class SQLiteStore:
                 updated_at REAL NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS community_broadcast_subscriptions (
+                chat_id INTEGER PRIMARY KEY,
+                enabled INTEGER NOT NULL DEFAULT 0,
+                updated_at REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS community_broadcast_deliveries (
+                chat_id INTEGER NOT NULL,
+                broadcast_key TEXT NOT NULL,
+                source_id TEXT NOT NULL,
+                source_url TEXT NOT NULL DEFAULT '',
+                delivered_at REAL NOT NULL,
+                PRIMARY KEY(chat_id, broadcast_key)
+            );
+            CREATE INDEX IF NOT EXISTS idx_community_broadcast_deliveries_time
+                ON community_broadcast_deliveries(delivered_at);
+
             CREATE TABLE IF NOT EXISTS reminder_overrides (
                 chat_id INTEGER NOT NULL,
                 event_id TEXT NOT NULL,
@@ -968,6 +984,48 @@ class SQLiteStore:
             "SELECT * FROM community_feed_channels ORDER BY title,chat_id"
         ).fetchall()
         return [dict(row) for row in rows]
+
+    def set_community_broadcast_subscription(self, chat_id: int, enabled: bool) -> None:
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO community_broadcast_subscriptions(chat_id,enabled,updated_at)
+                VALUES(?,?,?)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    enabled=excluded.enabled,updated_at=excluded.updated_at
+                """,
+                (int(chat_id), int(bool(enabled)), time.time()),
+            )
+
+    def community_broadcast_subscription_enabled(self, chat_id: int) -> bool:
+        row = self.connection.execute(
+            "SELECT enabled FROM community_broadcast_subscriptions WHERE chat_id=?",
+            (int(chat_id),),
+        ).fetchone()
+        return bool(row and row["enabled"])
+
+    def list_community_broadcast_subscribers(self) -> list[int]:
+        rows = self.connection.execute(
+            "SELECT chat_id FROM community_broadcast_subscriptions WHERE enabled=1 ORDER BY chat_id"
+        ).fetchall()
+        return [int(row["chat_id"]) for row in rows]
+
+    def claim_community_broadcast_delivery(
+        self, chat_id: int, broadcast_key: str, source_id: str, source_url: str = ""
+    ) -> bool:
+        key = str(broadcast_key or "").strip()
+        if not key:
+            return False
+        with self.connection:
+            cursor = self.connection.execute(
+                """
+                INSERT OR IGNORE INTO community_broadcast_deliveries(
+                    chat_id,broadcast_key,source_id,source_url,delivered_at
+                ) VALUES(?,?,?,?,?)
+                """,
+                (int(chat_id), key, str(source_id or "")[:100], str(source_url or "")[:500], time.time()),
+            )
+        return cursor.rowcount == 1
 
     def set_reminder_subscription(self, chat_id: int, enabled: bool) -> None:
         self.connection.execute(
