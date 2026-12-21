@@ -104,7 +104,7 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
             )
             self.assertEqual(
                 target.read_text(encoding="utf-8"),
-                f"NOCTURNE_BOT_TOKEN={helper.DUMMY_TELEGRAM_TOKEN}\\nNOCTURNE_DATABASE_PATH={Path(root) / 'qa.sqlite'}\\n",
+                f"NOCTURNE_BOT_TOKEN={helper.DUMMY_TELEGRAM_TOKEN}\nNOCTURNE_DATABASE_PATH={Path(root) / 'qa.sqlite'}\n",
             )
             self.assertEqual(target.stat().st_mode & 0o777, 0o600)
 
@@ -114,7 +114,41 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
             with self.assertRaisesRegex(helper.QaError, "must not contain whitespace"):
                 helper.write_systemd_environment_file(Path(root) / "bad.env", {"NOCTURNE_ROOT": "/tmp/unsafe path"})
             with self.assertRaisesRegex(helper.QaError, "invalid value"):
-                helper.write_systemd_environment_file(Path(root) / "bad.env", {"NOCTURNE_ROOT": "/tmp/ok\\nDEEPSEEK_API_KEY=leak"})
+                helper.write_systemd_environment_file(Path(root) / "bad.env", {"NOCTURNE_ROOT": "/tmp/ok\nDEEPSEEK_API_KEY=leak"})
+
+
+    def test_transient_systemd_unit_loads_isolated_env_after_production_env(self):
+        helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_env_order_test")
+        with tempfile.TemporaryDirectory() as root:
+            production_env = Path(root) / "production.env"
+            isolated_env = Path(root) / "isolated.env"
+            production_env.write_text("NOCTURNE_DATABASE_PATH=/prod/nocturne.sqlite\n", encoding="utf-8")
+            isolated_env.write_text("NOCTURNE_DATABASE_PATH=/tmp/qa/nocturne.sqlite\n", encoding="utf-8")
+            captured = []
+
+            def fake_run(command, **kwargs):
+                captured.append(command)
+                return __import__("subprocess").CompletedProcess(command, 0, "", "")
+
+            with patch.object(helper.subprocess, "run", side_effect=fake_run):
+                result = helper.systemd_run(
+                    python=Path("/usr/bin/python3.12"),
+                    workspace=Path(root),
+                    environment_files=[production_env, isolated_env],
+                    module_args=["-m", "qa"],
+                    uid=1001,
+                    gid=1001,
+                    timeout=30,
+                )
+
+            self.assertEqual(result.returncode, 0)
+            env_properties = [arg for arg in captured[0] if arg.startswith("--property=EnvironmentFile=")]
+            self.assertEqual(len(env_properties), 1)
+            self.assertEqual(
+                env_properties[0],
+                f"--property=EnvironmentFile={production_env} {isolated_env}",
+            )
+            self.assertFalse(any(arg.startswith("--setenv=") for arg in captured[0]))
 
     def test_systemd_environment_file_parser_accepts_only_existing_absolute_paths(self):
         helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_env_ok_test")
