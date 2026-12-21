@@ -209,6 +209,119 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+
+  nocturne-vps-deepseek-preflight:
+    name: NOCTURNE VPS DeepSeek config preflight (read-only)
+    needs: nocturne-unit-tests
+    if: >-
+      (github.event_name == 'push' &&
+       github.ref == 'refs/heads/test/nocturne-player-answer-quality-20261221') ||
+      github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Validate existing restricted SSH connection
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.NOCTURNE_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
+        run: |
+          set -Eeuo pipefail
+          [[ -n "${SSH_PRIVATE_KEY}" ]] || { echo "::error::Existing NOCTURNE SSH key secret is unavailable."; exit 1; }
+          [[ -n "${SSH_KNOWN_HOSTS}" ]] || { echo "::error::Existing NOCTURNE known-hosts secret is unavailable."; exit 1; }
+          [[ -n "${SSH_HOST}" && "${SSH_HOST}" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::Existing NOCTURNE SSH host variable is unavailable."; exit 1; }
+
+          install -d -m 0700 "${HOME}/.ssh"
+          if [[ "${SSH_PRIVATE_KEY}" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
+            printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/nocturne_ops"
+          else
+            printf '%s' "${SSH_PRIVATE_KEY}" | base64 --decode > "${HOME}/.ssh/nocturne_ops"
+          fi
+          printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
+          chmod 0600 "${HOME}/.ssh/nocturne_ops" "${HOME}/.ssh/known_hosts"
+          ssh-keygen -y -f "${HOME}/.ssh/nocturne_ops" >/dev/null
+
+      - name: Run existing gateway health check and read-only diagnostics
+        shell: bash
+        env:
+          SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
+        run: |
+          set -Eeuo pipefail
+          nocturne_ssh() {
+            ssh -F /dev/null -T \
+              -i "${HOME}/.ssh/nocturne_ops" \
+              -o IdentitiesOnly=yes -o BatchMode=yes \
+              -o PreferredAuthentications=publickey \
+              -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
+              -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
+              -o ConnectTimeout=20 \
+              "nocturne-ops@${SSH_HOST}" "$1"
+          }
+
+          gateway="$(nocturne_ssh "ssh-gateway-check")"
+          grep -Fxq "NOCTURNE_SSH_GATEWAY=ready" <<< "${gateway}"
+          grep -Fxq "FORCED_COMMAND_DISPATCH=verified" <<< "${gateway}"
+          grep -Fxq "DYNAMIC_RELEASE_SHA=enabled" <<< "${gateway}"
+          echo "NOCTURNE restricted SSH gateway: verified"
+
+          set +e
+          diagnostics="$(nocturne_ssh "diagnostics" 2>&1)"
+          diagnostics_status=$?
+          set -e
+          if (( diagnostics_status != 0 )); then
+            echo "::warning::Existing read-only diagnostics helper returned status ${diagnostics_status}."
+          fi
+
+          python - "${RUNNER_TEMP}/nocturne-vps-preflight.json" <<'PY'
+          import json, os, re, sys
+          raw = os.environ.get("NOCTURNE_DIAGNOSTICS_RAW", "")
+          # Never publish a credential value, even if a diagnostic helper prints one.
+          sensitive = re.compile(r"(API[_-]?KEY|TOKEN|SECRET|PASSWORD|PRIVATE[_-]?KEY)", re.I)
+          rows = []
+          provider_mentions = {"deepseek": False, "starimg": False}
+          api_key_present = None
+          for line in raw.splitlines():
+              lower = line.casefold()
+              if "deepseek" in lower:
+                  provider_mentions["deepseek"] = True
+              if "starimg" in lower:
+                  provider_mentions["starimg"] = True
+              match = re.search(r"DEEPSEEK_API_KEY\s*[:=]\s*(.*)$", line, re.I)
+              if match:
+                  value = match.group(1).strip().strip('"').strip("'")
+                  api_key_present = bool(value and value.casefold() not in {"none", "null", "unset", "missing", "[redacted]"})
+              if sensitive.search(line):
+                  field = re.split(r"[:=]", line, maxsplit=1)[0].strip()
+                  rows.append({"field": field[:100], "value": "[redacted]", "configured": bool(re.search(r"[:=]\s*\S", line))})
+          report = {
+              "gateway": "verified",
+              "diagnostics_exit_code": int(sys.argv[2]),
+              "diagnostics_reported_deepseek": provider_mentions["deepseek"],
+              "diagnostics_reported_starimg": provider_mentions["starimg"],
+              "deepseek_api_key_present_reported": api_key_present,
+              "sensitive_diagnostic_fields_redacted": rows,
+              "raw_diagnostics_logged": False,
+          }
+          with open(sys.argv[1], "w", encoding="utf-8") as handle:
+              json.dump(report, handle, ensure_ascii=False, indent=2)
+              handle.write("\n")
+          print(json.dumps(report, ensure_ascii=False))
+          PY
+        env:
+          NOCTURNE_DIAGNOSTICS_RAW: ${{ '' }}
+      - name: Upload VPS preflight report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nocturne-vps-deepseek-preflight
+          path: ${{ runner.temp }}/nocturne-vps-preflight.json
+          if-no-files-found: warn
+          retention-days: 7
+
   nocturne-vps-deploy:
     name: Deploy tested NOCTURNE release to VPS
     needs: nocturne-unit-tests
