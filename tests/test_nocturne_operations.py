@@ -282,6 +282,8 @@ class NocturneOperationsStoreTests(unittest.TestCase):
         self.assertEqual(chat_one["updated_at"], 115.0)
 
     def test_calendar_digest_max_wait_flushes_continuous_updates(self):
+        from unittest.mock import patch
+
         with patch("nocturne.store.time.time", return_value=100.0):
             self.store.queue_game_calendar_digest([-100])
         with patch("nocturne.store.time.time", return_value=650.0):
@@ -294,6 +296,8 @@ class NocturneOperationsStoreTests(unittest.TestCase):
         self.assertEqual(due[0]["chat_id"], -100)
 
     def test_calendar_digest_completion_is_revision_safe_and_retryable(self):
+        from unittest.mock import patch
+
         with patch("nocturne.store.time.time", side_effect=[100.0, 110.0, 200.0]):
             self.store.queue_game_calendar_digest([-100])
             self.store.queue_game_calendar_digest([-100])
