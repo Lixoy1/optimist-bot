@@ -29,6 +29,13 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
         gateway = load_module(GATEWAY_PATH, "nocturne_ops_gateway_test")
         calls = []
 
+        class ReadyHelper:
+            def is_file(self): return True
+            def is_symlink(self): return False
+            def __str__(self): return "/usr/local/sbin/nocturne-player-answer-qa"
+
+        gateway.PLAYER_QA = ReadyHelper()
+
         def capture_exec(path, args):
             calls.append((path, args))
             raise RuntimeError("exec intercepted")
