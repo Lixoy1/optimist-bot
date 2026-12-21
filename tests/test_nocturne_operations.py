@@ -263,6 +263,57 @@ class NocturneOperationsStoreTests(unittest.TestCase):
         self.assertFalse(self.store.get_chat_media_settings(-100)["stickers_enabled"])
 
 
+    def test_calendar_digest_queue_coalesces_updates_and_waits_for_quiet_period(self):
+        from unittest.mock import patch
+
+        with patch("nocturne.store.time.time", side_effect=[100.0, 115.0]):
+            self.assertEqual(self.store.queue_game_calendar_digest([-100, -200, -100]), 2)
+            self.store.queue_game_calendar_digest([-100])
+
+        self.assertEqual(
+            self.store.list_due_game_calendar_digests(now=150.0, quiet_seconds=60),
+            [],
+        )
+        due = self.store.list_due_game_calendar_digests(now=176.0, quiet_seconds=60)
+        self.assertEqual([row["chat_id"] for row in due], [-200, -100])
+        chat_one = next(row for row in due if row["chat_id"] == -100)
+        self.assertEqual(chat_one["revision"], 2)
+        self.assertEqual(chat_one["first_queued_at"], 100.0)
+        self.assertEqual(chat_one["updated_at"], 115.0)
+
+    def test_calendar_digest_max_wait_flushes_continuous_updates(self):
+        from unittest.mock import patch
+
+        with patch("nocturne.store.time.time", return_value=100.0):
+            self.store.queue_game_calendar_digest([-100])
+        with patch("nocturne.store.time.time", return_value=650.0):
+            self.store.queue_game_calendar_digest([-100])
+
+        due = self.store.list_due_game_calendar_digests(
+            now=701.0, quiet_seconds=120, max_wait_seconds=600,
+        )
+        self.assertEqual(len(due), 1)
+        self.assertEqual(due[0]["chat_id"], -100)
+
+    def test_calendar_digest_completion_is_revision_safe_and_retryable(self):
+        from unittest.mock import patch
+
+        with patch("nocturne.store.time.time", side_effect=[100.0, 110.0, 200.0]):
+            self.store.queue_game_calendar_digest([-100])
+            self.store.queue_game_calendar_digest([-100])
+            self.assertFalse(self.store.complete_game_calendar_digest(-100, 1))
+            self.assertTrue(self.store.retry_game_calendar_digest(-100, 2, delay_seconds=30))
+        self.assertEqual(
+            self.store.list_due_game_calendar_digests(now=220.0, quiet_seconds=1),
+            [],
+        )
+        self.assertTrue(self.store.complete_game_calendar_digest(-100, 2))
+        self.assertEqual(
+            self.store.list_due_game_calendar_digests(now=500.0, quiet_seconds=1),
+            [],
+        )
+
+
 class GameCalendarPersistenceTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()

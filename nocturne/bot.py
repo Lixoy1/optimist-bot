@@ -2390,7 +2390,10 @@ class NocturneApplication:
             for item in items:
                 start = datetime.fromisoformat(str(item["starts_at"])).astimezone(tz)
                 end = datetime.fromisoformat(str(item["ends_at"])).astimezone(tz)
-                state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
+                if item.get("confidence") == "forecast":
+                    state = "🔮 Прогнозное окно сейчас" if start <= now <= end else "🔮 Окно по прогнозу"
+                else:
+                    state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
                 kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
                 if str(item.get("source_id") or "").startswith("in_game_ui_screenshot"):
                     confidence = "наблюдение игрового интерфейса"
@@ -2406,15 +2409,21 @@ class NocturneApplication:
                     f' · <a href="{html.escape(url, quote=True)}">источник</a>'
                     if url.startswith("https://") else ""
                 )
+                published = self._format_calendar_publication(item.get("published_at"), tz)
                 lines.append(
                     f"<b>{kind}: {title}</b>\n{state} · {confidence}\n"
-                    f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК{link}\n"
+                    f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК\n"
+                    f"<i>Опубликовано: {html.escape(published)}</i>{link}\n"
                 )
         else:
             lines.append("Пока нет актуальных событий с точными датами.")
 
         if forecasts:
-            lines.extend(["", "<b>Прогноз следующей ротации (рейтинги и события)</b>"])
+            lines.extend([
+                "",
+                "<b>Прогноз следующей ротации</b>",
+                "<i>Не текущие рейтинги и не подтверждённое расписание.</i>",
+            ])
             latest_by_source: dict[str, list[dict]] = {}
             for item in forecasts:
                 latest_by_source.setdefault(str(item["source_id"]), []).append(item)
@@ -2430,7 +2439,9 @@ class NocturneApplication:
                     )
                 published = str(rows[0].get("published_at") or "")
                 if published:
-                    lines.append(f"<i>Публикация: {html.escape(published[:16])}</i>")
+                    lines.append(
+                        f"<i>Опубликовано: {html.escape(self._format_calendar_publication(published, tz))}</i>"
+                    )
                 source_url = str(rows[0].get("source_url") or "")
                 if source_url.startswith("https://"):
                     lines.append(
@@ -2457,9 +2468,11 @@ class NocturneApplication:
                         if item.get("confidence") == "confirmed"
                         else "сообщение сообщества"
                     )
+                    published = self._format_calendar_publication(item.get("published_at"), tz)
                     lines.append(
                         f"• {html.escape(str(item['title']))} — "
-                        f"{html.escape(str(item['expected_date']))} · {certainty}"
+                        f"{html.escape(str(item['expected_date']))} · {certainty}\n"
+                        f"<i>Опубликовано: {html.escape(published)}</i>"
                     )
                 source_url = str(rows[0].get("source_url") or "")
                 if source_url.startswith("https://"):
@@ -2475,6 +2488,127 @@ class NocturneApplication:
             "Прогнозы не считаются подтверждённым расписанием.</i>",
         ])
         return "\n".join(lines)[:3900]
+
+    @staticmethod
+    def _format_calendar_publication(value: object, tz=None) -> str:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        timezone = tz or ZoneInfo("Europe/Moscow")
+        raw = str(value or "").strip()
+        if not raw:
+            return "дата публикации неизвестна"
+        try:
+            published = datetime.fromisoformat(raw)
+            if published.tzinfo is None:
+                published = published.replace(tzinfo=timezone)
+            else:
+                published = published.astimezone(timezone)
+        except (TypeError, ValueError):
+            return "дата публикации неизвестна"
+        return published.strftime("%d.%m.%Y %H:%M МСК")
+
+    def _calendar_update_digest_text(self) -> str:
+        """Render one current snapshot, not one notification per source post."""
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo("Europe/Moscow")
+        now = datetime.now(tz)
+        items = self.store.list_game_calendar_items(limit=30)
+        forecasts = self.store.list_game_ranking_forecasts(limit=40)
+        event_forecasts = self.store.list_game_event_forecasts(limit=40)
+        source_names = {
+            "academy_vampires": "Академия Вампиров",
+            "dampirology": "Дампирология",
+            "gov_announcements": "Официальные объявления",
+            "in_game_ui_screenshot_2026-12-20": "Игровой интерфейс",
+        }
+        lines = [
+            "📅 <b>Календарь обновлён · единая сводка</b>",
+            f"<i>Состояние на {now:%d.%m.%Y %H:%M} МСК</i>",
+        ]
+        if items:
+            lines.extend(["", "<b>РАСПИСАНИЕ · даты указаны в источниках</b>"])
+            for item in items[:8]:
+                start = datetime.fromisoformat(str(item["starts_at"])).astimezone(tz)
+                end = datetime.fromisoformat(str(item["ends_at"])).astimezone(tz)
+                if item.get("confidence") == "forecast":
+                    state = "🔮 Прогнозное окно сейчас" if start <= now <= end else "🔮 Окно по прогнозу"
+                else:
+                    state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
+                kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
+                confidence = {
+                    "confirmed": "официальное объявление",
+                    "forecast": "прогноз игроков",
+                    "community": "наблюдение сообщества",
+                }.get(str(item.get("confidence") or ""), "данные сообщества")
+                source_id = str(item.get("source_id") or "")
+                source_name = source_names.get(source_id, source_id or "Источник")
+                lines.append(
+                    f"\n• <b>{html.escape(kind)}: {html.escape(str(item.get('title') or 'Без названия'))}</b> · {state}\n"
+                    f"  {start:%d.%m %H:%M} – {end:%d.%m %H:%M} МСК\n"
+                    f"  <i>{html.escape(confidence)} · {html.escape(source_name)} · "
+                    f"опубликовано: {html.escape(self._format_calendar_publication(item.get('published_at'), tz))}</i>"
+                )
+                url = str(item.get("source_url") or "").strip()
+                if url.startswith("https://"):
+                    lines.append(f'  <a href="{html.escape(url, quote=True)}">Источник</a>')
+        else:
+            lines.extend(["", "Пока нет актуальных событий с опубликованными датами."])
+
+        if forecasts:
+            latest_by_source: dict[str, list[dict]] = {}
+            for item in forecasts:
+                latest_by_source.setdefault(str(item.get("source_id") or ""), []).append(item)
+            ordered_sources = sorted(
+                latest_by_source.items(),
+                key=lambda pair: str(pair[1][0].get("published_at") or ""),
+                reverse=True,
+            )
+            lines.extend([
+                "",
+                "<b>ПРОГНОЗ СЛЕДУЮЩЕЙ РОТАЦИИ</b>",
+                "<i>Это прогноз игроков, не текущие рейтинги и не подтверждённое расписание.</i>",
+            ])
+            for source_id, rows in ordered_sources[:5]:
+                source_name = source_names.get(source_id, source_id or "Источник")
+                published = self._format_calendar_publication(rows[0].get("published_at"), tz)
+                lines.append(f"\n<b>{html.escape(source_name)}</b> · опубликовано: {html.escape(published)}")
+                for item in sorted(rows, key=lambda value: int(value.get("position") or 99))[:8]:
+                    lines.append(f"{int(item.get('position') or 0)}. {html.escape(str(item.get('title') or ''))}")
+                source_url = str(rows[0].get("source_url") or "").strip()
+                if source_url.startswith("https://"):
+                    lines.append(f'<a href="{html.escape(source_url, quote=True)}">Источник прогноза</a>')
+
+        if event_forecasts:
+            latest_by_source: dict[str, list[dict]] = {}
+            for item in event_forecasts:
+                latest_by_source.setdefault(str(item.get("source_id") or ""), []).append(item)
+            ordered_sources = sorted(
+                latest_by_source.items(),
+                key=lambda pair: max(str(row.get("published_at") or "") for row in pair[1]),
+                reverse=True,
+            )
+            lines.extend(["", "<b>ОЖИДАЕМЫЕ СОБЫТИЯ · дата без времени старта</b>"])
+            for source_id, rows in ordered_sources[:5]:
+                source_name = source_names.get(source_id, source_id or "Источник")
+                lines.append(f"\n<b>{html.escape(source_name)}</b>")
+                for item in sorted(rows, key=lambda value: (str(value.get("expected_date") or ""), str(value.get("title") or "")))[:8]:
+                    certainty = "официальный анонс" if item.get("confidence") == "confirmed" else "сообщение сообщества"
+                    published = self._format_calendar_publication(item.get("published_at"), tz)
+                    lines.append(
+                        f"• {html.escape(str(item.get('title') or ''))} — "
+                        f"{html.escape(str(item.get('expected_date') or 'дата неизвестна'))}\n"
+                        f"  <i>{certainty} · опубликовано: {html.escape(published)}</i>"
+                    )
+                source_url = str(rows[0].get("source_url") or "").strip()
+                if source_url.startswith("https://"):
+                    lines.append(f'<a href="{html.escape(source_url, quote=True)}">Источник</a>')
+
+        lines.extend([
+            "",
+            "<i>Дата публикации показывает, когда появился прогноз. Она не означает, что событие начинается в этот день.</i>",
+        ])
+        return "\n".join(lines)[:3500]
 
     def _group_settings_text(self, settings: dict, chat_id: int) -> str:
         enabled = bool(settings.get("enabled") or self.settings.listen_group_history)
@@ -2727,71 +2861,23 @@ class NocturneApplication:
                 event_forecast_changed,
             )
 
-        if new_calendar_items or forecast_changed or event_forecast_changed:
-            from datetime import datetime
-            from zoneinfo import ZoneInfo
-            tz = ZoneInfo("Europe/Moscow")
-            notice_lines = ["📅 <b>Календарь рейтингов и событий обновлён</b>"]
-            for item in new_calendar_items[:8]:
-                start = datetime.fromisoformat(item["starts_at"]).astimezone(tz)
-                end = datetime.fromisoformat(item["ends_at"]).astimezone(tz)
-                kind = "Рейтинг" if item["item_type"] == "ranking" else "Событие"
-                confidence = (
-                    "наблюдение игрового интерфейса"
-                    if str(item.get("source_id") or "").startswith("in_game_ui_screenshot")
-                    else {
-                        "confirmed": "официальное объявление",
-                        "forecast": "прогноз игроков",
-                        "community": "наблюдение сообщества",
-                    }.get(item["confidence"], "данные сообщества")
-                )
-                notice_lines.append(
-                    f"\n<b>{kind}: {html.escape(item['title'])}</b>\n"
-                    f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК · {confidence}"
-                )
-            if forecast_changed:
-                notice_lines.append("\n<b>Прогноз следующей ротации (рейтинги и события):</b>")
-                notice_lines.extend(
-                    f"{int(item['position'])}. {html.escape(str(item['title']))}"
-                    for item in forecasts[:12]
-                )
-            if event_forecast_changed:
-                notice_lines.append("\n<b>Ожидаемые события · без точного времени:</b>")
-                for item in event_forecasts[:8]:
-                    source_label = (
-                        "дата из официального объявления"
-                        if item.get("confidence") == "confirmed"
-                        else "сообщение сообщества"
-                    )
-                    notice_lines.append(
-                        f"• {html.escape(str(item['title']))} — "
-                        f"{html.escape(str(item['expected_date']))} · {source_label}"
-                    )
-            source_link = str(candidate.get("source_url") or "")
-            if source_link.startswith("https://"):
-                notice_lines.append(
-                    f'\n<a href="{html.escape(source_link, quote=True)}">Открыть публикацию</a>'
-                )
-            notice_text = "\n".join(notice_lines)[:3500]
+        if (
+            (new_calendar_items or forecast_changed or event_forecast_changed)
+            and is_recent_community_post(candidate, max_age_hours=48)
+        ):
+            # Historical backfill still enriches the knowledge base, but does not
+            # masquerade as breaking calendar news for subscribed chats.
             news_subscribers = set(self.store.list_community_broadcast_subscribers())
-            for subscriber_id in self.store.list_reminder_subscribers():
-                # Groups with the richer /news feed receive one paraphrased post,
-                # not a second generic calendar notification for the same event.
-                if subscriber_id in news_subscribers:
-                    continue
-                try:
-                    await self.bot.send_message(
-                        subscriber_id,
-                        notice_text,
-                        parse_mode="HTML",
-                        disable_web_page_preview=True,
-                    )
-                except Exception as exc:
-                    log.info(
-                        "Could not send calendar update to subscribed chat %s: %s",
-                        subscriber_id,
-                        type(exc).__name__,
-                    )
+            calendar_targets = [
+                chat_id for chat_id in self.store.list_reminder_subscribers()
+                if chat_id not in news_subscribers
+            ]
+            queued = self.store.queue_game_calendar_digest(calendar_targets)
+            if queued:
+                log.info(
+                    "NOCTURNE_CALENDAR_DIGEST queued=%d source=%s post=%s",
+                    queued, source.source_id, post_label,
+                )
 
         summary = ""
         try:
@@ -2933,6 +3019,52 @@ class NocturneApplication:
                 delivered,
                 len(broadcast_targets),
             )
+
+    async def _run_calendar_digest_dispatcher(
+        self,
+        *,
+        interval_seconds: int = 15,
+        quiet_seconds: int = 90,
+        max_wait_seconds: int = 600,
+    ) -> None:
+        """Send one durable current calendar snapshot after a burst of source updates."""
+        while True:
+            try:
+                due = self.store.list_due_game_calendar_digests(
+                    quiet_seconds=quiet_seconds,
+                    max_wait_seconds=max_wait_seconds,
+                )
+                if due:
+                    reminder_subscribers = set(self.store.list_reminder_subscribers())
+                    news_subscribers = set(self.store.list_community_broadcast_subscribers())
+                    for queued in due:
+                        chat_id = int(queued["chat_id"])
+                        revision = int(queued["revision"])
+                        if chat_id not in reminder_subscribers or chat_id in news_subscribers:
+                            self.store.complete_game_calendar_digest(chat_id, revision)
+                            continue
+                        digest = self._calendar_update_digest_text()
+                        try:
+                            await self.bot.send_message(
+                                chat_id, digest, parse_mode="HTML", disable_web_page_preview=True,
+                            )
+                        except Exception as exc:
+                            self.store.retry_game_calendar_digest(chat_id, revision)
+                            log.warning(
+                                "NOCTURNE_CALENDAR_DIGEST failed chat=%s error=%s",
+                                chat_id, type(exc).__name__,
+                            )
+                        else:
+                            self.store.complete_game_calendar_digest(chat_id, revision)
+                            log.info(
+                                "NOCTURNE_CALENDAR_DIGEST delivered chat=%s revision=%s",
+                                chat_id, revision,
+                            )
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.exception("NOCTURNE calendar digest dispatcher failed")
+            await asyncio.sleep(max(5, min(60, int(interval_seconds))))
 
     async def _run_public_community_feeds(self, interval_seconds: int = 15 * 60) -> None:
         """Poll only the allowlisted public Telegram preview pages at a restrained interval."""
@@ -4127,6 +4259,10 @@ class NocturneApplication:
         await self.setup()
         sync_task = None
         public_feed_task = None
+        calendar_digest_task = asyncio.create_task(
+            self._run_calendar_digest_dispatcher(),
+            name="nocturne-calendar-digest-dispatcher",
+        )
         reminder_task = asyncio.create_task(
             run_reminder_loop(self.bot, self.store, log),
             name="nocturne-game-reminders",
@@ -4170,7 +4306,8 @@ class NocturneApplication:
             self.sync_engine.stop()
             reminder_task.cancel()
             metrics_task.cancel()
-            tasks_to_stop = [reminder_task, metrics_task]
+            calendar_digest_task.cancel()
+            tasks_to_stop = [reminder_task, metrics_task, calendar_digest_task]
             if public_feed_task is not None:
                 public_feed_task.cancel()
                 tasks_to_stop.append(public_feed_task)
