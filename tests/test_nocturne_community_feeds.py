@@ -24,6 +24,23 @@ class CommunityFeedTests(unittest.TestCase):
         self.assertEqual(resolve_community_channel("DAMPiROLOGY").source_id, "dampirology")
         self.assertIsNone(resolve_community_channel("random_game_channel"))
 
+
+    def test_expanded_public_feed_registry_and_leaks_remain_unconfirmed(self):
+        for username in (
+            "draculachest",
+            "gameofvampiresfan",
+            "fangameofvampires",
+            "gameofvampirestwilight",
+        ):
+            with self.subTest(username=username):
+                self.assertIsNotNone(resolve_community_channel(username))
+        leak = resolve_community_channel("draculachest")
+        self.assertEqual(leak.source_type, "leak_community")
+        self.assertEqual(
+            classify_community_post("Новый Смотритель появится в будущем", leak.source_type),
+            "community_leak",
+        )
+
     def test_game_relevance_filter_drops_unrelated_posts(self):
         self.assertTrue(is_game_relevant_post("Прогноз на завтрашние рейтинги"))
         self.assertFalse(is_game_relevant_post("Доброе утро, подписчики!"))
