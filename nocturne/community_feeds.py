@@ -535,6 +535,43 @@ def build_channel_post_candidate(
     }
 
 
+def build_community_broadcast_key(
+    candidate: dict[str, Any],
+    calendar_items: list[dict[str, Any]] | None = None,
+    event_forecasts: list[dict[str, Any]] | None = None,
+    summary: str = "",
+) -> str:
+    """Build a stable cross-channel identity for a rewritten news/event broadcast."""
+    category = str(candidate.get("category") or "community_observation")
+    normalized_title = re.sub(
+        r"[^a-zа-яё0-9]+", " ",
+        str(candidate.get("title") or "").casefold(),
+        flags=re.IGNORECASE,
+    ).strip()
+    calendar_identity = sorted(
+        (
+            re.sub(r"\\s+", " ", str(item.get("title") or "").casefold()).strip(),
+            str(item.get("starts_at") or ""),
+            str(item.get("ends_at") or ""),
+        )
+        for item in (calendar_items or [])
+    )
+    forecast_identity = sorted(
+        (
+            re.sub(r"\\s+", " ", str(item.get("title") or "").casefold()).strip(),
+            str(item.get("expected_date") or ""),
+        )
+        for item in (event_forecasts or [])
+    )
+    # For ordinary updates, include the paraphrase so two distinct updates with
+    # a generic heading such as "Новости" do not suppress each other.
+    summary_identity = ""
+    if not calendar_identity and not forecast_identity:
+        summary_identity = re.sub(r"\\s+", " ", str(summary or "").casefold()).strip()[:360]
+    identity = repr((category, normalized_title, calendar_identity, forecast_identity, summary_identity))
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()
+
+
 def format_channel_candidate_body(candidate: dict[str, Any], summary: str) -> str:
     """Store a short paraphrase and its provenance, not a full copyrighted channel post."""
     kind_labels = {
