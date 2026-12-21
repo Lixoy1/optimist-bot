@@ -141,6 +141,7 @@ jobs:
             echo "A supported LLM provider is configured for the isolated answer-quality run."
           else
             echo "available=false" >> "${GITHUB_OUTPUT}"
+            printf '%s\\n' '{"status":"skipped","reason":"No usable LLM provider credentials were available to this workflow.","telegram_api_used":false,"production_database_used":false,"production_service_touched":false}' > "${RUNNER_TEMP}/nocturne-qa-generation.json"
             {
               echo "### Real-answer QA skipped"
               echo "No usable DEEPSEEK_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY + OPENROUTER_MODEL was available to this workflow."
