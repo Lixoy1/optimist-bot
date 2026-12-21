@@ -69,7 +69,7 @@ config_path = Path(sys.argv[2])
 gateway_path = sys.argv[3]
 text = auth_path.read_text(encoding="utf-8")
 lines = text.splitlines(keepends=True)
-pattern = re.compile(r'(^|,)command="((?:\\\\.|[^"])*)"', re.MULTILINE)
+pattern = re.compile(r'(^|,)command="((?:\\.|[^"])*)"', re.MULTILINE)
 
 matches = []
 for index, line in enumerate(lines):
@@ -88,7 +88,7 @@ encoded_command = match.group(2)
 decoded = []
 position = 0
 while position < len(encoded_command):
-    if encoded_command[position] == "\\\\" and position + 1 < len(encoded_command):
+    if encoded_command[position] == "\\" and position + 1 < len(encoded_command):
         decoded.append(encoded_command[position + 1])
         position += 2
     else:
