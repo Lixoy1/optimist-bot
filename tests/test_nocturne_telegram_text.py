@@ -39,13 +39,10 @@ class TelegramHtmlSplittingTests(unittest.TestCase):
             self.assertEqual(stack, [], f"Unclosed tag in {chunk!r}")
 
     def visible_text(self, chunks):
-        visible = []
-        for chunk in chunks:
-            parser = _VisibleTextParser()
-            parser.feed(chunk)
-            parser.close()
-            visible.append(parser.text)
-        return "".join(visible)
+        # Strip tags only after joining chunks so entity decoding happens in
+        # the same way a Telegram client displays the complete message stream.
+        markup_free = re.sub(r"</?[^>]+>", "", "".join(chunks))
+        return html.unescape(markup_free)
 
     def test_plain_text_is_split_without_loss(self):
         text = ("Первое предложение. Второе предложение с важной механикой. " * 120)
