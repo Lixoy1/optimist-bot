@@ -84,7 +84,7 @@ except (HTTPError, URLError, TimeoutError, ValueError, KeyError) as exc:
 PY
 
 CONTROLLER="$LIB_DIR/nocturne_core_v2_deploy.$SHA.py"
-TEMP_CONTROLLER="$LIB_DIR/.nocturne_core_v2_deploy.$SHA.$.tmp"
+TEMP_CONTROLLER="$(/usr/bin/mktemp "$LIB_DIR/.nocturne_core_v2_deploy.$SHA.XXXXXX")"
 # Use a private, predictable controller path, never execute a partially downloaded file.
 "$CURL" --fail --silent --show-error --location --retry 3 \
   "https://raw.githubusercontent.com/Lixoy1/optimist-bot/$SHA/ops/nocturne_core_v2_deploy.py" \
