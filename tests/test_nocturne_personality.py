@@ -194,5 +194,12 @@ class ConciseOutputRegressionTests(unittest.TestCase):
         self.assertIn("Запрет на интерполяцию не запрещает суммирование", CORE_PERSONALITY)
         self.assertIn("используй его итог и разбивку", CORE_PERSONALITY)
 
+    def test_complex_game_answers_are_complete_and_not_limited_to_three_bullets(self):
+        prompt = CORE_PERSONALITY.casefold()
+        self.assertIn("не ограничивай сложный ответ тремя пунктами", prompt)
+        self.assertIn("заканчивай мысль и шаг", prompt)
+        self.assertIn("порядок действий", prompt)
+
+
 if __name__ == "__main__":
     unittest.main()

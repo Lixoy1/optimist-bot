@@ -85,16 +85,18 @@ class UserPreferenceTests(unittest.TestCase):
         self.assertIn("не переноси эти групповые настройки в личные чаты или другие группы", context.lower())
         self.assertIn("характер Ноктюрна", context)
 
-    def test_short_preference_limits_answer_to_three_sentences(self):
+    def test_short_preference_never_cuts_a_generated_answer_midway(self):
         text = (
             "Первый вывод. Второй вывод. Третья мысль. "
-            "Четвёртый абзац с подробностями. Пятый абзац с повтором."
+            "Четвёртый шаг с обязательным условием. Пятый шаг с риском ошибки."
         )
-        result = apply_response_preferences(
-            text, {"length": "short"}
-        )
-        self.assertLessEqual(result.count("."), 3)
-        self.assertTrue(result.endswith("…"))
+        result = apply_response_preferences(text, {"length": "short"})
+        self.assertEqual(result, text)
+
+    def test_short_preference_prompt_compresses_style_not_essential_steps(self):
+        context = format_user_preference_context({"length": "short"})
+        self.assertIn("компактно, но полностью", context)
+        self.assertIn("не обрывай пункт или мысль", context)
 
     def test_short_preference_respects_explicit_request_for_more_detail(self):
         text = "Первое предложение. Второе предложение. Третье. Четвёртое."

@@ -869,7 +869,7 @@ def _remove_continuation_overlap(previous: str, continuation: str) -> str:
     if not left or not right:
         return right
     upper = min(600, len(left), len(right))
-    for size in range(upper, 39, -1):
+    for size in range(upper, 6, -1):
         if left[-size:].casefold() == right[:size].casefold():
             return right[size:].lstrip()
     if right.startswith(left):
