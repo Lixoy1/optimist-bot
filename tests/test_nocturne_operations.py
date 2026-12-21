@@ -210,6 +210,30 @@ class NocturneOperationsStoreTests(unittest.TestCase):
         )
 
 
+
+    def test_group_news_subscriptions_are_separate_from_game_reminders(self):
+        self.store.set_reminder_subscription(-100, True)
+        self.assertFalse(self.store.community_broadcast_subscription_enabled(-100))
+        self.store.set_community_broadcast_subscription(-100, True)
+        self.assertTrue(self.store.community_broadcast_subscription_enabled(-100))
+        self.assertEqual(self.store.list_community_broadcast_subscribers(), [-100])
+        self.store.set_community_broadcast_subscription(-100, False)
+        self.assertEqual(self.store.list_community_broadcast_subscribers(), [])
+        self.assertTrue(self.store.reminder_subscription_enabled(-100))
+
+    def test_group_news_delivery_claim_is_idempotent_per_group_and_semantic_key(self):
+        self.assertFalse(self.store.community_broadcast_delivery_exists(-100, "event-1"))
+        self.assertTrue(self.store.claim_community_broadcast_delivery(
+            -100, "event-1", "gov_announcements", "https://t.me/gov_announcements/1"
+        ))
+        self.assertTrue(self.store.community_broadcast_delivery_exists(-100, "event-1"))
+        self.assertFalse(self.store.claim_community_broadcast_delivery(
+            -100, "event-1", "academyvam", "https://t.me/academyvam/2"
+        ))
+        self.assertTrue(self.store.claim_community_broadcast_delivery(
+            -200, "event-1", "gov_announcements", "https://t.me/gov_announcements/1"
+        ))
+
     def test_group_preferences_persist_separately_and_do_not_change_personal_defaults(self):
         first = self.store.get_group_preferences(-100)
         self.assertEqual(first["profanity"], "adaptive")
