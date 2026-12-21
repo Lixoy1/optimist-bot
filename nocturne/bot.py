@@ -78,6 +78,7 @@ from .community_feeds import (
     extract_relative_event_forecasts,
     fetch_public_telegram_posts,
     format_channel_candidate_body,
+    is_recent_community_post,
     initial_in_game_calendar_observations,
     resolve_community_channel,
 )
@@ -2852,7 +2853,7 @@ class NocturneApplication:
         }
         has_event_signal = bool(calendar_items or event_forecasts)
         clean_summary = re.sub(r"\s+", " ", str(summary or "")).strip()
-        if clean_summary and (
+        if clean_summary and is_recent_community_post(candidate, max_age_hours=48) and (
             candidate.get("category") in broadcast_categories or has_event_signal
         ):
             broadcast_key = build_community_broadcast_key(
