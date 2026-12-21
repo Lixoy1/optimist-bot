@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+"""Run the pinned NOCTURNE player-answer QA safely on the production VPS.
+
+This helper is intentionally argument-free. It runs a fixed, reviewed source
+commit in a transient systemd unit as the restricted nocturne-ops user. The live
+bot unit, its process, and its SQLite database are never touched.
+"""
+from __future__ import annotations
+
+import base64
+import grp
+import io
+import json
+import os
+import pwd
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import uuid
+from pathlib import Path
+from typing import Iterable
+
+REPOSITORY_URL = "https://github.com/Lixoy1/optimist-bot.git"
+QA_COMMIT = "7efa6d889a6419c74b3bc241b7205ad4341c4909"
+OPS_USER = "nocturne-ops"
+SERVICE_UNIT = "nocturne.service"
+TEMP_PARENT = Path("/var/tmp")
+DUMMY_TELEGRAM_TOKEN = "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+SYSTEMD_RUN = Path("/usr/bin/systemd-run")
+SYSTEMCTL = Path("/usr/bin/systemctl")
+GIT = Path("/usr/bin/git")
+FALLBACK_PYTHON = Path("/usr/bin/python3.12")
+
+ENV_OVERRIDES = {
+    "NOCTURNE_BOT_TOKEN": DUMMY_TELEGRAM_TOKEN,
+    "NOCTURNE_CORE_V2_ENABLED": "true",
+    "NOCTURNE_CORE_V2_AUTO_MIGRATE": "false",
+    "NOCTURNE_SYNC_ENABLED": "false",
+    "NOCTURNE_SYNC_ON_START": "false",
+    "NOCTURNE_COMMUNITY_FEEDS_ENABLED": "false",
+    "NOCTURNE_WEB_SEARCH_ENABLED": "false",
+    "NOCTURNE_LISTEN_GROUP_HISTORY": "false",
+    "NOCTURNE_AMBIENT_GROUP_REPLIES": "false",
+    "NOCTURNE_PURGE_INACTIVE_GROUP_HISTORY_ON_START": "false",
+    "NOCTURNE_POLINA_MEMORY_ENABLED": "false",
+    "NOCTURNE_PRIVATE_MEMORY_OWNER_IDS": "",
+    "NOCTURNE_EASTER_EGGS_ENABLED": "false",
+    "NOCTURNE_EASTER_EGGS_IN_GROUPS": "false",
+    "NOCTURNE_AUTO_TRANSLATE_APPROVED_GUIDES": "false",
+    "NOCTURNE_EXPERT_VALIDATION_ENABLED": "true",
+    "NOCTURNE_EXPERT_REPAIR_ATTEMPTS": "1",
+    "NOCTURNE_TAVILY_API_KEY": "",
+    "OPENROUTER_API_KEY": "",
+    "OPENROUTER_MODEL": "",
+    "GROQ_API_KEY": "",
+}
+
+
+class QaError(RuntimeError):
+    """Expected, safely reportable QA setup or execution failure."""
+
+
+def _run_checked(command: list[str], *, timeout: int = 30) -> str:
+    result = subprocess.run(
+        command,
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env={
+            "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "LANG": "C.UTF-8",
+            "LC_ALL": "C.UTF-8",
+        },
+    )
+    if result.returncode:
+        raise QaError("A required system inspection or setup command failed.")
+    return result.stdout.strip()
+
+
+def parse_environment_files(value: str) -> list[Path]:
+    """Parse systemd's EnvironmentFiles display without evaluating shell text."""
+    tokens = re.findall(r'(?<!\S)-?("[^"]+"|/[^\s;()]*)', value or "")
+    paths: list[Path] = []
+    for token in tokens:
+        raw = token.strip('"')
+        path = Path(raw)
+        if not path.is_absolute():
+            raise QaError("The active NOCTURNE environment file path is not absolute.")
+        if path.is_symlink() or not path.is_file():
+            raise QaError("An active NOCTURNE environment file is missing or unsafe.")
+        if path not in paths:
+            paths.append(path)
+    if not paths:
+        raise QaError("No readable systemd EnvironmentFile is configured for NOCTURNE.")
+    return paths
+
+
+def active_environment_files() -> list[Path]:
+    output = _run_checked([
+        str(SYSTEMCTL), "show", SERVICE_UNIT,
+        "--property=EnvironmentFiles", "--value",
+    ])
+    return parse_environment_files(output)
+
+
+def production_python(main_pid: int) -> Path:
+    if main_pid > 1:
+        cmdline = Path(f"/proc/{main_pid}/cmdline")
+        try:
+            argv0 = cmdline.read_bytes().split(b"\0", 1)[0].decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            argv0 = ""
+        candidate = Path(argv0) if argv0.startswith("/") else Path()
+        if (
+            candidate.is_absolute()
+            and candidate.is_file()
+            and os.access(candidate, os.X_OK)
+            and "python" in candidate.name.casefold()
+        ):
+            return candidate
+    if FALLBACK_PYTHON.is_file() and os.access(FALLBACK_PYTHON, os.X_OK):
+        return FALLBACK_PYTHON
+    raise QaError("Could not resolve the running NOCTURNE Python interpreter.")
+
+
+def _demote(uid: int, gid: int, home: str):
+    def apply() -> None:
+        os.setgid(gid)
+        os.setuid(uid)
+        os.environ["HOME"] = home
+    return apply
+
+
+def _git(command: list[str], *, uid: int, gid: int, home: str, timeout: int = 180) -> str:
+    result = subprocess.run(
+        [str(GIT), *command],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        env={
+            "PATH": "/usr/local/bin:/usr/bin:/bin",
+            "HOME": home,
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_OPTIONAL_LOCKS": "0",
+            "LANG": "C.UTF-8",
+            "LC_ALL": "C.UTF-8",
+        },
+        preexec_fn=_demote(uid, gid, home),
+    )
+    if result.returncode:
+        raise QaError("Could not prepare the pinned NOCTURNE QA source checkout.")
+    return result.stdout.strip()
+
+
+def clone_pinned_source(workspace: Path, account: pwd.struct_passwd) -> None:
+    if not re.fullmatch(r"[0-9a-f]{40}", QA_COMMIT):
+        raise QaError("The pinned QA source commit is invalid.")
+    if not GIT.is_file() or not os.access(GIT, os.X_OK):
+        raise QaError("Git is not installed at the expected system path.")
+    _git(
+        ["clone", "--quiet", "--filter=blob:none", "--no-checkout", "--no-tags",
+         REPOSITORY_URL, str(workspace)],
+        uid=account.pw_uid, gid=account.pw_gid, home=account.pw_dir,
+    )
+    _git(
+        ["-C", str(workspace), "fetch", "--quiet", "--depth=1", "origin", QA_COMMIT],
+        uid=account.pw_uid, gid=account.pw_gid, home=account.pw_dir,
+    )
+    _git(
+        ["-C", str(workspace), "checkout", "--quiet", "--detach", "FETCH_HEAD"],
+        uid=account.pw_uid, gid=account.pw_gid, home=account.pw_dir,
+    )
+    actual = _git(
+        ["-C", str(workspace), "rev-parse", "HEAD"],
+        uid=account.pw_uid, gid=account.pw_gid, home=account.pw_dir,
+    )
+    if actual != QA_COMMIT:
+        raise QaError("The QA source checkout does not match the pinned commit.")
+
+
+def systemd_run(
+    *,
+    python: Path,
+    workspace: Path,
+    environment_files: Iterable[Path],
+    overrides: dict[str, str],
+    module_args: list[str],
+    uid: int,
+    gid: int,
+    timeout: int,
+) -> subprocess.CompletedProcess[str]:
+    unit = "nocturne-player-qa-" + uuid.uuid4().hex[:12]
+    command = [
+        str(SYSTEMD_RUN), "--quiet", "--wait", "--pipe", "--collect",
+        f"--unit={unit}",
+        "--property=Type=exec",
+        f"--property=User={uid}",
+        f"--property=Group={gid}",
+        f"--property=WorkingDirectory={workspace}",
+    ]
+    for env_file in environment_files:
+        command.append(f"--property=EnvironmentFile={env_file}")
+    for name, value in overrides.items():
+        command.append(f"--setenv={name}={value}")
+    command.extend([str(python), *module_args])
+    try:
+        return subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env={
+                "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG": "C.UTF-8",
+                "LC_ALL": "C.UTF-8",
+            },
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise QaError("The isolated NOCTURNE QA run exceeded its time limit.") from exc
+
+
+def _public_generation_report(source: dict) -> dict:
+    scenarios = []
+    for item in source.get("scenarios", []):
+        scenarios.append({
+            "case_id": item.get("case_id"),
+            "provider": item.get("provider"),
+            "model": item.get("model"),
+            "elapsed_seconds": item.get("elapsed_seconds"),
+            "answer_captured": bool(item.get("answer_captured")),
+        })
+    return {
+        "status": source.get("status"),
+        "case_count": source.get("case_count"),
+        "elapsed_seconds": source.get("elapsed_seconds"),
+        "core_schema_version": source.get("core_schema_version"),
+        "knowledge_package": source.get("knowledge_package"),
+        "catalogue_import": source.get("catalogue_import"),
+        "event_import": source.get("event_import"),
+        "guide_ingestion": source.get("guide_ingestion"),
+        "sqlite_integrity": source.get("sqlite_integrity"),
+        "foreign_key_violations": source.get("foreign_key_violations"),
+        "telegram_api_used": source.get("telegram_api_used"),
+        "production_database_used": source.get("production_database_used"),
+        "production_service_touched": source.get("production_service_touched"),
+        "scenarios": scenarios,
+    }
+
+
+def _write_archive(files: dict[str, bytes]) -> None:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        for name, content in files.items():
+            entry = tarfile.TarInfo(name=name)
+            entry.size = len(content)
+            entry.mode = 0o600
+            archive.addfile(entry, io.BytesIO(content))
+    sys.stdout.write(base64.b64encode(buffer.getvalue()).decode("ascii") + "\n")
+    sys.stdout.flush()
+
+
+def run_qa() -> int:
+    if os.geteuid() != 0:
+        raise QaError("The fixed QA helper must be invoked through its restricted sudo rule.")
+    if not SYSTEMD_RUN.is_file() or not SYSTEMCTL.is_file():
+        raise QaError("Required systemd tools are unavailable.")
+    active = _run_checked([str(SYSTEMCTL), "is-active", SERVICE_UNIT])
+    if active != "active":
+        raise QaError("The live NOCTURNE service is not active; QA was not started.")
+
+    try:
+        account = pwd.getpwnam(OPS_USER)
+    except KeyError as exc:
+        raise QaError("The restricted NOCTURNE operations account was not found.") from exc
+    if account.pw_uid == 0:
+        raise QaError("The QA process must not run as root.")
+
+    pid_text = _run_checked([
+        str(SYSTEMCTL), "show", SERVICE_UNIT, "--property=MainPID", "--value",
+    ])
+    if not pid_text.isdigit() or int(pid_text) <= 1:
+        raise QaError("The live NOCTURNE process ID could not be verified.")
+    python = production_python(int(pid_text))
+    env_files = active_environment_files()
+
+    TEMP_PARENT.mkdir(parents=True, exist_ok=True)
+    if TEMP_PARENT.is_symlink():
+        raise QaError("The temporary workspace parent is unsafe.")
+    run_root = Path(tempfile.mkdtemp(prefix="nocturne-player-qa-", dir=TEMP_PARENT))
+    os.chown(run_root, account.pw_uid, account.pw_gid)
+    os.chmod(run_root, 0o700)
+
+    try:
+        workspace = run_root / "source"
+        workspace.mkdir(mode=0o700)
+        os.chown(workspace, account.pw_uid, account.pw_gid)
+        clone_pinned_source(workspace, account)
+
+        runner_temp = run_root / "runner"
+        runner_temp.mkdir(mode=0o700)
+        os.chown(runner_temp, account.pw_uid, account.pw_gid)
+        answers = runner_temp / "answers.jsonl"
+        generation_path = runner_temp / "generation.json"
+        evaluation_path = runner_temp / "evaluation.json"
+        cases = workspace / "tests" / "fixtures" / "nocturne_answer_quality_cases.json"
+
+        overrides = dict(ENV_OVERRIDES)
+        overrides.update({
+            "RUNNER_TEMP": str(runner_temp),
+            "NOCTURNE_ROOT": str(workspace),
+            "NOCTURNE_DATA_DIR": str(workspace / "nocturne" / "data"),
+            "NOCTURNE_ASSETS_DIR": str(workspace / "nocturne" / "assets"),
+            "NOCTURNE_DATABASE_PATH": str(runner_temp / "nocturne-qa.sqlite3"),
+        })
+
+        generation = systemd_run(
+            python=python,
+            workspace=workspace,
+            environment_files=env_files,
+            overrides=overrides,
+            module_args=[
+                "-m", "nocturne.qa_runtime",
+                "--cases", str(cases),
+                "--answers", str(answers),
+                "--summary", str(generation_path),
+            ],
+            uid=account.pw_uid,
+            gid=account.pw_gid,
+            timeout=1200,
+        )
+        if generation.returncode:
+            raise QaError(f"The isolated QA generator exited with status {generation.returncode}.")
+        if not generation_path.is_file() or not answers.is_file():
+            raise QaError("The isolated QA generator did not produce its report and answer sample.")
+
+        generation_raw = json.loads(generation_path.read_text(encoding="utf-8"))
+        if generation_raw.get("status") != "generated":
+            error_type = str(generation_raw.get("error_type") or "unknown")
+            raise QaError(f"The isolated QA generator reported status '{error_type}'.")
+        if (
+            generation_raw.get("telegram_api_used") is not False
+            or generation_raw.get("production_database_used") is not False
+            or generation_raw.get("production_service_touched") is not False
+            or generation_raw.get("sqlite_integrity") != "ok"
+            or int(generation_raw.get("foreign_key_violations") or 0) != 0
+        ):
+            raise QaError("The QA generator's isolation or SQLite integrity checks failed.")
+
+        scenario_rows = generation_raw.get("scenarios")
+        if not isinstance(scenario_rows, list) or not scenario_rows:
+            raise QaError("The QA generator did not report any executed scenarios.")
+        if any(
+            str(item.get("provider") or "").casefold() != "deepseek"
+            or not item.get("answer_captured")
+            for item in scenario_rows
+        ):
+            raise QaError("At least one scenario did not return an answer through DeepSeek.")
+
+        evaluation = systemd_run(
+            python=python,
+            workspace=workspace,
+            environment_files=[],
+            overrides={},
+            module_args=[
+                "-m", "nocturne.expert.evaluation",
+                "--cases", str(cases),
+                "--answers", str(answers),
+                "--json-output", str(evaluation_path),
+            ],
+            uid=account.pw_uid,
+            gid=account.pw_gid,
+            timeout=180,
+        )
+        if evaluation.returncode not in (0, 1) or not evaluation_path.is_file():
+            raise QaError("The deterministic answer evaluation did not produce a valid report.")
+        evaluation_raw = json.loads(evaluation_path.read_text(encoding="utf-8"))
+        generation_public = _public_generation_report(generation_raw)
+        manifest = {
+            "status": "completed",
+            "source_commit": QA_COMMIT,
+            "provider_required": "deepseek",
+            "evaluation_exit_code": evaluation.returncode,
+            "production_service_restarted": False,
+            "production_database_opened": False,
+            "telegram_api_called": False,
+        }
+        files = {
+            "answers.jsonl": answers.read_bytes(),
+            "generation-summary.json": (
+                json.dumps(generation_public, ensure_ascii=False, indent=2) + "\n"
+            ).encode("utf-8"),
+            "evaluation.json": (
+                json.dumps(evaluation_raw, ensure_ascii=False, indent=2) + "\n"
+            ).encode("utf-8"),
+            "run-manifest.json": (
+                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
+            ).encode("utf-8"),
+        }
+        _write_archive(files)
+        return 0
+    finally:
+        shutil.rmtree(run_root, ignore_errors=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args == ["--self-test"]:
+        print("NOCTURNE_PLAYER_QA_HELPER=ready")
+        return 0
+    if args:
+        print("NOCTURNE_PLAYER_QA_ERROR=arguments_not_allowed", file=sys.stderr)
+        return 2
+    try:
+        return run_qa()
+    except Exception as exc:
+        # Never echo exception text, process output, environment values, or API credentials.
+        code = type(exc).__name__
+        print(f"NOCTURNE_PLAYER_QA_ERROR={code}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
