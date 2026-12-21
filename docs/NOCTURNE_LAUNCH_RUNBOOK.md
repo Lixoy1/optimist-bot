@@ -35,7 +35,8 @@ curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/noc
 После слияния проверенного PR в `integration/nocturne-unified-20261220` выполни в Termius:
 
 ```bash
-sudo bash /opt/nocturne/deploy/update-nocturne-vps.sh
+curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/nocturne-unified-20261220/deploy/update-nocturne-vps.sh -o /tmp/update-nocturne-vps.sh
+sudo bash /tmp/update-nocturne-vps.sh
 ```
 
 Скрипт проверяет release-ветку и чистоту checkout, скачивает только fast-forward обновление, останавливает NOCTURNE на время резервного копирования, создаёт согласованный SQLite backup в `/var/lib/nocturne/backups`, обновляет зависимости, компилирует код и запускает регрессионные тесты до рестарта. При ошибке он откатывает код и восстанавливает резервную копию БД. Файл `/etc/nocturne/nocturne.env` не заменяется.
