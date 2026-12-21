@@ -23,7 +23,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
-    FSInputFile, BufferedInputFile, Message, BotCommand, ReplyParameters, CallbackQuery,
+    FSInputFile, Message, BotCommand, ReplyParameters, CallbackQuery,
     ChatMemberUpdated, InlineKeyboardMarkup, InlineKeyboardButton,
     BotCommandScopeAllPrivateChats, BotCommandScopeAllGroupChats,
 )
@@ -597,21 +597,14 @@ class NocturneApplication:
                     video_path = (
                         Path(__file__).resolve().parent
                         / "assets"
-                        / "nocturne_welcome_noir.mp4.b64"
+                        / "nocturne_welcome_noir.mp4"
                     )
                     try:
                         if not video_path.is_file():
                             raise FileNotFoundError("NOCTURNE welcome video asset is missing")
-                        encoded_video = video_path.read_text(encoding="ascii").strip()
-                        video_bytes = base64.b64decode(encoded_video, validate=True)
-                        if not video_bytes:
-                            raise ValueError("NOCTURNE welcome video asset is empty")
                         await self.bot.send_video(
                             chat_id=message.chat.id,
-                            video=BufferedInputFile(
-                                video_bytes,
-                                filename="nocturne_welcome_noir.mp4",
-                            ),
+                            video=FSInputFile(video_path),
                             supports_streaming=True,
                         )
                     except Exception as exc:
