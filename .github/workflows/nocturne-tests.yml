@@ -8,6 +8,7 @@ on:
       - feature/nocturne-wiki-trust-reminders
       - 'deploy/nocturne-*'
       - integration/nocturne-unified-20261220
+      - test/nocturne-player-answer-quality-20261221
       - feature/nocturne-group-ops-event-radar-20261220
       - feature/nocturne-conversation-intelligence
       - feature/nocturne-conversation-depth-final-20261220
@@ -107,6 +108,7 @@ jobs:
     needs: nocturne-unit-tests
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/test/nocturne-player-answer-quality-20261221') ||
       (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
