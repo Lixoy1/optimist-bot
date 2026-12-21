@@ -461,6 +461,7 @@ class NocturneApplication:
                 BotCommand(command="nocturne", description="Настройки Ноктюрна в группе"),
                 BotCommand(command="settings", description="Настройки Ноктюрна в группе"),
                 BotCommand(command="reminders", description="Оповещения для этой группы"),
+                BotCommand(command="news", description="Автопубликация игровых новостей"),
             ],
             scope=BotCommandScopeAllGroupChats(),
         )
@@ -4162,9 +4163,6 @@ class NocturneApplication:
             if sync_task:
                 self.sync_engine.stop()
                 await asyncio.gather(sync_task, return_exceptions=True)
-            if public_feed_task:
-                public_feed_task.cancel()
-                await asyncio.gather(public_feed_task, return_exceptions=True)
             self.store.close()
             await self.bot.session.close()
 
