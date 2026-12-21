@@ -8,6 +8,7 @@ bot unit, its process, and its SQLite database are never touched.
 from __future__ import annotations
 
 import base64
+import fcntl
 import io
 import json
 import os
@@ -27,6 +28,7 @@ QA_COMMIT = "7efa6d889a6419c74b3bc241b7205ad4341c4909"
 OPS_USER = "nocturne-ops"
 SERVICE_UNIT = "nocturne.service"
 TEMP_PARENT = Path("/var/tmp")
+LOCK_PATH = Path("/run/lock/nocturne-player-answer-qa.lock")
 DUMMY_TELEGRAM_TOKEN = "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 SYSTEMD_RUN = Path("/usr/bin/systemd-run")
 SYSTEMCTL = Path("/usr/bin/systemctl")
@@ -199,6 +201,7 @@ def systemd_run(
         str(SYSTEMD_RUN), "--quiet", "--wait", "--pipe", "--collect",
         f"--unit={unit}",
         "--property=Type=exec",
+        f"--property=RuntimeMaxSec={timeout}s",
         f"--property=User={uid}",
         f"--property=Group={gid}",
         f"--property=WorkingDirectory={workspace}",
@@ -214,7 +217,7 @@ def systemd_run(
             check=False,
             capture_output=True,
             text=True,
-            timeout=timeout,
+            timeout=timeout + 60,
             env={
                 "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
                 "LANG": "C.UTF-8",
@@ -222,6 +225,23 @@ def systemd_run(
             },
         )
     except subprocess.TimeoutExpired as exc:
+        # The transient unit has its own RuntimeMaxSec, but explicitly stop it
+        # as well before the temporary source/database tree is removed.
+        stop = subprocess.run(
+            [str(SYSTEMCTL), "stop", f"{unit}.service"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+        if stop.returncode:
+            subprocess.run(
+                [str(SYSTEMCTL), "kill", "--kill-whom=all", "--signal=SIGKILL", f"{unit}.service"],
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
         raise QaError("The isolated NOCTURNE QA run exceeded its time limit.") from exc
 
 
@@ -268,6 +288,14 @@ def _write_archive(files: dict[str, bytes]) -> None:
 def run_qa() -> int:
     if os.geteuid() != 0:
         raise QaError("The fixed QA helper must be invoked through its restricted sudo rule.")
+    if LOCK_PATH.parent.is_symlink() or not LOCK_PATH.parent.is_dir():
+        raise QaError("The QA lock directory is missing or unsafe.")
+    lock_fd = os.open(LOCK_PATH, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError as exc:
+        os.close(lock_fd)
+        raise QaError("Another NOCTURNE player-answer QA run is already active.") from exc
     if not SYSTEMD_RUN.is_file() or not SYSTEMCTL.is_file():
         raise QaError("Required systemd tools are unavailable.")
     active = _run_checked([str(SYSTEMCTL), "is-active", SERVICE_UNIT])
