@@ -11,8 +11,8 @@ from pathlib import Path
 CONFIG = Path("/usr/local/lib/nocturne-actions/legacy_gateway.json")
 DEPLOY = Path("/usr/local/sbin/nocturne-deploy-v2")
 READ_ONLY_COMMANDS = {"", "diagnostics", "backup-live-db", "rehearse-core-v2"}
-SHA_COMMAND = re.compile(r"deploy-core-v2 ([0-9a-f]{40})\\Z")
-PROFILE_ARGUMENT = re.compile(r"--profile=([0-9a-f]{16})\\Z")
+SHA_COMMAND = re.compile(r"deploy-core-v2 ([0-9a-f]{40})\Z")
+PROFILE_ARGUMENT = re.compile(r"--profile=([0-9a-f]{16})\Z")
 
 
 def reject(message: str, code: int = 126) -> int:
