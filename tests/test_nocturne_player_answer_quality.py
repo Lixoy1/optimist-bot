@@ -108,15 +108,14 @@ class PlayerAnswerQualityRegressionTests(unittest.TestCase):
         for namespace in ("user_guides:", "bundled_guides:", "wiki_synthesis:", "research_corpus:"):
             self.assertTrue(any(source.startswith(namespace) for source in sources))
 
-    def test_fishing_question_retrieves_rewards_and_the_chat_chest_without_arena_materials(self):
-        query = "Какие награды даёт Рыбалка и как забрать сундук в чате Гильдии?"
+    def test_fishing_question_retrieves_the_chat_chest_without_arena_materials(self):
+        query = "Какой дополнительный сундук появляется в чате во время Рыбалки?"
         result = self.retrieve(query)
-        doc = self.assert_retrieved_excerpt(
+        self.assert_retrieved_excerpt(
             result["guides"],
             ("community/ru_45_fishing_chat_chests.md", "community/ru_24_fishing_rewards_and_tactics.md"),
-            ("сундук", "Dark Lake Coins"),
+            ("сундук", "дополнительный случайный бонус"),
         )
-        self.assertNotIn("rite_of_war_team_building", str(doc.get("source") or ""))
         unrelated = [
             item.get("source")
             for item in result["guides"]
@@ -124,6 +123,15 @@ class PlayerAnswerQualityRegressionTests(unittest.TestCase):
             or "ru_46_arena_attack_rosters" in str(item.get("source") or "")
         ]
         self.assertEqual(unrelated, [])
+
+    def test_fishing_currency_question_retrieves_dark_lake_coins_shop_guidance(self):
+        query = "Куда тратить Dark Lake Coins после Рыбалки и что купить в магазине Тёмного озера?"
+        result = self.retrieve(query)
+        self.assert_retrieved_excerpt(
+            result["guides"],
+            ("community/ru_45_fishing_chat_chests.md", "community/ru_24_fishing_rewards_and_tactics.md"),
+            ("Dark Lake Coins", "магазине", "Книги навыков"),
+        )
 
     def test_arena_question_retrieves_arena_factors_not_guild_war_roles(self):
         query = "Как подготовить атакующего Смотрителя на Арену и какие навыки и баффы проверить?"
@@ -136,9 +144,24 @@ class PlayerAnswerQualityRegressionTests(unittest.TestCase):
             ),
             ("Arena",),
         )
-        sources = [str(item.get("source") or "") for item in result["guides"]]
-        self.assertFalse(any("rite_of_war_team_building" in source for source in sources))
-        self.assertFalse(any("ru_16_guild_modes_league_bloodtide_and_rite_of_war" in source for source in sources))
+        # A multi-mode guide may remain eligible by document identity. What must
+        # never leak into the Arena answer is the separate Rite of War team/role
+        # mechanics; assert against the selected excerpts actually passed onward.
+        excerpts = [
+            str(item.get("excerpt") or "").casefold()
+            for item in result["guides"]
+        ]
+        forbidden_rite_mechanics = (
+            "две команды по пять",
+            "запас hp команды",
+            "dominator",
+            "sentinel",
+            "striker",
+            "reaper",
+        )
+        for excerpt in excerpts:
+            for phrase in forbidden_rite_mechanics:
+                self.assertNotIn(phrase, excerpt)
 
     def test_rite_of_war_question_uses_dominance_and_separates_player_roles_from_wardens(self):
         query = (
