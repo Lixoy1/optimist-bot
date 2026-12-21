@@ -2881,8 +2881,13 @@ class NocturneApplication:
                     f' · <a href="{html.escape(source_link, quote=True)}">источник</a>'
                 )
             delivered = 0
-            for target_chat_id in self.store.list_community_broadcast_subscribers():
+            broadcast_targets = self.store.list_community_broadcast_subscribers()
+            for target_chat_id in broadcast_targets:
                 try:
+                    if self.store.community_broadcast_delivery_exists(
+                        target_chat_id, broadcast_key
+                    ):
+                        continue
                     await self.bot.send_message(
                         target_chat_id,
                         publication[:3500],
@@ -2909,7 +2914,7 @@ class NocturneApplication:
                 source.source_id,
                 candidate.get("category"),
                 delivered,
-                len(self.store.list_community_broadcast_subscribers()),
+                len(broadcast_targets),
             )
 
     async def _run_public_community_feeds(self, interval_seconds: int = 15 * 60) -> None:
