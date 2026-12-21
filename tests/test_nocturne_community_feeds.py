@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from nocturne.community_feeds import (
     build_channel_post_candidate,
+    build_community_broadcast_key,
     classify_community_post,
     extract_calendar_items,
     extract_ranking_forecasts,
@@ -10,6 +11,7 @@ from nocturne.community_feeds import (
     fetch_public_telegram_posts,
     format_channel_candidate_body,
     initial_in_game_calendar_observations,
+    is_recent_community_post,
     TelegramPublicPreviewParser,
     is_game_relevant_post,
     resolve_community_channel,
@@ -21,6 +23,23 @@ class CommunityFeedTests(unittest.TestCase):
         self.assertEqual(resolve_community_channel("@academyvam").source_id, "academy_vampires")
         self.assertEqual(resolve_community_channel("DAMPiROLOGY").source_id, "dampirology")
         self.assertIsNone(resolve_community_channel("random_game_channel"))
+
+
+    def test_expanded_public_feed_registry_and_leaks_remain_unconfirmed(self):
+        for username in (
+            "draculachest",
+            "gameofvampiresfan",
+            "fangameofvampires",
+            "gameofvampirestwilight",
+        ):
+            with self.subTest(username=username):
+                self.assertIsNotNone(resolve_community_channel(username))
+        leak = resolve_community_channel("draculachest")
+        self.assertEqual(leak.source_type, "leak_community")
+        self.assertEqual(
+            classify_community_post("Новый Смотритель появится в будущем", leak.source_type),
+            "community_leak",
+        )
 
     def test_game_relevance_filter_drops_unrelated_posts(self):
         self.assertTrue(is_game_relevant_post("Прогноз на завтрашние рейтинги"))
@@ -267,6 +286,73 @@ class CommunityFeedTests(unittest.TestCase):
         body = format_channel_candidate_body(candidate, "Прогноз был отредактирован.")
         self.assertIn(published.isoformat(), body)
         self.assertIn(edited.isoformat(), body)
+
+
+
+
+    def test_new_mechanic_and_feature_launch_posts_are_classified_as_updates(self):
+        for text in (
+            "Добавлена новая система фамильяров.",
+            "Появился новый режим исследования.",
+            "Открыт доступ к новой функции.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    classify_community_post(text, "community_channel"),
+                    "community_game_update",
+                )
+
+    def test_only_recent_posts_are_eligible_for_group_broadcast(self):
+        now = datetime.fromisoformat("2026-12-21T06:00:00+03:00")
+        self.assertTrue(is_recent_community_post({
+            "published_at": "2026-12-20T12:00:00+03:00",
+        }, now=now))
+        self.assertFalse(is_recent_community_post({
+            "published_at": "2026-12-18T12:00:00+03:00",
+        }, now=now))
+        self.assertFalse(is_recent_community_post({
+            "published_at": None,
+        }, now=now))
+        self.assertFalse(is_recent_community_post({
+            "published_at": "not-a-date",
+        }, now=now))
+
+    def test_broadcast_key_deduplicates_same_event_across_different_sources(self):
+        official = {
+            "category": "official_announcement",
+            "title": "Событие «Ночной музей»",
+            "text": "Ночной музей стартует 21.12.2026 07:00 – 23.12.2026 22:00",
+        }
+        community = {
+            "category": "community_game_update",
+            "title": "Ночной музей",
+            "text": "Ночной музей стартует 21.12.2026 07:00 – 23.12.2026 22:00",
+        }
+        window = [{
+            "title": "Ночной музей",
+            "starts_at": "2026-12-21T07:00:00+03:00",
+            "ends_at": "2026-12-23T22:00:00+03:00",
+        }]
+        self.assertEqual(
+            build_community_broadcast_key(official, calendar_items=window),
+            build_community_broadcast_key(community, calendar_items=window),
+        )
+
+    def test_broadcast_key_keeps_distinct_game_updates_separate(self):
+        first = {
+            "category": "community_game_update",
+            "title": "Новости игры",
+            "text": "Добавлена новая система питомцев и их развитие.",
+        }
+        second = {
+            "category": "community_game_update",
+            "title": "Новости игры",
+            "text": "Изменена система рыбалки и награды за улов.",
+        }
+        self.assertNotEqual(
+            build_community_broadcast_key(first, summary="Обновление питомцев"),
+            build_community_broadcast_key(second, summary="Изменения рыбалки"),
+        )
 
     def test_candidate_body_is_a_short_paraphrase_and_does_not_promote_forecasts(self):
         candidate = build_channel_post_candidate(

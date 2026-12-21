@@ -170,6 +170,22 @@ class SQLiteStore:
                 updated_at REAL NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS community_broadcast_subscriptions (
+                chat_id INTEGER PRIMARY KEY,
+                enabled INTEGER NOT NULL DEFAULT 0,
+                updated_at REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS community_broadcast_deliveries (
+                chat_id INTEGER NOT NULL,
+                broadcast_key TEXT NOT NULL,
+                source_id TEXT NOT NULL,
+                source_url TEXT NOT NULL DEFAULT '',
+                delivered_at REAL NOT NULL,
+                PRIMARY KEY(chat_id, broadcast_key)
+            );
+            CREATE INDEX IF NOT EXISTS idx_community_broadcast_deliveries_time
+                ON community_broadcast_deliveries(delivered_at);
+
             CREATE TABLE IF NOT EXISTS reminder_overrides (
                 chat_id INTEGER NOT NULL,
                 event_id TEXT NOT NULL,
@@ -969,6 +985,66 @@ class SQLiteStore:
         ).fetchall()
         return [dict(row) for row in rows]
 
+    def set_community_broadcast_subscription(self, chat_id: int, enabled: bool) -> None:
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO community_broadcast_subscriptions(chat_id,enabled,updated_at)
+                VALUES(?,?,?)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    enabled=excluded.enabled,updated_at=excluded.updated_at
+                """,
+                (int(chat_id), int(bool(enabled)), time.time()),
+            )
+
+    def community_broadcast_subscription_enabled(self, chat_id: int) -> bool:
+        row = self.connection.execute(
+            "SELECT enabled FROM community_broadcast_subscriptions WHERE chat_id=?",
+            (int(chat_id),),
+        ).fetchone()
+        return bool(row and row["enabled"])
+
+    def list_community_broadcast_subscribers(self) -> list[int]:
+        rows = self.connection.execute(
+            "SELECT chat_id FROM community_broadcast_subscriptions WHERE enabled=1 ORDER BY chat_id"
+        ).fetchall()
+        return [int(row["chat_id"]) for row in rows]
+
+    def community_broadcast_delivery_exists(self, chat_id: int, broadcast_key: str) -> bool:
+        row = self.connection.execute(
+            """
+            SELECT 1 FROM community_broadcast_deliveries
+            WHERE chat_id=? AND broadcast_key=?
+            """,
+            (int(chat_id), str(broadcast_key or "").strip()),
+        ).fetchone()
+        return row is not None
+
+    def release_community_broadcast_delivery(self, chat_id: int, broadcast_key: str) -> None:
+        """Release a delivery reservation only when Telegram rejected the send."""
+        with self.connection:
+            self.connection.execute(
+                "DELETE FROM community_broadcast_deliveries WHERE chat_id=? AND broadcast_key=?",
+                (int(chat_id), str(broadcast_key or "").strip()),
+            )
+
+    def claim_community_broadcast_delivery(
+        self, chat_id: int, broadcast_key: str, source_id: str, source_url: str = ""
+    ) -> bool:
+        key = str(broadcast_key or "").strip()
+        if not key:
+            return False
+        with self.connection:
+            cursor = self.connection.execute(
+                """
+                INSERT OR IGNORE INTO community_broadcast_deliveries(
+                    chat_id,broadcast_key,source_id,source_url,delivered_at
+                ) VALUES(?,?,?,?,?)
+                """,
+                (int(chat_id), key, str(source_id or "")[:100], str(source_url or "")[:500], time.time()),
+            )
+        return cursor.rowcount == 1
+
     def set_reminder_subscription(self, chat_id: int, enabled: bool) -> None:
         self.connection.execute(
             """
@@ -1274,6 +1350,37 @@ class SQLiteStore:
         if item["confidence"] not in {"confirmed", "forecast", "community"}:
             raise ValueError("Unknown calendar confidence.")
         now = time.time()
+        matching_event = self.connection.execute(
+            """
+            SELECT item_key,confidence FROM game_calendar_items
+            WHERE active=1 AND lower(title)=lower(?) AND starts_at=? AND ends_at=? AND item_type=?
+            ORDER BY CASE confidence
+                WHEN 'confirmed' THEN 3 WHEN 'forecast' THEN 2 ELSE 1 END DESC
+            LIMIT 1
+            """,
+            (
+                str(item["title"]), str(item["starts_at"]), str(item["ends_at"]),
+                str(item["item_type"]),
+            ),
+        ).fetchone()
+        if matching_event:
+            trust_rank = {"community": 1, "forecast": 2, "confirmed": 3}
+            if trust_rank[item["confidence"]] >= trust_rank[str(matching_event["confidence"])]:
+                with self.connection:
+                    self.connection.execute(
+                        """
+                        UPDATE game_calendar_items
+                        SET source_id=?,source_url=?,confidence=?,published_at=?,updated_at=?
+                        WHERE item_key=?
+                        """,
+                        (
+                            str(item["source_id"]), str(item["source_url"]),
+                            str(item["confidence"]),
+                            str(item.get("published_at") or "") or None,
+                            now, str(matching_event["item_key"]),
+                        ),
+                    )
+            return False
         existing = self.connection.execute(
             "SELECT 1 FROM game_calendar_items WHERE item_key=?",
             (str(item["item_key"]),),

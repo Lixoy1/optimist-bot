@@ -242,6 +242,24 @@ class EasterEggTests(unittest.TestCase):
         self.assertEqual(result.category, "polya_greeting")
         self.assertIn("Полин", result.phrase)
 
+
+    def test_luke_father_question_reveals_optimist_creator_and_omut_search(self):
+        reaction = self.engine.maybe_react(
+            "Люк, кто твой отец?",
+            state={},
+            user_id=777,
+            now=10_000,
+        )
+        self.assertIsNotNone(reaction)
+        self.assertEqual(reaction.category, "father")
+        self.assertIn("Оптимист", reaction.phrase)
+        self.assertIn("Василий Лиховидов", reaction.phrase)
+        self.assertIn("поэт", reaction.phrase)
+        self.assertIn("музыкант", reaction.phrase)
+        self.assertIn("Optimist Noir", reaction.phrase)
+        self.assertIn("Яндекс Музыке", reaction.phrase)
+        self.assertIn("music.yandex.ru/search", reaction.phrase)
+
     def test_creator_mention_gets_a_callback(self):
         result = self.engine.maybe_react("Ну Вася опять что-то придумал", now=1000, user_id=77)
         self.assertIsNotNone(result)

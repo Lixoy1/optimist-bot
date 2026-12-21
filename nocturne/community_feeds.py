@@ -35,6 +35,34 @@ COMMUNITY_CHANNELS = {
         source_type="ranking_forecast_channel",
         trust="medium_for_player_guides_low_for_future_predictions",
     ),
+    "draculachest": CommunityChannel(
+        username="draculachest",
+        source_id="dracula_chest",
+        title="Сундук Дракулы",
+        source_type="leak_community",
+        trust="low_unconfirmed_future_content",
+    ),
+    "gameofvampiresfan": CommunityChannel(
+        username="gameofvampiresfan",
+        source_id="game_vampires_news",
+        title="Наследие вампиров: Новости",
+        source_type="community_news_channel",
+        trust="medium_for_community_news",
+    ),
+    "fangameofvampires": CommunityChannel(
+        username="fangameofvampires",
+        source_id="fan_game_chat",
+        title="Фан-чат Наследия вампиров",
+        source_type="community_chat",
+        trust="low_user_generated_observations",
+    ),
+    "gameofvampirestwilight": CommunityChannel(
+        username="gameofvampirestwilight",
+        source_id="community_group",
+        title="Группа Наследия вампиров",
+        source_type="community_chat",
+        trust="low_user_generated_observations",
+    ),
     "gov_announcements": CommunityChannel(
         username="gov_announcements",
         source_id="gov_announcements",
@@ -46,7 +74,10 @@ COMMUNITY_CHANNELS = {
 
 
 
-PUBLIC_TELEGRAM_FEEDS = ("gov_announcements", "academyvam", "dampirology")
+PUBLIC_TELEGRAM_FEEDS = (
+    "gov_announcements", "academyvam", "dampirology", "draculachest",
+    "gameofvampiresfan", "fangameofvampires", "gameofvampirestwilight",
+)
 PUBLIC_FEED_MAX_BYTES = 2_000_000
 PUBLIC_FEED_MAX_POSTS = 30
 PUBLIC_FEED_USER_AGENT = (
@@ -330,7 +361,9 @@ GAME_RELEVANCE_RE = re.compile(
     r"фамильяр\w*|питом\w*|наследник\w*|арен\w*|конклав\w*|"
     r"нижн\w* мир|кровав\w* прилив|сокровищниц\w*|обновлени\w* игры|"
     r"маскарад\w*|близост\w*|влечени\w*|нектар\w*|летуч\w* мыш|"
-    r"бегемот\w*|банк\w*ет\w*|кров\w*|артефакт\w*)",
+    r"бегемот\w*|банк\w*ет\w*|кров\w*|артефакт\w*|"
+    r"нов\w* смотрител\w*|нов\w* питом\w*|нов\w* режим\w*|"
+    r"нов\w* механик\w*|нов\w* предмет\w*|нов\w* функция)",
     re.IGNORECASE,
 )
 FORECAST_RE = re.compile(
@@ -339,7 +372,12 @@ FORECAST_RE = re.compile(
     re.IGNORECASE,
 )
 GUIDE_RE = re.compile(r"(?:гайд|совет\w*|стратег\w*|как лучше|рекомендац\w*|разбор|обзор)", re.IGNORECASE)
-UPDATE_RE = re.compile(r"(?:обновлени\w*|патч|верси\w* игры|техническ\w* работ|изменени\w* в игре)", re.IGNORECASE)
+UPDATE_RE = re.compile(
+    r"(?:обновлени\w*|патч|верси\w* игры|техническ\w* работ|изменени\w* в игре|"
+    r"добавлен\w*|появил\w*|нов\w* механик\w*|нов\w* режим\w*|"
+    r"нов\w* функци\w*|запуск\w*|встречайте|открыт\w* доступ)",
+    re.IGNORECASE,
+)
 
 
 
@@ -459,6 +497,8 @@ def is_game_relevant_post(text: str) -> bool:
 
 def classify_community_post(text: str, source_type: str) -> str:
     value = str(text or "")
+    if source_type == "leak_community":
+        return "community_leak"
     if source_type == "official_community":
         return "official_announcement"
     if FORECAST_RE.search(value):
@@ -535,6 +575,77 @@ def build_channel_post_candidate(
     }
 
 
+def is_recent_community_post(
+    candidate: dict[str, Any],
+    *,
+    max_age_hours: int = 48,
+    now: datetime | None = None,
+) -> bool:
+    """Only broadcast fresh posts; historical backfill remains private knowledge ingestion."""
+    from datetime import timedelta
+    from zoneinfo import ZoneInfo
+
+    published = str(candidate.get("published_at") or "").strip()
+    if not published:
+        return False
+    try:
+        timestamp = datetime.fromisoformat(published)
+        timezone = ZoneInfo("Europe/Moscow")
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone)
+        else:
+            timestamp = timestamp.astimezone(timezone)
+        current = now or datetime.now(timezone)
+        if current.tzinfo is None:
+            current = current.replace(tzinfo=timezone)
+        else:
+            current = current.astimezone(timezone)
+    except (ValueError, TypeError):
+        return False
+    age = current - timestamp
+    return timedelta(0) <= age <= timedelta(hours=max(1, min(168, int(max_age_hours))))
+
+
+def build_community_broadcast_key(
+    candidate: dict[str, Any],
+    calendar_items: list[dict[str, Any]] | None = None,
+    event_forecasts: list[dict[str, Any]] | None = None,
+    summary: str = "",
+) -> str:
+    """Build a stable cross-channel identity for a rewritten news/event broadcast."""
+    normalized_title = re.sub(
+        r"[^a-zа-яё0-9]+", " ",
+        str(candidate.get("title") or "").casefold(),
+        flags=re.IGNORECASE,
+    ).strip()
+    calendar_identity = sorted(
+        (
+            re.sub(r"\s+", " ", str(item.get("title") or "").casefold()).strip(),
+            str(item.get("starts_at") or ""),
+            str(item.get("ends_at") or ""),
+        )
+        for item in (calendar_items or [])
+    )
+    forecast_identity = sorted(
+        (
+            re.sub(r"\s+", " ", str(item.get("title") or "").casefold()).strip(),
+            str(item.get("expected_date") or ""),
+        )
+        for item in (event_forecasts or [])
+    )
+    # Event identity deliberately ignores source/category so the same event
+    # copied by an official and a community channel is delivered only once.
+    if calendar_identity or forecast_identity:
+        identity = repr(("event", calendar_identity, forecast_identity))
+    else:
+        # Use normalized source text rather than AI output: paraphrases can vary
+        # between runs, while copied announcements across channels should match.
+        original = re.sub(r"\s+", " ", str(candidate.get("text") or "").casefold()).strip()
+        original_identity = re.sub(r"[^a-zа-яё0-9 ]+", " ", original)[:900]
+        identity = repr((str(candidate.get("category") or ""), normalized_title, original_identity))
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()
+
+
 def format_channel_candidate_body(candidate: dict[str, Any], summary: str) -> str:
     """Store a short paraphrase and its provenance, not a full copyrighted channel post."""
     kind_labels = {
@@ -543,6 +654,7 @@ def format_channel_candidate_body(candidate: dict[str, Any], summary: str) -> st
         "community_game_update": "Новость/обновление сообщества",
         "community_player_guide": "Совет или гайд игрока",
         "community_observation": "Наблюдение сообщества",
+        "community_leak": "Неподтверждённая утечка / слух",
     }
     summary_text = re.sub(r"\s+", " ", str(summary or "")).strip()
     if not summary_text:

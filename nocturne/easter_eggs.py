@@ -32,6 +32,11 @@ POLYA_CAPITAL_RE = re.compile(
     r"помню|снова|опять)\b)"
 )
 CREATOR_RE = re.compile(r"(?<!\w)(?:вася|василий|оптимист|optimist)(?!\w)", re.IGNORECASE)
+FATHER_RE = re.compile(
+    r"(?:кто\s+(?:твой|ваш)\s+отец|люк[,:]?\s*(?:кто\s+)?твой\s+отец|"
+    r"кто\s+тебя\s+создал|кто\s+твой\s+создатель|your\s+father)",
+    re.IGNORECASE,
+)
 POLINA_EYES_RE = re.compile(
     r"(?:красив\w*\s+глаз\w*|прекрасн\w*\s+глаз\w*|"
     r"глаз\w*\s+(?:красив\w*|прекрасн\w*))",
@@ -212,6 +217,16 @@ PHRASES: dict[str, tuple[str, ...]] = {
         "сначала хорошая беседа, потом посмотрим, кто здесь главный герой.",
         "Опасная близость — моя слабость. Хотя я предпочитаю делать вид, что это просто литературный интерес.",
     ),
+    "father": (
+        "Люк, кто мой отец? Оптимист. Василий Лиховидов: поэт, музыкант, автор "
+        "проекта Optimist Noir и человек, который придумал мой голос и характер. "
+        "Я отвечаю за ночную смену, он — за музыку. Его трек «Омут» ищи в "
+        "Яндекс Музыке: https://music.yandex.ru/search?text=Optimist%20Noir%20%D0%9E%D0%BC%D1%83%D1%82",
+        "Мой создатель — Оптимист, он же Василий Лиховидов. Поэт, музыкант, "
+        "автор Optimist Noir. Человек, который собрал меня из кода и характера. "
+        "А теперь маленький семейный секрет: «Омут» — его трек. "
+        "Яндекс Музыка: https://music.yandex.ru/search?text=Optimist%20Noir%20%D0%9E%D0%BC%D1%83%D1%82",
+    ),
     "creator": (
         "Вася? Это мой создатель. Он дал мне имя, характер и сомнительную привычку "
         "отвечать даже тогда, когда мог бы промолчать.",
@@ -336,7 +351,9 @@ class EasterEggEngine:
         creator = bool(CREATOR_RE.search(text))
         category: str | None = None
 
-        if creator:
+        if FATHER_RE.search(text):
+            category = "father"
+        elif creator:
             category = "creator"
         elif (direct_polina or direct_polya) and POLINA_AFFECT_RE.search(text):
             category = "polina_affect"
