@@ -166,5 +166,23 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
             helper.parse_environment_files("relative/nocturne.env (ignore_errors=no)")
 
 
+    def test_helper_failure_reports_only_safe_stage_and_detail(self):
+        helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_safe_diagnostic_test")
+        helper._set_stage("generate-real-answers", "provider-mismatch")
+        error = io.StringIO()
+
+        with (
+            patch.object(helper, "run_qa", side_effect=helper.QaError("secret path /etc/nocturne/private.env")),
+            contextlib.redirect_stderr(error),
+        ):
+            self.assertEqual(helper.main([]), 1)
+
+        output = error.getvalue()
+        self.assertIn("STAGE=generate-real-answers", output)
+        self.assertIn("DETAIL=provider-mismatch", output)
+        self.assertNotIn("private.env", output)
+        self.assertNotIn("secret path", output)
+
+
 if __name__ == "__main__":
     unittest.main()
