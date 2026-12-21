@@ -2851,7 +2851,7 @@ class NocturneApplication:
             "community_forecast",
         }
         has_event_signal = bool(calendar_items or event_forecasts)
-        clean_summary = re.sub(r"\\s+", " ", str(summary or "")).strip()
+        clean_summary = re.sub(r"\s+", " ", str(summary or "")).strip()
         if clean_summary and (
             candidate.get("category") in broadcast_categories or has_event_signal
         ):
