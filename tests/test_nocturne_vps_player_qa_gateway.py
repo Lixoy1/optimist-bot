@@ -94,6 +94,35 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
             "7efa6d889a6419c74b3bc241b7205ad4341c4909",
         )
 
+    def test_override_environment_file_is_root_compatible_and_newline_delimited(self):
+        helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_override_test")
+        with tempfile.TemporaryDirectory() as root:
+            target = Path(root) / "overrides.env"
+            helper.write_systemd_environment_file(
+                target,
+                {"NOCTURNE_BOT_TOKEN": helper.DUMMY_TELEGRAM_TOKEN, "NOCTURNE_DATABASE_PATH": str(Path(root) / "qa.sqlite")},
+            )
+            self.assertEqual(
+                target.read_text(encoding="utf-8"),
+                f"NOCTURNE_BOT_TOKEN={helper.DUMMY_TELEGRAM_TOKEN}\\nNOCTURNE_DATABASE_PATH={Path(root) / 'qa.sqlite'}\\n",
+            )
+            self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+
+    def test_override_environment_file_rejects_whitespace_and_line_injection(self):
+        helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_override_reject_test")
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaisesRegex(helper.QaError, "must not contain whitespace"):
+                helper.write_systemd_environment_file(Path(root) / "bad.env", {"NOCTURNE_ROOT": "/tmp/unsafe path"})
+            with self.assertRaisesRegex(helper.QaError, "invalid value"):
+                helper.write_systemd_environment_file(Path(root) / "bad.env", {"NOCTURNE_ROOT": "/tmp/ok\\nDEEPSEEK_API_KEY=leak"})
+
+    def test_systemd_environment_file_parser_accepts_only_existing_absolute_paths(self):
+        helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_env_ok_test")
+        with tempfile.TemporaryDirectory() as root:
+            env_file = Path(root) / "service.env"
+            env_file.write_text("DEEPSEEK_API_KEY=not-a-real-secret\\n", encoding="utf-8")
+            self.assertEqual(helper.parse_environment_files(f"{env_file} (ignore_errors=no)"), [env_file])
+
     def test_systemd_environment_file_parser_rejects_missing_or_relative_paths(self):
         helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_env_test")
         with self.assertRaisesRegex(helper.QaError, "No readable systemd EnvironmentFile"):
