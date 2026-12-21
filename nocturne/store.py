@@ -1020,6 +1020,14 @@ class SQLiteStore:
         ).fetchone()
         return row is not None
 
+    def release_community_broadcast_delivery(self, chat_id: int, broadcast_key: str) -> None:
+        """Release a delivery reservation only when Telegram rejected the send."""
+        with self.connection:
+            self.connection.execute(
+                "DELETE FROM community_broadcast_deliveries WHERE chat_id=? AND broadcast_key=?",
+                (int(chat_id), str(broadcast_key or "").strip()),
+            )
+
     def claim_community_broadcast_delivery(
         self, chat_id: int, broadcast_key: str, source_id: str, source_url: str = ""
     ) -> bool:
