@@ -24,6 +24,35 @@ from .core_v2.knowledge_package import import_knowledge_package
 from .expert.evaluation import load_cases
 
 
+DUMMY_TELEGRAM_TOKEN = "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+
+
+def validate_qa_isolation(settings, runner_temp: str | Path) -> None:
+    """Refuse to start unless the token is fake and SQLite lives in runner temp."""
+    if settings.telegram_token != DUMMY_TELEGRAM_TOKEN:
+        raise RuntimeError("QA requires the fixed dummy Telegram token; real bot tokens are refused.")
+
+    temp_root = Path(runner_temp).expanduser().resolve()
+    database_path = Path(settings.database_path).expanduser().resolve()
+    if database_path == temp_root or temp_root not in database_path.parents:
+        raise RuntimeError("QA database must be a file strictly inside RUNNER_TEMP.")
+
+    forbidden_flags = (
+        "sync_enabled",
+        "sync_on_start",
+        "community_feeds_enabled",
+        "web_search_enabled",
+        "listen_group_history",
+        "ambient_group_replies",
+        "polina_memory_enabled",
+        "easter_eggs_enabled",
+        "purge_inactive_group_history_on_start",
+    )
+    enabled = [name for name in forbidden_flags if bool(getattr(settings, name, False))]
+    if enabled:
+        raise RuntimeError("QA isolation flags must be disabled: " + ", ".join(enabled))
+
+
 def build_qa_message(question: str, index: int) -> Message:
     """Create an isolated private-message-shaped update without contacting Telegram."""
     identity = 910_000_000 + int(index)
@@ -60,10 +89,10 @@ async def _run_cases(cases_path: Path, answers_path: Path, summary_path: Path) -
         raise ValueError("The answer-quality fixture contains no cases.")
 
     settings = Settings.from_env()
-    # Telegram is intentionally never contacted. This syntactically valid dummy
-    # token only lets aiogram construct the application object used by the handler.
-    if not settings.telegram_token:
-        raise RuntimeError("NOCTURNE_BOT_TOKEN must be set to the workflow's dummy token.")
+    runner_temp = os.environ.get("RUNNER_TEMP")
+    if not runner_temp:
+        raise RuntimeError("RUNNER_TEMP is required; the QA runner is intended for an isolated Actions workspace.")
+    validate_qa_isolation(settings, runner_temp)
     if not (
         settings.deepseek_api_key
         or settings.groq_api_key
@@ -122,7 +151,6 @@ async def _run_cases(cases_path: Path, answers_path: Path, summary_path: Path) -
                 source_namespace=namespace,
             )
 
-        original_reply = app._reply_message
         captured: list[str] = []
 
         async def capture_reply(_message: Message, text: str, *, reply_markup=None) -> None:
