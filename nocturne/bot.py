@@ -1006,7 +1006,7 @@ class NocturneApplication:
                 await self._delete_command_message(message)
                 return
             if action not in {"status", "list"}:
-                await self._reply_message(message, "Используй /news on, /news off или /news.")
+                await self._reply_message(message, "Введи /news, чтобы открыть панель. Старые команды /news on и /news off тоже поддерживаются.")
                 return
             enabled = self.store.community_broadcast_subscription_enabled(message.chat.id)
             is_admin = bool(message.from_user) and await self._is_group_admin(
