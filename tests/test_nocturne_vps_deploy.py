@@ -305,6 +305,52 @@ class NocturneVpsDeployTests(unittest.TestCase):
                     service_gid=1234,
                 )
 
+    def test_runtime_smoke_uses_isolated_copy_of_predeploy_backup(self):
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            live_db = root / "data" / "nocturne.sqlite3"
+            live_db.parent.mkdir()
+            live_db.write_bytes(b"live-database-must-not-be-opened")
+            backup_dir = root / "backups"
+            backup_dir.mkdir()
+            snapshot = backup_dir / "predeploy.sqlite3"
+            snapshot.write_bytes(b"predeploy-snapshot")
+            release = root / "release"
+            release.mkdir()
+            runtime_data = root / "runtime-data"
+            runtime_data.mkdir()
+            assets = root / "assets"
+            observed = {}
+
+            def fake_run(command, **kwargs):
+                smoke_db = Path(command[-3])
+                observed["path"] = smoke_db
+                observed["exists_during_run"] = smoke_db.is_file()
+                observed["bytes"] = smoke_db.read_bytes()
+                observed["live_path_used"] = str(live_db) in command
+                return json.dumps({"schema_version": 7, "core_v2_query_ok": True})
+
+            with patch.object(deploy, "LIVE_DB", live_db), patch.object(
+                deploy, "ASSETS_DIR", assets
+            ), patch.object(deploy, "run", side_effect=fake_run), patch.object(
+                deploy.os, "chown"
+            ):
+                report = deploy.smoke_test_runtime(
+                    release, runtime_data, service_uid=1000, service_gid=1000,
+                    database_snapshot=snapshot,
+                )
+
+            self.assertTrue(report["core_v2_query_ok"])
+            self.assertTrue(observed["exists_during_run"])
+            self.assertEqual(observed["bytes"], b"predeploy-snapshot")
+            self.assertFalse(observed["live_path_used"])
+            self.assertNotEqual(observed["path"], live_db)
+            self.assertFalse(observed["path"].exists())
+            self.assertEqual(live_db.read_bytes(), b"live-database-must-not-be-opened")
+
     def test_readiness_accepts_systemd_execstart_when_mainpid_is_a_wrapper(self):
         from types import SimpleNamespace
 
