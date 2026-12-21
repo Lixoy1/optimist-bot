@@ -10,15 +10,59 @@ from ops.nocturne_core_v2_deploy import parse_last_json, render_service_unit
 
 
 class NocturneVpsDeployTests(unittest.TestCase):
-    def test_currently_deployed_core_v2_release_is_allowlisted_for_next_upgrade(self):
-        self.assertIn(
-            "8fbe1db989a6c755386869d23e803e695b4a2505",
-            deploy.SUPPORTED_PREVIOUS_CORE_V2_RELEASES,
-        )
-        self.assertIn(
-            "972cbde20c9e1e2291684c33610bf94b5d4d17ee",
-            deploy.SUPPORTED_PREVIOUS_CORE_V2_RELEASES,
-        )
+    def test_release_checkout_accepts_root_owned_matching_repository_release(self):
+        from types import SimpleNamespace
+        import tempfile
+
+        sha = "972cbde20c9e1e2291684c33610bf94b5d4d17ee"
+        with tempfile.TemporaryDirectory() as temporary:
+            release = Path(temporary)
+            (release / ".git").mkdir()
+            with patch.object(
+                Path, "stat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40755)
+            ), patch.object(
+                deploy, "run", side_effect=[deploy.REPO_URL, sha]
+            ) as mocked_run:
+                deploy.validate_release_checkout(release, sha)
+
+        self.assertEqual(mocked_run.call_count, 2)
+
+    def test_release_checkout_rejects_non_root_owned_release(self):
+        from types import SimpleNamespace
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            release = Path(temporary)
+            (release / ".git").mkdir()
+            with patch.object(
+                Path, "stat", return_value=SimpleNamespace(st_uid=1000, st_mode=0o40755)
+            ), self.assertRaises(RuntimeError):
+                deploy.validate_release_checkout(release, "a" * 40)
+
+    def test_release_checkout_rejects_group_writable_release(self):
+        from types import SimpleNamespace
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            release = Path(temporary)
+            (release / ".git").mkdir()
+            with patch.object(
+                Path, "stat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40775)
+            ), self.assertRaises(RuntimeError):
+                deploy.validate_release_checkout(release, "a" * 40)
+
+    def test_release_checkout_rejects_unexpected_git_origin(self):
+        from types import SimpleNamespace
+        import tempfile
+
+        sha = "a" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            release = Path(temporary)
+            (release / ".git").mkdir()
+            with patch.object(
+                Path, "stat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40755)
+            ), patch.object(deploy, "run", return_value="https://example.com/other.git"), self.assertRaises(RuntimeError):
+                deploy.validate_release_checkout(release, sha)
 
 
     def test_existing_vps_update_script_is_fast_forward_only_and_rollback_safe(self):

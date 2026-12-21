@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import pwd
+import re
 import shutil
 import sqlite3
 import stat
@@ -35,11 +36,6 @@ UNIT_PATH = Path("/etc/systemd/system/nocturne.service")
 SERVICE = "nocturne"
 SERVICE_USER = "optimist"
 OLD_ENTRYPOINT = "/opt/optimist/repo/nocturne_bot.py"
-SUPPORTED_PREVIOUS_CORE_V2_RELEASES = frozenset({
-    "464f90a3b2ec08b26db0f153c037dbb4909ef327",
-    "8fbe1db989a6c755386869d23e803e695b4a2505",
-    "972cbde20c9e1e2291684c33610bf94b5d4d17ee",
-})
 PYTHON = Path("/usr/bin/python3.12")
 GIT = Path("/usr/bin/git")
 RUNUSER = Path("/usr/sbin/runuser")
@@ -613,10 +609,36 @@ def rollback_unit(unit_backup: Path, expected_entrypoint: str = OLD_ENTRYPOINT) 
 
 
 
+def validate_release_checkout(working: Path, expected_commit: str) -> None:
+    """Accept only an immutable root-owned release from the expected repository."""
+    if not re.fullmatch(r"[0-9a-f]{40}", expected_commit):
+        raise DeployError("Active release directory name is not a full Git commit SHA.")
+    if working.is_symlink() or not working.is_dir():
+        raise DeployError("Active release directory is missing or unsafe.")
+    metadata = working.stat()
+    if metadata.st_uid != 0 or stat.S_IMODE(metadata.st_mode) & 0o022:
+        raise DeployError("Active release must be root-owned and not group/world-writable.")
+    git_dir = working / ".git"
+    if git_dir.is_symlink() or not git_dir.is_dir():
+        raise DeployError("Active release is not a regular Git checkout.")
+    origin = run(
+        [str(GIT), "-C", str(working), "remote", "get-url", "origin"],
+        label="verify active release Git origin",
+    )
+    if origin not in {REPO_URL, "git@github.com:Lixoy1/optimist-bot.git"}:
+        raise DeployError("Active release Git origin is not the audited NOCTURNE repository.")
+    current_revision = run(
+        [str(GIT), "-C", str(working), "rev-parse", "HEAD"],
+        label="verify active release Git revision",
+    )
+    if current_revision != expected_commit:
+        raise DeployError("Active release directory does not match its Git revision.")
+
+
 def validate_active_core_v2_runtime(
     props: dict[str, str], process_argv: str, unit_text: str
 ) -> tuple[Path, Path, str, dict[str, str]]:
-    """Recognize only the explicitly audited Core v2 release currently on this VPS."""
+    """Recognize the active immutable Core v2 release by path, ownership and Git identity."""
     working = Path(props.get("WorkingDirectory", ""))
     if not working.is_absolute() or working.is_symlink() or not working.is_dir():
         raise DeployError("Active Core v2 working directory is missing or unsafe.")
@@ -626,19 +648,12 @@ def validate_active_core_v2_runtime(
         raise DeployError("Active runtime is not inside the audited NOCTURNE releases directory.") from exc
 
     previous_commit = working.name
-    if previous_commit not in SUPPORTED_PREVIOUS_CORE_V2_RELEASES:
-        raise DeployError("Active Core v2 release is not in the explicit upgrade allowlist.")
+    validate_release_checkout(working, previous_commit)
     current_entrypoint = str(working / "nocturne_bot.py")
     if current_entrypoint not in process_argv or current_entrypoint not in unit_text:
         raise DeployError("Active Core v2 process and systemd entrypoint do not match.")
     if not (working / "nocturne_bot.py").is_file() or not (working / ".venv" / "bin" / "python").is_file():
         raise DeployError("Active Core v2 release runtime is incomplete.")
-    current_revision = run(
-        [str(GIT), "-C", str(working), "rev-parse", "HEAD"],
-        label="verify active Core v2 release revision",
-    )
-    if current_revision != previous_commit:
-        raise DeployError("Active Core v2 release directory does not match its audited Git revision.")
 
     runtime_data = RUNTIME_DATA_ROOT / previous_commit
     if runtime_data.is_symlink() or not runtime_data.is_dir():

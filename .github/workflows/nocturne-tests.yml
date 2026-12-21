@@ -11,6 +11,7 @@ on:
       - feature/nocturne-group-ops-event-radar-20261220
       - feature/nocturne-conversation-intelligence
       - feature/nocturne-conversation-depth-final-20261220
+      - feature/nocturne-vps-actions-deploy-20261221
   pull_request:
     branches:
       - main
@@ -43,6 +44,7 @@ jobs:
         run: |
           bash -n deploy/install-nocturne-vps.sh
           bash -n deploy/update-nocturne-vps.sh
+          bash -n ops/install_nocturne_actions_access.sh
           python -m py_compile ops/nocturne_core_v2_deploy.py
       - name: Run NOCTURNE tests
         run: python -m unittest discover -s tests -p "test_nocturne_*.py" -v
@@ -95,3 +97,81 @@ jobs:
             --queue-dir "$REVIEW_DIR" \
             --decisions ./nocturne/data/reviews/2026-12-19_p1_cross_domain_decisions.json \
             --report "$REVIEW_DIR/p1_review_decisions_validation.json"
+
+
+  nocturne-vps-deploy:
+    name: Deploy tested NOCTURNE release to VPS
+    needs: nocturne-unit-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/integration/nocturne-unified-20261220'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    concurrency:
+      group: nocturne-vps-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Check VPS deployment secrets
+        id: deploy-config
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.NOCTURNE_VPS_HOST }}
+          VPS_USER: ${{ secrets.NOCTURNE_VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.NOCTURNE_VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.NOCTURNE_VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -n "$VPS_HOST" ]] || missing+=("NOCTURNE_VPS_HOST")
+          [[ -n "$VPS_USER" ]] || missing+=("NOCTURNE_VPS_USER")
+          [[ -n "$VPS_SSH_KEY" ]] || missing+=("NOCTURNE_VPS_SSH_KEY")
+          [[ -n "$VPS_KNOWN_HOSTS" ]] || missing+=("NOCTURNE_VPS_KNOWN_HOSTS")
+          if (( ${#missing[@]} )); then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### VPS deployment not run"
+              echo "CI tests passed, but repository Actions secrets are missing: ${missing[*]}."
+              echo "Install the restricted VPS Actions access once, add all four secrets, then rerun this workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::NOCTURNE VPS deployment skipped; missing Actions secrets: ${missing[*]}"
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Configure pinned SSH identity
+        if: steps.deploy-config.outputs.configured == 'true'
+        shell: bash
+        env:
+          VPS_SSH_KEY: ${{ secrets.NOCTURNE_VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.NOCTURNE_VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 0700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/nocturne_vps"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 0600 "$HOME/.ssh/nocturne_vps" "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/nocturne_vps" >/dev/null
+
+      - name: Deploy the exact CI-tested commit
+        if: steps.deploy-config.outputs.configured == 'true'
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.NOCTURNE_VPS_HOST }}
+          VPS_USER: ${{ secrets.NOCTURNE_VPS_USER }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          ssh \
+            -i "$HOME/.ssh/nocturne_vps" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$VPS_USER@$VPS_HOST" \
+            "deploy $RELEASE_SHA"
+          {
+            echo "### VPS deployment complete"
+            echo "Deployed commit: \`$RELEASE_SHA\`"
+            echo "The release controller verified the SQLite backup, data compatibility, runtime smoke test and service readiness."
+          } >> "$GITHUB_STEP_SUMMARY"

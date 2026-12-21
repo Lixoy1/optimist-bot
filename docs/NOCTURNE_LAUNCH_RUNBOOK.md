@@ -28,20 +28,38 @@ curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/noc
 
 Скрипт рассчитан только на чистую установку в свободный путь `/opt/nocturne`. Он проверяет наличие точки входа, манифеста базы знаний и Core v2 после клонирования и намеренно откажется перезаписывать уже существующий каталог. Это не сценарий обновления действующего VPS и не сценарий миграции существующих SQLite-баз.
 
-## Обновление уже работающего VPS
+## Автоматическое обновление уже работающего VPS через GitHub Actions
 
-Для существующей установки используй отдельный update-скрипт. Не запускай установщик повторно: он рассчитан только на пустой `/opt/nocturne` и откажется перезаписывать рабочую установку.
+Рабочая Core v2 установка использует отдельные неизменяемые релизы в `/opt/nocturne/releases/<commit>`. Для неё нельзя запускать `deploy/update-nocturne-vps.sh`: этот скрипт предназначен для Git-checkout layout и намеренно откажется работать с release-based установкой.
 
-После слияния проверенного PR в `integration/nocturne-unified-20261220` выполни в Termius:
+После однократной настройки GitHub Actions обновляет VPS автоматически после каждого успешного CI push в `integration/nocturne-unified-20261220`. Сначала завершается полный тестовый workflow на Python 3.11 и 3.12, затем деплой запускает тот же транзакционный Core v2 controller, который проверяет release SHA, зависимости, тесты, сохранность данных, SQLite integrity и readiness. Старый релиз и резервная копия базы сохраняются; при ошибке переключение откатывается.
+
+### Однократное подключение VPS
+
+Выполни в Termius один раз под пользователем с sudo (IP замени только при смене адреса VPS):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/nocturne-unified-20261220/deploy/update-nocturne-vps.sh -o /tmp/update-nocturne-vps.sh
-sudo bash /tmp/update-nocturne-vps.sh
+curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/nocturne-unified-20261220/ops/install_nocturne_actions_access.sh -o /tmp/install_nocturne_actions_access.sh
+sudo bash /tmp/install_nocturne_actions_access.sh 31.77.158.112
 ```
 
-Скрипт проверяет release-ветку и чистоту checkout, скачивает только fast-forward обновление, останавливает NOCTURNE на время резервного копирования, создаёт согласованный SQLite backup в `/var/lib/nocturne/backups`, обновляет зависимости, компилирует код и запускает регрессионные тесты до рестарта. При ошибке он откатывает код и восстанавливает резервную копию БД. Файл `/etc/nocturne/nocturne.env` не заменяется.
+Скрипт:
+- устанавливает root-owned deploy wrapper и узкое правило sudoers только для него;
+- создаёт отдельный Ed25519 ключ GitHub Actions;
+- добавляет ключ в `authorized_keys` с forced command и `restrict`: shell, PTY и port forwarding не разрешены;
+- не останавливает и не перезапускает NOCTURNE, не меняет env-файл и базу;
+- выводит значения для четырёх GitHub Actions repository secrets.
 
-При успешном обновлении сервис возвращается в то состояние, в котором был до запуска скрипта. Если он работал, скрипт проверит его активность после перезапуска.
+В GitHub открой **Settings → Secrets and variables → Actions** и создай:
+- `NOCTURNE_VPS_HOST` — IP VPS;
+- `NOCTURNE_VPS_USER` — `optimist`;
+- `NOCTURNE_VPS_SSH_KEY` — весь выведенный приватный ключ;
+- `NOCTURNE_VPS_KNOWN_HOSTS` — выведенную строку host key.
+
+Приватный ключ копируй только в GitHub Secret. Не отправляй его в чат и не сохраняй в репозитории. Деплой-ключ ограничен одной командой `deploy <commit-sha>`.
+
+Если секреты ещё не созданы, CI всё равно выполнит тесты, а deploy job явно отметит, что обновление VPS пропущено. После добавления секретов открой последний успешный run **NOCTURNE tests** в Actions и выбери **Re-run all jobs**. Следующие слияния в integration будут обновлять VPS автоматически.
+
 
 ## Автопубликация игровых новостей в группах
 
