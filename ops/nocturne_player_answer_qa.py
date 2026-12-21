@@ -191,14 +191,14 @@ def write_systemd_environment_file(path: Path, overrides: dict[str, str]) -> Pat
     for name, value in overrides.items():
         if not re.fullmatch(r"[A-Z_][A-Z0-9_]*", name):
             raise QaError("An isolated QA environment override has an invalid name.")
-        if not isinstance(value, str) or any(char in value for char in "\\r\\n\\0"):
+        if not isinstance(value, str) or any(char in value for char in "\r\n\0"):
             raise QaError("An isolated QA environment override has an invalid value.")
         if any(char.isspace() for char in value):
             raise QaError("Isolated QA environment override values must not contain whitespace.")
         rows.append(f"{name}={value}")
     fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        handle.write("\\n".join(rows) + "\\n")
+        handle.write("\n".join(rows) + "\n")
         handle.flush()
         os.fsync(handle.fileno())
     return path
@@ -342,8 +342,11 @@ def run_qa() -> int:
     if TEMP_PARENT.is_symlink():
         raise QaError("The temporary workspace parent is unsafe.")
     run_root = Path(tempfile.mkdtemp(prefix="nocturne-player-qa-", dir=TEMP_PARENT))
-    os.chown(run_root, account.pw_uid, account.pw_gid)
-    os.chmod(run_root, 0o700)
+    # Keep the parent root-owned and non-writable so the restricted SSH user
+    # cannot replace the root-only environment override between creation and load.
+    os.chmod(run_root, 0o711)
+    config_dir = run_root / "config"
+    config_dir.mkdir(mode=0o700)
 
     try:
         workspace = run_root / "source"
@@ -368,7 +371,7 @@ def run_qa() -> int:
             "NOCTURNE_DATABASE_PATH": str(runner_temp / "nocturne-qa.sqlite3"),
         })
         override_env_file = write_systemd_environment_file(
-            runner_temp / "qa-environment-overrides.conf", overrides
+            config_dir / "qa-environment-overrides.conf", overrides
         )
 
         generation = systemd_run(
