@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SOURCE_REF="d6a9950d1cbcbf954e2c793ac9a4ed4cd740b0b2"
+SOURCE_REF="c6aa1c897fab09f31b24757e1a6e1199ba879b98"
 RAW_BASE="https://raw.githubusercontent.com/Lixoy1/optimist-bot/${SOURCE_REF}"
 OPS_USER="nocturne-ops"
 LIB_DIR="/usr/local/lib/nocturne-actions"
