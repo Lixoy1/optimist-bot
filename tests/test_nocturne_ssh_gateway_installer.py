@@ -28,6 +28,13 @@ class NocturneSshGatewayInstallerTests(unittest.TestCase):
         self.assertIn("DYNAMIC_RELEASE_SHA=enabled", source)
         self.assertIn("GATEWAY_SELFTEST=", source)
 
+    def test_installer_supports_multiple_distinct_legacy_commands(self) -> None:
+        source = INSTALLER.read_text(encoding="utf-8")
+        self.assertIn("legacy_argv_by_profile", source)
+        self.assertIn("Legacy NOCTURNE command profiles retained", source)
+        self.assertIn("command=\"{gateway_path} --profile={profile}\"", source)
+        self.assertNotIn("Multiple different NOCTURNE forced commands", source)
+
 
 if __name__ == "__main__":
     unittest.main()
