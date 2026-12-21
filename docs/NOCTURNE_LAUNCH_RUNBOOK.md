@@ -34,32 +34,37 @@ curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/noc
 
 После однократной настройки GitHub Actions обновляет VPS автоматически после каждого успешного CI push в `integration/nocturne-unified-20261220`. Сначала завершается полный тестовый workflow на Python 3.11 и 3.12, затем деплой запускает тот же транзакционный Core v2 controller, который проверяет release SHA, зависимости, тесты, сохранность данных, SQLite integrity и readiness. Старый релиз и резервная копия базы сохраняются; при ошибке переключение откатывается.
 
-### Однократное подключение VPS
+### Однократная настройка динамического шлюза с прежним SSH-ключом
 
-Выполни в Termius один раз под пользователем с sudo (IP замени только при смене адреса VPS):
+Новые SSH-ключи и GitHub Secrets не создаются. Используется уже работающая связка:
+
+- Secret `NOCTURNE_SSH_PRIVATE_KEY`;
+- Secret `NOCTURNE_KNOWN_HOSTS`;
+- Repository variable `NOCTURNE_SSH_HOST`;
+- ограниченный SSH-пользователь `nocturne-ops`.
+
+Перед первым автоматическим релизом обнови только диспетчер принудительной SSH-команды. В Termius подключись к VPS под своим обычным администраторским пользователем и выполни:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/nocturne-unified-20261220/ops/install_nocturne_actions_access.sh -o /tmp/install_nocturne_actions_access.sh
-sudo bash /tmp/install_nocturne_actions_access.sh 31.77.158.112
+curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/feature/nocturne-existing-ssh-live-deploy-20261221/ops/install_nocturne_existing_ssh_gateway.sh -o /tmp/install_nocturne_existing_ssh_gateway.sh
+sudo bash /tmp/install_nocturne_existing_ssh_gateway.sh
 ```
 
-Скрипт:
-- устанавливает root-owned deploy wrapper и узкое правило sudoers только для него;
-- создаёт отдельный Ed25519 ключ GitHub Actions;
-- добавляет ключ в `authorized_keys` с forced command и `restrict`: shell, PTY и port forwarding не разрешены;
-- не останавливает и не перезапускает NOCTURNE, не меняет env-файл и базу;
-- выводит значения для четырёх GitHub Actions repository secrets.
+Установщик проверяет активность NOCTURNE, сохраняет резервную копию `authorized_keys`, оставляет прежний публичный ключ и его SSH-ограничения, заменяет только forced-command dispatcher и добавляет узкое правило sudoers для одного root-owned deploy-wrapper. Диагностические команды, резервное копирование SQLite и репетиция миграции продолжают работать через прежний helper.
 
-В GitHub открой **Settings → Secrets and variables → Actions** и создай:
-- `NOCTURNE_VPS_HOST` — IP VPS;
-- `NOCTURNE_VPS_USER` — `optimist`;
-- `NOCTURNE_VPS_SSH_KEY` — весь выведенный приватный ключ;
-- `NOCTURNE_VPS_KNOWN_HOSTS` — выведенную строку host key.
+Установщик не создаёт SSH-ключи, не читает и не выводит закрытый ключ, не меняет токены или env-файл, не трогает SQLite и не перезапускает NOCTURNE. Деплой допускает только SHA из текущей головы integration-ветки. Перед запуском контроллера шлюз независимо проверяет, что для того же SHA прошли тесты Python 3.11 и 3.12 в GitHub Actions.
 
-Приватный ключ копируй только в GitHub Secret. Не отправляй его в чат и не сохраняй в репозитории. Деплой-ключ ограничен одной командой `deploy <commit-sha>`.
+### Автоматический релиз
 
-Если секреты ещё не созданы, CI всё равно выполнит тесты, а deploy job явно отметит, что обновление VPS пропущено. После добавления всех четырёх секретов в **Repository secrets** открой **Actions → NOCTURNE tests → Run workflow**, выбери ветку `integration/nocturne-unified-20261220` и запусти новый workflow. Секреты должны быть доступны как `secrets.NOCTURNE_VPS_HOST`, `secrets.NOCTURNE_VPS_USER`, `secrets.NOCTURNE_VPS_SSH_KEY` и `secrets.NOCTURNE_VPS_KNOWN_HOSTS`. В нём сначала пройдут тесты Python 3.11 и 3.12, затем автоматически выполнится деплой точного проверенного commit. Следующие push и слияния в integration будут обновлять VPS автоматически.
+После успешного слияния изменений в `integration/nocturne-unified-20261220` workflow:
 
+1. запускает полный набор тестов на Python 3.11 и 3.12;
+2. проверяет существующие SSH Secrets и Repository variable;
+3. проверяет старый ограниченный SSH-шлюз;
+4. передаёт команду `deploy-core-v2 <точный-40-символьный-SHA>`;
+5. сохраняет транзакционную установку: резервная копия базы, перенос runtime-данных, проверка целостности и настроек групп, smoke test, переключение systemd и автоматический rollback при ошибке.
+
+В GitHub ничего добавлять не нужно. Нужны только уже существующие `NOCTURNE_SSH_PRIVATE_KEY`, `NOCTURNE_KNOWN_HOSTS` и `NOCTURNE_SSH_HOST`. Следующие push в integration будут использовать тот же ключ и выкатывать только протестированный commit.
 
 ## Автопубликация игровых новостей в группах
 
