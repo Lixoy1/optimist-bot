@@ -19,7 +19,7 @@ class NocturneVpsDeployTests(unittest.TestCase):
             release = Path(temporary)
             (release / ".git").mkdir()
             with patch.object(
-                Path, "stat", return_value=SimpleNamespace(st_uid=0, st_mode=0o755)
+                Path, "stat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40755)
             ), patch.object(
                 deploy, "run", side_effect=[deploy.REPO_URL, sha]
             ) as mocked_run:
@@ -35,7 +35,7 @@ class NocturneVpsDeployTests(unittest.TestCase):
             release = Path(temporary)
             (release / ".git").mkdir()
             with patch.object(
-                Path, "stat", return_value=SimpleNamespace(st_uid=1000, st_mode=0o755)
+                Path, "stat", return_value=SimpleNamespace(st_uid=1000, st_mode=0o40755)
             ), self.assertRaises(RuntimeError):
                 deploy.validate_release_checkout(release, "a" * 40)
 
@@ -47,7 +47,7 @@ class NocturneVpsDeployTests(unittest.TestCase):
             release = Path(temporary)
             (release / ".git").mkdir()
             with patch.object(
-                Path, "stat", return_value=SimpleNamespace(st_uid=0, st_mode=0o775)
+                Path, "stat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40775)
             ), self.assertRaises(RuntimeError):
                 deploy.validate_release_checkout(release, "a" * 40)
 
@@ -60,7 +60,7 @@ class NocturneVpsDeployTests(unittest.TestCase):
             release = Path(temporary)
             (release / ".git").mkdir()
             with patch.object(
-                Path, "stat", return_value=SimpleNamespace(st_uid=0, st_mode=0o755)
+                Path, "stat", return_value=SimpleNamespace(st_uid=0, st_mode=0o40755)
             ), patch.object(deploy, "run", return_value="https://example.com/other.git"), self.assertRaises(RuntimeError):
                 deploy.validate_release_checkout(release, sha)
 
