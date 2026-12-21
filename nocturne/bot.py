@@ -23,7 +23,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
-    FSInputFile, Message, BotCommand, ReplyParameters, CallbackQuery,
+    FSInputFile, BufferedInputFile, Message, BotCommand, ReplyParameters, CallbackQuery,
     ChatMemberUpdated, InlineKeyboardMarkup, InlineKeyboardButton,
     BotCommandScopeAllPrivateChats, BotCommandScopeAllGroupChats,
 )
@@ -587,6 +587,46 @@ class NocturneApplication:
         @self.dispatcher.message(CommandStart())
         async def start(message: Message) -> None:
             if message.chat.type == "private":
+                # Only first-time private users receive the cinematic introduction.
+                # The store keeps an HMAC-derived ref, never the raw Telegram user ID.
+                user_ref = (
+                    self._usage_user_ref(message.from_user.id)
+                    if message.from_user else ""
+                )
+                if user_ref and self.store.claim_private_welcome_delivery(user_ref):
+                    video_path = (
+                        Path(__file__).resolve().parent
+                        / "assets"
+                        / "nocturne_welcome_noir.mp4.b64"
+                    )
+                    try:
+                        if not video_path.is_file():
+                            raise FileNotFoundError("NOCTURNE welcome video asset is missing")
+                        encoded_video = video_path.read_text(encoding="ascii").strip()
+                        video_bytes = base64.b64decode(encoded_video, validate=True)
+                        if not video_bytes:
+                            raise ValueError("NOCTURNE welcome video asset is empty")
+                        await self.bot.send_video(
+                            chat_id=message.chat.id,
+                            video=BufferedInputFile(
+                                video_bytes,
+                                filename="nocturne_welcome_noir.mp4",
+                            ),
+                            supports_streaming=True,
+                        )
+                    except Exception as exc:
+                        self.store.release_private_welcome_claim(user_ref)
+                        log.warning(
+                            "NOCTURNE first-start video delivery failed: %s",
+                            type(exc).__name__,
+                        )
+                    else:
+                        if not self.store.complete_private_welcome_delivery(user_ref):
+                            log.error(
+                                "NOCTURNE first-start video was sent but its delivery state "
+                                "could not be completed"
+                            )
+
                 await self._reply_message(
                     message,
                     "Привет! Я <b>Ноктюрн</b> — игровой напарник по «Наследию Вампиров: Новолуние». 🦇\\n\\n"
