@@ -114,7 +114,7 @@ class PlayerAnswerQualityRegressionTests(unittest.TestCase):
         self.assert_retrieved_excerpt(
             result["guides"],
             ("community/ru_45_fishing_chat_chests.md", "community/ru_24_fishing_rewards_and_tactics.md"),
-            ("сундук", "дополнительный случайный бонус"),
+            ("сундук", "дополнительный бонусный сундук"),
         )
         unrelated = [
             item.get("source")
