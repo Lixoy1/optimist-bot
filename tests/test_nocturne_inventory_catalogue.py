@@ -39,6 +39,55 @@ class InventoryCatalogueTests(unittest.TestCase):
                 "tags": ["for_warden", "talent_stars"],
                 "icon_path": "items/4176.test.webp",
             },
+            {
+                "id": 4002,
+                "name": "DONATION_AWARD",
+                "category": "guild_exp",
+                "tags": ["for_guild", "donation_award"],
+                "icon_path": "items/4002.test.webp",
+            },
+            {
+                "id": 4155,
+                "name": "DUSK_RING",
+                "category": "clothes",
+                "tags": ["for_warden", "ring"],
+                "icon_path": "items/4155.test.webp",
+            },
+            {
+                "id": 4421,
+                "name": "SKIN_SATIN",
+                "category": "skin",
+                "tags": ["for_warden", "skin_a"],
+                "icon_path": "items/4421.test.webp",
+            },
+            {
+                "id": 4211,
+                "name": "INTIMACY_1",
+                "category": "intimacy",
+                "tags": ["for_lover"],
+                "icon_path": "items/4211.test.webp",
+            },
+            {
+                "id": 4221,
+                "name": "ATTRACTION_1",
+                "category": "attraction",
+                "tags": ["for_lover"],
+                "icon_path": "items/4221.test.webp",
+            },
+            {
+                "id": 4402,
+                "name": "MACABRIAN_COIN",
+                "category": "coins",
+                "tags": ["for_warden"],
+                "icon_path": "items/4402.test.webp",
+            },
+            {
+                "id": 4603,
+                "name": "LEAGUE_PASS_NOVICE",
+                "category": "league",
+                "tags": [],
+                "icon_path": "items/4603.test.webp",
+            },
         ], ensure_ascii=False), encoding="utf-8")
         (self.data / "wardens.json").write_text(json.dumps([
             {"id": 9001, "name": "POE", "name_ru": "По", "attributes": ["strength"]}
@@ -48,6 +97,13 @@ class InventoryCatalogueTests(unittest.TestCase):
                 "BOOK_STRENGTH_100": "Книга Силы (100)",
                 "TALENT_EXP_50": "Свиток опыта талантов (50)",
                 "TALENT_STARS_2": "Свиток таланта 2★",
+                "DONATION_AWARD": "Малое вложение гильдии (200)",
+                "DUSK_RING": "Кольцо Сумерек",
+                "SKIN_SATIN": "Атлас (Ткань обликов A)",
+                "INTIMACY_1": "Подарок близости (+1)",
+                "ATTRACTION_1": "Подарок влечения (+1)",
+                "MACABRIAN_COIN": "Макабрическая монета",
+                "LEAGUE_PASS_NOVICE": "Пропуск лиги (Новичок)",
             },
             "warden": {"POE": "По"}
         }, ensure_ascii=False), encoding="utf-8")
@@ -87,6 +143,60 @@ class InventoryCatalogueTests(unittest.TestCase):
         self.assertIn("Свиток опыта талантов (50)", context)
         self.assertIn("не инвентарь игрока", context)
         self.assertIn("не выводи количество", context)
+
+    def test_visual_catalogue_preserves_legacy_default_for_uncaptioned_screenshots(self):
+        context = self.knowledge.item_visual_reference_context()
+        self.assertIn("ID 3140", context)
+        self.assertIn("ID 3028", context)
+        self.assertNotIn("ID 4002", context)
+
+    def test_visual_catalogue_uses_caption_to_select_guild_items(self):
+        context = self.knowledge.item_visual_reference_context("Посмотри экран гильдии и капитал")
+        self.assertIn("ID 4002", context)
+        self.assertIn("Материалы гильдии", context)
+        self.assertNotIn("ID 3140", context)
+
+    def test_visual_catalogue_can_expand_to_all_bag_categories(self):
+        context = self.knowledge.item_visual_reference_context("Посмотри мою сумку")
+        for item_id in (3140, 3028, 4002, 4155, 4421, 4211, 4221, 4402, 4603):
+            with self.subTest(item_id=item_id):
+                self.assertIn(f"ID {item_id}", context)
+        self.assertIn("не инвентарь игрока", context)
+        self.assertNotIn("не делай вывод", context.casefold())
+
+    def test_visual_catalogue_prioritizes_explicit_item_id_and_respects_budget(self):
+        context = self.knowledge.item_visual_reference_context("Посмотри предмет 4603 в сумке", max_items=2)
+        item_lines = [line for line in context.splitlines() if line.startswith("- ID ")]
+        self.assertEqual(len(item_lines), 2)
+        self.assertIn("ID 4603", item_lines[0])
+
+    def test_visual_catalogue_keeps_known_treasury_artifacts_out_of_bag(self):
+        artifact_names = (
+            "Кулак ярости",
+            "Каменный цветок",
+            "Жемчужина мудрости",
+            "Цветок Синистрии",
+            "Зов свободы",
+            "Изумрудный змей",
+            "Сапфировый лотос",
+            "Вещий изумруд",
+        )
+        for name in artifact_names:
+            with self.subTest(artifact=name):
+                context = self.knowledge.item_visual_reference_context(name)
+                self.assertIn("ограничение справочника", context.casefold())
+                self.assertNotIn("ID 3140", context)
+
+    def test_visual_catalogue_does_not_inject_bag_items_into_arena_screens(self):
+        context = self.knowledge.item_visual_reference_context("Посмотри экран Арены")
+        self.assertIn("не подмешивай книги", context)
+        self.assertNotIn("ID 3140", context)
+
+    def test_visual_catalogue_keeps_treasury_exhibits_separate_from_bag_items(self):
+        context = self.knowledge.item_visual_reference_context("Скриншот Сокровищницы")
+        self.assertIn("отдельной коллекционной системе", context)
+        self.assertIn("не сопоставляй экспонаты", context.casefold())
+        self.assertNotIn("ID 3140", context)
 
     def test_natural_text_resolves_item_names_and_numeric_ids(self):
         named = self.knowledge.find_entities_in_text("Сколько даёт Книга Силы (100)?")
