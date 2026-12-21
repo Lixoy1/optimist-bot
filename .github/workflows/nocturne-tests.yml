@@ -161,7 +161,39 @@ jobs:
 
           gateway="$(nocturne_ssh "ssh-gateway-check")"
           printf '%s\n' "${gateway}"
-          grep -Fq "NOCTURNE_SSH_GATEWAY=ready" <<< "${gateway}"
+
+          # Do not mistake the legacy dispatcher for the dynamic SHA-aware gateway.
+          required_markers=(
+            "NOCTURNE_SSH_GATEWAY=ready"
+            "FORCED_COMMAND_DISPATCH=verified"
+            "DYNAMIC_RELEASE_SHA=enabled"
+          )
+          gateway_ready=true
+          for marker in "${required_markers[@]}"; do
+            if ! grep -Fxq "${marker}" <<< "${gateway}"; then
+              gateway_ready=false
+            fi
+          done
+
+          if [[ "${gateway_ready}" != true ]]; then
+            echo "::warning::The existing SSH key still reaches a legacy or different forced-command dispatcher."
+            echo "::group::Read-only NOCTURNE server diagnostics"
+            set +e
+            diagnostics="$(nocturne_ssh "diagnostics" 2>&1)"
+            diagnostic_status=$?
+            set -e
+            [[ -n "${diagnostics}" ]] && printf '%s\n' "${diagnostics}"
+            echo "diagnostics_exit_code=${diagnostic_status}"
+            echo "::endgroup::"
+            {
+              echo "### VPS deployment safely blocked"
+              echo "The existing SSH key authenticated, but the active forced-command dispatcher did not advertise dynamic SHA deployment."
+              echo "The deploy command was **not sent**. Read-only diagnostics were collected above."
+              echo "No release, database, or running service was changed."
+            } >> "${GITHUB_STEP_SUMMARY}"
+            echo "::error::The dynamic NOCTURNE SSH gateway is not active for the key used by GitHub Actions. The deployment was not attempted."
+            exit 78
+          fi
 
           set +e
           output="$(nocturne_ssh "deploy-core-v2 ${RELEASE_SHA}" 2>&1)"
