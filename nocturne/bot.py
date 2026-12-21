@@ -2390,7 +2390,13 @@ class NocturneApplication:
             for item in items:
                 start = datetime.fromisoformat(str(item["starts_at"])).astimezone(tz)
                 end = datetime.fromisoformat(str(item["ends_at"])).astimezone(tz)
-                state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
+                if item.get("confidence") == "forecast":
+                    state = "🔮 Прогнозное окно сейчас" if start <= now <= end else "🔮 Окно по прогнозу"
+                else:
+                    if item.get("confidence") == "forecast":
+                    state = "🔮 Прогнозное окно сейчас" if start <= now <= end else "🔮 Окно по прогнозу"
+                else:
+                    state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
                 kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
                 if str(item.get("source_id") or "").startswith("in_game_ui_screenshot"):
                     confidence = "наблюдение игрового интерфейса"
@@ -2406,15 +2412,21 @@ class NocturneApplication:
                     f' · <a href="{html.escape(url, quote=True)}">источник</a>'
                     if url.startswith("https://") else ""
                 )
+                published = self._format_calendar_publication(item.get("published_at"), tz)
                 lines.append(
                     f"<b>{kind}: {title}</b>\n{state} · {confidence}\n"
-                    f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК{link}\n"
+                    f"{start:%d.%m.%Y %H:%M} – {end:%d.%m.%Y %H:%M} МСК\n"
+                    f"<i>Опубликовано: {html.escape(published)}</i>{link}\n"
                 )
         else:
             lines.append("Пока нет актуальных событий с точными датами.")
 
         if forecasts:
-            lines.extend(["", "<b>Прогноз следующей ротации (рейтинги и события)</b>"])
+            lines.extend([
+                "",
+                "<b>Прогноз следующей ротации</b>",
+                "<i>Не текущие рейтинги и не подтверждённое расписание.</i>",
+            ])
             latest_by_source: dict[str, list[dict]] = {}
             for item in forecasts:
                 latest_by_source.setdefault(str(item["source_id"]), []).append(item)
@@ -2849,8 +2861,12 @@ class NocturneApplication:
                 event_forecast_changed,
             )
 
-        if new_calendar_items or forecast_changed or event_forecast_changed:
-            # One durable digest per chat replaces one alert for every individual post.
+        if (
+            (new_calendar_items or forecast_changed or event_forecast_changed)
+            and is_recent_community_post(candidate, max_age_hours=48)
+        ):
+            # Historical backfill still enriches the knowledge base, but does not
+            # masquerade as breaking calendar news for subscribed chats.
             news_subscribers = set(self.store.list_community_broadcast_subscribers())
             calendar_targets = [
                 chat_id for chat_id in self.store.list_reminder_subscribers()
