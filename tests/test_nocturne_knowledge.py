@@ -489,6 +489,38 @@ class UnifiedRussianKnowledgeCorpusTests(unittest.TestCase):
                 "vampire_new_moon/warden_partner_builds.md" in str(item.get("source") or "")
                 for item in warden_guides
             ))
+
+            # The existing research corpus already feeds this practical Treasury
+            # reference into the same guide index. Keep all eight mappings searchable
+            # without copying them into items.json or a second knowledge registry.
+            treasury_artifacts = (
+                ("Кулак ярости", "Посещать Маскарад", "Сила от книг"),
+                ("Каменный цветок", "Собирать ресурсы в Алхимии", "Интеллект от книг"),
+                ("Жемчужина мудрости", "Решать происшествия", "Харизма от книг"),
+                ("Цветок Синистрии", "Тренировать Смотрителя", "Воля от книг"),
+                ("Зов свободы", "Получать Наследников", "Сила и Интеллект от книг"),
+                ("Изумрудный змей", "Сражаться на Арене", "Сила и Воля от книг"),
+                ("Сапфировый лотос", "Посещать или начинать банкеты", "Интеллект и Харизма от книг"),
+                ("Вещий изумруд", "Тратить корм", "Харизма и Воля от книг"),
+            )
+            for artifact, action, bonus in treasury_artifacts:
+                with self.subTest(artifact=artifact):
+                    guides = knowledge.search_guides(
+                        f"Как получить артефакт {artifact} в Сокровищнице?",
+                        limit=8,
+                    )
+                    matching = [
+                        item for item in guides
+                        if "vampire_new_moon/artifacts_treasure_vault_community.md"
+                        in str(item.get("source") or "")
+                    ]
+                    self.assertTrue(matching, f"no Treasury guide retrieved for {artifact}")
+                    context = knowledge.format_guide_context(matching)
+                    self.assertIn(artifact.casefold(), context.casefold())
+                    self.assertIn(action.casefold(), context.casefold())
+                    self.assertIn(bonus.casefold(), context.casefold())
+                    self.assertIn("community", context.casefold())
+
             store.close()
 
 
