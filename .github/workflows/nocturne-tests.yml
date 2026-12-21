@@ -114,10 +114,10 @@ jobs:
         id: deploy-config
         shell: bash
         env:
-          VPS_HOST: \${{ secrets.NOCTURNE_VPS_HOST }}
-          VPS_USER: \${{ secrets.NOCTURNE_VPS_USER }}
-          VPS_SSH_KEY: \${{ secrets.NOCTURNE_VPS_SSH_KEY }}
-          VPS_KNOWN_HOSTS: \${{ secrets.NOCTURNE_VPS_KNOWN_HOSTS }}
+          VPS_HOST: ${{ secrets.NOCTURNE_VPS_HOST }}
+          VPS_USER: ${{ secrets.NOCTURNE_VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.NOCTURNE_VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.NOCTURNE_VPS_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           missing=()
@@ -125,14 +125,14 @@ jobs:
           [[ -n "$VPS_USER" ]] || missing+=("NOCTURNE_VPS_USER")
           [[ -n "$VPS_SSH_KEY" ]] || missing+=("NOCTURNE_VPS_SSH_KEY")
           [[ -n "$VPS_KNOWN_HOSTS" ]] || missing+=("NOCTURNE_VPS_KNOWN_HOSTS")
-          if (( \${#missing[@]} )); then
+          if (( ${#missing[@]} )); then
             echo "configured=false" >> "$GITHUB_OUTPUT"
             {
               echo "### VPS deployment not run"
-              echo "CI tests passed, but repository Actions secrets are missing: \${missing[*]}."
+              echo "CI tests passed, but repository Actions secrets are missing: ${missing[*]}."
               echo "Install the restricted VPS Actions access once, add all four secrets, then rerun this workflow."
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::warning::NOCTURNE VPS deployment skipped; missing Actions secrets: \${missing[*]}"
+            echo "::warning::NOCTURNE VPS deployment skipped; missing Actions secrets: ${missing[*]}"
             exit 0
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -141,8 +141,8 @@ jobs:
         if: steps.deploy-config.outputs.configured == 'true'
         shell: bash
         env:
-          VPS_SSH_KEY: \${{ secrets.NOCTURNE_VPS_SSH_KEY }}
-          VPS_KNOWN_HOSTS: \${{ secrets.NOCTURNE_VPS_KNOWN_HOSTS }}
+          VPS_SSH_KEY: ${{ secrets.NOCTURNE_VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.NOCTURNE_VPS_KNOWN_HOSTS }}
         run: |
           set -euo pipefail
           install -d -m 0700 "$HOME/.ssh"
@@ -155,9 +155,9 @@ jobs:
         if: steps.deploy-config.outputs.configured == 'true'
         shell: bash
         env:
-          VPS_HOST: \${{ secrets.NOCTURNE_VPS_HOST }}
-          VPS_USER: \${{ secrets.NOCTURNE_VPS_USER }}
-          RELEASE_SHA: \${{ github.sha }}
+          VPS_HOST: ${{ secrets.NOCTURNE_VPS_HOST }}
+          VPS_USER: ${{ secrets.NOCTURNE_VPS_USER }}
+          RELEASE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
