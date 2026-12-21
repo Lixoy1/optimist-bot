@@ -46,11 +46,11 @@ curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/noc
 Перед первым автоматическим релизом обнови только диспетчер принудительной SSH-команды. В Termius подключись к VPS под своим обычным администраторским пользователем и выполни:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/3d758928fdf4e691310733e4190a0a993cb004f4/ops/install_nocturne_existing_ssh_gateway.sh -o /tmp/install_nocturne_existing_ssh_gateway.sh
+curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/86883b236b5925cdcdbb5954d15b327566baf2b6/ops/install_nocturne_existing_ssh_gateway.sh -o /tmp/install_nocturne_existing_ssh_gateway.sh
 sudo bash /tmp/install_nocturne_existing_ssh_gateway.sh
 ```
 
-Установщик проверяет активность NOCTURNE, сохраняет резервную копию `authorized_keys`, оставляет прежний публичный ключ и его SSH-ограничения, заменяет только forced-command dispatcher и добавляет узкое правило sudoers для одного root-owned deploy-wrapper. Диагностические команды, резервное копирование SQLite и репетиция миграции продолжают работать через прежний helper.
+Установщик проверяет активность NOCTURNE и через `sshd -T -C` определяет фактические пути `AuthorizedKeysFile` для `nocturne-ops`. Он ищет старую NOCTURNE forced-command запись именно в этих файлах, сохраняет отдельные резервные копии, оставляет публичные ключи и все остальные SSH-ограничения без изменений, заменяет только dispatcher и добавляет узкое правило sudoers для одного root-owned deploy-wrapper. Если ключи берутся через внешний `AuthorizedKeysCommand`, путь неоднозначен или обнаружены разные старые команды, установщик безопасно останавливается без изменения key-файлов.
 
 Установщик не создаёт SSH-ключи, не читает и не выводит закрытый ключ, не меняет токены или env-файл, не трогает SQLite и не перезапускает NOCTURNE. Деплой допускает только SHA из текущей головы integration-ветки. Перед запуском контроллера шлюз независимо проверяет, что для того же SHA прошли тесты Python 3.11 и 3.12 в GitHub Actions.
 
@@ -60,7 +60,7 @@ sudo bash /tmp/install_nocturne_existing_ssh_gateway.sh
 
 1. запускает полный набор тестов на Python 3.11 и 3.12;
 2. проверяет существующие SSH Secrets и Repository variable;
-3. проверяет старый ограниченный SSH-шлюз;
+3. проверяет все три маркера динамического SHA-aware SSH-шлюза; если активен старый dispatcher, выполняет только read-only диагностику и блокирует деплой до исправления;
 4. передаёт команду `deploy-core-v2 <точный-40-символьный-SHA>`;
 5. сохраняет транзакционную установку: резервная копия базы, перенос runtime-данных, проверка целостности и настроек групп, smoke test, переключение systemd и автоматический rollback при ошибке.
 
