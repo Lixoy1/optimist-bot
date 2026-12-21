@@ -276,7 +276,7 @@ jobs:
             echo "::warning::Existing read-only diagnostics helper returned status ${diagnostics_status}."
           fi
 
-          python - "${RUNNER_TEMP}/nocturne-vps-preflight.json" <<'PY'
+          NOCTURNE_DIAGNOSTICS_RAW="${diagnostics}" python - "${RUNNER_TEMP}/nocturne-vps-preflight.json" "${diagnostics_status}" <<'PY'
           import json, os, re, sys
           raw = os.environ.get("NOCTURNE_DIAGNOSTICS_RAW", "")
           # Never publish a credential value, even if a diagnostic helper prints one.
@@ -311,8 +311,6 @@ jobs:
               handle.write("\n")
           print(json.dumps(report, ensure_ascii=False))
           PY
-        env:
-          NOCTURNE_DIAGNOSTICS_RAW: ${{ '' }}
       - name: Upload VPS preflight report
         if: always()
         uses: actions/upload-artifact@v4
