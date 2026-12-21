@@ -814,7 +814,7 @@ class GameKnowledge:
 
         # Treasury exhibits are a separate game system, not entries in the bag catalogue.
         # Returning an explicit guard is safer than offering unrelated item candidates.
-        if re.search(r"сокровищниц\\w*|музе\\w*|\\btreasury\\b", query_text, re.IGNORECASE):
+        if re.search(r"сокровищниц\w*|музе\w*|\btreasury\b", query_text, re.IGNORECASE):
             return (
                 "ОГРАНИЧЕНИЕ СПРАВОЧНИКА: экран Сокровищницы/Музея относится к отдельной "
                 "коллекционной системе, а не к сумке. Не сопоставляй экспонаты с items.json "
@@ -824,20 +824,20 @@ class GameKnowledge:
 
         all_categories = tuple(ITEM_CATEGORY_NAMES)
         category_patterns = {
-            "book": r"книг\\w*|\\bbooks?\\b",
-            "talent": r"свитк\\w*|рукопис\\w*|талант\\w*|\\bscrolls?\\b|\\bscripts?\\b",
-            "guild_exp": r"гильд\\w*|\\bguild\\w*|\\bгвг\\b|капитал\\w*",
-            "clothes": r"одежд\\w*|медал\\w*|кольц\\w*|плащ\\w*|наряд\\w*|\\bclothes\\b|\\boutfit\\w*",
-            "intimacy": r"близост\\w*|\\bintimac\\w*|подар\\w* близост\\w*",
-            "attraction": r"влечен\\w*|\\battraction\\b|подар\\w* влечен\\w*",
-            "skin": r"облик\\w*|скин\\w*|\\bskins?\\b|ткан\\w* обликов",
-            "league": r"лиг\\w*|\\bleague\\b|пропуск\\w* лиги",
-            "coins": r"жетон\\w*|монет\\w*|расходник\\w*|\\btokens?\\b|\\bcoins?\\b|печать\\w*",
+            "book": r"книг\w*|\bbooks?\b",
+            "talent": r"свитк\w*|рукопис\w*|талант\w*|\bscrolls?\b|\bscripts?\b",
+            "guild_exp": r"гильд\w*|\bguild\w*|\bгвг\b|капитал\w*",
+            "clothes": r"одежд\w*|медал\w*|кольц\w*|плащ\w*|наряд\w*|\bclothes\b|\boutfit\w*",
+            "intimacy": r"близост\w*|\bintimac\w*|подар\w* близост\w*",
+            "attraction": r"влечен\w*|\battraction\b|подар\w* влечен\w*",
+            "skin": r"облик\w*|скин\w*|\bskins?\b|ткан\w* обликов",
+            "league": r"лиг\w*|\bleague\b|пропуск\w* лиги",
+            "coins": r"жетон\w*|монет\w*|расходник\w*|\btokens?\b|\bcoins?\b|печать\w*",
         }
 
         # A broad bag/inventory request deliberately opens all catalogue categories.
         broad_inventory = bool(re.search(
-            r"сумк\\w*|инвентар\\w*|\\bbag\\b|\\binventory\\b|предмет\\w*|вещ\\w*",
+            r"сумк\w*|инвентар\w*|\bbag\b|\binventory\b|предмет\w*|вещ\w*",
             query_text,
             re.IGNORECASE,
         ))
@@ -934,7 +934,7 @@ class GameKnowledge:
                 "записей выбранных категорий. Не делай вывод, что отсутствующая в списке "
                 "позиция отсутствует в игре."
             )
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def find_entities_in_text(self, text: str, limit: int = 4) -> list[tuple[str, dict[str, Any]]]:
         """Resolve catalogue names in Russian case forms without guessing ambiguous matches."""
