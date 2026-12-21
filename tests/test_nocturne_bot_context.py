@@ -360,6 +360,72 @@ class GroupHistoryPolicyTests(unittest.TestCase):
             store.close()
 
 
+class CalendarDigestPresentationTests(unittest.TestCase):
+    def test_calendar_digest_separates_live_schedule_and_next_rotation_forecasts(self):
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+
+        now = datetime.now(ZoneInfo("Europe/Moscow"))
+        app = NocturneApplication.__new__(NocturneApplication)
+        app.store = SimpleNamespace(
+            list_game_calendar_items=lambda limit: [{
+                "title": "Ночной музей",
+                "item_type": "event",
+                "starts_at": (now - timedelta(hours=1)).isoformat(),
+                "ends_at": (now + timedelta(hours=2)).isoformat(),
+                "confidence": "confirmed",
+                "source_id": "gov_announcements",
+                "source_url": "https://t.me/gov_announcements/100",
+                "published_at": "2026-12-20T18:16:00+03:00",
+            }],
+            list_game_ranking_forecasts=lambda limit: [
+                {
+                    "source_id": "academy_vampires", "position": 1,
+                    "title": "Рост таланта + билет",
+                    "source_url": "https://t.me/academyvam/6176",
+                    "published_at": "2026-12-20T18:16:00+03:00",
+                },
+                {
+                    "source_id": "dampirology", "position": 1,
+                    "title": "Рост близости",
+                    "source_url": "https://t.me/dampirology/1174",
+                    "published_at": "2026-12-20T19:16:00+03:00",
+                },
+            ],
+            list_game_event_forecasts=lambda limit: [{
+                "source_id": "academy_vampires",
+                "title": "Властители Неба",
+                "expected_date": "2026-12-21",
+                "confidence": "community",
+                "source_url": "https://t.me/academyvam/6178",
+                "published_at": "2026-12-20T18:16:00+03:00",
+            }],
+        )
+
+        digest = app._calendar_update_digest_text()
+
+        self.assertIn("Календарь обновлён · единая сводка", digest)
+        self.assertIn("РАСПИСАНИЕ", digest)
+        self.assertIn("Идёт сейчас", digest)
+        self.assertIn("ПРОГНОЗ СЛЕДУЮЩЕЙ РОТАЦИИ", digest)
+        self.assertIn("не текущие рейтинги", digest)
+        self.assertIn("Академия Вампиров", digest)
+        self.assertIn("Дампирология", digest)
+        self.assertIn("ОЖИДАЕМЫЕ СОБЫТИЯ", digest)
+        self.assertIn("Властители Неба", digest)
+        self.assertIn("Опубликовано: 20.12.2026 18:16 МСК", digest)
+        self.assertIn("https://t.me/academyvam/6176", digest)
+
+    def test_calendar_publication_timestamp_is_rendered_in_moscow_time(self):
+        rendered = NocturneApplication._format_calendar_publication(
+            "2026-12-20T18:16:00+00:00"
+        )
+        self.assertEqual(rendered, "20.12.2026 21:16 МСК")
+
+        missing = NocturneApplication._format_calendar_publication(None)
+        self.assertEqual(missing, "дата публикации неизвестна")
+
+
 class PlayerContextFreshnessTests(unittest.TestCase):
     def test_dynamic_fields_are_marked_stale_after_24_hours(self):
         old = time.time() - 48 * 3600
