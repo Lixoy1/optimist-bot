@@ -35,6 +35,34 @@ COMMUNITY_CHANNELS = {
         source_type="ranking_forecast_channel",
         trust="medium_for_player_guides_low_for_future_predictions",
     ),
+    "draculachest": CommunityChannel(
+        username="draculachest",
+        source_id="dracula_chest",
+        title="Сундук Дракулы",
+        source_type="leak_community",
+        trust="low_unconfirmed_future_content",
+    ),
+    "gameofvampiresfan": CommunityChannel(
+        username="gameofvampiresfan",
+        source_id="game_vampires_news",
+        title="Наследие вампиров: Новости",
+        source_type="community_news_channel",
+        trust="medium_for_community_news",
+    ),
+    "fangameofvampires": CommunityChannel(
+        username="fangameofvampires",
+        source_id="fan_game_chat",
+        title="Фан-чат Наследия вампиров",
+        source_type="community_chat",
+        trust="low_user_generated_observations",
+    ),
+    "gameofvampirestwilight": CommunityChannel(
+        username="gameofvampirestwilight",
+        source_id="community_group",
+        title="Группа Наследия вампиров",
+        source_type="community_chat",
+        trust="low_user_generated_observations",
+    ),
     "gov_announcements": CommunityChannel(
         username="gov_announcements",
         source_id="gov_announcements",
@@ -46,7 +74,10 @@ COMMUNITY_CHANNELS = {
 
 
 
-PUBLIC_TELEGRAM_FEEDS = ("gov_announcements", "academyvam", "dampirology")
+PUBLIC_TELEGRAM_FEEDS = (
+    "gov_announcements", "academyvam", "dampirology", "draculachest",
+    "gameofvampiresfan", "fangameofvampires", "gameofvampirestwilight",
+)
 PUBLIC_FEED_MAX_BYTES = 2_000_000
 PUBLIC_FEED_MAX_POSTS = 30
 PUBLIC_FEED_USER_AGENT = (
@@ -330,7 +361,9 @@ GAME_RELEVANCE_RE = re.compile(
     r"фамильяр\w*|питом\w*|наследник\w*|арен\w*|конклав\w*|"
     r"нижн\w* мир|кровав\w* прилив|сокровищниц\w*|обновлени\w* игры|"
     r"маскарад\w*|близост\w*|влечени\w*|нектар\w*|летуч\w* мыш|"
-    r"бегемот\w*|банк\w*ет\w*|кров\w*|артефакт\w*)",
+    r"бегемот\w*|банк\w*ет\w*|кров\w*|артефакт\w*|"
+    r"нов\w* смотрител\w*|нов\w* питом\w*|нов\w* режим\w*|"
+    r"нов\w* механик\w*|нов\w* предмет\w*|нов\w* функция)",
     re.IGNORECASE,
 )
 FORECAST_RE = re.compile(
@@ -464,6 +497,8 @@ def is_game_relevant_post(text: str) -> bool:
 
 def classify_community_post(text: str, source_type: str) -> str:
     value = str(text or "")
+    if source_type == "leak_community":
+        return "community_leak"
     if source_type == "official_community":
         return "official_announcement"
     if FORECAST_RE.search(value):
@@ -619,6 +654,7 @@ def format_channel_candidate_body(candidate: dict[str, Any], summary: str) -> st
         "community_game_update": "Новость/обновление сообщества",
         "community_player_guide": "Совет или гайд игрока",
         "community_observation": "Наблюдение сообщества",
+        "community_leak": "Неподтверждённая утечка / слух",
     }
     summary_text = re.sub(r"\s+", " ", str(summary or "")).strip()
     if not summary_text:
