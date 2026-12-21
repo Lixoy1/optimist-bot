@@ -253,10 +253,14 @@ class EasterEggTests(unittest.TestCase):
         self.assertIsNotNone(reaction)
         self.assertEqual(reaction.category, "father")
         self.assertIn("Оптимист", reaction.phrase)
-        self.assertIn("Василий Лиховидов", reaction.phrase)
-        self.assertIn("поэт", reaction.phrase)
-        self.assertIn("музыкант", reaction.phrase)
+        self.assertNotIn("Василий", reaction.phrase)
+        self.assertNotIn("Лиховидов", reaction.phrase)
+        self.assertIn("вампирского безумца", reaction.phrase)
+        self.assertIn("хорошей памятью", reaction.phrase)
+        self.assertIn("вложил в меня характер", reaction.phrase)
         self.assertIn("Optimist Noir", reaction.phrase)
+        self.assertIn("Омут", reaction.phrase)
+        self.assertIn("тыкву", reaction.phrase)
         self.assertIn("Яндекс Музыке", reaction.phrase)
         self.assertIn("music.yandex.ru/search", reaction.phrase)
 
@@ -264,6 +268,8 @@ class EasterEggTests(unittest.TestCase):
         result = self.engine.maybe_react("Ну Вася опять что-то придумал", now=1000, user_id=77)
         self.assertIsNotNone(result)
         self.assertEqual(result.category, "creator")
+        self.assertIn("Оптимист", result.phrase)
+        self.assertNotIn("Василий", result.phrase)
 
     def test_flirt_and_dark_romance_cues(self):
         result = self.engine.maybe_react("Ты читала дарк-романы?", now=1000, user_id=77)
