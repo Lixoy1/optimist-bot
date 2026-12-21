@@ -268,6 +268,44 @@ class CommunityFeedTests(unittest.TestCase):
         self.assertIn(published.isoformat(), body)
         self.assertIn(edited.isoformat(), body)
 
+
+    def test_broadcast_key_deduplicates_same_event_across_different_sources(self):
+        official = {
+            "category": "official_announcement",
+            "title": "Событие «Ночной музей»",
+            "text": "Ночной музей стартует 21.12.2026 07:00 – 23.12.2026 22:00",
+        }
+        community = {
+            "category": "community_game_update",
+            "title": "Ночной музей",
+            "text": "Ночной музей стартует 21.12.2026 07:00 – 23.12.2026 22:00",
+        }
+        window = [{
+            "title": "Ночной музей",
+            "starts_at": "2026-12-21T07:00:00+03:00",
+            "ends_at": "2026-12-23T22:00:00+03:00",
+        }]
+        self.assertEqual(
+            build_community_broadcast_key(official, calendar_items=window),
+            build_community_broadcast_key(community, calendar_items=window),
+        )
+
+    def test_broadcast_key_keeps_distinct_game_updates_separate(self):
+        first = {
+            "category": "community_game_update",
+            "title": "Новости игры",
+            "text": "Добавлена новая система питомцев и их развитие.",
+        }
+        second = {
+            "category": "community_game_update",
+            "title": "Новости игры",
+            "text": "Изменена система рыбалки и награды за улов.",
+        }
+        self.assertNotEqual(
+            build_community_broadcast_key(first, summary="Обновление питомцев"),
+            build_community_broadcast_key(second, summary="Изменения рыбалки"),
+        )
+
     def test_candidate_body_is_a_short_paraphrase_and_does_not_promote_forecasts(self):
         candidate = build_channel_post_candidate(
             username="dampirology",
