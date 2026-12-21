@@ -34,6 +34,15 @@ SYSTEMD_RUN = Path("/usr/bin/systemd-run")
 SYSTEMCTL = Path("/usr/bin/systemctl")
 GIT = Path("/usr/bin/git")
 FALLBACK_PYTHON = Path("/usr/bin/python3.12")
+CURRENT_STAGE = "startup"
+CURRENT_DETAIL = "none"
+
+
+def _set_stage(stage: str, detail: str = "none") -> None:
+    """Expose only fixed, non-sensitive diagnostic labels in the helper stderr."""
+    global CURRENT_STAGE, CURRENT_DETAIL
+    CURRENT_STAGE = re.sub(r"[^a-z0-9_-]", "", str(stage).casefold())[:48] or "unknown"
+    CURRENT_DETAIL = re.sub(r"[^a-z0-9_-]", "", str(detail).casefold())[:64] or "none"
 
 ENV_OVERRIDES = {
     "NOCTURNE_BOT_TOKEN": DUMMY_TELEGRAM_TOKEN,
@@ -307,6 +316,7 @@ def _write_archive(files: dict[str, bytes]) -> None:
 
 
 def run_qa() -> int:
+    _set_stage("preflight")
     if os.geteuid() != 0:
         raise QaError("The fixed QA helper must be invoked through its restricted sudo rule.")
     if LOCK_PATH.parent.is_symlink() or not LOCK_PATH.parent.is_dir():
@@ -319,6 +329,7 @@ def run_qa() -> int:
         raise QaError("Another NOCTURNE player-answer QA run is already active.") from exc
     if not SYSTEMD_RUN.is_file() or not SYSTEMCTL.is_file():
         raise QaError("Required systemd tools are unavailable.")
+    _set_stage("check-live-service")
     active = _run_checked([str(SYSTEMCTL), "is-active", SERVICE_UNIT])
     if active != "active":
         raise QaError("The live NOCTURNE service is not active; QA was not started.")
@@ -330,14 +341,17 @@ def run_qa() -> int:
     if account.pw_uid == 0:
         raise QaError("The QA process must not run as root.")
 
+    _set_stage("resolve-runtime")
     pid_text = _run_checked([
         str(SYSTEMCTL), "show", SERVICE_UNIT, "--property=MainPID", "--value",
     ])
     if not pid_text.isdigit() or int(pid_text) <= 1:
         raise QaError("The live NOCTURNE process ID could not be verified.")
     python = production_python(int(pid_text))
+    _set_stage("read-service-environment")
     env_files = active_environment_files()
 
+    _set_stage("create-isolated-workspace")
     TEMP_PARENT.mkdir(parents=True, exist_ok=True)
     if TEMP_PARENT.is_symlink():
         raise QaError("The temporary workspace parent is unsafe.")
@@ -349,11 +363,13 @@ def run_qa() -> int:
     config_dir.mkdir(mode=0o700)
 
     try:
+        _set_stage("clone-pinned-source")
         workspace = run_root / "source"
         workspace.mkdir(mode=0o700)
         os.chown(workspace, account.pw_uid, account.pw_gid)
         clone_pinned_source(workspace, account)
 
+        _set_stage("prepare-isolated-environment")
         runner_temp = run_root / "runner"
         runner_temp.mkdir(mode=0o700)
         os.chown(runner_temp, account.pw_uid, account.pw_gid)
@@ -374,6 +390,7 @@ def run_qa() -> int:
             config_dir / "qa-environment-overrides.conf", overrides
         )
 
+        _set_stage("generate-real-answers")
         generation = systemd_run(
             python=python,
             workspace=workspace,
@@ -389,14 +406,27 @@ def run_qa() -> int:
             timeout=1200,
         )
         if generation.returncode:
+            detail = f"generator-exit-{generation.returncode}"
+            if generation_path.is_file():
+                try:
+                    failure_report = json.loads(generation_path.read_text(encoding="utf-8"))
+                    error_type = str(failure_report.get("error_type") or "unknown").casefold()
+                    safe_type = re.sub(r"[^a-z0-9_-]", "", error_type)[:32] or "unknown"
+                    detail = f"{detail}-{safe_type}"
+                except (OSError, UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+                    detail = f"{detail}-no-report"
+            _set_stage("generate-real-answers", detail)
             raise QaError(f"The isolated QA generator exited with status {generation.returncode}.")
         if not generation_path.is_file() or not answers.is_file():
             raise QaError("The isolated QA generator did not produce its report and answer sample.")
 
+        _set_stage("validate-generation-report")
         generation_raw = json.loads(generation_path.read_text(encoding="utf-8"))
         if generation_raw.get("status") != "generated":
-            error_type = str(generation_raw.get("error_type") or "unknown")
-            raise QaError(f"The isolated QA generator reported status '{error_type}'.")
+            error_type = str(generation_raw.get("error_type") or "unknown").casefold()
+            safe_type = re.sub(r"[^a-z0-9_-]", "", error_type)[:32] or "unknown"
+            _set_stage("validate-generation-report", safe_type)
+            raise QaError("The isolated QA generator did not report a generated status.")
         if (
             generation_raw.get("telegram_api_used") is not False
             or generation_raw.get("production_database_used") is not False
@@ -409,13 +439,14 @@ def run_qa() -> int:
         scenario_rows = generation_raw.get("scenarios")
         if not isinstance(scenario_rows, list) or not scenario_rows:
             raise QaError("The QA generator did not report any executed scenarios.")
-        if any(
-            str(item.get("provider") or "").casefold() != "deepseek"
-            or not item.get("answer_captured")
-            for item in scenario_rows
-        ):
-            raise QaError("At least one scenario did not return an answer through DeepSeek.")
+        if any(str(item.get("provider") or "").casefold() != "deepseek" for item in scenario_rows):
+            _set_stage("validate-generation-report", "provider-mismatch")
+            raise QaError("At least one scenario did not use the required provider.")
+        if any(not item.get("answer_captured") for item in scenario_rows):
+            _set_stage("validate-generation-report", "empty-answer")
+            raise QaError("At least one scenario did not return a textual answer.")
 
+        _set_stage("evaluate-answers")
         evaluation = systemd_run(
             python=python,
             workspace=workspace,
@@ -432,6 +463,7 @@ def run_qa() -> int:
         )
         if evaluation.returncode not in (0, 1) or not evaluation_path.is_file():
             raise QaError("The deterministic answer evaluation did not produce a valid report.")
+        _set_stage("build-result-archive")
         evaluation_raw = json.loads(evaluation_path.read_text(encoding="utf-8"))
         generation_public = _public_generation_report(generation_raw)
         manifest = {
@@ -474,7 +506,12 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         # Never echo exception text, process output, environment values, or API credentials.
         code = type(exc).__name__
-        print(f"NOCTURNE_PLAYER_QA_ERROR={code}", file=sys.stderr)
+        stage = CURRENT_STAGE
+        detail = CURRENT_DETAIL
+        print(
+            f"NOCTURNE_PLAYER_QA_ERROR={code} STAGE={stage} DETAIL={detail}",
+            file=sys.stderr,
+        )
         return 1
 
 
