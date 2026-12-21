@@ -272,6 +272,19 @@ class CommunityFeedTests(unittest.TestCase):
 
 
 
+
+    def test_new_mechanic_and_feature_launch_posts_are_classified_as_updates(self):
+        for text in (
+            "Добавлена новая система фамильяров.",
+            "Появился новый режим исследования.",
+            "Открыт доступ к новой функции.",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(
+                    classify_community_post(text, "community_channel"),
+                    "community_game_update",
+                )
+
     def test_only_recent_posts_are_eligible_for_group_broadcast(self):
         now = datetime.fromisoformat("2026-12-21T06:00:00+03:00")
         self.assertTrue(is_recent_community_post({
