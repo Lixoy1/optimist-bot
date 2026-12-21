@@ -542,7 +542,6 @@ def build_community_broadcast_key(
     summary: str = "",
 ) -> str:
     """Build a stable cross-channel identity for a rewritten news/event broadcast."""
-    category = str(candidate.get("category") or "community_observation")
     normalized_title = re.sub(
         r"[^a-zа-яё0-9]+", " ",
         str(candidate.get("title") or "").casefold(),
@@ -563,12 +562,16 @@ def build_community_broadcast_key(
         )
         for item in (event_forecasts or [])
     )
-    # For ordinary updates, include the paraphrase so two distinct updates with
-    # a generic heading such as "Новости" do not suppress each other.
-    summary_identity = ""
-    if not calendar_identity and not forecast_identity:
-        summary_identity = re.sub(r"\s+", " ", str(summary or "").casefold()).strip()[:360]
-    identity = repr((category, normalized_title, calendar_identity, forecast_identity, summary_identity))
+    # Event identity deliberately ignores source/category so the same event
+    # copied by an official and a community channel is delivered only once.
+    if calendar_identity or forecast_identity:
+        identity = repr(("event", calendar_identity, forecast_identity))
+    else:
+        # Use normalized source text rather than AI output: paraphrases can vary
+        # between runs, while copied announcements across channels should match.
+        original = re.sub(r"\s+", " ", str(candidate.get("text") or "").casefold()).strip()
+        original_identity = re.sub(r"[^a-zа-яё0-9 ]+", " ", original)[:900]
+        identity = repr((str(candidate.get("category") or ""), normalized_title, original_identity))
     return hashlib.sha256(identity.encode("utf-8")).hexdigest()
 
 
