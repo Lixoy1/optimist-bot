@@ -68,3 +68,5 @@ Read-only preflight через текущий ограниченный SSH-шл�
 ## Границы
 
 Проверка не вызывает LLM, не подключается к Telegram, не читает игровую базу пользователя и не меняет VPS. Она принимает JSONL с уже полученными ответами. Так можно повторять оценку без API-расходов и без риска задеть работающий сервис.
+
+Operational note (2026-12-21): the restricted VPS QA helper reports a non-sensitive stage and error category on failure. The helper is installed separately from the live bot and runs the pinned QA source in an isolated transient systemd unit.
