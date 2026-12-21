@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SOURCE_REF="511d17ce41a6445467ed53e3e9c490efd6bb724d"
+SOURCE_REF="b89b01cc59efc21aa27db62142b46855ded494cd"
 RAW_BASE="https://raw.githubusercontent.com/Lixoy1/optimist-bot/${SOURCE_REF}"
 OPS_USER="nocturne-ops"
 LIB_DIR="/usr/local/lib/nocturne-actions"
 GATEWAY_PATH="${LIB_DIR}/nocturne_ops_gateway.py"
 DEPLOY_PATH="/usr/local/sbin/nocturne-deploy-v2"
+PLAYER_QA_PATH="/usr/local/sbin/nocturne-player-answer-qa"
+PLAYER_QA_SUDOERS="/etc/sudoers.d/nocturne-player-answer-qa"
 SUDOERS_PATH="/etc/sudoers.d/nocturne-deploy-v2"
 LEGACY_CONFIG="${LIB_DIR}/legacy_gateway.json"
 
@@ -33,26 +35,36 @@ trap cleanup EXIT
 log "Downloading the restricted gateway components from the prepared Git branch"
 curl --fail --silent --show-error --location --retry 3 "${RAW_BASE}/ops/nocturne_ops_gateway.py" -o "${TMP_DIR}/nocturne_ops_gateway.py"
 curl --fail --silent --show-error --location --retry 3 "${RAW_BASE}/ops/nocturne_deploy_v2.sh" -o "${TMP_DIR}/nocturne_deploy_v2.sh"
-[[ -s "${TMP_DIR}/nocturne_ops_gateway.py" && -s "${TMP_DIR}/nocturne_deploy_v2.sh" ]] || die "A gateway component download is empty."
-/usr/bin/python3.12 -m py_compile "${TMP_DIR}/nocturne_ops_gateway.py"
+curl --fail --silent --show-error --location --retry 3 "${RAW_BASE}/ops/nocturne_player_answer_qa.py" -o "${TMP_DIR}/nocturne_player_answer_qa.py"
+[[ -s "${TMP_DIR}/nocturne_ops_gateway.py" && -s "${TMP_DIR}/nocturne_deploy_v2.sh" && -s "${TMP_DIR}/nocturne_player_answer_qa.py" ]] || die "A gateway component download is empty."
+/usr/bin/python3.12 -m py_compile "${TMP_DIR}/nocturne_ops_gateway.py" "${TMP_DIR}/nocturne_player_answer_qa.py"
+/usr/bin/python3.12 "${TMP_DIR}/nocturne_player_answer_qa.py" --self-test | grep -Fxq "NOCTURNE_PLAYER_QA_HELPER=ready"
 bash -n "${TMP_DIR}/nocturne_deploy_v2.sh"
 
 log "Installing root-owned gateway files without touching the running bot"
 install -d -o root -g root -m 0755 "${LIB_DIR}"
 install -o root -g root -m 0755 "${TMP_DIR}/nocturne_ops_gateway.py" "${GATEWAY_PATH}"
 install -o root -g root -m 0755 "${TMP_DIR}/nocturne_deploy_v2.sh" "${DEPLOY_PATH}"
+install -o root -g root -m 0755 "${TMP_DIR}/nocturne_player_answer_qa.py" "${PLAYER_QA_PATH}"
 
 GATEWAY_SELFTEST="$(SSH_ORIGINAL_COMMAND=ssh-gateway-check /usr/bin/python3.12 "${GATEWAY_PATH}")"
 printf '%s\n' "${GATEWAY_SELFTEST}"
 grep -Fxq "NOCTURNE_SSH_GATEWAY=ready" <<< "${GATEWAY_SELFTEST}" || die "Local gateway self-test failed."
 grep -Fxq "FORCED_COMMAND_DISPATCH=verified" <<< "${GATEWAY_SELFTEST}" || die "Local forced-command self-test failed."
 grep -Fxq "DYNAMIC_RELEASE_SHA=enabled" <<< "${GATEWAY_SELFTEST}" || die "Local dynamic SHA self-test failed."
+grep -Fxq "PLAYER_QA=enabled" <<< "${GATEWAY_SELFTEST}" || die "Local player-answer QA gateway self-test failed."
 
 SUDOERS_TMP="${TMP_DIR}/nocturne-deploy-v2.sudoers"
 printf '%s ALL=(root) NOPASSWD: %s *\n' "${OPS_USER}" "${DEPLOY_PATH}" > "${SUDOERS_TMP}"
 visudo -cf "${SUDOERS_TMP}" >/dev/null || die "The restricted deploy sudoers rule failed validation."
 install -o root -g root -m 0440 "${SUDOERS_TMP}" "${SUDOERS_PATH}"
 visudo -cf "${SUDOERS_PATH}" >/dev/null || die "The installed deploy sudoers rule failed validation."
+
+PLAYER_QA_SUDOERS_TMP="${TMP_DIR}/nocturne-player-answer-qa.sudoers"
+printf '%s ALL=(root) NOPASSWD: %s\\n' "${OPS_USER}" "${PLAYER_QA_PATH}" > "${PLAYER_QA_SUDOERS_TMP}"
+visudo -cf "${PLAYER_QA_SUDOERS_TMP}" >/dev/null || die "The fixed player-answer QA sudoers rule failed validation."
+install -o root -g root -m 0440 "${PLAYER_QA_SUDOERS_TMP}" "${PLAYER_QA_SUDOERS}"
+visudo -cf "${PLAYER_QA_SUDOERS}" >/dev/null || die "The installed player-answer QA sudoers rule failed validation."
 
 log "Resolving the effective OpenSSH AuthorizedKeysFile paths and preserving existing key restrictions"
 /usr/bin/python3.12 - "${OPS_HOME}" "${OPS_USER}" "${LEGACY_CONFIG}" "${GATEWAY_PATH}" "${SSHD_BIN}" <<'PY'
