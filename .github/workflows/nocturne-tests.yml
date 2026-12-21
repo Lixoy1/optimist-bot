@@ -159,6 +159,7 @@ jobs:
           grep -Fxq "NOCTURNE_SSH_GATEWAY=ready" <<< "${gateway}"
           grep -Fxq "FORCED_COMMAND_DISPATCH=verified" <<< "${gateway}"
           grep -Fxq "DYNAMIC_RELEASE_SHA=enabled" <<< "${gateway}"
+          grep -Fxq "PLAYER_QA=enabled" <<< "${gateway}"
           echo "NOCTURNE restricted SSH gateway: verified"
 
           set +e
