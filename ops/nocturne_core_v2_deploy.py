@@ -435,11 +435,32 @@ def install_release(service_gid: int) -> Path:
         raise
 
 
-def smoke_test_runtime(release: Path, runtime_data: Path, service_uid: int, service_gid: int) -> dict:
+def smoke_test_runtime(
+    release: Path,
+    runtime_data: Path,
+    service_uid: int,
+    service_gid: int,
+    database_snapshot: Path,
+) -> dict:
+    """Exercise the new runtime on a disposable copy, never on the live database."""
     assets = ASSETS_DIR
     assets.mkdir(parents=True, exist_ok=True)
     os.chown(assets, service_uid, service_gid)
-    program = r'''
+    if database_snapshot.is_symlink() or not database_snapshot.is_file():
+        raise DeployError("Pre-deploy database snapshot is missing or unsafe.")
+
+    # SQLiteStore enables WAL and runs CREATE TABLE IF NOT EXISTS during construction.
+    # Give it a disposable, service-owned copy of the pre-deploy backup instead of LIVE_DB.
+    with tempfile.TemporaryDirectory(prefix=".nocturne-smoke-", dir=LIVE_DB.parent) as temp_dir:
+        smoke_root = Path(temp_dir)
+        os.chown(smoke_root, service_uid, service_gid)
+        os.chmod(smoke_root, 0o700)
+        smoke_database = smoke_root / "nocturne-smoke.sqlite3"
+        shutil.copy2(database_snapshot, smoke_database)
+        os.chown(smoke_database, service_uid, service_gid)
+        os.chmod(smoke_database, 0o600)
+
+        program = r'''
 import json, sqlite3, sys
 from pathlib import Path
 from nocturne.store import SQLiteStore
@@ -468,27 +489,27 @@ try:
 finally:
     store.close()
 '''
-    env = {
-        "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-        "LC_ALL": "C", "PYTHONPATH": str(release), "PYTHONDONTWRITEBYTECODE": "1",
-        "PYTHONNOUSERSITE": "1",
-    }
-    output = run([
-        str(RUNUSER), "-u", SERVICE_USER, "--",
-        "/usr/bin/env",
-        "PYTHONPATH=" + str(release),
-        "PYTHONDONTWRITEBYTECODE=1",
-        "PYTHONNOUSERSITE=1",
-        str(release / ".venv" / "bin" / "python"), "-c", program,
-        str(LIVE_DB), str(runtime_data), str(assets),
-    ], timeout=240, env=env, label="new runtime compatibility smoke test")
-    try:
-        report = json.loads(output.splitlines()[-1])
-    except (json.JSONDecodeError, IndexError) as exc:
-        raise DeployError("Runtime smoke test did not return valid JSON.") from exc
-    if report.get("schema_version") != 7 or not report.get("core_v2_query_ok"):
-        raise DeployError("New runtime compatibility smoke test failed acceptance criteria.")
-    return report
+        env = {
+            "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "LC_ALL": "C", "PYTHONPATH": str(release), "PYTHONDONTWRITEBYTECODE": "1",
+            "PYTHONNOUSERSITE": "1",
+        }
+        output = run([
+            str(RUNUSER), "-u", SERVICE_USER, "--",
+            "/usr/bin/env",
+            "PYTHONPATH=" + str(release),
+            "PYTHONDONTWRITEBYTECODE=1",
+            "PYTHONNOUSERSITE=1",
+            str(release / ".venv" / "bin" / "python"), "-c", program,
+            str(smoke_database), str(runtime_data), str(assets),
+        ], timeout=240, env=env, label="new runtime compatibility smoke test on isolated database copy")
+        try:
+            report = json.loads(output.splitlines()[-1])
+        except (json.JSONDecodeError, IndexError) as exc:
+            raise DeployError("Runtime smoke test did not return valid JSON.") from exc
+        if report.get("schema_version") != 7 or not report.get("core_v2_query_ok"):
+            raise DeployError("New runtime compatibility smoke test failed acceptance criteria.")
+        return report
 
 
 def run_import_pipeline(release: Path, runtime_data: Path, backup: Path) -> dict:
@@ -981,7 +1002,9 @@ def deploy_existing_core_v2_runtime(
         before_verify = verify_core_v2_database(release)
         if int(before_verify.get("schema_version", 0)) != 7:
             raise DeployError("Existing Core v2 database schema is not version 7.")
-        smoke = smoke_test_runtime(release, runtime_data, service_account.pw_uid, service_account.pw_gid)
+        smoke = smoke_test_runtime(
+            release, runtime_data, service_account.pw_uid, service_account.pw_gid, database_backup
+        )
         smoke_schema, smoke_counts, smoke_groups = read_database_snapshot()
         if (
             smoke_schema != old_schema
