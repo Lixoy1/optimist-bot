@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 
-_NUMBER_RE = re.compile(r"(?<![\\w])\\d+(?:[.,]\\d+)*(?:%|％)?")
+_NUMBER_RE = re.compile(r"(?<![\w])\d+(?:[.,]\d+)*(?:\s\d{3})*(?:%|％)?")
 _BOILERPLATE_OPENINGS = (
     "давай разберем",
     "давай разберём",
@@ -28,7 +28,7 @@ _BOILERPLATE_OPENINGS = (
 
 
 def _normalize(value: Any) -> str:
-    return re.sub(r"\\s+", " ", str(value or "").casefold().replace("ё", "е")).strip()
+    return re.sub(r"\s+", " ", str(value or "").casefold().replace("ё", "е")).strip()
 
 
 def _contains_any(text: str, phrases: Sequence[str]) -> bool:
@@ -235,7 +235,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for issue in detail["issues"]:
                 print(f"     - {dimension}: {issue}")
     print(
-        f"\\nИТОГ: {report['passed_cases']}/{report['answered_cases']} пройдено; "
+        f"\nИТОГ: {report['passed_cases']}/{report['answered_cases']} пройдено; "
         f"средний балл {report['average_score']}/100."
     )
     if report["missing_case_ids"]:
@@ -246,7 +246,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.json_output:
         args.json_output.parent.mkdir(parents=True, exist_ok=True)
         args.json_output.write_text(
-            json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
     return 0 if report["passed"] else 1
