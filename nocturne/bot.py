@@ -2393,9 +2393,6 @@ class NocturneApplication:
                 if item.get("confidence") == "forecast":
                     state = "🔮 Прогнозное окно сейчас" if start <= now <= end else "🔮 Окно по прогнозу"
                 else:
-                    if item.get("confidence") == "forecast":
-                    state = "🔮 Прогнозное окно сейчас" if start <= now <= end else "🔮 Окно по прогнозу"
-                else:
                     state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
                 kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
                 if str(item.get("source_id") or "").startswith("in_game_ui_screenshot"):
@@ -2534,7 +2531,10 @@ class NocturneApplication:
             for item in items[:8]:
                 start = datetime.fromisoformat(str(item["starts_at"])).astimezone(tz)
                 end = datetime.fromisoformat(str(item["ends_at"])).astimezone(tz)
-                state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
+                if item.get("confidence") == "forecast":
+                    state = "🔮 Прогнозное окно сейчас" if start <= now <= end else "🔮 Окно по прогнозу"
+                else:
+                    state = "🟢 Идёт сейчас" if start <= now <= end else "🕒 Предстоящее"
                 kind = "Рейтинг" if item.get("item_type") == "ranking" else "Событие"
                 confidence = {
                     "confirmed": "официальное объявление",
