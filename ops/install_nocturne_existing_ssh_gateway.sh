@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SOURCE_REF="2d10d008e580fed1f3104c8774adf8499826e0ef"
+SOURCE_REF="511d17ce41a6445467ed53e3e9c490efd6bb724d"
 RAW_BASE="https://raw.githubusercontent.com/Lixoy1/optimist-bot/${SOURCE_REF}"
 OPS_USER="nocturne-ops"
 LIB_DIR="/usr/local/lib/nocturne-actions"
@@ -59,6 +59,7 @@ log "Resolving the effective OpenSSH AuthorizedKeysFile paths and preserving exi
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import pwd
@@ -144,6 +145,8 @@ if not existing_files:
     )
 
 option_pattern = re.compile(r'(^|,)command="((?:\\.|[^"])*)"')
+profile_pattern = re.compile(r"--profile=([0-9a-f]{16})\Z")
+
 
 def decode_option(value: str) -> str:
     decoded: list[str] = []
@@ -157,8 +160,14 @@ def decode_option(value: str) -> str:
             position += 1
     return "".join(decoded)
 
-records: list[tuple[Path, int, re.Match[str], list[str]]] = []
-current_gateway_entries: list[Path] = []
+
+def profile_for(argv: list[str]) -> str:
+    canonical = json.dumps(argv, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:16]
+
+
+records: list[tuple[Path, int, re.Match[str], list[str], str]] = []
+dynamic_records: list[tuple[Path, int, re.Match[str], str | None]] = []
 for path in existing_files:
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     for index, line in enumerate(lines):
@@ -166,9 +175,26 @@ for path in existing_files:
         if not match:
             continue
         command = decode_option(match.group(2))
+
         if command == gateway_path:
-            current_gateway_entries.append(path)
+            dynamic_records.append((path, index, match, None))
             continue
+        if command.startswith(gateway_path + " "):
+            try:
+                dynamic_argv = shlex.split(command)
+            except ValueError as exc:
+                raise SystemExit(
+                    f"Cannot parse an existing dynamic gateway command in {path}: "
+                    + type(exc).__name__
+                )
+            if len(dynamic_argv) != 2 or dynamic_argv[0] != gateway_path:
+                raise SystemExit(f"Unexpected dynamic gateway arguments in {path}.")
+            profile_match = profile_pattern.fullmatch(dynamic_argv[1])
+            if not profile_match:
+                raise SystemExit(f"Invalid dynamic gateway profile in {path}.")
+            dynamic_records.append((path, index, match, profile_match.group(1)))
+            continue
+
         try:
             argv = shlex.split(command)
         except ValueError as exc:
@@ -178,66 +204,116 @@ for path in existing_files:
                     + type(exc).__name__
                 )
             continue
+
         if argv and any(
             "nocturne" in item.lower() and "ops" in item.lower()
             for item in argv
         ):
-            records.append((path, index, match, argv))
+            records.append((path, index, match, argv, profile_for(argv)))
 
-if not records:
-    if current_gateway_entries:
-        if not config_path.is_file():
-            raise SystemExit(
-                "The dynamic gateway is present in the effective AuthorizedKeysFile, "
-                "but its legacy diagnostics configuration is missing."
-            )
-        print("Dynamic gateway already exists in the effective AuthorizedKeysFile paths.")
-        print("No authorized_keys changes were needed.")
-        raise SystemExit(0)
-
+if not records and not dynamic_records:
     command_provider = settings.get("authorizedkeyscommand", "none")
     raise SystemExit(
-        "No legacy NOCTURNE forced-command entry was found in the effective "
+        "No NOCTURNE forced-command entry was found in the effective "
         "AuthorizedKeysFile paths. "
         f"AuthorizedKeysCommand={command_provider!r}. "
-        "The key may be supplied by AuthorizedKeysCommand or an address-specific Match rule. "
         "No keys or server access settings were changed."
     )
 
-commands = {tuple(argv) for _, _, _, argv in records}
-if len(commands) != 1:
-    raise SystemExit(
-        "Multiple different NOCTURNE forced commands were found across active "
-        "AuthorizedKeysFile paths. Refusing an ambiguous update; no key was changed."
-    )
-legacy_argv = list(next(iter(commands)))
-
+# Keep a profile-specific legacy dispatcher for each distinct old command.
+profiles: dict[str, list[str]] = {}
 if config_path.exists():
     try:
         saved = json.loads(config_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, TypeError) as exc:
         raise SystemExit("Existing legacy gateway config is unreadable: " + type(exc).__name__)
-    if saved.get("legacy_argv") != legacy_argv:
-        raise SystemExit(
-            "The saved legacy diagnostics command differs from the active SSH key entry. "
-            "Refusing to overwrite the existing config."
-        )
-else:
-    config_path.write_text(
-        json.dumps({"legacy_argv": legacy_argv}, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    os.chown(config_path, 0, 0)
-    os.chmod(config_path, 0o644)
+    if not isinstance(saved, dict):
+        raise SystemExit("Existing legacy gateway config has an invalid structure.")
+    saved_profiles = saved.get("legacy_argv_by_profile", {})
+    if saved_profiles:
+        if not isinstance(saved_profiles, dict):
+            raise SystemExit("Existing legacy profile map is invalid.")
+        for profile, argv in saved_profiles.items():
+            if not re.fullmatch(r"[0-9a-f]{16}", str(profile)):
+                raise SystemExit("Existing legacy profile identifier is invalid.")
+            if (
+                not isinstance(argv, list)
+                or not argv
+                or not all(isinstance(item, str) and item for item in argv)
+            ):
+                raise SystemExit("Existing legacy profile command is invalid.")
+            profiles[str(profile)] = argv
+    legacy_argv = saved.get("legacy_argv")
+    if legacy_argv is not None:
+        if (
+            not isinstance(legacy_argv, list)
+            or not legacy_argv
+            or not all(isinstance(item, str) and item for item in legacy_argv)
+        ):
+            raise SystemExit("Existing legacy diagnostic command is invalid.")
+        legacy_profile = profile_for(legacy_argv)
+        profiles.setdefault(legacy_profile, legacy_argv)
 
-# Build complete replacements first, then back up every affected file before changing any.
+for _, _, _, argv, profile in records:
+    existing = profiles.get(profile)
+    if existing is not None and existing != argv:
+        raise SystemExit("Legacy profile hash collision or mismatched saved command.")
+    profiles[profile] = argv
+
+for _, _, _, profile in dynamic_records:
+    if profile is not None and profile not in profiles:
+        raise SystemExit(
+            "An active dynamic gateway profile has no matching saved legacy command. "
+            "Refusing to guess which diagnostic helper belongs to that key."
+        )
+
+if any(profile is None for _, _, _, profile in dynamic_records):
+    if len(profiles) != 1:
+        raise SystemExit(
+            "An unprofiled dynamic gateway entry exists alongside multiple legacy commands. "
+            "A manual key-to-profile mapping is required; no key was changed."
+        )
+    selected_profile = next(iter(profiles))
+    dynamic_records = [
+        (path, index, match, selected_profile if profile is None else profile)
+        for path, index, match, profile in dynamic_records
+    ]
+
+if not profiles:
+    raise SystemExit("No legacy diagnostic profiles were resolved; refusing to alter SSH keys.")
+
+# Persist the complete profile map atomically. The file contains executable paths only,
+# is root-owned, and is readable but not writable by the restricted account.
+config_payload = {
+    "legacy_argv_by_profile": profiles,
+    "updated_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+}
+config_path.parent.mkdir(parents=True, exist_ok=True)
+fd, config_tmp = tempfile.mkstemp(prefix=".legacy_gateway.", dir=config_path.parent)
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        json.dump(config_payload, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.chown(config_tmp, 0, 0)
+    os.chmod(config_tmp, 0o644)
+    os.replace(config_tmp, config_path)
+except Exception:
+    try:
+        os.unlink(config_tmp)
+    except OSError:
+        pass
+    raise
+
+# Replace each old entry with the same gateway binary but its own immutable profile ID.
 changes: dict[Path, list[str]] = {}
 for path in {record[0] for record in records}:
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-    for record_path, index, match, _ in records:
+    for record_path, index, match, _, profile in records:
         if record_path != path:
             continue
-        replacement = match.group(1) + 'command="' + gateway_path + '"'
+        replacement = match.group(1) + f'command="{gateway_path} --profile={profile}"'
         lines[index] = lines[index][:match.start()] + replacement + lines[index][match.end():]
     changes[path] = lines
 
@@ -281,13 +357,17 @@ except Exception:
             shutil.copy2(backup, path)
     raise
 
+print(f"Legacy NOCTURNE command profiles retained: {len(profiles)}")
 print(f"Updated forced-command entries: {len(records)}")
 for path, backup in backups.items():
     print(f"Updated: {path}")
     print(f"Rollback copy: {backup}")
+for path, _, _, profile in dynamic_records:
+    print(f"Already dynamic: {path} profile={profile}")
 print("Existing SSH public keys retained.")
 print("All non-command authorized_keys restrictions retained.")
 print("Only NOCTURNE forced-command dispatcher options were changed.")
+PY
 PY
 
 log "Checking the restricted deployment entry point"
