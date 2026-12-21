@@ -185,12 +185,30 @@ def clone_pinned_source(workspace: Path, account: pwd.struct_passwd) -> None:
         raise QaError("The QA source checkout does not match the pinned commit.")
 
 
+def write_systemd_environment_file(path: Path, overrides: dict[str, str]) -> Path:
+    """Write a minimal root-only EnvironmentFile; no secret values are copied here."""
+    rows: list[str] = []
+    for name, value in overrides.items():
+        if not re.fullmatch(r"[A-Z_][A-Z0-9_]*", name):
+            raise QaError("An isolated QA environment override has an invalid name.")
+        if not isinstance(value, str) or any(char in value for char in "\\r\\n\\0"):
+            raise QaError("An isolated QA environment override has an invalid value.")
+        if any(char.isspace() for char in value):
+            raise QaError("Isolated QA environment override values must not contain whitespace.")
+        rows.append(f"{name}={value}")
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write("\\n".join(rows) + "\\n")
+        handle.flush()
+        os.fsync(handle.fileno())
+    return path
+
+
 def systemd_run(
     *,
     python: Path,
     workspace: Path,
     environment_files: Iterable[Path],
-    overrides: dict[str, str],
     module_args: list[str],
     uid: int,
     gid: int,
@@ -206,10 +224,13 @@ def systemd_run(
         f"--property=Group={gid}",
         f"--property=WorkingDirectory={workspace}",
     ]
-    for env_file in environment_files:
-        command.append(f"--property=EnvironmentFile={env_file}")
-    for name, value in overrides.items():
-        command.append(f"--setenv={name}={value}")
+    env_files = [Path(path) for path in environment_files]
+    if env_files:
+        if any(not path.is_absolute() or any(char.isspace() for char in str(path)) for path in env_files):
+            raise QaError("A systemd EnvironmentFile path is not safe for the transient QA unit.")
+        # EnvironmentFile is an array property. A single space-separated assignment
+        # preserves source order, so the final isolated override file wins over prod env.
+        command.append("--property=EnvironmentFile=" + " ".join(str(path) for path in env_files))
     command.extend([str(python), *module_args])
     try:
         return subprocess.run(
@@ -346,12 +367,14 @@ def run_qa() -> int:
             "NOCTURNE_ASSETS_DIR": str(workspace / "nocturne" / "assets"),
             "NOCTURNE_DATABASE_PATH": str(runner_temp / "nocturne-qa.sqlite3"),
         })
+        override_env_file = write_systemd_environment_file(
+            runner_temp / "qa-environment-overrides.conf", overrides
+        )
 
         generation = systemd_run(
             python=python,
             workspace=workspace,
-            environment_files=env_files,
-            overrides=overrides,
+            environment_files=[*env_files, override_env_file],
             module_args=[
                 "-m", "nocturne.qa_runtime",
                 "--cases", str(cases),
@@ -394,7 +417,6 @@ def run_qa() -> int:
             python=python,
             workspace=workspace,
             environment_files=[],
-            overrides={},
             module_args=[
                 "-m", "nocturne.expert.evaluation",
                 "--cases", str(cases),
