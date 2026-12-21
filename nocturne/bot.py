@@ -2802,7 +2802,10 @@ class NocturneApplication:
                         "Сохрани игровые названия, дату, сервер и условия только если они прямо указаны. "
                         "Чётко помечай официальный анонс, наблюдение или прогноз сообщества. "
                         "Не превращай прогноз в подтверждённое событие, не придумывай расписание, награды, "
-                        "причины и последствия. Не копируй длинные фразы дословно. Не включай личные "
+                        "причины и последствия. Если источник помечен как leak_community, обязательно "
+                        "начни или явно обозначь материал как неподтверждённую утечку/слух; не выдавай "
+                        "его за анонс разработчиков и не обещай выход контента. Не копируй длинные фразы "
+                        "дословно. Не включай личные "
                         "идентификаторы игроков, CID, UID, имена обычных участников, рекламу и реферальные ссылки."
                     ),
                 },
@@ -2851,6 +2854,7 @@ class NocturneApplication:
             "official_announcement",
             "community_game_update",
             "community_forecast",
+            "community_leak",
         }
         has_event_signal = bool(calendar_items or event_forecasts)
         clean_summary = re.sub(r"\s+", " ", str(summary or "")).strip()
@@ -2867,8 +2871,11 @@ class NocturneApplication:
             confidence_label = {
                 "official_community": "Официальный источник",
                 "ranking_forecast_channel": "Прогноз сообщества",
+                "leak_community": "Неподтверждённая утечка · не факт",
             }.get(str(candidate.get("source_type") or ""), "Игровое сообщество")
             heading = (
+                "🕯️ <b>Слухи и находки · не подтверждено</b>"
+                if candidate.get("category") == "community_leak" else
                 "📅 <b>События и расписание</b>"
                 if has_event_signal else
                 "🦇 <b>Игровые новости</b>"
