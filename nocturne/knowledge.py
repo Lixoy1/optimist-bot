@@ -814,7 +814,15 @@ class GameKnowledge:
 
         # Treasury exhibits are a separate game system, not entries in the bag catalogue.
         # Returning an explicit guard is safer than offering unrelated item candidates.
-        if re.search(r"сокровищниц\w*|музе\w*|\btreasury\b", query_text, re.IGNORECASE):
+        treasury_query = re.search(
+            r"сокровищниц\w*|музе\w*|артефакт\w*|\btreasury\b|\bartifact\w*\b|"
+            r"кулак ярости|каменный цветок|жемчужин\w* мудрост\w*|"
+            r"цветок синистри\w*|зов свобод\w*|изумрудн\w* зме\w*|"
+            r"сапфиров\w* лотос\w*|вещ\w* изумруд\w*",
+            query_text,
+            re.IGNORECASE,
+        )
+        if treasury_query:
             return (
                 "ОГРАНИЧЕНИЕ СПРАВОЧНИКА: экран Сокровищницы/Музея относится к отдельной "
                 "коллекционной системе, а не к сумке. Не сопоставляй экспонаты с items.json "
