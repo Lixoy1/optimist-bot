@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SOURCE_REF="feature/nocturne-existing-ssh-live-deploy-20261221"
+SOURCE_REF="2d10d008e580fed1f3104c8774adf8499826e0ef"
 RAW_BASE="https://raw.githubusercontent.com/Lixoy1/optimist-bot/${SOURCE_REF}"
 OPS_USER="nocturne-ops"
 LIB_DIR="/usr/local/lib/nocturne-actions"
