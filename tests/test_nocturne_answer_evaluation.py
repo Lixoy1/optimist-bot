@@ -75,7 +75,7 @@ class NocturneAnswerEvaluationTests(unittest.TestCase):
     def test_numeric_token_extraction_keeps_versions_and_percentages(self):
         self.assertEqual(
             extract_numeric_tokens("Версия 1.053.006, бонус 5% и 120 000 единиц."),
-            ["1.053.006", "5", "120"],
+            ["1.053.006", "5%", "120 000"],
         )
 
     def test_batch_evaluation_reports_missing_and_unknown_answers(self):
