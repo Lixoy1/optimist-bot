@@ -12,6 +12,7 @@ on:
       - feature/nocturne-conversation-intelligence
       - feature/nocturne-conversation-depth-final-20261220
       - feature/nocturne-vps-actions-deploy-20261221
+  workflow_dispatch:
   pull_request:
     branches:
       - main
@@ -102,7 +103,7 @@ jobs:
   nocturne-vps-deploy:
     name: Deploy tested NOCTURNE release to VPS
     needs: nocturne-unit-tests
-    if: github.event_name == 'push' && github.ref == 'refs/heads/integration/nocturne-unified-20261220'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/integration/nocturne-unified-20261220'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
