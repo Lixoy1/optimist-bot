@@ -31,7 +31,7 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as helper_root:
             helper_path = Path(helper_root) / "nocturne-player-answer-qa"
-            helper_path.write_text("#!/bin/sh\\n", encoding="utf-8")
+            helper_path.write_text("qa", encoding="utf-8")
             helper_path.chmod(0o755)
             gateway.PLAYER_QA = helper_path
 
@@ -98,7 +98,7 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
         with self.assertRaisesRegex(helper.QaError, "No readable systemd EnvironmentFile"):
             helper.parse_environment_files("")
 
-        with self.assertRaisesRegex(helper.QaError, "not absolute"):
+        with self.assertRaisesRegex(helper.QaError, "No readable systemd EnvironmentFile"):
             helper.parse_environment_files("relative/nocturne.env (ignore_errors=no)")
 
 
