@@ -12,7 +12,7 @@ LIB_DIR="/usr/local/lib/nocturne-actions"
 log() { printf '\n[%s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 
-[[ "\${EUID}" -eq 0 ]] || die "Run as root: sudo bash install_nocturne_actions_access.sh VPS_HOST"
+[[ "${EUID}" -eq 0 ]] || die "Run as root: sudo bash install_nocturne_actions_access.sh VPS_HOST"
 [[ "$#" -eq 1 ]] || die "Usage: sudo bash install_nocturne_actions_access.sh VPS_HOST"
 VPS_HOST="$1"
 [[ "$VPS_HOST" =~ ^[A-Za-z0-9._:-]+$ ]] || die "VPS_HOST contains unsupported characters."
@@ -27,7 +27,7 @@ ACTIVE_RELEASE="$(systemctl show "$SERVICE" --property=WorkingDirectory --value 
 [[ "$ACTIVE_RELEASE" =~ ^/opt/nocturne/releases/[0-9a-f]{40}$ ]] || die "Active NOCTURNE release path is not recognized."
 [[ -d "$ACTIVE_RELEASE" && ! -L "$ACTIVE_RELEASE" ]] || die "Active NOCTURNE release directory is missing or unsafe."
 [[ "$(stat -c '%u' "$ACTIVE_RELEASE")" == "0" ]] || die "Active NOCTURNE release is not root-owned."
-[[ "$(/usr/bin/git -C "$ACTIVE_RELEASE" rev-parse HEAD)" == "\${ACTIVE_RELEASE##*/}" ]] || die "Active release directory and Git revision do not match."
+[[ "$(/usr/bin/git -C "$ACTIVE_RELEASE" rev-parse HEAD)" == "${ACTIVE_RELEASE##*/}" ]] || die "Active release directory and Git revision do not match."
 ORIGIN="$(/usr/bin/git -C "$ACTIVE_RELEASE" remote get-url origin)"
 case "$ORIGIN" in
   "$REPO_URL"|"git@github.com:Lixoy1/optimist-bot.git") ;;
@@ -56,7 +56,7 @@ LIB_DIR="/usr/local/lib/nocturne-actions"
 
 die() { printf 'NOCTURNE_DEPLOY_REFUSED=%s\n' "$*" >&2; exit 2; }
 
-[[ "\${EUID}" -eq 0 ]] || die "must run as root"
+[[ "${EUID}" -eq 0 ]] || die "must run as root"
 [[ "$#" -eq 1 ]] || die "expected exactly one commit SHA"
 SHA="$1"
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "invalid commit SHA"
@@ -68,7 +68,7 @@ ACTIVE_RELEASE="$(/usr/bin/systemctl show nocturne --property=WorkingDirectory -
 [[ "$ACTIVE_RELEASE" =~ ^/opt/nocturne/releases/[0-9a-f]{40}$ ]] || die "active release path is not recognized"
 [[ -d "$ACTIVE_RELEASE" && ! -L "$ACTIVE_RELEASE" ]] || die "active release directory is missing or unsafe"
 [[ "$(/usr/bin/stat -c '%u' "$ACTIVE_RELEASE")" == "0" ]] || die "active release is not root-owned"
-[[ "$(/usr/bin/git -C "$ACTIVE_RELEASE" rev-parse HEAD)" == "\${ACTIVE_RELEASE##*/}" ]] || die "active release Git SHA mismatch"
+[[ "$(/usr/bin/git -C "$ACTIVE_RELEASE" rev-parse HEAD)" == "${ACTIVE_RELEASE##*/}" ]] || die "active release Git SHA mismatch"
 ORIGIN="$(/usr/bin/git -C "$ACTIVE_RELEASE" remote get-url origin)"
 case "$ORIGIN" in
   "$REPO_URL"|"git@github.com:Lixoy1/optimist-bot.git") ;;
@@ -93,9 +93,9 @@ cat > "$SSH_WRAPPER_TMP" <<'SSH_WRAPPER'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-ORIGINAL="\${SSH_ORIGINAL_COMMAND:-}"
+ORIGINAL="${SSH_ORIGINAL_COMMAND:-}"
 if [[ "$ORIGINAL" =~ ^deploy[[:space:]]([0-9a-f]{40})$ ]]; then
-  exec /usr/bin/sudo -n /usr/local/sbin/nocturne-deploy "\${BASH_REMATCH[1]}"
+  exec /usr/bin/sudo -n /usr/local/sbin/nocturne-deploy "${BASH_REMATCH[1]}"
 fi
 printf 'NOCTURNE_DEPLOY_REFUSED=only the deploy command is permitted\n' >&2
 exit 126
