@@ -231,6 +231,17 @@ class SQLiteStore:
             CREATE INDEX IF NOT EXISTS idx_usage_entities_last_seen
                 ON usage_entities(chat_type, last_seen_at DESC);
 
+            CREATE TABLE IF NOT EXISTS private_welcome_deliveries (
+                user_ref TEXT PRIMARY KEY,
+                status TEXT NOT NULL CHECK(status IN ('legacy','pending','sent')),
+                updated_at REAL NOT NULL,
+                sent_at REAL
+            );
+            CREATE TABLE IF NOT EXISTS runtime_feature_migrations (
+                migration_key TEXT PRIMARY KEY,
+                applied_at REAL NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS usage_daily (
                 day TEXT NOT NULL,
                 event TEXT NOT NULL,
@@ -338,6 +349,29 @@ class SQLiteStore:
             "CREATE INDEX IF NOT EXISTS idx_messages_chat_thread_created "
             "ON messages(chat_id, thread_id, created_at DESC)"
         )
+        # Seed existing private users once so this feature does not replay the
+        # introduction to people who already used NOCTURNE before this release.
+        with self.connection:
+            migration = self.connection.execute(
+                "INSERT OR IGNORE INTO runtime_feature_migrations(migration_key,applied_at) "
+                "VALUES(?,?)",
+                ("private_welcome_seed_v1", time.time()),
+            )
+            if migration.rowcount == 1:
+                now = time.time()
+                self.connection.execute(
+                    """
+                    INSERT OR IGNORE INTO private_welcome_deliveries(
+                        user_ref,status,updated_at,sent_at
+                    )
+                    SELECT SUBSTR(entity_ref,6),'legacy',?,NULL
+                    FROM usage_entities
+                    WHERE chat_type='private'
+                      AND entity_ref LIKE 'user:%'
+                      AND LENGTH(SUBSTR(entity_ref,6))=16
+                    """,
+                    (now,),
+                )
         self.connection.commit()
 
     def add_message(
@@ -1260,6 +1294,57 @@ class SQLiteStore:
             self.connection.execute(
                 "DELETE FROM usage_daily WHERE day < date('now','-400 days')"
             )
+
+    @staticmethod
+    def _normalize_private_welcome_ref(user_ref: str) -> str:
+        value = str(user_ref or "").strip().casefold()
+        return value if re.fullmatch(r"[0-9a-f]{16}", value) else ""
+
+    def claim_private_welcome_delivery(self, user_ref: str) -> bool:
+        """Atomically claim the one-time private welcome for a pseudonymous user ref."""
+        normalized = self._normalize_private_welcome_ref(user_ref)
+        if not normalized:
+            return False
+        now = time.time()
+        with self.connection:
+            cursor = self.connection.execute(
+                """
+                INSERT OR IGNORE INTO private_welcome_deliveries(
+                    user_ref,status,updated_at,sent_at
+                ) VALUES(?,'pending',?,NULL)
+                """,
+                (normalized, now),
+            )
+        return cursor.rowcount == 1
+
+    def complete_private_welcome_delivery(self, user_ref: str) -> bool:
+        """Mark a successfully sent first-start video as delivered."""
+        normalized = self._normalize_private_welcome_ref(user_ref)
+        if not normalized:
+            return False
+        now = time.time()
+        with self.connection:
+            cursor = self.connection.execute(
+                """
+                UPDATE private_welcome_deliveries
+                SET status='sent',updated_at=?,sent_at=?
+                WHERE user_ref=? AND status='pending'
+                """,
+                (now, now, normalized),
+            )
+        return cursor.rowcount == 1
+
+    def release_private_welcome_claim(self, user_ref: str) -> bool:
+        """Allow a retry when Telegram could not receive the welcome video."""
+        normalized = self._normalize_private_welcome_ref(user_ref)
+        if not normalized:
+            return False
+        with self.connection:
+            cursor = self.connection.execute(
+                "DELETE FROM private_welcome_deliveries WHERE user_ref=? AND status='pending'",
+                (normalized,),
+            )
+        return cursor.rowcount == 1
 
     def get_usage_summary(self, days: int = 7) -> dict[str, Any]:
         """Return lifetime and recent totals plus named groups; never expose private IDs."""
