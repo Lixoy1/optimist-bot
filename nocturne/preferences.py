@@ -40,8 +40,9 @@ PREFERENCE_LABELS = {
 }
 
 _DETAIL_REQUEST_RE = re.compile(
-    r"(?:подробн\w*|развернут\w*|пошагов\w*|по пунктам|с примерами|"
-    r"полный разбор|максимально детально|объясни подробнее)",
+    r"(?:подробн\w*|развернут\w*|пошагов\w*|по шагам|по пунктам|с примерами|"
+    r"полный разбор|максимально детально|объясни подробнее|расшифруй|систематизируй|"
+    r"не сокращай|по каждому пункту|детально разобрать)",
     re.IGNORECASE,
 )
 
@@ -107,11 +108,11 @@ def format_user_preference_context(value: Any) -> str:
 
     length = prefs["length"]
     if length == "short":
-        instructions.append("Отвечай кратко: обычно 1–3 предложения или до 3 коротких пунктов. Не добавляй справочные разделы и повторные выводы, если их не просили.")
+        instructions.append("Отвечай компактно, но полностью. Сохраняй главный вывод, обязательные шаги, важные условия и риск ошибки. Если механика или задача многоэтапная, можно выйти за пределы 1–3 предложений: сокращай повторы, а не содержание. Не обрывай пункт или мысль ради формального лимита.")
     elif length == "detailed":
         instructions.append("Для игровых и стратегических вопросов давай полный разбор: приоритеты, последовательность действий, причины, ограничения и полезные альтернативы. Не растягивай простую беседу.")
     else:
-        instructions.append("Используй естественную среднюю длину ответа: вывод и необходимые пояснения, без длинной статьи.")
+        instructions.append("Используй естественную среднюю длину. Для обычного игрового вопроса дай законченный ответ с объяснением нужных условий; для сложной механики или стратегии раскрой всю последовательность действий, не превращая её в поверхностную выжимку.")
 
     humor = prefs["humor"]
     if humor == "low":
@@ -148,37 +149,5 @@ def apply_response_preferences(
     *,
     user_text: str = "",
 ) -> str:
-    """Enforce the short-answer preference after generation while respecting explicit detail requests."""
-    value = str(text or "").strip()
-    prefs = normalize_user_preferences(preferences)
-    if (
-        not value
-        or prefs["length"] != "short"
-        or _DETAIL_REQUEST_RE.search(str(user_text or ""))
-    ):
-        return value
-
-    # Split on sentence boundaries and paragraph breaks so both prose and lists
-    # are shortened without cutting a word in half.
-    chunks = [
-        part.strip()
-        for part in re.split(r"(?<=[.!?])\s+|\n+", value)
-        if part.strip()
-    ]
-    if len(chunks) <= 3 and len(value) <= 560:
-        return value
-
-    kept: list[str] = []
-    for part in chunks:
-        candidate = " ".join([*kept, part])
-        if len(kept) >= 3 or len(candidate) > 560:
-            break
-        kept.append(part)
-    if not kept:
-        clipped = value[:557].rsplit(" ", 1)[0].rstrip(" ,;:-")
-        return (clipped or value[:557].rstrip()) + "…"
-
-    result = " ".join(kept).rstrip(" ,;:-")
-    if len(result) < len(value):
-        result += "…"
-    return result
+    """Keep generated answers intact; length is a generation style, not post-hoc scissors."""
+    return str(text or "").strip()

@@ -133,7 +133,7 @@ def validate_reply(
     offered_images: Sequence[str] = (),
     offered_memories: Sequence[str] = (),
     required_mode: str | None = None,
-    max_length: int = 3500,
+    max_length: int = 12000,
 ) -> ValidationResult:
     errors: list[dict[str, Any]] = []
     warnings: list[str] = []

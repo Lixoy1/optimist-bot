@@ -68,6 +68,7 @@ from .preferences import (
     format_user_preference_context,
 )
 from .conversation import is_contextual_followup, resolve_media_target
+from .telegram_text import split_telegram_html
 from .community_feeds import (
     COMMUNITY_CHANNELS,
     PUBLIC_TELEGRAM_FEEDS,
@@ -388,14 +389,16 @@ def build_reply_context(
     content = (getattr(replied, "text", None) or getattr(replied, "caption", None) or "").strip()
     if not content:
         return history
-    return [{"role": "assistant", "content": content[:2600], "author": "Ноктюрн"}]
+    return [{"role": "assistant", "content": content, "author": "Ноктюрн"}]
 
 
 REASONING_TERMS = re.compile(
-    r"(сравни|проанализируй|оптимальн|эффективност|стратеги|рассчитай|"
-    r"выгоднее|план развития|что лучше вложить|оптимизац|как качать|"
+    r"(сравни|проанализируй|разбери|расшифруй|оптимальн|эффективност|стратеги|рассчитай|"
+    r"выгоднее|план развития|план действий|что лучше вложить|оптимизац|как качать|"
     r"как развивать|стоит ли качать|приоритет прокачки|билд|рейтин|прогноз|"
-    r"завтра|послезавтра|накопить|копить|что выбрать|состав|синерги|чего не хватает)",
+    r"завтра|послезавтра|накопить|копить|что выбрать|состав|синерги|чего не хватает|"
+    r"по шагам|пошагов|как работает|как устроен|механик|почему|что делать|"
+    r"как получить|куда вложить|распределить ресурсы|тактик|бюджет гильдии)",
     re.IGNORECASE,
 )
 
@@ -3180,27 +3183,42 @@ class NocturneApplication:
     async def _reply_message(
         self, message: Message, text: str, *, reply_markup=None
     ) -> None:
-        """Reply to the exact triggering message, staying inside its forum topic."""
-        kwargs = {}
-        if message.message_thread_id:
-            kwargs["message_thread_id"] = message.message_thread_id
-        if message.message_id:
-            kwargs["reply_parameters"] = ReplyParameters(
-                message_id=message.message_id,
-                allow_sending_without_reply=True,
+        """Reply in the same forum topic, splitting long HTML safely across messages."""
+        chunks = split_telegram_html(text)
+        previous_reply_id = None
+        for index, chunk in enumerate(chunks):
+            kwargs = {}
+            if message.message_thread_id:
+                kwargs["message_thread_id"] = message.message_thread_id
+
+            reply_target_id = message.message_id if index == 0 else previous_reply_id
+            if reply_target_id:
+                kwargs["reply_parameters"] = ReplyParameters(
+                    message_id=reply_target_id,
+                    allow_sending_without_reply=True,
+                )
+            if reply_markup is not None and index == 0:
+                kwargs["reply_markup"] = reply_markup
+
+            sent = await self.bot.send_message(
+                chat_id=message.chat.id,
+                text=chunk,
+                **kwargs,
             )
-        if reply_markup is not None:
-            kwargs["reply_markup"] = reply_markup
-        await self.bot.send_message(
-            chat_id=message.chat.id,
-            text=text,
-            **kwargs,
-        )
+            sent_id = getattr(sent, "message_id", None)
+            if sent_id:
+                previous_reply_id = int(sent_id)
+
         try:
             fields = self._usage_chat_fields(message.chat)
             if message.chat.type == "private" and message.from_user:
                 fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
-            self._emit_usage_event("reply_sent", **fields, message_kind="text")
+            self._emit_usage_event(
+                "reply_sent",
+                **fields,
+                message_kind="text",
+                message_count=len(chunks),
+            )
         except Exception as exc:
             log.debug("Could not record NOCTURNE reply usage event: %s", type(exc).__name__)
 
@@ -3836,10 +3854,10 @@ class NocturneApplication:
             "reasoning" if REASONING_TERMS.search(user_text) else "chat"
         )
         response_tokens = {
-            "short": {"vision": 320, "reasoning": 400, "chat": 260},
-            "normal": {"vision": 520, "reasoning": 680, "chat": 420},
-            "detailed": {"vision": 1050, "reasoning": 1500, "chat": 1100},
-        }.get(user_preferences.get("length", "normal"), {"vision": 520, "reasoning": 680, "chat": 420})[task]
+            "short": {"vision": 450, "reasoning": 950, "chat": 450},
+            "normal": {"vision": 900, "reasoning": 1800, "chat": 900},
+            "detailed": {"vision": 1800, "reasoning": 3000, "chat": 1700},
+        }.get(user_preferences.get("length", "normal"), {"vision": 900, "reasoning": 1800, "chat": 900})[task]
         try:
             game_context_available = bool(
                 docs or wiki_facts or entity_context or calculator_context or core_context
@@ -4072,7 +4090,7 @@ class NocturneApplication:
 
         # Source links are available on explicit /sources request. Do not append
         # repetitive link cards to every conversational answer.
-        answer = clean_assistant_answer(answer, allow_links=asks_for_sources(user_text))[:2600]
+        answer = clean_assistant_answer(answer, allow_links=asks_for_sources(user_text))
         answer = apply_response_preferences(
             answer, user_preferences, user_text=user_text
         )
