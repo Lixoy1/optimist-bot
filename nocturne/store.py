@@ -1350,6 +1350,37 @@ class SQLiteStore:
         if item["confidence"] not in {"confirmed", "forecast", "community"}:
             raise ValueError("Unknown calendar confidence.")
         now = time.time()
+        matching_event = self.connection.execute(
+            """
+            SELECT item_key,confidence FROM game_calendar_items
+            WHERE active=1 AND lower(title)=lower(?) AND starts_at=? AND ends_at=? AND item_type=?
+            ORDER BY CASE confidence
+                WHEN 'confirmed' THEN 3 WHEN 'forecast' THEN 2 ELSE 1 END DESC
+            LIMIT 1
+            """,
+            (
+                str(item["title"]), str(item["starts_at"]), str(item["ends_at"]),
+                str(item["item_type"]),
+            ),
+        ).fetchone()
+        if matching_event:
+            trust_rank = {"community": 1, "forecast": 2, "confirmed": 3}
+            if trust_rank[item["confidence"]] >= trust_rank[str(matching_event["confidence"])]:
+                with self.connection:
+                    self.connection.execute(
+                        """
+                        UPDATE game_calendar_items
+                        SET source_id=?,source_url=?,confidence=?,published_at=?,updated_at=?
+                        WHERE item_key=?
+                        """,
+                        (
+                            str(item["source_id"]), str(item["source_url"]),
+                            str(item["confidence"]),
+                            str(item.get("published_at") or "") or None,
+                            now, str(matching_event["item_key"]),
+                        ),
+                    )
+            return False
         existing = self.connection.execute(
             "SELECT 1 FROM game_calendar_items WHERE item_key=?",
             (str(item["item_key"]),),
