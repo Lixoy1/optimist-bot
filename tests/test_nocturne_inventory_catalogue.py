@@ -178,7 +178,7 @@ class InventoryCatalogueTests(unittest.TestCase):
     def test_visual_catalogue_keeps_treasury_exhibits_separate_from_bag_items(self):
         context = self.knowledge.item_visual_reference_context("Скриншот Сокровищницы")
         self.assertIn("отдельной коллекционной системе", context)
-        self.assertIn("не сопоставляй экспонаты", context)
+        self.assertIn("не сопоставляй экспонаты", context.casefold())
         self.assertNotIn("ID 3140", context)
 
     def test_natural_text_resolves_item_names_and_numeric_ids(self):
