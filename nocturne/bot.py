@@ -2886,23 +2886,26 @@ class NocturneApplication:
             broadcast_targets = self.store.list_community_broadcast_subscribers()
             for target_chat_id in broadcast_targets:
                 try:
-                    if self.store.community_broadcast_delivery_exists(
-                        target_chat_id, broadcast_key
-                    ):
-                        continue
-                    await self.bot.send_message(
-                        target_chat_id,
-                        publication[:3500],
-                        parse_mode="HTML",
-                        disable_web_page_preview=True,
-                    )
-                    if self.store.claim_community_broadcast_delivery(
+                    if not self.store.claim_community_broadcast_delivery(
                         target_chat_id,
                         broadcast_key,
                         source.source_id,
                         source_link,
                     ):
+                        continue
+                    try:
+                        await self.bot.send_message(
+                            target_chat_id,
+                            publication[:3500],
+                            parse_mode="HTML",
+                            disable_web_page_preview=True,
+                        )
                         delivered += 1
+                    except Exception:
+                        self.store.release_community_broadcast_delivery(
+                            target_chat_id, broadcast_key
+                        )
+                        raise
                 except Exception as exc:
                     log.info(
                         "NOCTURNE_BROADCAST failed chat=%s source=%s error=%s",
