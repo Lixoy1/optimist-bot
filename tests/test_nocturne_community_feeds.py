@@ -11,6 +11,7 @@ from nocturne.community_feeds import (
     fetch_public_telegram_posts,
     format_channel_candidate_body,
     initial_in_game_calendar_observations,
+    is_recent_community_post,
     TelegramPublicPreviewParser,
     is_game_relevant_post,
     resolve_community_channel,
@@ -269,6 +270,22 @@ class CommunityFeedTests(unittest.TestCase):
         self.assertIn(published.isoformat(), body)
         self.assertIn(edited.isoformat(), body)
 
+
+
+    def test_only_recent_posts_are_eligible_for_group_broadcast(self):
+        now = datetime.fromisoformat("2026-12-21T06:00:00+03:00")
+        self.assertTrue(is_recent_community_post({
+            "published_at": "2026-12-20T12:00:00+03:00",
+        }, now=now))
+        self.assertFalse(is_recent_community_post({
+            "published_at": "2026-12-18T12:00:00+03:00",
+        }, now=now))
+        self.assertFalse(is_recent_community_post({
+            "published_at": None,
+        }, now=now))
+        self.assertFalse(is_recent_community_post({
+            "published_at": "not-a-date",
+        }, now=now))
 
     def test_broadcast_key_deduplicates_same_event_across_different_sources(self):
         official = {
