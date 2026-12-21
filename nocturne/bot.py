@@ -2773,7 +2773,12 @@ class NocturneApplication:
                     f'\n<a href="{html.escape(source_link, quote=True)}">Открыть публикацию</a>'
                 )
             notice_text = "\n".join(notice_lines)[:3500]
+            news_subscribers = set(self.store.list_community_broadcast_subscribers())
             for subscriber_id in self.store.list_reminder_subscribers():
+                # Groups with the richer /news feed receive one paraphrased post,
+                # not a second generic calendar notification for the same event.
+                if subscriber_id in news_subscribers:
+                    continue
                 try:
                     await self.bot.send_message(
                         subscriber_id,
