@@ -217,7 +217,13 @@ jobs:
   nocturne-vps-live-answer-qa:
     name: NOCTURNE VPS real-answer QA (existing DeepSeek)
     needs: nocturne-vps-deepseek-preflight
-    if: github.event_name == 'workflow_dispatch'
+    # Paid DeepSeek QA is manual by default. A one-shot, explicitly tagged
+    # push to this isolated test branch is also allowed to avoid UI-only dispatch.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+       github.ref == 'refs/heads/test/nocturne-player-answer-quality-20261221' &&
+       contains(github.event.head_commit.message, '[run-player-qa]'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
