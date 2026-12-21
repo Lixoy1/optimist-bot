@@ -42,6 +42,12 @@ install -d -o root -g root -m 0755 "${LIB_DIR}"
 install -o root -g root -m 0755 "${TMP_DIR}/nocturne_ops_gateway.py" "${GATEWAY_PATH}"
 install -o root -g root -m 0755 "${TMP_DIR}/nocturne_deploy_v2.sh" "${DEPLOY_PATH}"
 
+GATEWAY_SELFTEST="$(SSH_ORIGINAL_COMMAND=ssh-gateway-check /usr/bin/python3.12 "${GATEWAY_PATH}")"
+printf '%s\n' "${GATEWAY_SELFTEST}"
+grep -Fxq "NOCTURNE_SSH_GATEWAY=ready" <<< "${GATEWAY_SELFTEST}" || die "Local gateway self-test failed."
+grep -Fxq "FORCED_COMMAND_DISPATCH=verified" <<< "${GATEWAY_SELFTEST}" || die "Local forced-command self-test failed."
+grep -Fxq "DYNAMIC_RELEASE_SHA=enabled" <<< "${GATEWAY_SELFTEST}" || die "Local dynamic SHA self-test failed."
+
 SUDOERS_TMP="${TMP_DIR}/nocturne-deploy-v2.sudoers"
 printf '%s ALL=(root) NOPASSWD: %s *\n' "${OPS_USER}" "${DEPLOY_PATH}" > "${SUDOERS_TMP}"
 visudo -cf "${SUDOERS_TMP}" >/dev/null || die "The restricted deploy sudoers rule failed validation."
@@ -282,7 +288,7 @@ for path, backup in backups.items():
 print("Existing SSH public keys retained.")
 print("All non-command authorized_keys restrictions retained.")
 print("Only NOCTURNE forced-command dispatcher options were changed.")
-PYPY
+PY
 
 log "Checking the restricted deployment entry point"
 if "${DEPLOY_PATH}" invalid-sha >/dev/null 2>&1; then
@@ -294,5 +300,5 @@ printf '\n%s\n' "Gateway installed for: ${OPS_USER}"
 printf '%s\n' "Old SSH key: preserved"
 printf '%s\n' "Read-only diagnostics and live backup commands: preserved"
 printf '%s\n' "New deploy command: deploy-core-v2 <40-character-tested-commit-sha>"
-printf '%s\n' "Rollback copy: ${AUTH_KEYS_BACKUP}"
+printf '%s\n' "Rollback copies: listed above beside the active authorized_keys file(s)"
 printf '%s\n' "NOCTURNE service: left running"
