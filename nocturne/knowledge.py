@@ -863,11 +863,11 @@ class GameKnowledge:
 
         # Named non-inventory screens must not receive misleading bag-item candidates.
         non_bag_screen = re.search(
-            r"арен\\w*|рыбалк\\w*|фамильяр\\w*|питомц\\w*|смотрител\\w*|"
-            r"партн[её]р\\w*|наследник\\w*|маскарад\\w*|алхими\\w*|"
-            r"банкет\\w*|событи\\w*|подзем\\w*|нижн\\w* мир|"
-            r"\\barena\\b|\\bfishing\\b|\\bfamiliar\\w*\\b|"
-            r"\\bunderworld\\b|\\bmasquerade\\b|\\bbanquet\\b|\\bevent\\b",
+            r"арен\w*|рыбалк\w*|фамильяр\w*|питомц\w*|смотрител\w*|"
+            r"партн[её]р\w*|наследник\w*|маскарад\w*|алхими\w*|"
+            r"банкет\w*|событи\w*|подзем\w*|нижн\w* мир|"
+            r"\barena\b|\bfishing\b|\bfamiliar\w*\b|"
+            r"\bunderworld\b|\bmasquerade\b|\bbanquet\b|\bevent\b",
             query_text,
             re.IGNORECASE,
         )
