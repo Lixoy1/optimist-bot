@@ -46,7 +46,7 @@ Read-only preflight через текущий ограниченный SSH-шл�
 
 ## Как запустить реальные ответы
 
-После установки gateway открой GitHub Actions → **NOCTURNE tests** → **Run workflow**. Запусти workflow вручную. Задача сначала проверит маркер `PLAYER_QA=enabled`, затем выполнит только `qa-player-answers` и приложит артефакт `nocturne-vps-real-answer-qa`.
+После установки gateway открой GitHub Actions → **NOCTURNE tests** → **Run workflow**. В выпадающем списке Branch выбери `test/nocturne-player-answer-quality-20261221` и запусти workflow вручную. Сам файл workflow уже присутствует в default branch, а выбранная ветка определяет версию кода и условий запуска. Задача сначала проверит маркер `PLAYER_QA=enabled`, затем выполнит только `qa-player-answers` и приложит артефакт `nocturne-vps-real-answer-qa`.
 
 Внутри архива:
 - `answers.jsonl` — исходные ответы NOCTURNE на восемь игровых вопросов;
