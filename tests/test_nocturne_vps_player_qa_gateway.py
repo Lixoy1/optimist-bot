@@ -166,6 +166,23 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
             helper.parse_environment_files("relative/nocturne.env (ignore_errors=no)")
 
 
+    def test_subprocess_failure_classifier_never_returns_raw_error_text(self):
+        helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_process_failure_test")
+        cases = (
+            ("ModuleNotFoundError: No module named 'private_package'", "python-module-not-found"),
+            ("Failed to connect to bus: Permission denied", "permission-denied"),
+            ("Failed to start transient service unit", "systemd-unit-start-failed"),
+            ("opaque private path /etc/nocturne/secret.env", "process-no-summary"),
+        )
+        for stderr, expected in cases:
+            with self.subTest(expected=expected):
+                result = __import__("subprocess").CompletedProcess([], 1, "", stderr)
+                actual = helper._safe_process_failure_detail(result)
+                self.assertEqual(actual, expected)
+                self.assertNotIn("/etc/nocturne", actual)
+                self.assertNotIn("private_package", actual)
+
+
     def test_helper_failure_reports_only_safe_stage_and_detail(self):
         helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_safe_diagnostic_test")
         helper._set_stage("generate-real-answers", "provider-mismatch")
