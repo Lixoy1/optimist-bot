@@ -32,6 +32,7 @@ LOCK_PATH = Path("/run/lock/nocturne-player-answer-qa.lock")
 DUMMY_TELEGRAM_TOKEN = "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 SYSTEMD_RUN = Path("/usr/bin/systemd-run")
 SYSTEMCTL = Path("/usr/bin/systemctl")
+JOURNALCTL = Path("/usr/bin/journalctl")
 GIT = Path("/usr/bin/git")
 FALLBACK_PYTHON = Path("/usr/bin/python3.12")
 CURRENT_STAGE = "startup"
@@ -73,9 +74,51 @@ class QaError(RuntimeError):
     """Expected, safely reportable QA setup or execution failure."""
 
 
+def _read_transient_unit_diagnostics(unit: str) -> str:
+    """Read bounded systemd metadata/journal text for one generated QA unit only.
+
+    The text is consumed only by the allow-listed classifier below. It is never
+    printed, archived, or sent to GitHub, because journal messages can contain
+    paths, exception values, or provider response details.
+    """
+    if not re.fullmatch(r"nocturne-player-qa-[0-9a-f]{12}", unit):
+        return ""
+    commands = (
+        [
+            str(SYSTEMCTL), "show", f"{unit}.service",
+            "--property=Result", "--property=ExecMainCode",
+            "--property=ExecMainStatus", "--property=StatusErrno",
+            "--no-pager",
+        ],
+        [
+            str(JOURNALCTL), "--no-pager", "--output=cat",
+            "-n", "80", "-u", f"{unit}.service",
+        ],
+    )
+    chunks: list[str] = []
+    for command in commands:
+        try:
+            result = subprocess.run(
+                command,
+                check=False,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                env={
+                    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                    "LANG": "C.UTF-8",
+                    "LC_ALL": "C.UTF-8",
+                },
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        chunks.extend((result.stdout or "", result.stderr or ""))
+    return "\\n".join(chunk for chunk in chunks if chunk)
+
+
 def _safe_process_failure_detail(result: subprocess.CompletedProcess[str]) -> str:
     """Classify subprocess failures without exposing stderr, paths, or credentials."""
-    diagnostic = f"{result.stderr or ''}\n{result.stdout or ''}".casefold()
+    diagnostic = f"{result.stderr or ''}\\n{result.stdout or ''}".casefold()
     patterns = (
         ("modulenotfounderror", "python-module-not-found"),
         ("importerror", "python-import-error"),
@@ -84,12 +127,53 @@ def _safe_process_failure_detail(result: subprocess.CompletedProcess[str]) -> st
         ("failed to connect to bus", "systemd-bus-unavailable"),
         ("failed to start transient service unit", "systemd-unit-start-failed"),
         ("interactive authentication required", "systemd-authorization-denied"),
+        ("failed at step user", "systemd-user-switch-failed"),
+        ("failed at step chdir", "systemd-working-directory-failed"),
+        ("failed at step exec", "systemd-exec-failed"),
+        ("failed at step environment", "systemd-environment-failed"),
+        ("failed to set up mount namespacing", "systemd-sandbox-setup-failed"),
         ("no such file or directory", "path-not-found"),
         ("timed out", "process-timeout"),
+        ("failed with result 'oom-kill'", "systemd-out-of-memory"),
+        ("failed with result 'timeout'", "systemd-unit-timeout"),
+        ("main process exited, code=killed", "systemd-process-killed"),
     )
     for needle, label in patterns:
         if needle in diagnostic:
             return label
+
+    exception_labels = {
+        "attributeerror": "python-attribute-error",
+        "assertionerror": "python-assertion-error",
+        "importerror": "python-import-error",
+        "indexerror": "python-index-error",
+        "keyerror": "python-key-error",
+        "modulenotfounderror": "python-module-not-found",
+        "nameerror": "python-name-error",
+        "oserror": "python-os-error",
+        "runtimeerror": "python-runtime-error",
+        "syntaxerror": "python-syntax-error",
+        "systemexit": "python-system-exit",
+        "typeerror": "python-type-error",
+        "valueerror": "python-value-error",
+        "permissionerror": "permission-denied",
+        "filenotfounderror": "path-not-found",
+        "timeouterror": "process-timeout",
+    }
+    if "traceback (most recent call last)" in diagnostic:
+        for line in reversed(diagnostic.splitlines()):
+            match = re.search(r"\\b([a-z][a-z0-9_]*(?:error|exception|exit))(?::|$)", line)
+            if match and match.group(1) in exception_labels:
+                return exception_labels[match.group(1)]
+        return "python-traceback"
+    if not diagnostic.strip():
+        return "process-no-summary-empty-output"
+
+    # systemd's Result property is useful even when journald has no traceback.
+    if "result=exit-code" in diagnostic:
+        return "systemd-process-exit"
+    if "result=signal" in diagnostic:
+        return "systemd-process-signal"
     return "process-no-summary"
 
 
@@ -262,7 +346,7 @@ def systemd_run(
         command.append("--property=EnvironmentFile=" + " ".join(str(path) for path in env_files))
     command.extend([str(python), *module_args])
     try:
-        return subprocess.run(
+        result = subprocess.run(
             command,
             check=False,
             capture_output=True,
@@ -274,6 +358,19 @@ def systemd_run(
                 "LC_ALL": "C.UTF-8",
             },
         )
+        if result.returncode:
+            # systemd-run can return only the unit exit code while the useful
+            # startup traceback remains in journald. Keep the extra text in
+            # memory for classification; never echo it to stdout/stderr.
+            journal_text = _read_transient_unit_diagnostics(unit)
+            if journal_text:
+                return subprocess.CompletedProcess(
+                    result.args,
+                    result.returncode,
+                    result.stdout or "",
+                    (result.stderr or "") + "\\n" + journal_text,
+                )
+        return result
     except subprocess.TimeoutExpired as exc:
         # The transient unit has its own RuntimeMaxSec, but explicitly stop it
         # as well before the temporary source/database tree is removed.
