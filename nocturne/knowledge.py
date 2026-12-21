@@ -837,7 +837,7 @@ class GameKnowledge:
 
         # A broad bag/inventory request deliberately opens all catalogue categories.
         broad_inventory = bool(re.search(
-            r"сумк\w*|инвентар\w*|\bbag\b|\binventory\b|предмет\w*|вещ\w*",
+            r"сумк\w*|инвентар\w*|\bbag\b|\binventory\b|предмет\w*|\bвещ(?:ь|и|ей|ами)\b",
             query_text,
             re.IGNORECASE,
         ))
@@ -914,7 +914,7 @@ class GameKnowledge:
             "содержимого сумки или эффекта предмета.",
             "Категории в подборке: " + ", ".join(category_labels) + ".",
             "Сопоставляй запись только при читаемой подписи/ID либо действительно однозначном "
-            "визуальном совпадении. Не выводи количество и наличие предметов из этого каталога.",
+            "визуальном совпадении. Не выводи количество предметов и наличие предметов из этого каталога.",
         ]
         for item in selected:
             item_id = item.get("id", "—")
