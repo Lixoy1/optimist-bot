@@ -55,7 +55,7 @@ install -o root -g root -m 0440 "${SUDOERS_TMP}" "${SUDOERS_PATH}"
 visudo -cf "${SUDOERS_PATH}" >/dev/null || die "The installed deploy sudoers rule failed validation."
 
 log "Resolving the effective OpenSSH AuthorizedKeysFile paths and preserving existing key restrictions"
-/usr/bin/python3.12 - "\${OPS_HOME}" "\${OPS_USER}" "\${LEGACY_CONFIG}" "\${GATEWAY_PATH}" "\${SSHD_BIN}" <<'PY'
+/usr/bin/python3.12 - "${OPS_HOME}" "${OPS_USER}" "${LEGACY_CONFIG}" "${GATEWAY_PATH}" "${SSHD_BIN}" <<'PY'
 from __future__ import annotations
 
 import datetime as dt
