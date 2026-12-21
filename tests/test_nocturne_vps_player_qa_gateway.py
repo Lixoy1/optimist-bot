@@ -172,6 +172,11 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
             ("ModuleNotFoundError: No module named 'private_package'", "python-module-not-found"),
             ("Failed to connect to bus: Permission denied", "permission-denied"),
             ("Failed to start transient service unit", "systemd-unit-start-failed"),
+            (
+                "Traceback (most recent call last):\n  File '/private/path.py', line 1\nRuntimeError: secret /etc/nocturne/private.env",
+                "python-runtime-error",
+            ),
+            ("Result=exit-code\nExecMainCode=1", "systemd-process-exit"),
             ("opaque private path /etc/nocturne/secret.env", "process-no-summary"),
         )
         for stderr, expected in cases:
@@ -199,6 +204,44 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
         self.assertIn("DETAIL=provider-mismatch", output)
         self.assertNotIn("private.env", output)
         self.assertNotIn("secret path", output)
+
+
+    def test_transient_unit_diagnostics_are_scoped_and_never_part_of_the_public_label(self):
+        helper = load_module(QA_HELPER_PATH, "nocturne_player_answer_qa_journal_scope_test")
+        completed = __import__("subprocess").CompletedProcess
+        journal_text = (
+            "Traceback (most recent call last):\n"
+            "  File '/var/tmp/private-workspace/nocturne/qa_runtime.py', line 9\n"
+            "RuntimeError: private environment value"
+        )
+        with patch.object(
+            helper.subprocess,
+            "run",
+            side_effect=[
+                completed([], 0, "Result=exit-code\nExecMainCode=1", ""),
+                completed([], 0, journal_text, ""),
+            ],
+        ) as run:
+            diagnostics = helper._read_transient_unit_diagnostics(
+                "nocturne-player-qa-012345abcdef"
+            )
+
+        self.assertEqual(run.call_count, 2)
+        self.assertIn("RuntimeError", diagnostics)
+        detail = helper._safe_process_failure_detail(
+            completed([], 1, "", diagnostics)
+        )
+        self.assertEqual(detail, "python-runtime-error")
+        self.assertNotIn("/var/tmp", detail)
+        self.assertNotIn("private environment", detail)
+
+        with patch.object(helper.subprocess, "run") as run:
+            self.assertEqual(
+                helper._read_transient_unit_diagnostics("nocturne-player-qa-invalid"),
+                "",
+            )
+            run.assert_not_called()
+
 
 
 if __name__ == "__main__":
