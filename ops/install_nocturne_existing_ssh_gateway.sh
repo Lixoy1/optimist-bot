@@ -85,7 +85,16 @@ if len(matches) != 1:
 
 index, match = matches[0]
 encoded_command = match.group(2)
-old_command = encoded_command.replace(r'\"', '"').replace(r'\\', '\\')
+decoded = []
+position = 0
+while position < len(encoded_command):
+    if encoded_command[position] == "\\\\" and position + 1 < len(encoded_command):
+        decoded.append(encoded_command[position + 1])
+        position += 2
+    else:
+        decoded.append(encoded_command[position])
+        position += 1
+old_command = "".join(decoded)
 if old_command == gateway_path:
     if not config_path.is_file():
         raise SystemExit("Gateway command is already installed but its legacy diagnostic config is missing.")
