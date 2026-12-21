@@ -294,13 +294,13 @@ class NocturneOperationsStoreTests(unittest.TestCase):
         self.assertEqual(due[0]["chat_id"], -100)
 
     def test_calendar_digest_completion_is_revision_safe_and_retryable(self):
-        with patch("nocturne.store.time.time", side_effect=[100.0, 110.0]):
+        with patch("nocturne.store.time.time", side_effect=[100.0, 110.0, 200.0]):
             self.store.queue_game_calendar_digest([-100])
             self.store.queue_game_calendar_digest([-100])
-        self.assertFalse(self.store.complete_game_calendar_digest(-100, 1))
-        self.assertTrue(self.store.retry_game_calendar_digest(-100, 2, delay_seconds=30))
+            self.assertFalse(self.store.complete_game_calendar_digest(-100, 1))
+            self.assertTrue(self.store.retry_game_calendar_digest(-100, 2, delay_seconds=30))
         self.assertEqual(
-            self.store.list_due_game_calendar_digests(now=500.0, quiet_seconds=1),
+            self.store.list_due_game_calendar_digests(now=220.0, quiet_seconds=1),
             [],
         )
         self.assertTrue(self.store.complete_game_calendar_digest(-100, 2))
