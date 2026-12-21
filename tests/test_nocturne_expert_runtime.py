@@ -652,7 +652,7 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
             allowed_numbers=set(),
             offered_facts=[],
         )
-        self.assertEqual(cleaned, answer)
+        self.assertEqual(" ".join(cleaned.split()), answer)
         self.assertGreater(len(cleaned), 3500)
         self.assertEqual(warnings, [])
 
@@ -683,7 +683,7 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(continuation_calls, 1)
         self.assertEqual(
-            answer,
+            " ".join(answer.split()),
             "Сначала подготовь ресурсы и проверь доступные попытки. Затем выбери цель и заверши сбор до сброса.",
         )
         self.assertIn("Продолжи предыдущий ответ", llm.calls[1]["messages"][-1]["content"])

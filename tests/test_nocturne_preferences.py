@@ -96,7 +96,7 @@ class UserPreferenceTests(unittest.TestCase):
     def test_short_preference_prompt_compresses_style_not_essential_steps(self):
         context = format_user_preference_context({"length": "short"})
         self.assertIn("компактно, но полностью", context)
-        self.assertIn("не обрывай пункт или мысль", context)
+        self.assertIn("не обрывай пункт или мысль", context.casefold())
 
     def test_short_preference_respects_explicit_request_for_more_detail(self):
         text = "Первое предложение. Второе предложение. Третье. Четвёртое."

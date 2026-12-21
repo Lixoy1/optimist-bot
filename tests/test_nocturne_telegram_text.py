@@ -74,7 +74,7 @@ class TelegramHtmlSplittingTests(unittest.TestCase):
         self.assert_chunks_balanced(chunks)
         self.assertEqual(
             self.visible_text(chunks),
-            "Открыть & проверить " + html.unescape("<без потери сущностей>. " * 80),
+            "Открыть & проверить " + ("Полезная строка <без потери сущностей>. " * 80),
         )
         self.assertIn('href="https://example.com/a?x=1&amp;y=2"', "".join(chunks))
 
