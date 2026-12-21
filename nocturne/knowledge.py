@@ -799,21 +799,124 @@ class GameKnowledge:
             ),
         )
 
-    def item_visual_reference_context(self) -> str:
-        """Compact book/talent catalogue hints for screenshot analysis of the in-game bag."""
-        items = [
-            item for item in self._data.get("items", [])
-            if str(item.get("category") or "") in {"book", "talent"}
-        ]
-        if not items:
+    def item_visual_reference_context(
+        self,
+        query: str = "",
+        *,
+        max_items: int = 72,
+    ) -> str:
+        """Return a bounded, query-aware slice of the static item catalogue for screenshot analysis.
+
+        This is a visual lookup aid, never a representation of a player's actual bag.
+        An uncaptioned/generic screenshot keeps the legacy books-and-talent subset.
+        """
+        query_text = str(query or "").casefold().replace("ё", "е")
+
+        # Treasury exhibits are a separate game system, not entries in the bag catalogue.
+        # Returning an explicit guard is safer than offering unrelated item candidates.
+        if re.search(r"сокровищниц\\w*|музе\\w*|\\btreasury\\b", query_text, re.IGNORECASE):
+            return (
+                "ОГРАНИЧЕНИЕ СПРАВОЧНИКА: экран Сокровищницы/Музея относится к отдельной "
+                "коллекционной системе, а не к сумке. Не сопоставляй экспонаты с items.json "
+                "и не называй предметы сумки экспонатами. Используй только сведения о "
+                "Сокровищнице из игрового контекста и то, что действительно видно на экране."
+            )
+
+        all_categories = tuple(ITEM_CATEGORY_NAMES)
+        category_patterns = {
+            "book": r"книг\\w*|\\bbooks?\\b",
+            "talent": r"свитк\\w*|рукопис\\w*|талант\\w*|\\bscrolls?\\b|\\bscripts?\\b",
+            "guild_exp": r"гильд\\w*|\\bguild\\w*|\\bгвг\\b|капитал\\w*",
+            "clothes": r"одежд\\w*|медал\\w*|кольц\\w*|плащ\\w*|наряд\\w*|\\bclothes\\b|\\boutfit\\w*",
+            "intimacy": r"близост\\w*|\\bintimac\\w*|подар\\w* близост\\w*",
+            "attraction": r"влечен\\w*|\\battraction\\b|подар\\w* влечен\\w*",
+            "skin": r"облик\\w*|скин\\w*|\\bskins?\\b|ткан\\w* обликов",
+            "league": r"лиг\\w*|\\bleague\\b|пропуск\\w* лиги",
+            "coins": r"жетон\\w*|монет\\w*|расходник\\w*|\\btokens?\\b|\\bcoins?\\b|печать\\w*",
+        }
+
+        # A broad bag/inventory request deliberately opens all catalogue categories.
+        broad_inventory = bool(re.search(
+            r"сумк\\w*|инвентар\\w*|\\bbag\\b|\\binventory\\b|предмет\\w*|вещ\\w*",
+            query_text,
+            re.IGNORECASE,
+        ))
+        categories = set(all_categories if broad_inventory else ())
+        for category, pattern in category_patterns.items():
+            if re.search(pattern, query_text, re.IGNORECASE):
+                categories.add(category)
+
+        # Exact IDs/names in the caption are always placed before generic category samples.
+        direct_items: list[dict[str, Any]] = []
+        if query_text:
+            try:
+                direct_items = [
+                    row for kind, row in self.find_entities_in_text(query, limit=20)
+                    if kind == "items"
+                ]
+            except (AttributeError, TypeError, ValueError):
+                direct_items = []
+            for item in direct_items:
+                category = str(item.get("category") or "")
+                if category in ITEM_CATEGORY_NAMES:
+                    categories.add(category)
+
+        # Preserve the old behaviour for ordinary or uncaptioned screenshot requests.
+        if not categories:
+            categories = {"book", "talent"}
+
+        ordered_categories = [category for category in all_categories if category in categories]
+        buckets = {
+            category: self.list_items({category})
+            for category in ordered_categories
+        }
+        try:
+            budget = max(1, min(100, int(max_items)))
+        except (TypeError, ValueError):
+            budget = 72
+
+        selected: list[dict[str, Any]] = []
+        seen_ids: set[tuple[str, str]] = set()
+
+        def add_item(item: dict[str, Any]) -> None:
+            identity = (str(item.get("category") or ""), str(item.get("id") or item.get("name") or ""))
+            if identity not in seen_ids and len(selected) < budget:
+                seen_ids.add(identity)
+                selected.append(item)
+
+        for item in direct_items:
+            add_item(item)
+
+        # Round-robin across requested categories prevents one large category (for
+        # example, 108 skin records) from starving every other category in a bag view.
+        for offset in range(max((len(rows) for rows in buckets.values()), default=0)):
+            for category in ordered_categories:
+                rows = buckets.get(category, [])
+                if offset < len(rows):
+                    add_item(rows[offset])
+                    if len(selected) >= budget:
+                        break
+            if len(selected) >= budget:
+                break
+
+        if not selected:
             return ""
-        lines = [
-            "АРХИВНЫЙ ВИЗУАЛЬНЫЙ СПРАВОЧНИК СУМКИ (не инвентарь игрока):",
-            "Ниже — известные названия, ID и категории книг/материалов талантов. "
-            "Сопоставляй их со скриншотом только при совпадении видимой иконки или подписи. "
-            "Не утверждай, что предмет есть у игрока, и не выводи количество из каталога.",
+
+        total_candidates = sum(len(rows) for rows in buckets.values())
+        category_labels = [
+            ITEM_CATEGORY_NAMES.get(category, category)
+            for category in ordered_categories
         ]
-        for item in items:
+        lines = [
+            "АРХИВНЫЙ ВИЗУАЛЬНЫЙ СПРАВОЧНИК ПРЕДМЕТОВ (не инвентарь игрока):",
+            "Подборка ограничена категориями, подходящими к подписи сообщения. "
+            "Используй записи как подсказки для чтения названий и ID, а не как доказательство "
+            "содержимого сумки или эффекта предмета.",
+            "Категории в подборке: " + ", ".join(category_labels) + ".",
+            "Сопоставляй запись только при читаемой подписи/ID либо действительно однозначном "
+            "визуальном совпадении. Не выводи количество и наличие предметов из этого каталога.",
+        ]
+        for item in selected:
             item_id = item.get("id", "—")
             name = self._display_name("items", item)
             category = ITEM_CATEGORY_NAMES.get(str(item.get("category") or ""), "Предмет")
@@ -824,7 +927,14 @@ class GameKnowledge:
             ]
             tag_text = f" · {', '.join(tags[:2])}" if tags else ""
             lines.append(f"- ID {item_id}: {name} [{category}{tag_text}]")
-        return "\n".join(lines)
+
+        if len(selected) < total_candidates:
+            lines.append(
+                f"Показана ограниченная выборка: {len(selected)} из {total_candidates} "
+                "записей выбранных категорий. Не делай вывод, что отсутствующая в списке "
+                "позиция отсутствует в игре."
+            )
+        return "\\n".join(lines)
 
     def find_entities_in_text(self, text: str, limit: int = 4) -> list[tuple[str, dict[str, Any]]]:
         """Resolve catalogue names in Russian case forms without guessing ambiguous matches."""
