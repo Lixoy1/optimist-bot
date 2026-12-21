@@ -73,6 +73,26 @@ class QaError(RuntimeError):
     """Expected, safely reportable QA setup or execution failure."""
 
 
+def _safe_process_failure_detail(result: subprocess.CompletedProcess[str]) -> str:
+    """Classify subprocess failures without exposing stderr, paths, or credentials."""
+    diagnostic = f"{result.stderr or ''}\n{result.stdout or ''}".casefold()
+    patterns = (
+        ("modulenotfounderror", "python-module-not-found"),
+        ("importerror", "python-import-error"),
+        ("syntaxerror", "python-syntax-error"),
+        ("permission denied", "permission-denied"),
+        ("failed to connect to bus", "systemd-bus-unavailable"),
+        ("failed to start transient service unit", "systemd-unit-start-failed"),
+        ("interactive authentication required", "systemd-authorization-denied"),
+        ("no such file or directory", "path-not-found"),
+        ("timed out", "process-timeout"),
+    )
+    for needle, label in patterns:
+        if needle in diagnostic:
+            return label
+    return "process-no-summary"
+
+
 def _run_checked(command: list[str], *, timeout: int = 30) -> str:
     result = subprocess.run(
         command,
@@ -406,7 +426,10 @@ def run_qa() -> int:
             timeout=1200,
         )
         if generation.returncode:
-            detail = f"generator-exit-{generation.returncode}"
+            detail = (
+                f"generator-exit-{generation.returncode}-"
+                f"{_safe_process_failure_detail(generation)}"
+            )
             if generation_path.is_file():
                 try:
                     failure_report = json.loads(generation_path.read_text(encoding="utf-8"))
