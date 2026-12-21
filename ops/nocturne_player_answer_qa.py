@@ -113,12 +113,12 @@ def _read_transient_unit_diagnostics(unit: str) -> str:
         except (OSError, subprocess.SubprocessError):
             continue
         chunks.extend((result.stdout or "", result.stderr or ""))
-    return "\\n".join(chunk for chunk in chunks if chunk)
+    return "\n".join(chunk for chunk in chunks if chunk)
 
 
 def _safe_process_failure_detail(result: subprocess.CompletedProcess[str]) -> str:
     """Classify subprocess failures without exposing stderr, paths, or credentials."""
-    diagnostic = f"{result.stderr or ''}\\n{result.stdout or ''}".casefold()
+    diagnostic = f"{result.stderr or ''}\n{result.stdout or ''}".casefold()
     patterns = (
         ("modulenotfounderror", "python-module-not-found"),
         ("importerror", "python-import-error"),
@@ -162,7 +162,7 @@ def _safe_process_failure_detail(result: subprocess.CompletedProcess[str]) -> st
     }
     if "traceback (most recent call last)" in diagnostic:
         for line in reversed(diagnostic.splitlines()):
-            match = re.search(r"\\b([a-z][a-z0-9_]*(?:error|exception|exit))(?::|$)", line)
+            match = re.search(r"\b([a-z][a-z0-9_]*(?:error|exception|exit))(?::|$)", line)
             if match and match.group(1) in exception_labels:
                 return exception_labels[match.group(1)]
         return "python-traceback"
@@ -368,7 +368,7 @@ def systemd_run(
                     result.args,
                     result.returncode,
                     result.stdout or "",
-                    (result.stderr or "") + "\\n" + journal_text,
+                    (result.stderr or "") + "\n" + journal_text,
                 )
         return result
     except subprocess.TimeoutExpired as exc:
