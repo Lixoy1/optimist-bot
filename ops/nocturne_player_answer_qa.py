@@ -8,14 +8,12 @@ bot unit, its process, and its SQLite database are never touched.
 from __future__ import annotations
 
 import base64
-import grp
 import io
 import json
 import os
 import pwd
 import re
 import shutil
-import stat
 import subprocess
 import sys
 import tarfile
