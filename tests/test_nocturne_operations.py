@@ -284,7 +284,7 @@ class NocturneOperationsStoreTests(unittest.TestCase):
     def test_calendar_digest_max_wait_flushes_continuous_updates(self):
         with patch("nocturne.store.time.time", return_value=100.0):
             self.store.queue_game_calendar_digest([-100])
-        with patch("nocturne.store.time.time", return_value=200.0):
+        with patch("nocturne.store.time.time", return_value=650.0):
             self.store.queue_game_calendar_digest([-100])
 
         due = self.store.list_due_game_calendar_digests(
