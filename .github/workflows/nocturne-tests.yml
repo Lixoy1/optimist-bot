@@ -177,17 +177,20 @@ jobs:
           sensitive = re.compile(r"(API[_-]?KEY|TOKEN|SECRET|PASSWORD|PRIVATE[_-]?KEY)", re.I)
           rows = []
           provider_mentions = {"deepseek": False, "starimg": False}
-          api_key_present = None
+          deepseek_key_configured = None
           for line in raw.splitlines():
               lower = line.casefold()
               if "deepseek" in lower:
                   provider_mentions["deepseek"] = True
               if "starimg" in lower:
                   provider_mentions["starimg"] = True
-              match = re.search(r"DEEPSEEK_API_KEY\s*[:=]\s*(.*)$", line, re.I)
-              if match:
-                  value = match.group(1).strip().strip('"').strip("'")
-                  api_key_present = bool(value and value.casefold() not in {"none", "null", "unset", "missing", "[redacted]"})
+              configured_match = re.search(
+                  r"DEEPSEEK_API_KEY_CONFIGURED\s*[:=]\s*(true|false)\s*$",
+                  line,
+                  re.I,
+              )
+              if configured_match:
+                  deepseek_key_configured = configured_match.group(1).casefold() == "true"
               if sensitive.search(line):
                   field = re.split(r"[:=]", line, maxsplit=1)[0].strip()
                   rows.append({"field": field[:100], "value": "[redacted]", "configured": bool(re.search(r"[:=]\s*\S", line))})
@@ -196,7 +199,7 @@ jobs:
               "diagnostics_exit_code": int(sys.argv[2]),
               "diagnostics_reported_deepseek": provider_mentions["deepseek"],
               "diagnostics_reported_starimg": provider_mentions["starimg"],
-              "deepseek_api_key_present_reported": api_key_present,
+              "deepseek_api_key_configured": deepseek_key_configured,
               "sensitive_diagnostic_fields_redacted": rows,
               "raw_diagnostics_logged": False,
           }
@@ -204,7 +207,9 @@ jobs:
               json.dump(report, handle, ensure_ascii=False, indent=2)
               handle.write("\n")
           print(json.dumps(report, ensure_ascii=False))
-          PY
+          if deepseek_key_configured is not True:
+              print("::error::The existing VPS diagnostics did not confirm DEEPSEEK_API_KEY_CONFIGURED=true.")
+              raise SystemExit(1)
       - name: Upload VPS preflight report
         if: always()
         uses: actions/upload-artifact@v4
