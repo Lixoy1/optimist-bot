@@ -530,6 +530,45 @@ class PanelCleanupTests(unittest.IsolatedAsyncioTestCase):
         message.edit_reply_markup.assert_not_awaited()
 
 
+class CommunityNewsPanelTests(unittest.TestCase):
+    def setUp(self):
+        self.enabled = False
+        self.app = NocturneApplication.__new__(NocturneApplication)
+        self.app.store = SimpleNamespace(
+            community_broadcast_subscription_enabled=lambda chat_id: self.enabled,
+        )
+
+    def test_news_panel_explains_purpose_and_separates_game_reminders(self):
+        text = self.app._community_news_text(-100123)
+
+        self.assertIn("Игровая лента Ноктюрна", text)
+        self.assertIn("Сейчас лента <b>выключена</b>", text)
+        self.assertIn("короткие сводки", text)
+        self.assertIn("игровые напоминания", text)
+        self.assertIn("не затрагиваются", text)
+
+    def test_news_panel_keyboard_has_explicit_enable_disable_and_close_actions(self):
+        keyboard = self.app._community_news_keyboard(False)
+        buttons = [button for row in keyboard.inline_keyboard for button in row]
+
+        self.assertEqual(
+            [button.callback_data for button in buttons],
+            ["groupnews:on", "groupnews:off", "groupnews:close"],
+        )
+        self.assertEqual(buttons[0].text, "🔔 Включить")
+        self.assertEqual(buttons[1].text, "Выключена ✓")
+
+    def test_enabled_news_panel_marks_active_state(self):
+        self.enabled = True
+        text = self.app._community_news_text(-100123)
+        keyboard = self.app._community_news_keyboard(True)
+        buttons = [button for row in keyboard.inline_keyboard for button in row]
+
+        self.assertIn("Сейчас лента <b>включена</b>", text)
+        self.assertEqual(buttons[0].text, "✓ Включена")
+        self.assertEqual(buttons[1].text, "🔕 Выключить")
+
+
 class UsageTelemetryPrivacyTests(unittest.TestCase):
     def test_private_user_reference_is_stable_and_not_the_telegram_id(self):
         app = NocturneApplication.__new__(NocturneApplication)
