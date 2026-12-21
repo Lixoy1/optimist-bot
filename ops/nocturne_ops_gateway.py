@@ -10,6 +10,8 @@ from pathlib import Path
 
 CONFIG = Path("/usr/local/lib/nocturne-actions/legacy_gateway.json")
 DEPLOY = Path("/usr/local/sbin/nocturne-deploy-v2")
+PLAYER_QA = Path("/usr/local/sbin/nocturne-player-answer-qa")
+PLAYER_QA_COMMAND = "qa-player-answers"
 READ_ONLY_COMMANDS = {"", "diagnostics", "backup-live-db", "rehearse-core-v2"}
 SHA_COMMAND = re.compile(r"deploy-core-v2 ([0-9a-f]{40})\Z")
 PROFILE_ARGUMENT = re.compile(r"--profile=([0-9a-f]{16})\Z")
@@ -67,6 +69,8 @@ def main() -> int:
         print("NOCTURNE_SSH_GATEWAY=ready")
         print("FORCED_COMMAND_DISPATCH=verified")
         print("DYNAMIC_RELEASE_SHA=enabled")
+        qa_ready = PLAYER_QA.is_file() and not PLAYER_QA.is_symlink() and os.access(PLAYER_QA, os.X_OK)
+        print("PLAYER_QA=enabled" if qa_ready else "PLAYER_QA=disabled")
         return 0
 
     match = SHA_COMMAND.fullmatch(original)
@@ -77,6 +81,12 @@ def main() -> int:
 
     if original == "deploy-core-v2":
         return reject("deploy-core-v2 now requires the exact 40-character tested commit SHA")
+
+    if original == PLAYER_QA_COMMAND:
+        if PLAYER_QA.is_symlink() or not PLAYER_QA.is_file() or not os.access(PLAYER_QA, os.X_OK):
+            return reject("the fixed player-answer QA helper is not installed", 2)
+        os.execv("/usr/bin/sudo", ["/usr/bin/sudo", "-n", str(PLAYER_QA)])
+        return 126
 
     if original not in READ_ONLY_COMMANDS:
         return reject("unsupported command")

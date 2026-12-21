@@ -643,5 +643,63 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("расписание события", result.text)
 
 
+    async def test_natural_language_response_is_not_truncated_at_3500_characters(self):
+        from nocturne.expert.runtime import _clean_natural_answer
+
+        answer = ("Полный игровой разбор с последовательным действием. " * 100).strip()
+        cleaned, warnings = _clean_natural_answer(
+            answer,
+            allowed_numbers=set(),
+            offered_facts=[],
+        )
+        self.assertEqual(" ".join(cleaned.split()), answer)
+        self.assertGreater(len(cleaned), 3500)
+        self.assertEqual(warnings, [])
+
+    async def test_provider_length_finish_triggers_one_continuation_without_repeating_prefix(self):
+        class TruncatedFakeLLM:
+            def __init__(self):
+                self.responses = [
+                    "Сначала подготовь ресурсы и проверь доступные попытки.",
+                    "попытки. Затем выбери цель и заверши сбор до сброса.",
+                ]
+                self.reasons = ["length", "stop"]
+                self.last_finish_reason = ""
+                self.calls = []
+
+            async def complete(self, messages, *, task="chat", max_tokens=1200):
+                self.calls.append({"messages": messages, "task": task, "max_tokens": max_tokens})
+                self.last_finish_reason = self.reasons.pop(0)
+                return self.responses.pop(0)
+
+        from nocturne.expert.runtime import _complete_natural_language_generation
+
+        llm = TruncatedFakeLLM()
+        answer, continuation_calls = await _complete_natural_language_generation(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."}],
+            task="reasoning",
+            max_tokens=1500,
+        )
+        self.assertEqual(continuation_calls, 1)
+        self.assertEqual(
+            " ".join(answer.split()),
+            "Сначала подготовь ресурсы и проверь доступные попытки. Затем выбери цель и заверши сбор до сброса.",
+        )
+        self.assertIn("Продолжи предыдущий ответ", llm.calls[1]["messages"][-1]["content"])
+
+    def test_natural_language_context_requires_complete_actionable_strategy(self):
+        context = build_expert_natural_language_context(
+            offered_facts=[{
+                "fact_id": "guide:1",
+                "status": "community",
+                "predicate": "guild strategy",
+                "value": "Plan the guild budget before opening bosses.",
+            }]
+        )
+        self.assertIn("Для сложного вопроса обязательно раскрой рабочий порядок действий", context)
+        self.assertIn("Не ограничивай стратегический разбор одним абзацем", context)
+
+
 if __name__ == "__main__":
     unittest.main()

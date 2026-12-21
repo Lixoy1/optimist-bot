@@ -22,6 +22,7 @@ class LLMRouter:
         self.last_provider = "none"
         self.last_model = "none"
         self.last_error = ""
+        self.last_finish_reason = ""
 
     async def complete(
         self,
@@ -31,6 +32,7 @@ class LLMRouter:
         max_tokens: int = 1200,
     ) -> str:
         """Route chat/reasoning/vision to StarIMG first, then OpenRouter."""
+        self.last_finish_reason = ""
         if task not in {"chat", "reasoning", "vision"}:
             raise ValueError(f"Unsupported task: {task}")
 
@@ -164,7 +166,9 @@ class LLMRouter:
                     raise ProviderError(f"{provider} HTTP {response.status}: {body[:300]}")
                 try:
                     data = await response.json(content_type=None)
-                    message = data["choices"][0]["message"]
+                    choice = data["choices"][0]
+                    self.last_finish_reason = str(choice.get("finish_reason") or "")
+                    message = choice["message"]
                     content = message.get("content")
                 except (ValueError, KeyError, IndexError, TypeError) as exc:
                     raise ProviderError(f"{provider} returned an unexpected response") from exc

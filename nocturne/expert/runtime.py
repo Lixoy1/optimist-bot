@@ -448,7 +448,7 @@ def build_expert_natural_language_context(
         "Не смешивай Силу (Strength) как базовый атрибут, Боевую мощь Смотрителя (Warden Power) и Господство профиля (Account Dominance). Не считай, что любой бонус к Силе или Господству автоматически увеличивает Боевую мощь. Сначала определи точный показатель и режим, к которому относится вопрос.",
         "Используй гайды сообщества как рабочую базу механик. Если в подробном руководстве указана формула или числовое правило, объясняй его как игровую модель из этого руководства; не требуй, чтобы разработчик отдельно подтвердил каждую механику. Не вычисляй по формуле только тогда, когда она помечена executable=false, явно конфликтует с другими формулами или её входные параметры неизвестны.",
         "Сопоставляй материалы внутренне: один качественный подробный разбор уже может быть основой практического ответа; несколько независимых руководств, опыт сильных игроков и наблюдения лидеров гильдий повышают уверенность. Отделяй общую механику от конкретных условий, а реальные противоречия не замалчивай. В обычном ответе не рассказывай, сколько материалов использовал и откуда взял вывод.",
-        "Сначала дай практический вывод: что сделать, кого/что развивать, что выбрать или чего избегать. Затем коротко объясни почему и при каких условиях совет изменится. Не пересказывай весь гайд и не отвечай общей банальностью, если в материалах есть конкретика.",
+        "Сначала дай практический вывод. Для сложного вопроса обязательно раскрой рабочий порядок действий: что подготовить, что сделать сначала и дальше, куда направить ресурсы, почему выбран именно этот вариант, какие условия могут изменить решение и каких ошибок избежать. Не ограничивай стратегический разбор одним абзацем или тремя пунктами. Простой вопрос остаётся коротким; сложный ответ должен быть законченным и пригодным к применению.",
         "Обязательно соблюдай индивидуальные настройки подачи из исходного системного сообщения. Настройки длины и манеры применяются и в живом игровом режиме; не возвращайся к стандартному стилю только из-за экспертного контракта.",
         "Если точная игровая цифра не найдена, не выдумывай её. Но не отказывайся от остального ответа: объясни механику и дай качественную стратегию на основе известных сведений. Для обычных чисел из качественных гайдов не добавляй автоматическое «ориентировочно». Уточняй период или версию только для значений с известным возрастом, временного события, серверной разницы или реального конфликта.",
         "Числа используй только из переданных ниже релевантных фактов и расчётов. Обычные числовые значения из качественных гайдов сообщества используй уверенно, без автоматического «ориентировочно». Уточняй срок или версию только для явно исторических, конфликтующих или событийных значений; пользовательское наблюдение не приписывай всем аккаунтам. Не произноси внутренние статусы данных.",
@@ -859,7 +859,66 @@ def _clean_natural_answer(
         warnings.append("unsolicited_source_narration_removed")
     if removed_refusal:
         warnings.append("generic_numeric_refusal_removed")
-    return cleaned[:3500], warnings
+    return cleaned, warnings
+
+
+def _remove_continuation_overlap(previous: str, continuation: str) -> str:
+    """Remove a short repeated prefix when the provider resumes with overlap."""
+    left = str(previous or "").rstrip()
+    right = str(continuation or "").lstrip()
+    if not left or not right:
+        return right
+    upper = min(600, len(left), len(right))
+    for size in range(upper, 6, -1):
+        if left[-size:].casefold() == right[:size].casefold():
+            return right[size:].lstrip()
+    if right.startswith(left):
+        return right[len(left):].lstrip()
+    return right
+
+
+async def _complete_natural_language_generation(
+    llm: Any,
+    messages: list[dict[str, Any]],
+    *,
+    task: str,
+    max_tokens: int,
+    max_continuations: int = 2,
+) -> tuple[str, int]:
+    """Continue only when the provider explicitly reports a token-limit finish."""
+    raw = await llm.complete(messages, task=task, max_tokens=max_tokens)
+    answer = _extract_plain_answer(raw)
+    continuation_calls = 0
+
+    for _ in range(max(0, min(int(max_continuations), 2))):
+        finish_reason = str(getattr(llm, "last_finish_reason", "") or "").casefold()
+        if finish_reason not in {"length", "max_tokens", "token_limit"} or not answer:
+            break
+
+        continuation_messages = copy.deepcopy(messages) + [
+            {"role": "assistant", "content": answer},
+            {
+                "role": "user",
+                "content": (
+                    "Продолжи предыдущий ответ строго с того места, где он оборвался. "
+                    "Не повторяй уже раскрытые мысли и не начинай новый ответ. "
+                    "Заверши текущий шаг, объяснение и вывод. Верни только продолжение."
+                ),
+            },
+        ]
+        continuation_raw = await llm.complete(
+            continuation_messages,
+            task=task,
+            max_tokens=max(max_tokens, 1300),
+        )
+        continuation = _extract_plain_answer(continuation_raw)
+        continuation = _remove_continuation_overlap(answer, continuation)
+        if not continuation.strip():
+            break
+        answer = answer.rstrip() + "\n" + continuation.lstrip()
+        continuation_calls += 1
+
+    return answer, continuation_calls
 
 
 async def _complete_natural_language_reply(
@@ -888,10 +947,11 @@ async def _complete_natural_language_reply(
         offered_facts, offered_calculations
     )
 
-    raw = await llm.complete(
+    raw, continuation_calls = await _complete_natural_language_generation(
+        llm,
         natural_messages,
         task=task,
-        max_tokens=max(max_tokens, 900),
+        max_tokens=max(max_tokens, 1300),
     )
     answer = _extract_plain_answer(raw)
     answer_numbers = _plain_answer_numbers(answer)
@@ -900,7 +960,7 @@ async def _complete_natural_language_reply(
     )
     unqualified_hypotheses = bool(hypotheses_in_answer) and not HEDGE_RE.search(answer)
 
-    attempts = 1
+    attempts = 1 + continuation_calls
     fence = chr(96) * 3
     malformed = answer.lstrip().startswith(("{", "[")) or answer.lstrip().startswith(fence)
     unauthorized_personal = bool(PERSONAL_MEMORY_MENTION_RE.search(answer)) and not offered_memories
@@ -932,13 +992,14 @@ async def _complete_natural_language_reply(
                 ),
             },
         ]
-        raw = await llm.complete(
+        raw, retry_continuations = await _complete_natural_language_generation(
+            llm,
             retry_messages,
             task=task,
-            max_tokens=max(max_tokens, 900),
+            max_tokens=max(max_tokens, 1300),
         )
         answer = _extract_plain_answer(raw)
-        attempts = 2
+        attempts += 1 + retry_continuations
 
     allowed_numbers = grounded | provisional
     cleaned, warnings = _clean_natural_answer(
@@ -987,8 +1048,11 @@ async def _complete_natural_language_reply(
             },
         ]
         try:
-            qualitative_raw = await llm.complete(
-                qualitative_messages, task=task, max_tokens=max(max_tokens, 900)
+            qualitative_raw, qualitative_continuations = await _complete_natural_language_generation(
+                llm,
+                qualitative_messages,
+                task=task,
+                max_tokens=max(max_tokens, 1300),
             )
             qualitative_answer = _extract_plain_answer(qualitative_raw)
             cleaned, qualitative_warnings = _clean_natural_answer(
@@ -996,7 +1060,7 @@ async def _complete_natural_language_reply(
                 allow_source_attribution=show_sources,
             )
             warnings.extend(qualitative_warnings)
-            attempts += 1
+            attempts += 1 + qualitative_continuations
         except Exception:
             cleaned = ""
 
@@ -1014,8 +1078,6 @@ async def _complete_natural_language_reply(
             warnings=warnings + ["natural_language_answer_unavailable"],
         )
 
-    if len(cleaned) > 3500:
-        cleaned = cleaned[:3497].rstrip() + "…"
     return ExpertReply(
         text=cleaned,
         validated=True,
