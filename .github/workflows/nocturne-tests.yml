@@ -11,6 +11,7 @@ on:
       - feature/nocturne-group-ops-event-radar-20261220
       - feature/nocturne-conversation-intelligence
       - feature/nocturne-conversation-depth-final-20261220
+      - feature/nocturne-vps-actions-deploy-20261221
   pull_request:
     branches:
       - main
