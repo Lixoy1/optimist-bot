@@ -368,7 +368,6 @@ print("Existing SSH public keys retained.")
 print("All non-command authorized_keys restrictions retained.")
 print("Only NOCTURNE forced-command dispatcher options were changed.")
 PY
-PY
 
 log "Checking the restricted deployment entry point"
 if "${DEPLOY_PATH}" invalid-sha >/dev/null 2>&1; then
