@@ -550,7 +550,7 @@ def build_community_broadcast_key(
     ).strip()
     calendar_identity = sorted(
         (
-            re.sub(r"\\s+", " ", str(item.get("title") or "").casefold()).strip(),
+            re.sub(r"\s+", " ", str(item.get("title") or "").casefold()).strip(),
             str(item.get("starts_at") or ""),
             str(item.get("ends_at") or ""),
         )
@@ -558,7 +558,7 @@ def build_community_broadcast_key(
     )
     forecast_identity = sorted(
         (
-            re.sub(r"\\s+", " ", str(item.get("title") or "").casefold()).strip(),
+            re.sub(r"\s+", " ", str(item.get("title") or "").casefold()).strip(),
             str(item.get("expected_date") or ""),
         )
         for item in (event_forecasts or [])
@@ -567,7 +567,7 @@ def build_community_broadcast_key(
     # a generic heading such as "Новости" do not suppress each other.
     summary_identity = ""
     if not calendar_identity and not forecast_identity:
-        summary_identity = re.sub(r"\\s+", " ", str(summary or "").casefold()).strip()[:360]
+        summary_identity = re.sub(r"\s+", " ", str(summary or "").casefold()).strip()[:360]
     identity = repr((category, normalized_title, calendar_identity, forecast_identity, summary_identity))
     return hashlib.sha256(identity.encode("utf-8")).hexdigest()
 
