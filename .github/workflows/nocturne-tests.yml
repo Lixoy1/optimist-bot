@@ -46,7 +46,9 @@ jobs:
           bash -n deploy/install-nocturne-vps.sh
           bash -n deploy/update-nocturne-vps.sh
           bash -n ops/install_nocturne_actions_access.sh
-          python -m py_compile ops/nocturne_core_v2_deploy.py
+          bash -n ops/nocturne_deploy_v2.sh
+          bash -n ops/install_nocturne_existing_ssh_gateway.sh
+          python -m py_compile ops/nocturne_core_v2_deploy.py ops/nocturne_ops_gateway.py
       - name: Run NOCTURNE tests
         run: python -m unittest discover -s tests -p "test_nocturne_*.py" -v
       - name: Generate read-only knowledge domain audit
