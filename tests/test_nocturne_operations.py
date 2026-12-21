@@ -285,6 +285,30 @@ class GameCalendarPersistenceTests(unittest.TestCase):
             "published_at": "2026-12-20T10:00:00+03:00",
         }
 
+
+    def test_identical_calendar_event_from_another_channel_is_not_duplicated(self):
+        first = self.item("event-official", "2026-12-21T07:00:00+03:00", "2026-12-23T22:00:00+03:00")
+        first.update({
+            "source_id": "gov_announcements",
+            "source_url": "https://t.me/gov_announcements/100",
+            "title": "Ночной музей",
+            "item_type": "event",
+            "confidence": "confirmed",
+        })
+        second = dict(first)
+        second.update({
+            "item_key": "event-community",
+            "source_id": "academy_vampires",
+            "source_url": "https://t.me/academyvam/200",
+            "confidence": "community",
+        })
+        self.assertTrue(self.store.upsert_game_calendar_item(first))
+        self.assertFalse(self.store.upsert_game_calendar_item(second))
+        rows = self.store.list_game_calendar_items()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["source_id"], "gov_announcements")
+        self.assertEqual(rows[0]["confidence"], "confirmed")
+
     def test_updated_ranking_replaces_old_window_without_promoting_forecast(self):
         first = self.item(
             "ranking-window-1",
