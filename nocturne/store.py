@@ -295,6 +295,16 @@ class SQLiteStore:
             CREATE INDEX IF NOT EXISTS idx_game_event_forecasts_active_date
                 ON game_event_forecasts(active, expected_date);
 
+            CREATE TABLE IF NOT EXISTS game_calendar_digest_queue (
+                chat_id INTEGER PRIMARY KEY,
+                first_queued_at REAL NOT NULL,
+                updated_at REAL NOT NULL,
+                retry_after REAL NOT NULL DEFAULT 0,
+                revision INTEGER NOT NULL DEFAULT 1
+            );
+            CREATE INDEX IF NOT EXISTS idx_calendar_digest_queue_due
+                ON game_calendar_digest_queue(retry_after, updated_at, first_queued_at);
+
             CREATE TABLE IF NOT EXISTS chat_media_settings (
                 chat_id INTEGER PRIMARY KEY,
                 stickers_enabled INTEGER NOT NULL DEFAULT 1,
@@ -1069,6 +1079,77 @@ class SQLiteStore:
             "SELECT chat_id FROM reminder_subscriptions WHERE enabled=1 ORDER BY chat_id"
         ).fetchall()
         return [int(row["chat_id"]) for row in rows]
+
+    def queue_game_calendar_digest(self, chat_ids: list[int] | tuple[int, ...]) -> int:
+        """Coalesce calendar changes per subscribed chat into one durable digest."""
+        targets = sorted({int(chat_id) for chat_id in chat_ids if int(chat_id)})
+        if not targets:
+            return 0
+        now = time.time()
+        with self.connection:
+            self.connection.executemany(
+                """
+                INSERT INTO game_calendar_digest_queue(
+                    chat_id,first_queued_at,updated_at,retry_after,revision
+                ) VALUES(?,?,?,0,1)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    updated_at=excluded.updated_at,
+                    retry_after=0,
+                    revision=game_calendar_digest_queue.revision+1
+                """,
+                [(chat_id, now, now) for chat_id in targets],
+            )
+        return len(targets)
+
+    def list_due_game_calendar_digests(
+        self,
+        *,
+        now: float | None = None,
+        quiet_seconds: int = 90,
+        max_wait_seconds: int = 600,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        """Return chats whose update burst has settled, with bounded maximum delay."""
+        current = time.time() if now is None else float(now)
+        quiet = max(1, min(900, int(quiet_seconds)))
+        maximum = max(quiet, min(3600, int(max_wait_seconds)))
+        rows = self.connection.execute(
+            """
+            SELECT chat_id,first_queued_at,updated_at,retry_after,revision
+            FROM game_calendar_digest_queue
+            WHERE retry_after<=?
+              AND (updated_at<=? OR first_queued_at<=?)
+            ORDER BY updated_at,chat_id
+            LIMIT ?
+            """,
+            (current, current - quiet, current - maximum, max(1, min(500, int(limit)))),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def complete_game_calendar_digest(self, chat_id: int, revision: int) -> bool:
+        """Remove only the revision actually delivered; newer changes remain queued."""
+        with self.connection:
+            cursor = self.connection.execute(
+                "DELETE FROM game_calendar_digest_queue WHERE chat_id=? AND revision=?",
+                (int(chat_id), int(revision)),
+            )
+        return cursor.rowcount == 1
+
+    def retry_game_calendar_digest(
+        self, chat_id: int, revision: int, *, delay_seconds: int = 120
+    ) -> bool:
+        """Back off a failed delivery without losing or prematurely flushing the digest."""
+        retry_after = time.time() + max(15, min(3600, int(delay_seconds)))
+        with self.connection:
+            cursor = self.connection.execute(
+                """
+                UPDATE game_calendar_digest_queue
+                SET retry_after=?
+                WHERE chat_id=? AND revision=?
+                """,
+                (retry_after, int(chat_id), int(revision)),
+            )
+        return cursor.rowcount == 1
 
     def get_reminder_overrides(self, chat_id: int) -> dict[str, str]:
         rows = self.connection.execute(
