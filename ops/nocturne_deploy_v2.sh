@@ -84,11 +84,12 @@ except (HTTPError, URLError, TimeoutError, ValueError, KeyError) as exc:
 PY
 
 CONTROLLER="$LIB_DIR/nocturne_core_v2_deploy.$SHA.py"
-TEMP_CONTROLLER="$("$CURL" --fail --silent --show-error --location --retry 3 \
-  "https://raw.githubusercontent.com/Lixoy1/optimist-bot/$SHA/ops/nocturne_core_v2_deploy.py" \
-  --output-dir "$LIB_DIR" --remote-name --write-out '%{filename_effective}')"
+TEMP_CONTROLLER="$LIB_DIR/.nocturne_core_v2_deploy.$SHA.$.tmp"
 # Use a private, predictable controller path, never execute a partially downloaded file.
-[[ -n "$TEMP_CONTROLLER" && -f "$TEMP_CONTROLLER" ]] || die "release controller download failed"
+"$CURL" --fail --silent --show-error --location --retry 3 \
+  "https://raw.githubusercontent.com/Lixoy1/optimist-bot/$SHA/ops/nocturne_core_v2_deploy.py" \
+  --output "$TEMP_CONTROLLER" || die "release controller download failed"
+[[ -s "$TEMP_CONTROLLER" ]] || die "release controller download is empty"
 mv -f -- "$TEMP_CONTROLLER" "$CONTROLLER"
 chown root:root "$CONTROLLER"
 chmod 0600 "$CONTROLLER"
