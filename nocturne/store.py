@@ -1010,6 +1010,16 @@ class SQLiteStore:
         ).fetchall()
         return [int(row["chat_id"]) for row in rows]
 
+    def community_broadcast_delivery_exists(self, chat_id: int, broadcast_key: str) -> bool:
+        row = self.connection.execute(
+            """
+            SELECT 1 FROM community_broadcast_deliveries
+            WHERE chat_id=? AND broadcast_key=?
+            """,
+            (int(chat_id), str(broadcast_key or "").strip()),
+        ).fetchone()
+        return row is not None
+
     def claim_community_broadcast_delivery(
         self, chat_id: int, broadcast_key: str, source_id: str, source_url: str = ""
     ) -> bool:
