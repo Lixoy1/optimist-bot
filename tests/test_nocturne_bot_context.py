@@ -413,7 +413,7 @@ class CalendarDigestPresentationTests(unittest.TestCase):
         self.assertIn("Дампирология", digest)
         self.assertIn("ОЖИДАЕМЫЕ СОБЫТИЯ", digest)
         self.assertIn("Властители Неба", digest)
-        self.assertIn("Опубликовано: 20.12.2026 18:16 МСК", digest)
+        self.assertIn("опубликовано: 20.12.2026 18:16 МСК", digest)
         self.assertIn("https://t.me/academyvam/6176", digest)
 
     def test_calendar_publication_timestamp_is_rendered_in_moscow_time(self):
