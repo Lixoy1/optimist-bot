@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Restricted SSH command dispatcher for the existing NOCTURNE ops key."""
+"""Restricted SSH command dispatcher for the existing NOCTURNE ops keys."""
 from __future__ import annotations
 
 import json
 import os
 import re
-import shlex
 import sys
 from pathlib import Path
 
 CONFIG = Path("/usr/local/lib/nocturne-actions/legacy_gateway.json")
 DEPLOY = Path("/usr/local/sbin/nocturne-deploy-v2")
 READ_ONLY_COMMANDS = {"", "diagnostics", "backup-live-db", "rehearse-core-v2"}
-SHA_COMMAND = re.compile(r"deploy-core-v2 ([0-9a-f]{40})\Z")
+SHA_COMMAND = re.compile(r"deploy-core-v2 ([0-9a-f]{40})\\Z")
+PROFILE_ARGUMENT = re.compile(r"--profile=([0-9a-f]{16})\\Z")
 
 
 def reject(message: str, code: int = 126) -> int:
@@ -20,7 +20,48 @@ def reject(message: str, code: int = 126) -> int:
     return code
 
 
+def load_legacy_argv(profile: str | None) -> list[str] | None:
+    try:
+        config = json.loads(CONFIG.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+
+    if profile is not None:
+        profiles = config.get("legacy_argv_by_profile")
+        if not isinstance(profiles, dict):
+            return None
+        argv = profiles.get(profile)
+    else:
+        # Backward compatibility for the original single-command gateway config.
+        argv = config.get("legacy_argv")
+        if argv is None:
+            profiles = config.get("legacy_argv_by_profile")
+            if isinstance(profiles, dict) and len(profiles) == 1:
+                argv = next(iter(profiles.values()))
+
+    if (
+        not isinstance(argv, list)
+        or not argv
+        or not all(isinstance(item, str) and item for item in argv)
+    ):
+        return None
+    executable = Path(argv[0])
+    if not executable.is_absolute() or not executable.is_file():
+        return None
+    return argv
+
+
 def main() -> int:
+    profile: str | None = None
+    args = sys.argv[1:]
+    if args:
+        if len(args) != 1:
+            return reject("invalid forced-command profile arguments", 2)
+        match_profile = PROFILE_ARGUMENT.fullmatch(args[0])
+        if not match_profile:
+            return reject("invalid forced-command profile", 2)
+        profile = match_profile.group(1)
+
     original = os.environ.get("SSH_ORIGINAL_COMMAND", "").strip()
     if original == "ssh-gateway-check":
         print("NOCTURNE_SSH_GATEWAY=ready")
@@ -40,16 +81,9 @@ def main() -> int:
     if original not in READ_ONLY_COMMANDS:
         return reject("unsupported command")
 
-    try:
-        config = json.loads(CONFIG.read_text(encoding="utf-8"))
-        argv = config.get("legacy_argv")
-        if not isinstance(argv, list) or not argv or not all(isinstance(item, str) for item in argv):
-            return reject("legacy diagnostic command configuration is invalid", 2)
-        executable = Path(argv[0])
-        if not executable.is_absolute() or not executable.is_file():
-            return reject("legacy diagnostic helper is unavailable", 2)
-    except (OSError, ValueError, TypeError):
-        return reject("legacy diagnostic helper configuration is unavailable", 2)
+    argv = load_legacy_argv(profile)
+    if argv is None:
+        return reject("legacy diagnostic helper configuration is unavailable or invalid", 2)
 
     os.execvpe(argv[0], argv, os.environ.copy())
     return 126
