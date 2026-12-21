@@ -29,36 +29,31 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
         gateway = load_module(GATEWAY_PATH, "nocturne_ops_gateway_test")
         calls = []
 
-        class ReadyHelper:
-            def is_file(self): return True
-            def is_symlink(self): return False
-            def __str__(self): return "/usr/local/sbin/nocturne-player-answer-qa"
+        with tempfile.TemporaryDirectory() as helper_root:
+            helper_path = Path(helper_root) / "nocturne-player-answer-qa"
+            helper_path.write_text("#!/bin/sh\\n", encoding="utf-8")
+            helper_path.chmod(0o755)
+            gateway.PLAYER_QA = helper_path
 
-        gateway.PLAYER_QA = ReadyHelper()
+            def capture_exec(path, args):
+                calls.append((path, args))
+                raise RuntimeError("exec intercepted")
 
-        def capture_exec(path, args):
-            calls.append((path, args))
-            raise RuntimeError("exec intercepted")
+            with (
+                patch.dict(os.environ, {"SSH_ORIGINAL_COMMAND": "qa-player-answers"}, clear=False),
+                patch.object(sys, "argv", [str(GATEWAY_PATH)]),
+                patch.object(gateway.os, "execv", side_effect=capture_exec),
+                contextlib.redirect_stderr(io.StringIO()),
+                self.assertRaisesRegex(RuntimeError, "exec intercepted"),
+            ):
+                gateway.main()
 
-        with (
-            patch.dict(os.environ, {"SSH_ORIGINAL_COMMAND": "qa-player-answers"}, clear=False),
-            patch.object(sys, "argv", [str(GATEWAY_PATH)]),
-            patch.object(gateway.os, "execv", side_effect=capture_exec),
-            contextlib.redirect_stderr(io.StringIO()),
-            self.assertRaisesRegex(RuntimeError, "exec intercepted"),
-        ):
-            gateway.main()
-
-        self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0][0], "/usr/bin/sudo")
-        self.assertEqual(
-            calls[0][1],
-            [
-                "/usr/bin/sudo",
-                "-n",
-                "/usr/local/sbin/nocturne-player-answer-qa",
-            ],
-        )
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0][0], "/usr/bin/sudo")
+            self.assertEqual(
+                calls[0][1],
+                ["/usr/bin/sudo", "-n", str(helper_path)],
+            )
 
     def test_gateway_rejects_arguments_shell_fragments_and_other_commands(self):
         gateway = load_module(GATEWAY_PATH, "nocturne_ops_gateway_reject_test")
