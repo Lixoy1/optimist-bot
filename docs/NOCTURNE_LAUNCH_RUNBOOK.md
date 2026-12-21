@@ -46,7 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/integration/noc
 Перед первым автоматическим релизом обнови только диспетчер принудительной SSH-команды. В Termius подключись к VPS под своим обычным администраторским пользователем и выполни:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/feature/nocturne-existing-ssh-live-deploy-20261221/ops/install_nocturne_existing_ssh_gateway.sh -o /tmp/install_nocturne_existing_ssh_gateway.sh
+curl -fsSL https://raw.githubusercontent.com/Lixoy1/optimist-bot/3d758928fdf4e691310733e4190a0a993cb004f4/ops/install_nocturne_existing_ssh_gateway.sh -o /tmp/install_nocturne_existing_ssh_gateway.sh
 sudo bash /tmp/install_nocturne_existing_ssh_gateway.sh
 ```
 
