@@ -52,7 +52,7 @@ log "Preserving the existing authorized SSH key and its restrictions"
 AUTH_KEYS_BACKUP="${AUTH_KEYS}.before-dynamic-deploy.$(date -u '+%Y%m%dT%H%M%SZ')"
 cp -p -- "${AUTH_KEYS}" "${AUTH_KEYS_BACKUP}"
 
- /usr/bin/python3.12 - "${AUTH_KEYS}" "${LEGACY_CONFIG}" "${GATEWAY_PATH}" <<'PY'
+/usr/bin/python3.12 - "${AUTH_KEYS}" "${LEGACY_CONFIG}" "${GATEWAY_PATH}" <<'PY'
 from __future__ import annotations
 
 import json
