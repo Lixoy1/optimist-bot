@@ -68,11 +68,24 @@ SOURCE_REQUEST_RE = re.compile(
     re.IGNORECASE,
 )
 SOURCE_NARRATION_PREFIX_RE = re.compile(
-    r"^\s*(?:(?:по|согласно)\s+(?:собранным\s+)?"
-    r"(?:гайд\w*(?:\s+сообщества)?|wiki|вики|fandom|reddit|источник\w*|материал\w*)"
+    r"^\s*(?:"
+    r"(?:по|согласно)\s+(?:собранным\s+)?"
+    r"(?:гайд\w*(?:\s+сообщества)?|wiki|вики|fandom|reddit|источник\w*|материал\w*|"
+    r"архив\w*|архивн\w*\s+(?:сообщени\w*|записям|материал\w*)|стар\w*\s+чат\w*)"
     r"\s*[,.:—–-]?\s*|"
     r"на\s+(?:wiki|вики|fandom|reddit)\s+(?:написано|указано|говорится)"
-    r"\s*,?\s*(?:что\s+)?|"
+    r"\s*,?\s*(?:что\s*)?|"
+    r"(?:в|из)\s+(?:(?:стар\w*|архивн\w*)\s+)*(?:сообщени\w*|пост\w*|запис\w*|чат\w*|обсуждени\w*)"
+    r"\s+(?:(?:кто-то|кто-нибудь|один\s+(?:из\s+)?игрок\w*|игроки|участники)\s+)?"
+    r"(?:писал\w*|написал\w*|сообщал\w*|сообщил\w*|говорил\w*|сказал\w*|отмечал\w*|отметил\w*|указывал\w*|указал\w*|рассказал\w*|поделился\w*)"
+    r"\s*,?\s*(?:о\s+том,?\s*)?(?:что\s*)?|"
+    r"(?:в\s+архиве|в\s+старом\s+чате|в\s+архивных\s+сообщениях)"
+    r"\s+(?:(?:кто-то|кто-нибудь|один\s+(?:из\s+)?игрок\w*|игроки|участники)\s+)?"
+    r"(?:писал\w*|написал\w*|сообщал\w*|сообщил\w*|говорил\w*|сказал\w*|отмечал\w*|отметил\w*|указывал\w*|указал\w*|рассказал\w*|поделился\w*|писали|написали|сообщали|сообщили|говорили|сказали|отмечали|отметили|указывали|указали|рассказали)"
+    r"\s*,?\s*(?:о\s+том,?\s*)?(?:что\s*)?|"
+    r"(?:кто-то|кто-нибудь|один\s+(?:из\s+)?игрок\w*|игроки|участники)\s+"
+    r"(?:писал\w*|написал\w*|сообщал\w*|сообщил\w*|говорил\w*|сказал\w*|отмечал\w*|отметил\w*|указывал\w*|указал\w*|рассказал\w*|поделился\w*)"
+    r"\s*,?\s*(?:о\s+том,?\s*)?(?:что\s*)?|"
     r"(?:я\s+)?(?:наш[её]л|взял|прочитал|изучил)\s+(?:это\s+)?"
     r"(?:в|на|из)\s+[^,;:]+[,;:]\s*)",
     re.IGNORECASE,
@@ -205,12 +218,12 @@ def _simple_catalogue_lookup_answer(messages, offered_facts) -> str | None:
         if mapped:
             details.append("специализация — " + " / ".join(mapped))
     if details:
-        answer += " В архивной записи каталога сообщества указано: " + ", ".join(details) + "."
+        answer += " Специализация — " + ", ".join(details) + "."
     associated = str(value.get("associated_lover_display") or "").strip()
     if associated:
         answer += f" Связанный партнёр — {associated}."
     if not value.get("talents"):
-        answer += " Подробная разбивка талантов в этой записи отсутствует."
+        answer += " Подробная разбивка талантов сейчас не указана."
     return answer
 
 
@@ -278,6 +291,9 @@ def build_expert_contract(
         "ВНУТРЕННИЙ КОНТРАКТ ЭКСПЕРТНОГО ОТВЕТА.",
         "Пользователь не должен видеть JSON, ID доказательств, названия слоёв или служебные пояснения.",
         "Сохраняй живой голос Ноктюрна: отвечай собеседнику, а не пиши статью или карточку из энциклопедии.",
+        "Ты опытный игрок и стратег. Архивы, чаты, Wiki и гайды — внутренние материалы, из которых сформированы твои знания, а не участники разговора и не авторы твоих ответов.",
+        "Не пересказывай чужие сообщения и не говори «кто-то писал», «один игрок сказал», «в архивном сообщении указано», «по гайдам сообщества» или «на Wiki написано». Превращай найденные сведения в собственное связное понимание механики и сразу давай практический вывод.",
+        "Не выдумывай личный аккаунт, собственные победы или истории прохождения: экспертность показывай глубиной знаний и рекомендаций.",
         "Обязательно соблюдай индивидуальные настройки подачи, уже переданные в исходном системном сообщении: мат, манеру, длину и юмор. Они важнее стиля по умолчанию, но не могут менять факты, приватность или серьёзные ограничения.",
         "Сначала дай практический вывод; затем коротко объясни причину, альтернативную стоимость или следующий шаг, если это помогает.",
         "Верни только один корректный JSON-объект со всеми ключами схемы ниже. Не используй Markdown fences.",
@@ -443,6 +459,9 @@ def build_expert_natural_language_context(
     """Give the model usable game evidence without forcing ordinary chat into JSON."""
     lines = [
         "РЕЖИМ ЖИВОГО ИГРОВОГО ЭКСПЕРТА. Отвечай обычным естественным русским текстом, НЕ JSON. Русское название из локализации ставь первым: Смотритель (Warden), Партнёр (Lover), Наследник (Heir), Боевая мощь (Power), Господство (Dominance), Сила (Strength), Харизма (Allure), Интеллект (Intellect), Воля (Spirit), Близость (Intimacy), Влечение (Attraction), Доверие (Affinity/Trust), Кровные узы (Scarlet Bond). Для режимов также используй русские названия: Арена (Arena), Лига (League), Катакомбы (Catacombs), Охота на призраков (Ghost Hunting), Паутина теней (Web of Shadows), Проклятые руины (Cursed Ruins), Рыбалка (Fishing), Кровавый прилив (Bloodtide), Конклав (Conclave), Маскарад (Masquerade), Исследование (Exploration), Банкет (Banquet). Для ресурсов: Кровь (Blood), Нектар (Nectar), Летучие мыши (Bats), Опыт талантов (Talent EXP), Престиж (Prestige). Английское название давай в скобках при первом упоминании, затем используй русское.",
+        "Ты отвечаешь как опытный игрок и стратег с накопленной базой игровых знаний. Архивы, старые чаты, сообщения игроков, Wiki и гайды — только внутренние материалы обучения, а не участники разговора и не авторы ответа.",
+        "Не пересказывай чужие реплики: никаких «кто-то писал», «один игрок сказал», «в архивном сообщении указано», «по гайдам сообщества», «на Wiki написано» или ссылок без прямого запроса. Синтезируй сведения и говори от собственного экспертного понимания игры.",
+        "Не изображай личный игровой аккаунт, победы или собственные прохождения. Уверенность должна идти от точного знания механик, анализа и прикладных рекомендаций.",
         "Главный рабочий источник — переданная локальная база NOCTURNE: сначала используй найденные русские/английские гайды, их адаптации и исследования; затем структурированные Wiki-факты и каталог; внешний поиск — дополнение, а не замена локальных знаний.",
         "Гайды сообщества и наблюдения игроков — полноценная практическая база. Используй конкретные сборки, последовательности действий, приоритеты, сравнения и советы из них. Не обесценивай материал только потому, что он не официальный, и не превращай каждую рекомендацию в гипотезу.",
         "Не смешивай Силу (Strength) как базовый атрибут, Боевую мощь Смотрителя (Warden Power) и Господство профиля (Account Dominance). Не считай, что любой бонус к Силе или Господству автоматически увеличивает Боевую мощь. Сначала определи точный показатель и режим, к которому относится вопрос.",
@@ -771,6 +790,45 @@ def _extract_plain_answer(raw: Any) -> str:
     return str(parsed or "").strip()
 
 
+def _strip_unsolicited_source_narration(
+    text: str,
+    *,
+    allow_source_attribution: bool = False,
+) -> tuple[str, list[str]]:
+    """Hide internal source narration while preserving the actual game advice."""
+    value = str(text or "").strip()
+    if allow_source_attribution or not value:
+        return value, []
+
+    chunks = re.split(r"(?<=[.!?])\s+|\n+", value)
+    kept: list[str] = []
+    removed = False
+
+    for chunk in chunks:
+        part = chunk.strip()
+        if not part:
+            continue
+        if SOURCE_LINK_SENTENCE_RE.search(part):
+            removed = True
+            continue
+        cleaned = SOURCE_NARRATION_PREFIX_RE.sub("", part).lstrip(" ,;:—–-")
+        if cleaned != part:
+            removed = True
+            part = cleaned
+            if not part:
+                continue
+            part = part[0].upper() + part[1:]
+        without_links = re.sub(r"\[[^\]]+\]\(https?://[^)]+\)", "", part)
+        without_links = re.sub(r"https?://\S+", "", without_links).strip(" ,;:")
+        if without_links != part:
+            removed = True
+            part = without_links
+        if part:
+            kept.append(part)
+    warnings = ["unsolicited_source_narration_removed"] if removed else []
+    return "\n".join(kept).strip(), warnings
+
+
 def _clean_natural_answer(
     text: str,
     *,
@@ -783,6 +841,11 @@ def _clean_natural_answer(
     """Remove only unsafe/unsupported fragments while preserving useful advice."""
     warnings: list[str] = []
     value = str(text or "").strip()
+    value, source_warnings = _strip_unsolicited_source_narration(
+        value,
+        allow_source_attribution=allow_source_attribution,
+    )
+    warnings.extend(source_warnings)
     fence = chr(96) * 3
     if value.startswith(fence):
         value = re.sub(r"^" + re.escape(fence) + r"(?:text|markdown|md)?\s*", "", value, flags=re.IGNORECASE)
@@ -1155,11 +1218,15 @@ async def complete_expert_reply(
             offered_memories=offered_memories,
         )
         if result.ok and result.parsed:
+            visible_text, source_warnings = _strip_unsolicited_source_narration(
+                str(result.parsed["text"]).strip(),
+                allow_source_attribution=show_sources,
+            )
             return ExpertReply(
-                text=str(result.parsed["text"]).strip(),
+                text=visible_text,
                 validated=True,
                 attempts=attempt + 1,
-                warnings=result.warnings,
+                warnings=result.warnings + source_warnings,
             )
         last_result = result
         if attempt < retries:
@@ -1229,6 +1296,10 @@ async def complete_expert_reply(
     else:
         plain_text = plain_raw if isinstance(plain_raw, str) else ""
     plain_text = str(plain_text or "").strip()
+    plain_text, plain_source_warnings = _strip_unsolicited_source_narration(
+        plain_text,
+        allow_source_attribution=show_sources,
+    )
 
     returned_numbers = extract_numbers(plain_text)
     has_unapproved_personal_reference = (
@@ -1265,7 +1336,7 @@ async def complete_expert_reply(
             validated=False,
             attempts=retries + 2,
             errors=last_result.errors,
-            warnings=last_result.warnings + [warning],
+            warnings=last_result.warnings + [warning] + plain_source_warnings,
         )
 
     return ExpertReply(

@@ -161,13 +161,17 @@ class ConciseOutputRegressionTests(unittest.TestCase):
     def test_prompt_keeps_sources_internal_without_routine_attribution(self):
         prompt = build_system_prompt()
         self.assertIn("Не начинай ответ с «[Ноктюрн]»", prompt)
-        self.assertIn("В обычных ответах не называй каналы и сайты", prompt)
+        self.assertIn("Не вставляй ссылки, названия файлов, каналов, авторов, источников", prompt)
         self.assertIn("Полный список можно открыть командой /sources", prompt)
         self.assertIn("«прогноз», «официально подтверждено», «не подтверждено» или «исторические данные»", prompt)
         self.assertNotIn("используй автоматически приложенный список материалов", prompt)
         contextual_prompt = build_system_prompt("Источник: external:dampirology\\nМатериал: прогноз рейтинга")
         self.assertIn("внутренний контекст для проверки фактов", contextual_prompt)
         self.assertNotIn("Указывай точное название материала", contextual_prompt)
+        self.assertIn("опытный игрок", CORE_PERSONALITY.casefold())
+        self.assertIn("накопил знания об игре", CORE_PERSONALITY.casefold())
+        self.assertNotIn("по собранным гайдам сообщества", CORE_PERSONALITY.casefold())
+        self.assertIn("в архивном сообщении указано", CORE_PERSONALITY.casefold())
 
     def test_nocturne_is_both_a_live_conversationalist_and_game_strategist(self):
         self.assertIn("человеческий смысл и естественно включись", CORE_PERSONALITY.casefold())
