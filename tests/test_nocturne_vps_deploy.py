@@ -81,6 +81,58 @@ class NocturneVpsDeployTests(unittest.TestCase):
         self.assertNotIn("install-nocturne-vps.sh | sudo bash", script)
         self.assertNotIn("git reset --hard origin/", script)
 
+
+    def test_player_qa_helper_is_atomically_installed_from_validated_release(self):
+        import hashlib
+        import os
+        import stat
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release = root / "release"
+            source = release / "ops" / "nocturne_player_answer_qa.py"
+            source.parent.mkdir(parents=True)
+            payload = (
+                "if __name__ == '__main__':\n"
+                "    print('NOCTURNE_PLAYER_QA_HELPER=ready')\n"
+            ).encode("utf-8")
+            source.write_bytes(payload)
+            destination = root / "sbin" / "nocturne-player-answer-qa"
+            destination.parent.mkdir()
+
+            with patch.object(deploy, "PLAYER_QA_HELPER", destination), patch.object(
+                deploy.os, "fchown"
+            ), patch.object(deploy.os, "chown"), patch.object(
+                deploy, "run", return_value="NOCTURNE_PLAYER_QA_HELPER=ready"
+            ) as mocked_run:
+                digest = deploy.install_player_qa_helper(release)
+
+            self.assertEqual(digest, hashlib.sha256(payload).hexdigest())
+            self.assertEqual(destination.read_bytes(), payload)
+            self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o755)
+            mocked_run.assert_called_once()
+            self.assertEqual(mocked_run.call_args.args[0][-1], "--self-test")
+
+    def test_player_qa_helper_rejects_symlink_source(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release = root / "release"
+            (release / "ops").mkdir(parents=True)
+            source = release / "ops" / "nocturne_player_answer_qa.py"
+            target = root / "elsewhere.py"
+            target.write_text("print('x')", encoding="utf-8")
+            source.symlink_to(target)
+            destination = root / "sbin" / "nocturne-player-answer-qa"
+            destination.parent.mkdir()
+
+            with patch.object(deploy, "PLAYER_QA_HELPER", destination), self.assertRaises(
+                deploy.DeployError
+            ):
+                deploy.install_player_qa_helper(release)
+
     def test_parser_uses_last_top_level_json_document(self):
         output = (
             '{"migration":"applied","schema_version":7}\n'
@@ -413,7 +465,11 @@ class NocturneVpsDeployTests(unittest.TestCase):
                     "conclave_title_guide_found": True,
                     "academy_archive_guide_found": True,
                     "academy_archive_deep_dive_found": True,
-                    "guide_files_indexed": {"bundled_guides": 3},
+                    "archive_arena_guide_found": True,
+                    "archive_guild_guide_found": True,
+                    "archive_pets_guide_found": True,
+                    "archive_conclave_guide_found": True,
+                    "guide_files_indexed": {"bundled_guides": 7},
                 })
 
             with patch.object(deploy, "LIVE_DB", live_db), patch.object(
@@ -430,6 +486,10 @@ class NocturneVpsDeployTests(unittest.TestCase):
             self.assertTrue(report["conclave_title_guide_found"])
             self.assertTrue(report["academy_archive_guide_found"])
             self.assertTrue(report["academy_archive_deep_dive_found"])
+            self.assertTrue(report["archive_arena_guide_found"])
+            self.assertTrue(report["archive_guild_guide_found"])
+            self.assertTrue(report["archive_pets_guide_found"])
+            self.assertTrue(report["archive_conclave_guide_found"])
             self.assertTrue(observed["exists_during_run"])
             self.assertEqual(observed["bytes"], b"predeploy-snapshot")
             self.assertFalse(observed["live_path_used"])
@@ -459,6 +519,68 @@ class NocturneVpsDeployTests(unittest.TestCase):
 
         self.assertTrue(healthy)
         self.assertEqual(detail, "0")
+
+    def test_incomplete_release_is_quarantined_without_deleting_it(self):
+        import stat
+        import tempfile
+        from types import SimpleNamespace
+
+        commit = "d" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release = root / commit
+            release.mkdir()
+            marker = release / "partial-download.txt"
+            marker.write_text("preserve for diagnosis", encoding="utf-8")
+            original_stat = Path.stat
+
+            def fake_stat(path, *args, **kwargs):
+                if path == release:
+                    return SimpleNamespace(st_uid=0, st_mode=stat.S_IFDIR | 0o755)
+                return original_stat(path, *args, **kwargs)
+
+            with patch.object(deploy, "RELEASES_ROOT", root), patch.object(
+                deploy, "RELEASE_COMMIT", commit
+            ), patch.object(
+                deploy, "systemd_properties", return_value={"WorkingDirectory": str(root / "active")}
+            ), patch.object(
+                deploy.os, "chown"
+            ), patch.object(Path, "stat", fake_stat):
+                archived = deploy.quarantine_incomplete_release(release)
+
+            self.assertFalse(release.exists())
+            self.assertTrue(archived.is_dir())
+            self.assertEqual(
+                (archived / "partial-download.txt").read_text(encoding="utf-8"),
+                "preserve for diagnosis",
+            )
+            self.assertTrue(archived.name.startswith(".incomplete-" + commit))
+
+    def test_incomplete_release_quarantine_refuses_active_release(self):
+        import stat
+        import tempfile
+        from types import SimpleNamespace
+
+        commit = "e" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release = root / commit
+            release.mkdir()
+            original_stat = Path.stat
+
+            def fake_stat(path, *args, **kwargs):
+                if path == release:
+                    return SimpleNamespace(st_uid=0, st_mode=stat.S_IFDIR | 0o755)
+                return original_stat(path, *args, **kwargs)
+
+            with patch.object(deploy, "RELEASES_ROOT", root), patch.object(
+                deploy, "RELEASE_COMMIT", commit
+            ), patch.object(
+                deploy, "systemd_properties", return_value={"WorkingDirectory": str(release)}
+            ), patch.object(Path, "stat", fake_stat), self.assertRaises(RuntimeError):
+                deploy.quarantine_incomplete_release(release)
+            self.assertTrue(release.is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()
