@@ -479,16 +479,30 @@ try:
     wiki_guides = knowledge.ingest_guides(data / "knowledge_base", source_namespace="wiki_synthesis")
     research_guides = knowledge.ingest_guides(release / "knowledge", source_namespace="research_corpus")
     title_docs = knowledge.search_guides("Леденящий маркграф", limit=8)
-    expected_guide_source = "bundled_guides:community/ru_42_conclave_standards_and_rank_titles.md"
-    title_guide_found = any(
-        expected_guide_source in str(item.get("source") or "")
-        for item in title_docs
-    ) or store.connection.execute(
-        "SELECT 1 FROM knowledge_documents WHERE category='guide' AND source=? LIMIT 1",
-        (expected_guide_source,),
-    ).fetchone() is not None
-    if bundled_guides <= 0 or not title_guide_found:
-        raise SystemExit("Packaged guide ingestion smoke test did not find the new Conclave title guide")
+    def source_found(expected_source, search_results=()):
+        return any(
+            expected_source in str(item.get("source") or "")
+            for item in search_results
+        ) or store.connection.execute(
+            "SELECT 1 FROM knowledge_documents WHERE category='guide' AND source=? LIMIT 1",
+            (expected_source,),
+        ).fetchone() is not None
+    title_guide_found = source_found(
+        "bundled_guides:community/ru_42_conclave_standards_and_rank_titles.md",
+        title_docs,
+    )
+    academy_archive_guide_found = source_found(
+        "bundled_guides:community/ru_43_academy_vampires_archive_2023_2026.md"
+    )
+    academy_archive_deep_dive_found = source_found(
+        "bundled_guides:community/ru_44_academy_archive_deep_dive_2024_2026.md"
+    )
+    if bundled_guides <= 0 or not all((
+        title_guide_found,
+        academy_archive_guide_found,
+        academy_archive_deep_dive_found,
+    )):
+        raise SystemExit("Packaged guide ingestion smoke test did not find all required Conclave and Academy archive guides")
     calculator = GameCalculator(data, knowledge)
     adapter = CoreKnowledgeAdapter(store.connection)
     facts, relations = adapter.evidence_bundle("рыбалка")
@@ -505,6 +519,8 @@ try:
             "research_corpus": research_guides,
         },
         "conclave_title_guide_found": title_guide_found,
+        "academy_archive_guide_found": academy_archive_guide_found,
+        "academy_archive_deep_dive_found": academy_archive_deep_dive_found,
         "blood_cost_entries": len(calculator.blood_costs.get("exact_api_observations", {})),
         "core_v2_query_ok": isinstance(facts, list) and isinstance(relations, list),
     }, ensure_ascii=False))
@@ -533,6 +549,8 @@ finally:
             report.get("schema_version") != 7
             or not report.get("core_v2_query_ok")
             or not report.get("conclave_title_guide_found")
+            or not report.get("academy_archive_guide_found")
+            or not report.get("academy_archive_deep_dive_found")
             or int(report.get("guide_files_indexed", {}).get("bundled_guides", 0)) <= 0
         ):
             raise DeployError("New runtime or packaged guide-ingestion smoke test failed acceptance criteria.")
