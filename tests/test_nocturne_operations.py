@@ -123,7 +123,9 @@ class NocturneOperationsStoreTests(unittest.TestCase):
             "2026-12-20T19:16:00+03:00",
             [{"title": "Зимний бал", "expected_date": "2026-12-22", "confidence": "community"}],
         )
-        rows = self.store.list_game_event_forecasts(source_id="academy_vampires")
+        rows = self.store.list_game_event_forecasts(
+            source_id="academy_vampires", today="2026-12-20"
+        )
         self.assertEqual(
             {row["title"] for row in rows},
             {"Властители Неба", "Зимний бал"},
@@ -141,7 +143,9 @@ class NocturneOperationsStoreTests(unittest.TestCase):
             }],
         ))
         self.assertEqual(
-            self.store.list_game_event_forecasts(source_id="academy_vampires"),
+            self.store.list_game_event_forecasts(
+                source_id="academy_vampires", today="2026-12-20"
+            ),
             [],
         )
 
