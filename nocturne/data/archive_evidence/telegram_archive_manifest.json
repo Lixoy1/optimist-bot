@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "purpose": "Provenance and processing coverage for Telegram archives used to extend NOCTURNE community knowledge. Raw chat logs and unreviewed user messages are intentionally not committed.",
+  "sources": [
+    {
+      "source_id": "vampirechat",
+      "display_name": "Наследие Вампиров: Чат",
+      "archive_file": "гайды2.rar",
+      "date_range": {
+        "from": "2023-10-05",
+        "to": "2025-04-10"
+      },
+      "html_fragments": 48,
+      "messages_with_text": 43940,
+      "photo_messages_detected": 2808,
+      "photo_messages_with_game_keywords": 372,
+      "original_images_extracted_from_selected_messages": 353,
+      "images_ocr_sampled": 170,
+      "image_ocr_coverage": "Selective OCR only; not all 5,560 images were processed.",
+      "media_inventory": {
+        "jpg": 5560,
+        "png": 42
+      }
+    },
+    {
+      "source_id": "newmoon",
+      "display_name": "Наследие Вампиров: Новолуние",
+      "archive_file": "гайды 3.rar",
+      "date_range": {
+        "from": "2023-10-08",
+        "to": "2026-12-21"
+      },
+      "html_fragments": 298,
+      "message_entries": 279977,
+      "messages_with_text": 258059,
+      "media_inventory": {
+        "png": 42
+      },
+      "media_note": "The 42 PNG files are Telegram export UI icons, not game screenshots."
+    },
+    {
+      "source_id": "academyvam",
+      "display_name": "Академия Вампиров / Полезные советы",
+      "archive_file": "гайды.rar",
+      "date_range": {
+        "from": "2023-12-24",
+        "to": "2026-12-21"
+      },
+      "html_fragments": 6,
+      "message_entries": 5648,
+      "messages_with_text": 2758,
+      "media_references": 2375,
+      "jpg_inventory": {
+        "total": 4682,
+        "originals": 2395,
+        "thumbnails": 2287
+      },
+      "thematic_posts_reviewed": 145,
+      "original_images_selected": 104,
+      "manually_reviewed_facts": 48,
+      "video_coverage": "Videos were not included in the Telegram export and were not analyzed."
+    }
+  ],
+  "handling_rules": [
+    "Keep source_id, original HTML fragment, message ID, and publication date with each evidence item.",
+    "Distinguish official announcement relays, community guides, player observations, and player strategies.",
+    "Do not treat historical schedules, costs, caps, or formulas as current without verification.",
+    "Do not commit raw private chat exports, personal IDs, or unrelated conversation content.",
+    "OCR coverage is selective and must never be described as exhaustive."
+  ]
+}
