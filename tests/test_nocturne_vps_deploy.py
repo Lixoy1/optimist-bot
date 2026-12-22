@@ -407,7 +407,12 @@ class NocturneVpsDeployTests(unittest.TestCase):
                 observed["exists_during_run"] = smoke_db.is_file()
                 observed["bytes"] = smoke_db.read_bytes()
                 observed["live_path_used"] = str(live_db) in command
-                return json.dumps({"schema_version": 7, "core_v2_query_ok": True})
+                return json.dumps({
+                    "schema_version": 7,
+                    "core_v2_query_ok": True,
+                    "conclave_title_guide_found": True,
+                    "guide_files_indexed": {"bundled_guides": 1},
+                })
 
             with patch.object(deploy, "LIVE_DB", live_db), patch.object(
                 deploy, "ASSETS_DIR", assets
