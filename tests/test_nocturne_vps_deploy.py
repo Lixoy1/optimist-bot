@@ -149,7 +149,7 @@ class NocturneVpsDeployTests(unittest.TestCase):
 
             self.assertIsNotNone(quarantine)
             self.assertFalse(release.exists())
-            self.assertEqual(quarantine.read_text if False else (quarantine / "partial.txt").read_text(), "partial release")
+            self.assertEqual((quarantine / "partial.txt").read_text(), "partial release")
 
     def test_incomplete_release_collision_refuses_to_move_active_release(self):
         import tempfile
