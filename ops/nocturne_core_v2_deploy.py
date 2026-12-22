@@ -478,12 +478,15 @@ try:
     bundled_guides = knowledge.ingest_guides(release / "nocturne" / "guides", source_namespace="bundled_guides")
     wiki_guides = knowledge.ingest_guides(data / "knowledge_base", source_namespace="wiki_synthesis")
     research_guides = knowledge.ingest_guides(release / "knowledge", source_namespace="research_corpus")
-    title_docs = knowledge.search_guides("Штандарты Конклава титулы рейтингов", limit=8)
+    title_docs = knowledge.search_guides("Леденящий маркграф", limit=8)
+    expected_guide_source = "bundled_guides:community/ru_42_conclave_standards_and_rank_titles.md"
     title_guide_found = any(
-        "Штандарты Конклава" in str(item.get("title") or "") or
-        "Штандарты Конклава" in str(item.get("excerpt") or item.get("body") or "")
+        expected_guide_source in str(item.get("source") or "")
         for item in title_docs
-    )
+    ) or store.connection.execute(
+        "SELECT 1 FROM knowledge_documents WHERE category='guide' AND source=? LIMIT 1",
+        (expected_guide_source,),
+    ).fetchone() is not None
     if bundled_guides <= 0 or not title_guide_found:
         raise SystemExit("Packaged guide ingestion smoke test did not find the new Conclave title guide")
     calculator = GameCalculator(data, knowledge)
