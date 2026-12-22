@@ -223,7 +223,7 @@ def active_environment_files() -> list[Path]:
 
 def python_from_systemd_execstart(output: str) -> Path | None:
     """Resolve the executable from systemd's authoritative ExecStart property."""
-    match = re.search(r"(?:^|[;{]\\s*)path=(/[^ ;}]+)", output or "")
+    match = re.search(r"(?:^|[;{]\s*)path=(/[^ ;}]+)", output or "")
     if not match:
         return None
     candidate = Path(match.group(1))
@@ -256,7 +256,7 @@ def production_python(main_pid: int) -> Path:
     if main_pid > 1:
         cmdline = Path(f"/proc/{main_pid}/cmdline")
         try:
-            argv0 = cmdline.read_bytes().split(b"\\0", 1)[0].decode("utf-8")
+            argv0 = cmdline.read_bytes().split(b"\0", 1)[0].decode("utf-8")
         except (OSError, UnicodeDecodeError):
             argv0 = ""
         candidate = Path(argv0) if argv0.startswith("/") else Path()
