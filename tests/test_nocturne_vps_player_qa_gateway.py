@@ -91,7 +91,7 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
         self.assertRegex(helper.QA_COMMIT, r"^[0-9a-f]{40}$")
         self.assertEqual(
             helper.QA_COMMIT,
-            "7efa6d889a6419c74b3bc241b7205ad4341c4909",
+            "b48f40f080cc748e7d54c2da77ea0ba4f1430d72",
         )
 
     def test_override_environment_file_is_root_compatible_and_newline_delimited(self):
