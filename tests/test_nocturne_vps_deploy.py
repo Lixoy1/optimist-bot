@@ -231,6 +231,82 @@ class NocturneVpsDeployTests(unittest.TestCase):
             )
             self.assertGreaterEqual(copied, 3)
 
+    def test_runtime_data_upgrade_syncs_only_packaged_guides_and_preserves_private_data(self):
+        import tempfile
+
+        previous_commit = "a" * 40
+        target_commit = "b" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release = root / "release"
+            release_data = release / "nocturne" / "data"
+            (release_data / "guides" / "community").mkdir(parents=True)
+            (release_data / "items.json").write_text('{"items": []}', encoding="utf-8")
+            (release_data / "guides" / "community" / "new.md").write_text(
+                "# New curated guide", encoding="utf-8"
+            )
+
+            previous = root / "runtime-data" / previous_commit
+            (previous / "guides" / "community").mkdir(parents=True)
+            (previous / "private_data").mkdir()
+            (previous / ".nocturne-release.json").write_text(
+                json.dumps({"commit": previous_commit}), encoding="utf-8"
+            )
+            (previous / "items.json").write_text('{"items": []}', encoding="utf-8")
+            (previous / "guides" / "community" / "old.md").write_text(
+                "# Old packaged guide", encoding="utf-8"
+            )
+            (previous / "private_data" / "chronicle.json").write_text(
+                '{"private": true}', encoding="utf-8"
+            )
+
+            target = root / "runtime-data" / target_commit
+            with patch.object(deploy, "RELEASE_COMMIT", target_commit), patch.object(
+                deploy.os, "chown"
+            ):
+                deploy.prepare_runtime_data_from_previous(
+                    release, previous, target, previous_commit,
+                    service_uid=1000, service_gid=1234,
+                )
+
+            marker = json.loads((target / ".nocturne-release.json").read_text(encoding="utf-8"))
+            self.assertEqual(marker["packaged_guides_synced"], 1)
+            self.assertTrue((target / "guides" / "community" / "new.md").is_file())
+            self.assertFalse((target / "guides" / "community" / "old.md").exists())
+            self.assertEqual(
+                (target / "private_data" / "chronicle.json").read_text(),
+                '{"private": true}',
+            )
+            self.assertEqual((target / "items.json").read_text(), '{"items": []}')
+
+    def test_runtime_data_upgrade_rejects_symlinked_release_guide_tree(self):
+        import tempfile
+
+        previous_commit = "a" * 40
+        target_commit = "b" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release_data = root / "release" / "nocturne" / "data"
+            release_data.mkdir(parents=True)
+            outside = root / "outside"
+            outside.mkdir()
+            (outside / "guide.md").write_text("unsafe", encoding="utf-8")
+            (release_data / "guides").symlink_to(outside, target_is_directory=True)
+
+            previous = root / "runtime-data" / previous_commit
+            previous.mkdir(parents=True)
+            (previous / ".nocturne-release.json").write_text(
+                json.dumps({"commit": previous_commit}), encoding="utf-8"
+            )
+            target = root / "runtime-data" / target_commit
+            with patch.object(deploy, "RELEASE_COMMIT", target_commit), patch.object(
+                deploy.os, "chown"
+            ), self.assertRaises(RuntimeError):
+                deploy.prepare_runtime_data_from_previous(
+                    root / "release", previous, target, previous_commit,
+                    service_uid=1000, service_gid=1234,
+                )
+
     def test_runtime_data_upgrade_refuses_changed_game_catalogue(self):
         import tempfile
 
@@ -326,7 +402,7 @@ class NocturneVpsDeployTests(unittest.TestCase):
             observed = {}
 
             def fake_run(command, **kwargs):
-                smoke_db = Path(command[-3])
+                smoke_db = Path(command[-4])
                 observed["path"] = smoke_db
                 observed["exists_during_run"] = smoke_db.is_file()
                 observed["bytes"] = smoke_db.read_bytes()

@@ -467,13 +467,25 @@ from nocturne.store import SQLiteStore
 from nocturne.knowledge import GameKnowledge
 from nocturne.game.calculator import GameCalculator
 from nocturne.core_v2 import CoreKnowledgeAdapter, installed_schema_version
-db, data, assets = map(Path, sys.argv[1:4])
+db, data, assets, release = map(Path, sys.argv[1:5])
 store = SQLiteStore(db)
 try:
     version = installed_schema_version(store.connection)
     if version != 7:
         raise SystemExit("Core v2 schema version is not 7")
     knowledge = GameKnowledge(data, assets, store)
+    user_guides = knowledge.ingest_guides(data / "guides", source_namespace="user_guides")
+    bundled_guides = knowledge.ingest_guides(release / "nocturne" / "guides", source_namespace="bundled_guides")
+    wiki_guides = knowledge.ingest_guides(data / "knowledge_base", source_namespace="wiki_synthesis")
+    research_guides = knowledge.ingest_guides(release / "knowledge", source_namespace="research_corpus")
+    title_docs = knowledge.search_guides("Штандарты Конклава титулы рейтингов", limit=8)
+    title_guide_found = any(
+        "Штандарты Конклава" in str(item.get("title") or "") or
+        "Штандарты Конклава" in str(item.get("excerpt") or item.get("body") or "")
+        for item in title_docs
+    )
+    if bundled_guides <= 0 or not title_guide_found:
+        raise SystemExit("Packaged guide ingestion smoke test did not find the new Conclave title guide")
     calculator = GameCalculator(data, knowledge)
     adapter = CoreKnowledgeAdapter(store.connection)
     facts, relations = adapter.evidence_bundle("рыбалка")
@@ -483,6 +495,13 @@ try:
         "lovers": len(knowledge._data.get("lovers", [])),
         "items": len(knowledge._data.get("items", [])),
         "wiki_facts_loaded": len(knowledge._wiki_facts),
+        "guide_files_indexed": {
+            "user_guides": user_guides,
+            "bundled_guides": bundled_guides,
+            "wiki_synthesis": wiki_guides,
+            "research_corpus": research_guides,
+        },
+        "conclave_title_guide_found": title_guide_found,
         "blood_cost_entries": len(calculator.blood_costs.get("exact_api_observations", {})),
         "core_v2_query_ok": isinstance(facts, list) and isinstance(relations, list),
     }, ensure_ascii=False))
@@ -501,14 +520,19 @@ finally:
             "PYTHONDONTWRITEBYTECODE=1",
             "PYTHONNOUSERSITE=1",
             str(release / ".venv" / "bin" / "python"), "-c", program,
-            str(smoke_database), str(runtime_data), str(assets),
-        ], timeout=240, env=env, label="new runtime compatibility smoke test on isolated database copy")
+            str(smoke_database), str(runtime_data), str(assets), str(release),
+        ], timeout=360, env=env, label="new runtime and guide-ingestion smoke test on isolated database copy")
         try:
             report = json.loads(output.splitlines()[-1])
         except (json.JSONDecodeError, IndexError) as exc:
             raise DeployError("Runtime smoke test did not return valid JSON.") from exc
-        if report.get("schema_version") != 7 or not report.get("core_v2_query_ok"):
-            raise DeployError("New runtime compatibility smoke test failed acceptance criteria.")
+        if (
+            report.get("schema_version") != 7
+            or not report.get("core_v2_query_ok")
+            or not report.get("conclave_title_guide_found")
+            or int(report.get("guide_files_indexed", {}).get("bundled_guides", 0)) <= 0
+        ):
+            raise DeployError("New runtime or packaged guide-ingestion smoke test failed acceptance criteria.")
         return report
 
 
@@ -737,21 +761,61 @@ def _assert_plain_runtime_tree(root: Path) -> None:
                 raise DeployError("Runtime-data tree unexpectedly contains an environment or database file.")
 
 
+def _assert_plain_guide_tree(root: Path) -> None:
+    """Reject links and special entries before replacing the packaged guide corpus."""
+    if root.is_symlink():
+        raise DeployError("Guide data tree contains a symlink.")
+    if not root.exists():
+        return
+    if not root.is_dir():
+        raise DeployError("Guide data path is not a regular directory.")
+    for current, dirs, filenames in os.walk(root, topdown=True, followlinks=False):
+        base = Path(current)
+        for name in dirs:
+            candidate = base / name
+            if candidate.is_symlink() or not candidate.is_dir():
+                raise DeployError("Guide data tree contains an unsafe directory entry.")
+        for name in filenames:
+            candidate = base / name
+            if candidate.is_symlink() or not candidate.is_file():
+                raise DeployError("Guide data tree contains an unsafe file entry.")
+
+
 def _assert_release_data_matches_runtime(release_data: Path, previous_runtime_data: Path) -> None:
-    """Only allow code-only upgrades to carry runtime data forward unchanged."""
+    """Require immutable game/catalogue data to match; packaged guides have a safe sync path."""
     if release_data.is_symlink() or not release_data.is_dir():
         raise DeployError("New release data directory is missing or unsafe.")
+    _assert_plain_guide_tree(release_data / "guides")
     for source in release_data.rglob("*"):
         if source.is_symlink():
             raise DeployError("New release data directory contains a symlink.")
         if not source.is_file():
             continue
         relative = source.relative_to(release_data)
+        if relative.parts and relative.parts[0] == "guides":
+            continue
         existing = previous_runtime_data / relative
         if existing.is_symlink() or not existing.is_file():
             raise DeployError("New release changes the runtime data layout; a data migration is required.")
         if hashlib.sha256(source.read_bytes()).digest() != hashlib.sha256(existing.read_bytes()).digest():
-            raise DeployError("New release changes game data; a separate data migration is required.")
+            raise DeployError("New release changes game catalogue or knowledge data outside guides; a separate data migration is required.")
+
+
+def _sync_packaged_guides(release_data: Path, staging: Path) -> int:
+    """Replace only the packaged guide subtree while preserving user/private runtime data."""
+    source = release_data / "guides"
+    if not source.exists():
+        return 0
+    _assert_plain_guide_tree(source)
+    target = staging / "guides"
+    if target.is_symlink():
+        raise DeployError("Existing runtime guide path is a symlink.")
+    if target.exists():
+        _assert_plain_guide_tree(target)
+        shutil.rmtree(target)
+    shutil.copytree(source, target, symlinks=False)
+    _assert_plain_guide_tree(target)
+    return sum(1 for path in target.rglob("*") if path.is_file())
 
 
 def quarantine_failed_runtime_data(runtime_data: Path, timestamp: str) -> Path | None:
@@ -801,7 +865,7 @@ def prepare_runtime_data_from_previous(
     service_uid: int,
     service_gid: int,
 ) -> int:
-    """Carry user guides/private data forward for an audited code-only Core v2 upgrade."""
+    """Carry private runtime data forward and sync only the packaged guide subtree."""
     ensure_service_group_access(runtime_data.parent, service_gid)
     if runtime_data.exists() or runtime_data.is_symlink():
         raise DeployError(
@@ -809,12 +873,14 @@ def prepare_runtime_data_from_previous(
         )
 
     _assert_plain_runtime_tree(previous_runtime_data)
-    _assert_release_data_matches_runtime(release / "nocturne" / "data", previous_runtime_data)
+    release_data = release / "nocturne" / "data"
+    _assert_release_data_matches_runtime(release_data, previous_runtime_data)
     staging = runtime_data.with_name(runtime_data.name + ".staging-" + str(os.getpid()))
     if staging.exists():
         raise DeployError("Runtime-data staging path already exists.")
     try:
         shutil.copytree(previous_runtime_data, staging, symlinks=False)
+        synced_guide_files = _sync_packaged_guides(release_data, staging)
         marker_path = staging / ".nocturne-release.json"
         marker = json.loads(marker_path.read_text(encoding="utf-8"))
         if not isinstance(marker, dict) or marker.get("commit") != previous_commit:
@@ -822,6 +888,7 @@ def prepare_runtime_data_from_previous(
         marker["previous_commit"] = previous_commit
         marker["commit"] = RELEASE_COMMIT
         marker["runtime_data_carried_forward"] = True
+        marker["packaged_guides_synced"] = synced_guide_files
         marker["updated_at"] = datetime.now(timezone.utc).isoformat()
         marker_path.write_text(json.dumps(marker, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
