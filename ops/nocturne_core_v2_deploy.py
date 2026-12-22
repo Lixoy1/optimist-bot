@@ -802,7 +802,7 @@ def _assert_release_data_matches_runtime(release_data: Path, previous_runtime_da
 
 
 def _sync_packaged_guides(release_data: Path, staging: Path) -> int:
-    """Replace only the packaged guide subtree while preserving user/private runtime data."""
+    """Merge curated guide files into the runtime guide root without deleting user additions."""
     source = release_data / "guides"
     if not source.exists():
         return 0
@@ -812,10 +812,24 @@ def _sync_packaged_guides(release_data: Path, staging: Path) -> int:
         raise DeployError("Existing runtime guide path is a symlink.")
     if target.exists():
         _assert_plain_guide_tree(target)
-        shutil.rmtree(target)
-    shutil.copytree(source, target, symlinks=False)
+    else:
+        target.mkdir(mode=0o750)
+    synced = 0
+    for source_file in sorted(source.rglob("*")):
+        if not source_file.is_file():
+            continue
+        relative = source_file.relative_to(source)
+        destination = target / relative
+        parent = destination.parent
+        parent.mkdir(parents=True, exist_ok=True)
+        if destination.is_symlink():
+            raise DeployError("Packaged guide destination is a symlink.")
+        if destination.exists() and not destination.is_file():
+            raise DeployError("Packaged guide destination is not a regular file.")
+        shutil.copy2(source_file, destination)
+        synced += 1
     _assert_plain_guide_tree(target)
-    return sum(1 for path in target.rglob("*") if path.is_file())
+    return synced
 
 
 def quarantine_failed_runtime_data(runtime_data: Path, timestamp: str) -> Path | None:

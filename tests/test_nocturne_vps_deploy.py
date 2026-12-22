@@ -272,7 +272,7 @@ class NocturneVpsDeployTests(unittest.TestCase):
             marker = json.loads((target / ".nocturne-release.json").read_text(encoding="utf-8"))
             self.assertEqual(marker["packaged_guides_synced"], 1)
             self.assertTrue((target / "guides" / "community" / "new.md").is_file())
-            self.assertFalse((target / "guides" / "community" / "old.md").exists())
+            self.assertTrue((target / "guides" / "community" / "old.md").is_file())
             self.assertEqual(
                 (target / "private_data" / "chronicle.json").read_text(),
                 '{"private": true}',
