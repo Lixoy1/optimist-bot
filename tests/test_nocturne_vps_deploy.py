@@ -411,7 +411,9 @@ class NocturneVpsDeployTests(unittest.TestCase):
                     "schema_version": 7,
                     "core_v2_query_ok": True,
                     "conclave_title_guide_found": True,
-                    "guide_files_indexed": {"bundled_guides": 1},
+                    "academy_archive_guide_found": True,
+                    "academy_archive_deep_dive_found": True,
+                    "guide_files_indexed": {"bundled_guides": 3},
                 })
 
             with patch.object(deploy, "LIVE_DB", live_db), patch.object(
@@ -425,6 +427,9 @@ class NocturneVpsDeployTests(unittest.TestCase):
                 )
 
             self.assertTrue(report["core_v2_query_ok"])
+            self.assertTrue(report["conclave_title_guide_found"])
+            self.assertTrue(report["academy_archive_guide_found"])
+            self.assertTrue(report["academy_archive_deep_dive_found"])
             self.assertTrue(observed["exists_during_run"])
             self.assertEqual(observed["bytes"], b"predeploy-snapshot")
             self.assertFalse(observed["live_path_used"])
