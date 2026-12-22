@@ -462,6 +462,12 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("сообщении", answer.casefold())
         self.assertIn("unsolicited_source_narration_removed", warnings)
 
+        second_draft = "В архиве один игрок отметил, что питомцы полезны в Конклаве."
+        second_answer, second_warnings = _strip_unsolicited_source_narration(second_draft)
+        self.assertIn("Питомцы полезны в Конклаве", second_answer)
+        self.assertNotIn("архив", second_answer.casefold())
+        self.assertIn("unsolicited_source_narration_removed", second_warnings)
+
     async def test_structured_expert_reply_hides_archive_narration(self):
         fact = {
             "fact_id": "guide:conclave-familiars",
