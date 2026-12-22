@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Iterable
 
 REPOSITORY_URL = "https://github.com/Lixoy1/optimist-bot.git"
-QA_COMMIT = "7efa6d889a6419c74b3bc241b7205ad4341c4909"
+QA_COMMIT = "b48f40f080cc748e7d54c2da77ea0ba4f1430d72"
 OPS_USER = "nocturne-ops"
 SERVICE_UNIT = "nocturne.service"
 TEMP_PARENT = Path("/var/tmp")
