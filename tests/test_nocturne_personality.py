@@ -168,6 +168,10 @@ class ConciseOutputRegressionTests(unittest.TestCase):
         contextual_prompt = build_system_prompt("Источник: external:dampirology\\nМатериал: прогноз рейтинга")
         self.assertIn("внутренний контекст для проверки фактов", contextual_prompt)
         self.assertNotIn("Указывай точное название материала", contextual_prompt)
+        self.assertIn("опытный игрок", CORE_PERSONALITY.casefold())
+        self.assertIn("накопил знания об игре", CORE_PERSONALITY.casefold())
+        self.assertNotIn("по собранным гайдам сообщества", CORE_PERSONALITY.casefold())
+        self.assertIn("в архивном сообщении указано", CORE_PERSONALITY.casefold())
 
     def test_nocturne_is_both_a_live_conversationalist_and_game_strategist(self):
         self.assertIn("человеческий смысл и естественно включись", CORE_PERSONALITY.casefold())
