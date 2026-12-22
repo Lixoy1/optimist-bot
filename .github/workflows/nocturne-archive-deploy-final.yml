@@ -1,0 +1,131 @@
+name: NOCTURNE archive deployment (verified release)
+
+on:
+  push:
+    branches:
+      - ops/nocturne-archive-deploy-final-20261222
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+concurrency:
+  group: nocturne-archive-deploy-f52b2714
+  cancel-in-progress: false
+
+jobs:
+  deploy-tested-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      RELEASE_SHA: f52b27141f1b4dd4d5040bea6e7115fc6cdce751
+      SSH_HOST: ${{ vars.NOCTURNE_SSH_HOST }}
+    steps:
+      - name: Prepare restricted SSH identity
+        shell: bash
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.NOCTURNE_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.NOCTURNE_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          [[ -n "$SSH_PRIVATE_KEY" ]] || { echo "::error::NOCTURNE_SSH_PRIVATE_KEY is missing"; exit 1; }
+          [[ -n "$SSH_KNOWN_HOSTS" ]] || { echo "::error::NOCTURNE_KNOWN_HOSTS is missing"; exit 1; }
+          [[ "$SSH_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::NOCTURNE_SSH_HOST is missing or invalid"; exit 1; }
+          install -d -m 700 "$HOME/.ssh"
+          if [[ "$SSH_PRIVATE_KEY" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
+            printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/nocturne_ops"
+          else
+            printf '%s' "$SSH_PRIVATE_KEY" | base64 --decode > "$HOME/.ssh/nocturne_ops"
+          fi
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/nocturne_ops" "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/nocturne_ops" >/dev/null
+
+      - name: Wait for exact integration push CI matrix
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          deadline=$((SECONDS + 1800))
+          while (( SECONDS < deadline )); do
+            response="$(curl --fail --silent --show-error \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/Lixoy1/optimist-bot/actions/runs?branch=integration%2Fnocturne-unified-20261220&head_sha=$RELEASE_SHA&per_page=100")"
+            run_id="$(jq -r '[.workflow_runs[] | select(.name == "NOCTURNE tests" and .event == "push" and .head_sha == env.RELEASE_SHA) | .id] | first // empty' <<<"$response")"
+            if [[ -n "$run_id" ]]; then
+              jobs="$(curl --fail --silent --show-error \
+                -H "Accept: application/vnd.github+json" \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "X-GitHub-Api-Version: 2022-11-28" \
+                "https://api.github.com/repos/Lixoy1/optimist-bot/actions/runs/$run_id/jobs?per_page=100")"
+              status311="$(jq -r '[.jobs[] | select(.name == "nocturne-unit-tests (3.11)")][0] | .status // empty' <<<"$jobs")"
+              result311="$(jq -r '[.jobs[] | select(.name == "nocturne-unit-tests (3.11)")][0] | .conclusion // empty' <<<"$jobs")"
+              status312="$(jq -r '[.jobs[] | select(.name == "nocturne-unit-tests (3.12)")][0] | .status // empty' <<<"$jobs")"
+              result312="$(jq -r '[.jobs[] | select(.name == "nocturne-unit-tests (3.12)")][0] | .conclusion // empty' <<<"$jobs")"
+              echo "CI run: $run_id; Python 3.11=$status311/$result311; Python 3.12=$status312/$result312"
+              if [[ "$status311" == completed && "$status312" == completed ]]; then
+                [[ "$result311" == success && "$result312" == success ]] || { echo "::error::Exact release SHA failed CI"; exit 1; }
+                echo "NOCTURNE_CI_MATRIX=passed"
+                exit 0
+              fi
+            fi
+            sleep 20
+          done
+          echo "::error::Timed out waiting for the exact release SHA CI matrix"
+          exit 1
+
+      - name: Deploy exact tested SHA through restricted VPS gateway
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          output="$RUNNER_TEMP/nocturne-deploy.log"
+          ssh -F /dev/null -T \
+            -i "$HOME/.ssh/nocturne_ops" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o PreferredAuthentications=publickey \
+            -o PasswordAuthentication=no \
+            -o KbdInteractiveAuthentication=no \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=10 \
+            "nocturne-ops@$SSH_HOST" "deploy-core-v2 $RELEASE_SHA" > "$output" 2>&1 || {
+              cat "$output"
+              exit 1
+            }
+          cat "$output"
+          grep -Fxq "NOCTURNE_CI_MATRIX=passed" "$output"
+          grep -Fxq "RUNTIME_SMOKE_TEST=passed" "$output"
+          grep -Fxq "NOCTURNE_LIVE_DEPLOYMENT=success" "$output"
+          grep -Fxq "SERVICE_STATE=active" "$output"
+          grep -Fxq "LIVE_INTEGRITY_CHECK=ok" "$output"
+          grep -Fxq "LIVE_FOREIGN_KEY_VIOLATIONS=0" "$output"
+          grep -Fxq "RUNTIME_ENTRYPOINT=/opt/nocturne/releases/$RELEASE_SHA/nocturne_bot.py" "$output"
+
+      - name: Verify active production release after deployment
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          diag="$RUNNER_TEMP/nocturne-diagnostics.log"
+          ssh -F /dev/null -T \
+            -i "$HOME/.ssh/nocturne_ops" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o PreferredAuthentications=publickey \
+            -o PasswordAuthentication=no \
+            -o KbdInteractiveAuthentication=no \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o ConnectTimeout=10 \
+            "nocturne-ops@$SSH_HOST" "diagnostics" > "$diag"
+          grep -Fxq "ActiveState=active" "$diag"
+          grep -Fxq "SubState=running" "$diag"
+          grep -Fxq "WorkingDirectory=/opt/nocturne/releases/$RELEASE_SHA" "$diag"
+          grep -Fxq "quick_check=ok" "$diag"
+          grep -Fxq "core_v2_schema_version=7" "$diag"
+          echo "NOCTURNE_POST_DEPLOY_VERIFICATION=passed"
+          echo "Production release: $RELEASE_SHA"
