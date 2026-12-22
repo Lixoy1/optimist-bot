@@ -37,6 +37,7 @@ SERVICE = "nocturne"
 SERVICE_USER = "optimist"
 OLD_ENTRYPOINT = "/opt/optimist/repo/nocturne_bot.py"
 PYTHON = Path("/usr/bin/python3.12")
+PLAYER_QA_HELPER = Path("/usr/local/sbin/nocturne-player-answer-qa")
 GIT = Path("/usr/bin/git")
 RUNUSER = Path("/usr/sbin/runuser")
 
@@ -61,6 +62,54 @@ def run(command: list[str], *, timeout: int = 300, env: dict[str, str] | None = 
         detail = (result.stderr or result.stdout).strip()[-3500:]
         raise DeployError(f"{label}: exit={result.returncode}; {detail}")
     return result.stdout.strip()
+
+def install_player_qa_helper(release: Path) -> str:
+    """Atomically refresh the fixed root-owned QA helper from the tested release."""
+    source = release / "ops" / "nocturne_player_answer_qa.py"
+    destination = PLAYER_QA_HELPER
+    if source.is_symlink() or not source.is_file():
+        raise DeployError("The release does not contain a regular NOCTURNE player-answer QA helper.")
+    if destination.is_symlink():
+        raise DeployError("The installed player-answer QA helper path is a symlink.")
+    parent = destination.parent
+    if parent.is_symlink() or not parent.is_dir():
+        raise DeployError("The player-answer QA helper directory is missing or unsafe.")
+
+    payload = source.read_bytes()
+    try:
+        compile(payload.decode("utf-8"), str(source), "exec")
+    except (UnicodeDecodeError, SyntaxError) as exc:
+        raise DeployError("The release player-answer QA helper failed Python compilation.") from exc
+
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=".nocturne-player-answer-qa-", dir=str(parent)
+    )
+    temporary = Path(temporary_name)
+    try:
+        os.fchmod(fd, 0o755)
+        os.fchown(fd, 0, 0)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        self_test = run(
+            [str(PYTHON), str(temporary), "--self-test"],
+            timeout=15,
+            label="validate staged player-answer QA helper",
+        )
+        if self_test != "NOCTURNE_PLAYER_QA_HELPER=ready":
+            raise DeployError("The staged player-answer QA helper self-test returned an unexpected result.")
+        os.replace(temporary, destination)
+        os.chown(destination, 0, 0)
+        os.chmod(destination, 0o755)
+        directory_fd = os.open(parent, os.O_RDONLY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return hashlib.sha256(payload).hexdigest()
 
 
 def systemd_properties() -> dict[str, str]:
@@ -1145,6 +1194,10 @@ def deploy_existing_core_v2_runtime(
                 "Running NOCTURNE process and systemd ExecStart do not identify the selected release."
             )
 
+        qa_helper_sha256 = install_player_qa_helper(release)
+        print("PLAYER_QA_HELPER_UPDATED=true")
+        print("PLAYER_QA_HELPER_SHA256=" + qa_helper_sha256)
+
         report = {
             "completed_at": datetime.now(timezone.utc).isoformat(),
             "release_commit": RELEASE_COMMIT,
@@ -1161,6 +1214,7 @@ def deploy_existing_core_v2_runtime(
             "main_pid": int(final_pid),
             "restart_count": final_props.get("NRestarts", "unknown"),
             "group_history_purge_on_start": False,
+            "player_qa_helper_sha256": qa_helper_sha256,
         }
         report_path = BACKUP_DIR / f"nocturne-upgrade-report-{timestamp}.json"
         fd = os.open(report_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
