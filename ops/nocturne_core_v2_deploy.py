@@ -487,7 +487,7 @@ def install_release(service_gid: int) -> Path:
         revision = run([str(GIT), "-C", str(staging), "rev-parse", "HEAD"], label="verify release commit")
         if revision != RELEASE_COMMIT:
             raise DeployError("Downloaded release does not match the pinned commit.")
-        for relative in required_relative[:-2]:
+        for relative in required_relative[:-1]:
             if not (staging / relative).is_file():
                 raise DeployError("Release is missing a required runtime or knowledge file.")
         run([str(PYTHON), "-m", "venv", str(staging / ".venv")], timeout=120, label="create release virtualenv")
