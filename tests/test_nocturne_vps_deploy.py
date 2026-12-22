@@ -133,6 +133,39 @@ class NocturneVpsDeployTests(unittest.TestCase):
             ):
                 deploy.install_player_qa_helper(release)
 
+
+    def test_incomplete_release_collision_is_quarantined_without_deleting_it(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            release = Path(temporary) / "release-sha"
+            release.mkdir()
+            marker = release / "partial.txt"
+            marker.write_text("partial release", encoding="utf-8")
+            with patch.object(deploy, "now_stamp", return_value="20261222T080000Z"), patch.object(
+                deploy, "systemd_properties", return_value={"WorkingDirectory": "/opt/nocturne/releases/old"}
+            ):
+                quarantine = deploy.quarantine_incomplete_release(release)
+
+            self.assertIsNotNone(quarantine)
+            self.assertFalse(release.exists())
+            self.assertEqual(quarantine.read_text if False else (quarantine / "partial.txt").read_text(), "partial release")
+
+    def test_incomplete_release_collision_refuses_to_move_active_release(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            release = Path(temporary) / "release-sha"
+            release.mkdir()
+            (release / "partial.txt").write_text("active", encoding="utf-8")
+            with patch.object(
+                deploy, "systemd_properties", return_value={"WorkingDirectory": str(release)}
+            ), self.assertRaises(deploy.DeployError):
+                deploy.quarantine_incomplete_release(release)
+
+            self.assertTrue(release.is_dir())
+            self.assertEqual((release / "partial.txt").read_text(), "active")
+
     def test_parser_uses_last_top_level_json_document(self):
         output = (
             '{"migration":"applied","schema_version":7}\n'
