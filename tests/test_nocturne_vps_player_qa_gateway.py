@@ -59,7 +59,7 @@ class NocturnePlayerAnswerQAGatewayTests(unittest.TestCase):
     def test_gateway_rejects_arguments_shell_fragments_and_other_commands(self):
         gateway = load_module(GATEWAY_PATH, "nocturne_ops_gateway_reject_test")
         for command in (
-            "qa-player-answers 7efa6d889a6419c74b3bc241b7205ad4341c4909",
+            "qa-player-answers b48f40f080cc748e7d54c2da77ea0ba4f1430d72",
             "qa-player-answers; id",
             "bash",
             "python -c 'print(1)'",
