@@ -94,8 +94,8 @@ class NocturneVpsDeployTests(unittest.TestCase):
             source = release / "ops" / "nocturne_player_answer_qa.py"
             source.parent.mkdir(parents=True)
             payload = (
-                "if __name__ == '__main__':\\n"
-                "    print('NOCTURNE_PLAYER_QA_HELPER=ready')\\n"
+                "if __name__ == '__main__':\n"
+                "    print('NOCTURNE_PLAYER_QA_HELPER=ready')\n"
             ).encode("utf-8")
             source.write_bytes(payload)
             destination = root / "sbin" / "nocturne-player-answer-qa"
