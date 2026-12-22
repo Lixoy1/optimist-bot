@@ -520,5 +520,67 @@ class NocturneVpsDeployTests(unittest.TestCase):
         self.assertTrue(healthy)
         self.assertEqual(detail, "0")
 
+    def test_incomplete_release_is_quarantined_without_deleting_it(self):
+        import stat
+        import tempfile
+        from types import SimpleNamespace
+
+        commit = "d" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release = root / commit
+            release.mkdir()
+            marker = release / "partial-download.txt"
+            marker.write_text("preserve for diagnosis", encoding="utf-8")
+            original_stat = Path.stat
+
+            def fake_stat(path, *args, **kwargs):
+                if path == release:
+                    return SimpleNamespace(st_uid=0, st_mode=stat.S_IFDIR | 0o755)
+                return original_stat(path, *args, **kwargs)
+
+            with patch.object(deploy, "RELEASES_ROOT", root), patch.object(
+                deploy, "RELEASE_COMMIT", commit
+            ), patch.object(
+                deploy, "systemd_properties", return_value={"WorkingDirectory": str(root / "active")}
+            ), patch.object(
+                deploy.os, "chown"
+            ), patch.object(Path, "stat", fake_stat):
+                archived = deploy.quarantine_incomplete_release(release)
+
+            self.assertFalse(release.exists())
+            self.assertTrue(archived.is_dir())
+            self.assertEqual(
+                (archived / "partial-download.txt").read_text(encoding="utf-8"),
+                "preserve for diagnosis",
+            )
+            self.assertTrue(archived.name.startswith(".incomplete-" + commit))
+
+    def test_incomplete_release_quarantine_refuses_active_release(self):
+        import stat
+        import tempfile
+        from types import SimpleNamespace
+
+        commit = "e" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release = root / commit
+            release.mkdir()
+            original_stat = Path.stat
+
+            def fake_stat(path, *args, **kwargs):
+                if path == release:
+                    return SimpleNamespace(st_uid=0, st_mode=stat.S_IFDIR | 0o755)
+                return original_stat(path, *args, **kwargs)
+
+            with patch.object(deploy, "RELEASES_ROOT", root), patch.object(
+                deploy, "RELEASE_COMMIT", commit
+            ), patch.object(
+                deploy, "systemd_properties", return_value={"WorkingDirectory": str(release)}
+            ), patch.object(Path, "stat", fake_stat), self.assertRaises(RuntimeError):
+                deploy.quarantine_incomplete_release(release)
+            self.assertTrue(release.is_dir())
+
+
 if __name__ == "__main__":
     unittest.main()
