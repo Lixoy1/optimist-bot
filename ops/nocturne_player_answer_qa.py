@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Iterable
 
 REPOSITORY_URL = "https://github.com/Lixoy1/optimist-bot.git"
-QA_COMMIT = "7efa6d889a6419c74b3bc241b7205ad4341c4909"
+QA_COMMIT = "c16a98d22dc8a50aee0cf70e1578b33acc857713"
 OPS_USER = "nocturne-ops"
 SERVICE_UNIT = "nocturne.service"
 TEMP_PARENT = Path("/var/tmp")
@@ -221,7 +221,37 @@ def active_environment_files() -> list[Path]:
     return parse_environment_files(output)
 
 
+def python_from_systemd_execstart(output: str) -> Path | None:
+    """Resolve the executable from systemd's authoritative ExecStart property."""
+    match = re.search(r"(?:^|[;{]\s*)path=(/[^ ;}]+)", output or "")
+    if not match:
+        return None
+    candidate = Path(match.group(1))
+    if (
+        candidate.is_absolute()
+        and candidate.is_file()
+        and os.access(candidate, os.X_OK)
+        and "python" in candidate.name.casefold()
+    ):
+        return candidate
+    return None
+
+
 def production_python(main_pid: int) -> Path:
+    # systemd exposes the exact executable configured for the running service.
+    # /proc/<pid>/cmdline is not reliable when argv[0] is simply "python".
+    try:
+        exec_start = _run_checked([
+            str(SYSTEMCTL), "show", SERVICE_UNIT,
+            "--property=ExecStart", "--value",
+        ])
+    except QaError:
+        exec_start = ""
+    configured = python_from_systemd_execstart(exec_start)
+    if configured is not None:
+        return configured
+
+    # Fallback only for wrappers that expose an absolute argv[0].
     if main_pid > 1:
         cmdline = Path(f"/proc/{main_pid}/cmdline")
         try:
@@ -236,9 +266,11 @@ def production_python(main_pid: int) -> Path:
             and "python" in candidate.name.casefold()
         ):
             return candidate
-    if FALLBACK_PYTHON.is_file() and os.access(FALLBACK_PYTHON, os.X_OK):
-        return FALLBACK_PYTHON
-    raise QaError("Could not resolve the running NOCTURNE Python interpreter.")
+
+    # Never silently fall back to system Python: it may lack production dependencies.
+    raise QaError("Could not resolve the Python interpreter configured for the running NOCTURNE service.")
+
+
 
 
 def _demote(uid: int, gid: int, home: str):
