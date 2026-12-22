@@ -412,6 +412,29 @@ def atomic_write(path: Path, content: str, mode: int = 0o644) -> None:
         raise
 
 
+def quarantine_incomplete_release(release: Path) -> Path | None:
+    """Preserve a stale target release without ever moving the active runtime."""
+    if release.is_symlink():
+        raise DeployError("Refusing to replace a symlinked release path.")
+    if not release.exists():
+        return None
+    active_working_directory = systemd_properties().get("WorkingDirectory", "")
+    if active_working_directory:
+        try:
+            if Path(active_working_directory).resolve() == release.resolve():
+                raise DeployError("Refusing to quarantine the active NOCTURNE release.")
+        except OSError as exc:
+            raise DeployError("Could not safely compare the active release path.") from exc
+    quarantine = release.with_name(
+        f".failed-{release.name}-{now_stamp()}-{os.getpid()}"
+    )
+    if quarantine.exists() or quarantine.is_symlink():
+        raise DeployError("A quarantine path for the incomplete release already exists.")
+    os.replace(release, quarantine)
+    print("INCOMPLETE_RELEASE_QUARANTINED=" + str(quarantine))
+    return quarantine
+
+
 def install_release(service_gid: int) -> Path:
     if not GIT.is_file() or not PYTHON.is_file():
         raise DeployError("Required system Git/Python 3.12 executable is unavailable.")
@@ -421,12 +444,17 @@ def install_release(service_gid: int) -> Path:
     ensure_service_group_access(RELEASES_ROOT, service_gid)
     release = RELEASES_ROOT / RELEASE_COMMIT
     if release.exists():
-        revision = run([str(GIT), "-C", str(release), "rev-parse", "HEAD"], label="verify existing release")
-        if revision != RELEASE_COMMIT:
-            raise DeployError("Existing release directory has a different Git commit.")
-        if not (release / ".venv" / "bin" / "python").is_file():
-            raise DeployError("Existing release is incomplete; refusing to overwrite it.")
-        return release
+        if not release.is_symlink():
+            try:
+                revision = run(
+                    [str(GIT), "-C", str(release), "rev-parse", "HEAD"],
+                    label="verify existing release",
+                )
+            except DeployError:
+                revision = ""
+            if revision == RELEASE_COMMIT and (release / ".venv" / "bin" / "python").is_file():
+                return release
+        quarantine_incomplete_release(release)
 
     staging = RELEASES_ROOT / (".staging-" + RELEASE_COMMIT + "-" + str(os.getpid()))
     if staging.exists():
@@ -478,7 +506,33 @@ def install_release(service_gid: int) -> Path:
                 current_mode = stat.S_IMODE(path.stat().st_mode)
                 os.chmod(path, 0o755 if current_mode & 0o111 else 0o644)
             os.chown(path, 0, 0, follow_symlinks=False)
-        os.replace(staging, release)
+        try:
+            os.replace(staging, release)
+        except OSError:
+            # Another deploy may have completed this exact release after our
+            # initial existence check. Reuse it only after verifying its SHA
+            # and virtualenv; otherwise preserve the stale directory and retry.
+            if release.is_symlink():
+                raise DeployError("Release destination became a symlink during installation.")
+            if release.is_dir():
+                try:
+                    existing_revision = run(
+                        [str(GIT), "-C", str(release), "rev-parse", "HEAD"],
+                        label="verify concurrently installed release",
+                    )
+                except DeployError:
+                    existing_revision = ""
+                if (
+                    existing_revision == RELEASE_COMMIT
+                    and (release / ".venv" / "bin" / "python").is_file()
+                ):
+                    shutil.rmtree(staging, ignore_errors=True)
+                    print("RELEASE_ALREADY_INSTALLED_BY_CONCURRENT_DEPLOYMENT=true")
+                    return release
+                quarantine_incomplete_release(release)
+                os.replace(staging, release)
+            else:
+                raise
         return release
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
