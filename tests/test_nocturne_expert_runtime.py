@@ -6,6 +6,7 @@ from nocturne.expert.runtime import (
     _safe_fallback,
     build_expert_contract,
     build_expert_natural_language_context,
+    _strip_unsolicited_source_narration,
     complete_expert_reply,
     should_use_expert_contract,
 )
@@ -276,7 +277,10 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("5★", result.text)
         self.assertIn("Сила", result.text)
         self.assertIn("Агнейи", result.text)
-        self.assertIn("каталог", result.text)
+        self.assertIn("Специализация", result.text)
+        self.assertNotIn("архив", result.text.casefold())
+        self.assertNotIn("каталог", result.text.casefold())
+        self.assertNotIn("записи", result.text.casefold())
 
     async def test_fishing_reward_question_does_not_match_short_warden_alias(self):
         facts = [{
@@ -442,6 +446,41 @@ class ExpertRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("гайдам", result.text.casefold())
         self.assertNotIn("ссылка", result.text.casefold())
         self.assertNotIn("example.com", result.text)
+        self.assertIn("unsolicited_source_narration_removed", result.warnings)
+
+
+    def test_archive_player_narration_is_removed_but_game_knowledge_survives(self):
+        draft = (
+            "В архивном сообщении кто-то сказал, что фамильяры усиливают команду в Конклаве. "
+            "Поэтому подбирай фамильяров под нужную роль."
+        )
+        answer, warnings = _strip_unsolicited_source_narration(draft)
+        self.assertIn("Фамильяры усиливают команду в Конклаве", answer)
+        self.assertIn("подбирай фамильяров под нужную роль", answer)
+        self.assertNotIn("архив", answer.casefold())
+        self.assertNotIn("кто-то", answer.casefold())
+        self.assertNotIn("сообщении", answer.casefold())
+        self.assertIn("unsolicited_source_narration_removed", warnings)
+
+    async def test_structured_expert_reply_hides_archive_narration(self):
+        fact = {
+            "fact_id": "guide:conclave-familiars",
+            "status": "official",
+            "predicate": "familiar_conclave_role",
+            "value": "Familiars strengthen the team in Conclave.",
+        }
+        draft = "В архивном сообщении кто-то сказал, что фамильяры усиливают команду в Конклаве."
+        llm = FakeLLM([envelope(draft, fact_ids=["guide:conclave-familiars"], status_mode="explain", claim_kind="fact")])
+        result = await complete_expert_reply(
+            llm,
+            [{"role": "system", "content": "Ты Ноктюрн."},
+             {"role": "user", "content": "Как фамильяры помогают в Конклаве?"}],
+            offered_facts=[fact],
+        )
+        self.assertTrue(result.validated)
+        self.assertIn("Фамильяры усиливают команду в Конклаве", result.text)
+        self.assertNotIn("архив", result.text.casefold())
+        self.assertNotIn("кто-то", result.text.casefold())
         self.assertIn("unsolicited_source_narration_removed", result.warnings)
 
     async def test_explicit_source_request_allows_source_details(self):
