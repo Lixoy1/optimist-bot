@@ -161,7 +161,7 @@ class ConciseOutputRegressionTests(unittest.TestCase):
     def test_prompt_keeps_sources_internal_without_routine_attribution(self):
         prompt = build_system_prompt()
         self.assertIn("Не начинай ответ с «[Ноктюрн]»", prompt)
-        self.assertIn("В обычных ответах не называй каналы и сайты", prompt)
+        self.assertIn("Не вставляй ссылки, названия файлов, каналов, авторов, источников", prompt)
         self.assertIn("Полный список можно открыть командой /sources", prompt)
         self.assertIn("«прогноз», «официально подтверждено», «не подтверждено» или «исторические данные»", prompt)
         self.assertNotIn("используй автоматически приложенный список материалов", prompt)
