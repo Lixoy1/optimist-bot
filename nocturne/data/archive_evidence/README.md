@@ -4,7 +4,7 @@ This directory stores reviewed source evidence and provenance metadata, not raw 
 
 - `telegram_archive_manifest.json` records the date ranges, archive sizes, image/OCR coverage and handling limits for the three source exports.
 - `academyvam_reviewed_facts.jsonl` contains 48 manually reviewed evidence records with their source references.
-- Searchable player-facing explanations are maintained in `nocturne/guides/community/ru_43` through `ru_47` and the existing domain guides.
+- Searchable player-facing explanations are maintained in `nocturne/guides/community/ru_43` through `ru_48` and the existing domain guides.
 
 ## Source handling
 
