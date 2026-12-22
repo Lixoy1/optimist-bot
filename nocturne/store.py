@@ -1792,9 +1792,11 @@ class SQLiteStore:
         return changed
 
     def list_game_event_forecasts(
-        self, *, source_id: str | None = None, limit: int = 40
+        self, *, source_id: str | None = None, limit: int = 40,
+        today: str | None = None,
     ) -> list[dict[str, Any]]:
-        today = datetime.now(ZoneInfo("Europe/Moscow")).date().isoformat()
+        # Explicit date injection keeps calendar tests deterministic across real days.
+        today = str(today or datetime.now(ZoneInfo("Europe/Moscow")).date().isoformat())
         query = """
             SELECT source_id,title,expected_date,source_url,published_at,confidence
             FROM game_event_forecasts
