@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EVIDENCE = ROOT / "nocturne" / "data" / "archive_evidence"
+EVIDENCE = ROOT / "research" / "telegram_archives"
 
 
 class TelegramArchiveEvidenceTests(unittest.TestCase):
@@ -35,6 +35,7 @@ class TelegramArchiveEvidenceTests(unittest.TestCase):
         self.assertEqual(sources["academyvam"]["manually_reviewed_facts"], 48)
         self.assertIn("not all", sources["vampirechat"]["image_ocr_coverage"].lower())
         self.assertIn("not included", sources["academyvam"]["video_coverage"].lower())
+        self.assertFalse((ROOT / "nocturne" / "data" / "archive_evidence").exists())
 
 
 if __name__ == "__main__":
