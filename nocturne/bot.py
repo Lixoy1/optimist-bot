@@ -3403,7 +3403,10 @@ class NocturneApplication:
                 )
             try:
                 await self.bot.send_sticker(**kwargs)
-                self.store.save_egg_state(message.chat.id, selection.next_state)
+                self.store.save_curated_sticker_state(
+                    message.chat.id,
+                    selection.next_state.get("curated_stickers", {}),
+                )
                 fields = self._usage_chat_fields(message.chat)
                 if message.chat.type == "private" and message.from_user:
                     fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
