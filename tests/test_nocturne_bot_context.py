@@ -287,7 +287,7 @@ class GroupSettingsMenuTests(unittest.TestCase):
                 "group:pref:length:short", "group:pref:length:normal",
                 "group:pref:length:detailed", "group:pref:humor:low",
                 "group:pref:humor:normal", "group:pref:humor:high",
-                "group:stickers", "group:clear", "group:off", "group:close",
+                "group:stickers", "group:reactions", "group:clear", "group:off", "group:close",
             },
         )
 
