@@ -617,6 +617,7 @@ def build_channel_post_candidate(
     return {
         "source_id": source.source_id,
         "source_name": source.title,
+        "source_username": source.username,
         "source_url": link,
         "message_id": int(message_id),
         "title": title,
