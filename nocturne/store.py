@@ -337,14 +337,16 @@ class SQLiteStore:
             """
         )
         # Feed processing used to mark a post as seen before the LLM rewrite.
-        # Add durable leases/retry metadata; legacy rows start pending so recent
-        # missed posts can be safely reconsidered once (broadcast delivery is idempotent).
+        # Treat legacy rows as completed by default to avoid re-summarizing the
+        # entire 21-day preview window. Re-open only legacy posts from the last
+        # 48 hours so recent missed announcements get one safe recovery attempt.
         feed_columns = {
             str(row["name"])
             for row in self.connection.execute("PRAGMA table_info(community_feed_posts)").fetchall()
         }
+        feed_status_is_new = "status" not in feed_columns
         feed_migrations = {
-            "status": "TEXT NOT NULL DEFAULT 'pending'",
+            "status": "TEXT NOT NULL DEFAULT 'completed'",
             "lease_until": "REAL NOT NULL DEFAULT 0",
             "attempts": "INTEGER NOT NULL DEFAULT 0",
             "retry_after": "REAL NOT NULL DEFAULT 0",
@@ -356,6 +358,30 @@ class SQLiteStore:
                 self.connection.execute(
                     f"ALTER TABLE community_feed_posts ADD COLUMN {column} {definition}"
                 )
+        if feed_status_is_new:
+            timezone = ZoneInfo("Europe/Moscow")
+            now_dt = datetime.now(timezone)
+            cutoff_dt = now_dt - timedelta(hours=48)
+            with self.connection:
+                legacy_rows = self.connection.execute(
+                    "SELECT source_id,post_id,published_at FROM community_feed_posts"
+                ).fetchall()
+                for legacy in legacy_rows:
+                    published_text = str(legacy["published_at"] or "").strip()
+                    try:
+                        published_dt = datetime.fromisoformat(published_text)
+                    except (TypeError, ValueError):
+                        continue
+                    if published_dt.tzinfo is None:
+                        published_dt = published_dt.replace(tzinfo=timezone)
+                    else:
+                        published_dt = published_dt.astimezone(timezone)
+                    if cutoff_dt <= published_dt <= now_dt:
+                        self.connection.execute(
+                            "UPDATE community_feed_posts SET status='pending',retry_after=0 "
+                            "WHERE source_id=? AND post_id=?",
+                            (str(legacy["source_id"]), int(legacy["post_id"])),
+                        )
 
         # Migrate databases created by earlier NOCTURNE prototypes.
         message_columns = {
