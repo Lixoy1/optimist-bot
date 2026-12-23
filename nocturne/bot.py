@@ -42,7 +42,7 @@ from .game.calculator import GameCalculator
 from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
-from .stickers import CuratedStickerEngine
+from .stickers import CuratedStickerEngine, is_serious_sticker_context
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
 from .expert.private_memory_gate import may_access_private_memory
@@ -3376,6 +3376,8 @@ class NocturneApplication:
         self, message: Message, answer: str, *, user_text: str = ""
     ) -> None:
         """Prefer a curated NOCTURNE reaction; retain learned chat stickers as fallback."""
+        if is_serious_sticker_context(user_text or message.text or message.caption or ""):
+            return
         media = self.store.get_chat_media_settings(message.chat.id)
         chance = float(media.get("sticker_chance", 0.05))
         if not media.get("stickers_enabled", True) or chance <= 0 or random.random() >= chance:
