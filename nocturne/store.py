@@ -336,6 +336,26 @@ class SQLiteStore:
                 ON chat_stickers(chat_id, created_at DESC);
             """
         )
+        # Feed processing used to mark a post as seen before the LLM rewrite.
+        # Add durable leases/retry metadata; legacy rows start pending so recent
+        # missed posts can be safely reconsidered once (broadcast delivery is idempotent).
+        feed_columns = {
+            str(row["name"])
+            for row in self.connection.execute("PRAGMA table_info(community_feed_posts)").fetchall()
+        }
+        feed_migrations = {
+            "status": "TEXT NOT NULL DEFAULT 'pending'",
+            "lease_until": "REAL NOT NULL DEFAULT 0",
+            "attempts": "INTEGER NOT NULL DEFAULT 0",
+            "retry_after": "REAL NOT NULL DEFAULT 0",
+            "last_error": "TEXT",
+        }
+        for column, definition in feed_migrations.items():
+            if column not in feed_columns:
+                self.connection.execute(
+                    f"ALTER TABLE community_feed_posts ADD COLUMN {column} {definition}"
+                )
+
         # Migrate databases created by earlier NOCTURNE prototypes.
         message_columns = {
             str(row["name"])
@@ -1637,36 +1657,90 @@ class SQLiteStore:
         content_hash: str,
         published_at: str | None = None,
     ) -> bool:
-        """Return True for a new or edited public post; unchanged previews are ignored."""
+        """Acquire a durable processing lease unless this exact content is complete or leased."""
         source = str(source_id or "").strip()
         digest = str(content_hash or "").strip()
         if not source or not digest:
             return False
         now = time.time()
-        previous = self.connection.execute(
-            "SELECT content_hash FROM community_feed_posts WHERE source_id=? AND post_id=?",
-            (source, int(post_id)),
-        ).fetchone()
-        if previous and str(previous["content_hash"]) == digest:
-            with self.connection:
+        with self.connection:
+            previous = self.connection.execute(
+                "SELECT content_hash,status,lease_until,retry_after,attempts "
+                "FROM community_feed_posts WHERE source_id=? AND post_id=?",
+                (source, int(post_id)),
+            ).fetchone()
+            same_content = bool(previous and str(previous["content_hash"]) == digest)
+            if same_content and str(previous["status"]) == "completed":
                 self.connection.execute(
                     "UPDATE community_feed_posts SET checked_at=? WHERE source_id=? AND post_id=?",
                     (now, source, int(post_id)),
                 )
-            return False
-        with self.connection:
+                return False
+            if same_content and str(previous["status"]) == "processing" and float(previous["lease_until"] or 0) > now:
+                return False
+            if same_content and float(previous["retry_after"] or 0) > now:
+                return False
+            attempts = int(previous["attempts"] or 0) + 1 if same_content else 1
             self.connection.execute(
                 """
-                INSERT INTO community_feed_posts(source_id,post_id,content_hash,published_at,checked_at)
-                VALUES(?,?,?,?,?)
+                INSERT INTO community_feed_posts(
+                    source_id,post_id,content_hash,published_at,checked_at,
+                    status,lease_until,attempts,retry_after,last_error
+                ) VALUES(?,?,?,?,?,'processing',?,?,0,NULL)
                 ON CONFLICT(source_id,post_id) DO UPDATE SET
                     content_hash=excluded.content_hash,
                     published_at=excluded.published_at,
-                    checked_at=excluded.checked_at
+                    checked_at=excluded.checked_at,
+                    status='processing',
+                    lease_until=excluded.lease_until,
+                    attempts=excluded.attempts,
+                    retry_after=0,
+                    last_error=NULL
                 """,
-                (source, int(post_id), digest, str(published_at or "") or None, now),
+                (
+                    source, int(post_id), digest, str(published_at or "") or None,
+                    now, now + 300, attempts,
+                ),
             )
         return True
+
+    def complete_community_feed_post(
+        self, source_id: str, post_id: int, content_hash: str
+    ) -> None:
+        with self.connection:
+            self.connection.execute(
+                """
+                UPDATE community_feed_posts
+                SET status='completed',lease_until=0,retry_after=0,last_error=NULL,checked_at=?
+                WHERE source_id=? AND post_id=? AND content_hash=? AND status='processing'
+                """,
+                (time.time(), str(source_id), int(post_id), str(content_hash)),
+            )
+
+    def fail_community_feed_post(
+        self, source_id: str, post_id: int, content_hash: str, *, error: str
+    ) -> None:
+        with self.connection:
+            row = self.connection.execute(
+                "SELECT attempts FROM community_feed_posts "
+                "WHERE source_id=? AND post_id=? AND content_hash=?",
+                (str(source_id), int(post_id), str(content_hash)),
+            ).fetchone()
+            attempts = int(row["attempts"] or 1) if row else 1
+            retry_delay = min(3600, 60 * (2 ** min(6, max(0, attempts - 1))))
+            self.connection.execute(
+                """
+                UPDATE community_feed_posts
+                SET status='pending',lease_until=0,retry_after=?,
+                    last_error=?,checked_at=?
+                WHERE source_id=? AND post_id=? AND content_hash=?
+                """,
+                (
+                    time.time() + retry_delay, str(error or "unknown")[:120], time.time(),
+                    str(source_id), int(post_id), str(content_hash),
+                ),
+            )
+
 
     def replace_game_ranking_forecasts(
         self,
@@ -2000,6 +2074,22 @@ class SQLiteStore:
             candidate_id = int(row["id"]) if row else 0
         self.connection.commit()
         return candidate_id, created
+
+    def update_pending_knowledge_candidate_body(
+        self, candidate_id: int, body: str, *, fetched_at: float | None = None
+    ) -> bool:
+        """Refresh a pending candidate after a successful retry without touching reviewed rows."""
+        with self.connection:
+            cursor = self.connection.execute(
+                "UPDATE knowledge_candidates SET body=?,fetched_at=? "
+                "WHERE id=? AND status='pending'",
+                (
+                    str(body or "")[:200_000],
+                    time.time() if fetched_at is None else float(fetched_at),
+                    int(candidate_id),
+                ),
+            )
+            return cursor.rowcount == 1
 
     def get_knowledge_candidate(self, candidate_id: int) -> dict[str, Any] | None:
         row = self.connection.execute(
