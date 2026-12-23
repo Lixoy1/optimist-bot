@@ -111,7 +111,7 @@ _RULES: tuple[tuple[int, str, re.Pattern[str], str], ...] = (
     (2, "thinking", re.compile(
         r"(?:сравни|сравним|проанализируй|разберем варианты|разберём варианты|"
         r"если сравнить|есть два варианта|взвесим|по результатам анализа)", re.I
-    ), "combined"),
+    ), "user"),
     (1, "explain", re.compile(
         r"(?:объясни|объясню|как работает|как устроен|по шагам|"
         r"пошагов\w*|разберем механику|разберём механику|"
@@ -135,6 +135,11 @@ _SERIOUS_CONTEXT = re.compile(
     r"потерял\w* близк\w*|умер\w* близк\w*)",
     re.I,
 )
+
+
+def is_serious_sticker_context(user_text: str) -> bool:
+    """Return whether even a fallback sticker would be inappropriate."""
+    return bool(_SERIOUS_CONTEXT.search(str(user_text or "")))
 
 
 class CuratedStickerEngine:
@@ -205,7 +210,7 @@ class CuratedStickerEngine:
 
         # Do not let a keyword in a game answer turn a serious personal question
         # into a joke. The user message is the decisive safety signal.
-        if _SERIOUS_CONTEXT.search(user_text):
+        if is_serious_sticker_context(user_text):
             return None
 
         combined = f"{user_text}\n{answer}"
