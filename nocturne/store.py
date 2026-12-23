@@ -476,7 +476,9 @@ class SQLiteStore:
                 updated_by, time.time(),
             ),
         )
-        if not next_enabled:
+        if enabled is False:
+            # Only an explicit disable action erases the group's transcript.
+            # Toggling reactions or changing a mode must not clear global history.
             self.connection.execute("DELETE FROM messages WHERE chat_id=?", (chat_id,))
         self.connection.commit()
         return self.get_group_settings(chat_id)
