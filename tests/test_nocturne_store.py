@@ -310,5 +310,68 @@ class StoreTests(unittest.TestCase):
             store.close()
 
 
+class UserRegistryTests(unittest.TestCase):
+    def test_user_registry_tracks_ids_and_aggregate_usage_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+
+            store.record_usage_event("private_message_received", {
+                "chat_type": "private",
+                "user_ref": "0123456789abcdef",
+                "telegram_user_id": 123456789,
+            })
+            store.record_usage_event("private_message_received", {
+                "chat_type": "private",
+                "user_ref": "0123456789abcdef",
+                "telegram_user_id": 123456789,
+            })
+            store.record_usage_event("group_interaction_received", {
+                "chat_type": "supergroup",
+                "chat_id": -1001234567890,
+                "chat_title": "Test Guild",
+                "telegram_user_id": 123456789,
+            })
+
+            row = store.connection.execute(
+                "SELECT * FROM user_registry WHERE telegram_user_id=?",
+                (123456789,),
+            ).fetchone()
+            self.assertIsNotNone(row)
+            self.assertEqual(row["private_messages"], 2)
+            self.assertEqual(row["group_interactions"], 1)
+            self.assertEqual(row["is_test_account"], 0)
+            self.assertGreaterEqual(row["last_seen_at"], row["first_seen_at"])
+
+            self.assertTrue(store.set_user_test_account(123456789))
+            marked = store.connection.execute(
+                "SELECT is_test_account FROM user_registry WHERE telegram_user_id=?",
+                (123456789,),
+            ).fetchone()
+            self.assertEqual(marked["is_test_account"], 1)
+            self.assertTrue(store.set_user_test_account(123456789, False))
+            self.assertFalse(store.set_user_test_account(999999999))
+
+            store.close()
+
+    def test_user_registry_ignores_invalid_or_unrelated_ids(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store = SQLiteStore(Path(temp) / "test.sqlite3")
+            store.record_usage_event("private_message_received", {
+                "chat_type": "private",
+                "user_ref": "0123456789abcdef",
+                "telegram_user_id": "not-an-id",
+            })
+            store.record_usage_event("settings_opened", {
+                "chat_type": "private",
+                "user_ref": "0123456789abcdef",
+                "telegram_user_id": 123456789,
+            })
+            count = store.connection.execute(
+                "SELECT COUNT(*) FROM user_registry"
+            ).fetchone()[0]
+            self.assertEqual(count, 0)
+            store.close()
+
+
 if __name__ == "__main__":
     unittest.main()

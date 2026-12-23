@@ -2148,7 +2148,13 @@ class NocturneApplication:
             self.store.record_usage_event(event, fields)
         except Exception as exc:
             log.debug("Could not persist NOCTURNE usage event: %s", type(exc).__name__)
-        log.info("NOCTURNE_USAGE %s", json.dumps(payload, ensure_ascii=False, sort_keys=True))
+        # Raw Telegram IDs are persisted only in the restricted user registry,
+        # never copied into application logs.
+        safe_payload = {
+            key: value for key, value in payload.items()
+            if key != "telegram_user_id"
+        }
+        log.info("NOCTURNE_USAGE %s", json.dumps(safe_payload, ensure_ascii=False, sort_keys=True))
 
     @staticmethod
     def _usage_message_kind(message: Message) -> str:
@@ -2180,6 +2186,7 @@ class NocturneApplication:
                     fields.update({
                         "event": "private_message_received",
                         "user_ref": self._usage_user_ref(user_id),
+                        "telegram_user_id": user_id,
                         "message_kind": self._usage_message_kind(event),
                         "command": (text_value.split(maxsplit=1)[0].split("@", 1)[0][:32] if text_value.startswith("/") else ""),
                     })
@@ -2200,6 +2207,7 @@ class NocturneApplication:
                         self._emit_usage_event(
                             "group_interaction_received",
                             **fields,
+                            telegram_user_id=user_id,
                             message_kind=self._usage_message_kind(event),
                             command=(text_value.split(maxsplit=1)[0].split("@", 1)[0][:32] if is_command else ""),
                             replied_to_bot=replied_to_bot,

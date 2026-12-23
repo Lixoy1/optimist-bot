@@ -2,7 +2,7 @@ import json
 import time
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 from pathlib import Path
 import tempfile
 
@@ -605,6 +605,33 @@ class UsageTelemetryPrivacyTests(unittest.TestCase):
         self.assertEqual(fields, {"chat_type": "private"})
         self.assertNotIn("chat_id", fields)
         self.assertNotIn("text", fields)
+
+    def test_raw_telegram_id_is_sent_to_store_but_redacted_from_usage_logs(self):
+        class Store:
+            def __init__(self):
+                self.event = None
+                self.fields = None
+
+            def record_usage_event(self, event, fields):
+                self.event = event
+                self.fields = dict(fields)
+
+        app = NocturneApplication.__new__(NocturneApplication)
+        app.store = Store()
+
+        with patch("nocturne.bot.log.info") as logged:
+            app._emit_usage_event(
+                "private_message_received",
+                chat_type="private",
+                user_ref="0123456789abcdef",
+                telegram_user_id=123456789,
+            )
+
+        self.assertEqual(app.store.event, "private_message_received")
+        self.assertEqual(app.store.fields["telegram_user_id"], 123456789)
+        log_payload = json.loads(logged.call_args.args[1])
+        self.assertNotIn("telegram_user_id", log_payload)
+        self.assertEqual(log_payload["user_ref"], "0123456789abcdef")
 
 
 if __name__ == "__main__":

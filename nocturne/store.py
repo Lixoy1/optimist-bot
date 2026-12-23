@@ -232,6 +232,18 @@ class SQLiteStore:
             CREATE INDEX IF NOT EXISTS idx_usage_entities_last_seen
                 ON usage_entities(chat_type, last_seen_at DESC);
 
+            CREATE TABLE IF NOT EXISTS user_registry (
+                telegram_user_id INTEGER PRIMARY KEY CHECK(telegram_user_id > 0),
+                first_seen_at REAL NOT NULL,
+                last_seen_at REAL NOT NULL,
+                private_messages INTEGER NOT NULL DEFAULT 0,
+                group_interactions INTEGER NOT NULL DEFAULT 0,
+                is_test_account INTEGER NOT NULL DEFAULT 0
+                    CHECK(is_test_account IN (0,1))
+            );
+            CREATE INDEX IF NOT EXISTS idx_user_registry_last_seen
+                ON user_registry(last_seen_at DESC);
+
             CREATE TABLE IF NOT EXISTS private_welcome_deliveries (
                 user_ref TEXT PRIMARY KEY,
                 status TEXT NOT NULL CHECK(status IN ('legacy','pending','sent')),
@@ -1354,7 +1366,11 @@ class SQLiteStore:
 
 
     def record_usage_event(self, event: str, fields: dict[str, Any]) -> None:
-        """Persist aggregate usage metadata only; private users are HMAC-pseudonymous."""
+        """Persist aggregate usage metadata and a restricted ID-only user registry.
+
+        HMAC references remain the key for legacy analytics. Raw Telegram IDs are
+        retained only in user_registry with timestamps and aggregate counters.
+        """
         chat_type = str(fields.get("chat_type") or "")
         if chat_type == "private":
             user_ref = str(fields.get("user_ref") or "").strip()
@@ -1419,9 +1435,55 @@ class SQLiteStore:
                 """,
                 (day, str(event)[:64], chat_type, entity_ref, chat_id, title, username),
             )
+            telegram_user_id = fields.get("telegram_user_id")
+            try:
+                telegram_user_id = int(telegram_user_id)
+            except (TypeError, ValueError):
+                telegram_user_id = 0
+
+            private_increment = int(
+                chat_type == "private" and event == "private_message_received"
+            )
+            group_increment = int(
+                chat_type in {"group", "supergroup"}
+                and event == "group_interaction_received"
+            )
+            if telegram_user_id > 0 and (private_increment or group_increment):
+                self.connection.execute(
+                    """
+                    INSERT INTO user_registry(
+                        telegram_user_id,first_seen_at,last_seen_at,
+                        private_messages,group_interactions
+                    ) VALUES(?,?,?,?,?)
+                    ON CONFLICT(telegram_user_id) DO UPDATE SET
+                        last_seen_at=excluded.last_seen_at,
+                        private_messages=user_registry.private_messages+excluded.private_messages,
+                        group_interactions=user_registry.group_interactions+excluded.group_interactions
+                    """,
+                    (
+                        telegram_user_id, now, now,
+                        private_increment, group_increment,
+                    ),
+                )
+
             self.connection.execute(
                 "DELETE FROM usage_daily WHERE day < date('now','-400 days')"
             )
+
+    def set_user_test_account(self, telegram_user_id: int, is_test_account: bool = True) -> bool:
+        """Mark an already registered Telegram user as an internal test account."""
+        try:
+            user_id = int(telegram_user_id)
+        except (TypeError, ValueError):
+            return False
+        if user_id <= 0:
+            return False
+        with self.connection:
+            cursor = self.connection.execute(
+                "UPDATE user_registry SET is_test_account=? WHERE telegram_user_id=?",
+                (1 if is_test_account else 0, user_id),
+            )
+        return cursor.rowcount == 1
 
     @staticmethod
     def _normalize_private_welcome_ref(user_ref: str) -> str:
