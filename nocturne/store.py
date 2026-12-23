@@ -234,6 +234,7 @@ class SQLiteStore:
 
             CREATE TABLE IF NOT EXISTS user_registry (
                 telegram_user_id INTEGER PRIMARY KEY CHECK(telegram_user_id > 0),
+                telegram_username TEXT NOT NULL DEFAULT '',
                 first_seen_at REAL NOT NULL,
                 last_seen_at REAL NOT NULL,
                 private_messages INTEGER NOT NULL DEFAULT 0,
@@ -403,6 +404,15 @@ class SQLiteStore:
         if "reactions_enabled" not in group_columns:
             self.connection.execute(
                 "ALTER TABLE group_chat_settings ADD COLUMN reactions_enabled INTEGER NOT NULL DEFAULT 0"
+            )
+
+        user_registry_columns = {
+            str(row["name"])
+            for row in self.connection.execute("PRAGMA table_info(user_registry)").fetchall()
+        }
+        if "telegram_username" not in user_registry_columns:
+            self.connection.execute(
+                "ALTER TABLE user_registry ADD COLUMN telegram_username TEXT NOT NULL DEFAULT ''"
             )
 
         # Migrate databases created by earlier NOCTURNE prototypes.
@@ -1449,19 +1459,21 @@ class SQLiteStore:
                 and event == "group_interaction_received"
             )
             if telegram_user_id > 0 and (private_increment or group_increment):
+                telegram_username = str(fields.get("telegram_username") or "").strip().lstrip("@")[:32]
                 self.connection.execute(
                     """
                     INSERT INTO user_registry(
-                        telegram_user_id,first_seen_at,last_seen_at,
+                        telegram_user_id,telegram_username,first_seen_at,last_seen_at,
                         private_messages,group_interactions
-                    ) VALUES(?,?,?,?,?)
+                    ) VALUES(?,?,?,?,?,?)
                     ON CONFLICT(telegram_user_id) DO UPDATE SET
+                        telegram_username=excluded.telegram_username,
                         last_seen_at=excluded.last_seen_at,
                         private_messages=user_registry.private_messages+excluded.private_messages,
                         group_interactions=user_registry.group_interactions+excluded.group_interactions
                     """,
                     (
-                        telegram_user_id, now, now,
+                        telegram_user_id, telegram_username, now, now,
                         private_increment, group_increment,
                     ),
                 )
