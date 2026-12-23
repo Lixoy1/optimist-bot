@@ -625,12 +625,15 @@ class UsageTelemetryPrivacyTests(unittest.TestCase):
                 chat_type="private",
                 user_ref="0123456789abcdef",
                 telegram_user_id=123456789,
+                telegram_username="optimist2408",
             )
 
         self.assertEqual(app.store.event, "private_message_received")
         self.assertEqual(app.store.fields["telegram_user_id"], 123456789)
+        self.assertEqual(app.store.fields["telegram_username"], "optimist2408")
         log_payload = json.loads(logged.call_args.args[1])
         self.assertNotIn("telegram_user_id", log_payload)
+        self.assertNotIn("telegram_username", log_payload)
         self.assertEqual(log_payload["user_ref"], "0123456789abcdef")
 
 
