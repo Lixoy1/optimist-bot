@@ -135,7 +135,7 @@ class CuratedStickerEngineTests(unittest.TestCase):
             "Сначала проверим условия.",
             first.next_state,
             user_id=101,
-            now=10_901,
+            now=10_899,
         )
         self.assertIsNone(blocked)
 
