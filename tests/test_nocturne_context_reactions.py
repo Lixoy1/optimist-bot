@@ -83,6 +83,25 @@ class ContextReactionEngineTests(unittest.TestCase):
             )
         )
 
+
+    def test_corrupted_persisted_timestamps_are_ignored_safely(self):
+        state = {
+            "context_reactions": {
+                "chat_last_sent_at": "not-a-number",
+                "sent_at": ["bad", None, 9_950],
+                "participants": {"42": {"last_sent_at": "broken"}},
+            }
+        }
+        selected = self.engine.select(
+            "Круто!",
+            state,
+            user_id=42,
+            now=10_000,
+            random_value=0.01,
+        )
+        self.assertIsNotNone(selected)
+        self.assertEqual(selected.emoji, "🔥")
+
     def test_hourly_limit_is_enforced(self):
         state = {}
         base = 100_000
