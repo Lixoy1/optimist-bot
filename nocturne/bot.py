@@ -3762,8 +3762,10 @@ class NocturneApplication:
             )
             reply_to_human = bool(
                 message.reply_to_message
-                and replied_user is not None
-                and replied_user != self.bot_id
+                and (
+                    replied_user is None
+                    or replied_user != self.bot_id
+                )
             )
             if group_history_enabled:
                 should_join = should_respond_in_group(
