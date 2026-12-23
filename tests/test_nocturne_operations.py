@@ -168,7 +168,9 @@ class NocturneOperationsStoreTests(unittest.TestCase):
             "academy_vampires", "https://t.me/academyvam/103",
             "2026-12-20T18:16:00+03:00", second,
         ))
-        result = self.store.list_game_event_forecasts(source_id="academy_vampires")
+        result = self.store.list_game_event_forecasts(
+            source_id="academy_vampires", today="2026-12-20"
+        )
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["expected_date"], "2026-12-22")
 
