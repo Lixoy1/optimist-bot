@@ -349,6 +349,7 @@ class SQLiteStore:
             "attempts": "INTEGER NOT NULL DEFAULT 0",
             "retry_after": "REAL NOT NULL DEFAULT 0",
             "last_error": "TEXT",
+            "candidate_json": "TEXT",
         }
         for column, definition in feed_migrations.items():
             if column not in feed_columns:
@@ -1656,13 +1657,19 @@ class SQLiteStore:
         post_id: int,
         content_hash: str,
         published_at: str | None = None,
+        *,
+        candidate: dict[str, Any] | None = None,
     ) -> bool:
-        """Acquire a durable processing lease unless this exact content is complete or leased."""
+        """Acquire a durable processing lease and retain sanitized input while retries remain."""
         source = str(source_id or "").strip()
         digest = str(content_hash or "").strip()
         if not source or not digest:
             return False
         now = time.time()
+        candidate_json = (
+            json.dumps(candidate, ensure_ascii=False, separators=(",", ":"))
+            if isinstance(candidate, dict) else None
+        )
         with self.connection:
             previous = self.connection.execute(
                 "SELECT content_hash,status,lease_until,retry_after,attempts "
@@ -1685,8 +1692,8 @@ class SQLiteStore:
                 """
                 INSERT INTO community_feed_posts(
                     source_id,post_id,content_hash,published_at,checked_at,
-                    status,lease_until,attempts,retry_after,last_error
-                ) VALUES(?,?,?,?,?,'processing',?,?,0,NULL)
+                    status,lease_until,attempts,retry_after,last_error,candidate_json
+                ) VALUES(?,?,?,?,?,'processing',?,?,0,NULL,?)
                 ON CONFLICT(source_id,post_id) DO UPDATE SET
                     content_hash=excluded.content_hash,
                     published_at=excluded.published_at,
@@ -1695,11 +1702,12 @@ class SQLiteStore:
                     lease_until=excluded.lease_until,
                     attempts=excluded.attempts,
                     retry_after=0,
-                    last_error=NULL
+                    last_error=NULL,
+                    candidate_json=COALESCE(excluded.candidate_json,community_feed_posts.candidate_json)
                 """,
                 (
                     source, int(post_id), digest, str(published_at or "") or None,
-                    now, now + 300, attempts,
+                    now, now + 300, attempts, candidate_json,
                 ),
             )
         return True
@@ -1711,11 +1719,37 @@ class SQLiteStore:
             self.connection.execute(
                 """
                 UPDATE community_feed_posts
-                SET status='completed',lease_until=0,retry_after=0,last_error=NULL,checked_at=?
+                SET status='completed',lease_until=0,retry_after=0,last_error=NULL,
+                    candidate_json=NULL,checked_at=?
                 WHERE source_id=? AND post_id=? AND content_hash=? AND status='processing'
                 """,
                 (time.time(), str(source_id), int(post_id), str(content_hash)),
             )
+
+    def list_due_community_feed_posts(self, *, limit: int = 20) -> list[dict[str, Any]]:
+        """Return persisted retry inputs whose backoff expired, oldest failure first."""
+        rows = self.connection.execute(
+            """
+            SELECT source_id,post_id,content_hash,published_at,attempts,last_error,candidate_json
+            FROM community_feed_posts
+            WHERE status='pending' AND retry_after<=? AND candidate_json IS NOT NULL
+            ORDER BY retry_after ASC,checked_at ASC
+            LIMIT ?
+            """,
+            (time.time(), max(1, min(100, int(limit)))),
+        ).fetchall()
+        results = []
+        for raw in rows:
+            item = dict(raw)
+            try:
+                candidate = json.loads(str(item.pop("candidate_json") or ""))
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(candidate, dict):
+                continue
+            item["candidate"] = candidate
+            results.append(item)
+        return results
 
     def fail_community_feed_post(
         self, source_id: str, post_id: int, content_hash: str, *, error: str
