@@ -327,6 +327,51 @@ def extract_relative_event_forecasts(candidate: dict[str, Any]) -> list[dict[str
     return results[:20]
 
 
+def extract_absolute_event_forecasts(candidate: dict[str, Any]) -> list[dict[str, Any]]:
+    """Extract explicit date-only event announcements without inventing start times."""
+    text = str(candidate.get("text") or "")
+    if not text or not EVENT_ANNOUNCEMENT_RE.search(text):
+        return []
+    date_match = re.search(r"(?<!\\d)(?P<date>\\d{1,2}[./]\\d{1,2}[./]\\d{4})(?!\\d)", text)
+    if not date_match:
+        return []
+    date_value = date_match.group("date")
+    expected = None
+    for date_format in ("%d.%m.%Y", "%d/%m/%Y"):
+        try:
+            expected = datetime.strptime(date_value, date_format).date().isoformat()
+            break
+        except ValueError:
+            continue
+    if expected is None:
+        return []
+    event_match = re.search(r"(?:событи[еяю]|ивент)\\s*[«\\"“]", text, re.IGNORECASE)
+    if not event_match:
+        return []
+    event_tail = text[event_match.end() - 1:].splitlines()[0]
+    quote_matches = list(re.finditer(r"[«\\"“]([^»\\"”]{3,120})[»\\"”]", event_tail))
+    if not quote_matches:
+        return []
+    confidence = (
+        "confirmed" if str(candidate.get("source_type") or "") == "official_community"
+        else "community"
+    )
+    results = []
+    seen: set[str] = set()
+    for match in quote_matches[:20]:
+        title = re.sub(r"\\s+", " ", match.group(1)).strip()
+        key = title.casefold()
+        if not title or key in seen:
+            continue
+        seen.add(key)
+        results.append({
+            "title": title[:180],
+            "expected_date": expected,
+            "confidence": confidence,
+        })
+    return results
+
+
 def initial_in_game_calendar_observations() -> list[dict[str, Any]]:
     """Seed the calendar from the four dated items visible in the user's 20 Dec 2026 game screenshots."""
     observations = (
@@ -495,6 +540,14 @@ def is_game_relevant_post(text: str) -> bool:
     return bool(GAME_RELEVANCE_RE.search(value) or CALENDAR_RANGE_RE.search(value))
 
 
+EVENT_ANNOUNCEMENT_RE = re.compile(
+    r"(?:старт\\w*|начал\\w*|начн[её]\\w*|открыва\\w*).{0,120}(?:событи|ивент)|"
+    r"(?:событи|ивент).{0,120}(?:старт\\w*|начал\\w*|начн[её]\\w*|открыва\\w*)|"
+    r"предстоящ\\w*\\s+(?:игров\\w*\\s+)?событи",
+    re.IGNORECASE,
+)
+
+
 def classify_community_post(text: str, source_type: str) -> str:
     value = str(text or "")
     if source_type == "leak_community":
@@ -503,6 +556,8 @@ def classify_community_post(text: str, source_type: str) -> str:
         return "official_announcement"
     if FORECAST_RE.search(value):
         return "community_forecast"
+    if EVENT_ANNOUNCEMENT_RE.search(value):
+        return "community_event_announcement"
     if UPDATE_RE.search(value):
         return "community_game_update"
     if GUIDE_RE.search(value):
