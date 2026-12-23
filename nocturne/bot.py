@@ -3091,6 +3091,7 @@ class NocturneApplication:
         }
         has_event_signal = bool(calendar_items or event_forecasts)
         clean_summary = re.sub(r"\s+", " ", str(summary or "")).strip()
+        broadcast_failures = 0
         if clean_summary and is_recent_community_post(candidate, max_age_hours=48) and (
             candidate.get("category") in broadcast_categories or has_event_signal
         ):
