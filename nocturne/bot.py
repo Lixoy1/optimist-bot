@@ -442,6 +442,7 @@ class NocturneApplication:
         self.bot_id = 0
         self._group_last_auto_reply_at: dict[int, float] = {}
         self._group_muted_until: dict[int, float] = {}
+        self._sticker_send_locks: dict[int, asyncio.Lock] = {}
 
     async def setup(self) -> None:
         me = await self.bot.get_me()
@@ -3373,6 +3374,17 @@ class NocturneApplication:
         self._emit_usage_event("reply_sent", **fields, message_kind="photo")
 
     async def _maybe_send_context_sticker(
+        self, message: Message, answer: str, *, user_text: str = ""
+    ) -> None:
+        """Serialize sticker selection and delivery per chat to enforce cooldowns."""
+        chat_id = int(message.chat.id)
+        lock = self._sticker_send_locks.setdefault(chat_id, asyncio.Lock())
+        async with lock:
+            await self._send_context_sticker_locked(
+                message, answer, user_text=user_text
+            )
+
+    async def _send_context_sticker_locked(
         self, message: Message, answer: str, *, user_text: str = ""
     ) -> None:
         """Prefer a curated NOCTURNE reaction; retain learned chat stickers as fallback."""
