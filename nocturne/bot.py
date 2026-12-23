@@ -3123,6 +3123,7 @@ class NocturneApplication:
                     f' · <a href="{html.escape(source_link, quote=True)}">источник</a>'
                 )
             delivered = 0
+            broadcast_failures = 0
             broadcast_targets = self.store.list_community_broadcast_subscribers()
             for target_chat_id in broadcast_targets:
                 try:
@@ -3147,6 +3148,7 @@ class NocturneApplication:
                         )
                         raise
                 except Exception as exc:
+                    broadcast_failures += 1
                     log.info(
                         "NOCTURNE_BROADCAST failed chat=%s source=%s error=%s",
                         target_chat_id,
@@ -3162,7 +3164,7 @@ class NocturneApplication:
                 len(broadcast_targets),
             )
 
-        return bool(clean_summary)
+        return bool(clean_summary) and broadcast_failures == 0
 
     async def _run_calendar_digest_dispatcher(
         self,
