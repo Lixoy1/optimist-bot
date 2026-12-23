@@ -3,7 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from nocturne.stickers import CuratedStickerEngine, STICKER_DEFINITIONS
+from nocturne.stickers import (
+    CuratedStickerEngine,
+    STICKER_DEFINITIONS,
+    is_serious_sticker_context,
+ )
 
 
 class CuratedStickerEngineTests(unittest.TestCase):
@@ -99,6 +103,17 @@ class CuratedStickerEngineTests(unittest.TestCase):
             now=10_000,
         )
         self.assertIsNone(result)
+
+    def test_serious_context_detector_blocks_fallback_reactions_too(self):
+        for text in (
+            "Переживаю из-за развода.",
+            "У меня серьёзный диагноз, жду врача.",
+            "Не справляюсь с долгами и ипотекой.",
+            "Потерял близкого человека.",
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(is_serious_sticker_context(text))
+        self.assertFalse(is_serious_sticker_context("Объясни механику события."))
 
     def test_serious_personal_context_suppresses_all_stickers(self):
         result = self.engine.select(
