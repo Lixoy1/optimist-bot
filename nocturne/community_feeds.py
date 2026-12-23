@@ -332,7 +332,9 @@ def extract_absolute_event_forecasts(candidate: dict[str, Any]) -> list[dict[str
     text = str(candidate.get("text") or "")
     if not text or not EVENT_ANNOUNCEMENT_RE.search(text):
         return []
-    date_match = re.search(r"(?<!\\d)(?P<date>\\d{1,2}[./]\\d{1,2}[./]\\d{4})(?!\\d)", text)
+    date_match = re.search(
+        r"(?<!\d)(?P<date>\d{1,2}[./]\d{1,2}[./]\d{4})(?!\d)", text
+    )
     if not date_match:
         return []
     date_value = date_match.group("date")
@@ -345,11 +347,11 @@ def extract_absolute_event_forecasts(candidate: dict[str, Any]) -> list[dict[str
             continue
     if expected is None:
         return []
-    event_match = re.search(r"(?:событи[еяю]|ивент)\\s*[«\\"“]", text, re.IGNORECASE)
+    event_match = re.search(r'(?:событи[еяю]|ивент)\s*[«"“]', text, re.IGNORECASE)
     if not event_match:
         return []
     event_tail = text[event_match.end() - 1:].splitlines()[0]
-    quote_matches = list(re.finditer(r"[«\\"“]([^»\\"”]{3,120})[»\\"”]", event_tail))
+    quote_matches = list(re.finditer(r'[«"“]([^»"”]{3,120})[»"”]', event_tail))
     if not quote_matches:
         return []
     confidence = (
@@ -359,7 +361,7 @@ def extract_absolute_event_forecasts(candidate: dict[str, Any]) -> list[dict[str
     results = []
     seen: set[str] = set()
     for match in quote_matches[:20]:
-        title = re.sub(r"\\s+", " ", match.group(1)).strip()
+        title = re.sub(r"\s+", " ", match.group(1)).strip()
         key = title.casefold()
         if not title or key in seen:
             continue
@@ -541,12 +543,11 @@ def is_game_relevant_post(text: str) -> bool:
 
 
 EVENT_ANNOUNCEMENT_RE = re.compile(
-    r"(?:старт\\w*|начал\\w*|начн[её]\\w*|открыва\\w*).{0,120}(?:событи|ивент)|"
-    r"(?:событи|ивент).{0,120}(?:старт\\w*|начал\\w*|начн[её]\\w*|открыва\\w*)|"
-    r"предстоящ\\w*\\s+(?:игров\\w*\\s+)?событи",
+    r"(?:старт\w*|начал\w*|начн[её]\w*|открыва\w*).{0,120}(?:событи|ивент)|"
+    r"(?:событи|ивент).{0,120}(?:старт\w*|начал\w*|начн[её]\w*|открыва\w*)|"
+    r"предстоящ\w*\s+(?:игров\w*\s+)?событи",
     re.IGNORECASE,
 )
-
 
 def classify_community_post(text: str, source_type: str) -> str:
     value = str(text or "")
@@ -617,6 +618,7 @@ def build_channel_post_candidate(
         "source_id": source.source_id,
         "source_name": source.title,
         "source_url": link,
+        "message_id": int(message_id),
         "title": title,
         "source_type": source.source_type,
         "trust": source.trust,
