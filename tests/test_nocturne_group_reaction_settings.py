@@ -18,8 +18,14 @@ class GroupReactionSettingsTests(unittest.TestCase):
         self.assertFalse(defaults["reactions_enabled"])
         self.assertFalse(defaults["enabled"])
 
+        self.store.add_message(chat_id, "user", "Не теряй эту историю при переключении реакции.")
         enabled = self.store.set_group_settings(
             chat_id, reactions_enabled=True, updated_by=77
+        )
+        self.assertEqual(
+            len(self.store.recent_messages(chat_id, 10)),
+            1,
+            "Changing reactions must not clear group conversation history.",
         )
         self.assertTrue(enabled["reactions_enabled"])
         self.assertFalse(enabled["enabled"])
