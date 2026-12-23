@@ -2152,7 +2152,7 @@ class NocturneApplication:
         # never copied into application logs.
         safe_payload = {
             key: value for key, value in payload.items()
-            if key != "telegram_user_id"
+            if key not in {"telegram_user_id", "telegram_username"}
         }
         log.info("NOCTURNE_USAGE %s", json.dumps(safe_payload, ensure_ascii=False, sort_keys=True))
 
@@ -2187,6 +2187,7 @@ class NocturneApplication:
                         "event": "private_message_received",
                         "user_ref": self._usage_user_ref(user_id),
                         "telegram_user_id": user_id,
+                        "telegram_username": str(getattr(event.from_user, "username", "") or "")[:32],
                         "message_kind": self._usage_message_kind(event),
                         "command": (text_value.split(maxsplit=1)[0].split("@", 1)[0][:32] if text_value.startswith("/") else ""),
                     })
@@ -2208,6 +2209,7 @@ class NocturneApplication:
                             "group_interaction_received",
                             **fields,
                             telegram_user_id=user_id,
+                            telegram_username=str(getattr(event.from_user, "username", "") or "")[:32],
                             message_kind=self._usage_message_kind(event),
                             command=(text_value.split(maxsplit=1)[0].split("@", 1)[0][:32] if is_command else ""),
                             replied_to_bot=replied_to_bot,
