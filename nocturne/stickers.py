@@ -1,0 +1,270 @@
+"""Curated NOCTURNE sticker reactions.
+
+The catalogue stores Telegram file_ids; this module owns only semantic labels,
+conservative text triggers and cooldown state. It has no Telegram dependency.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+
+@dataclass(frozen=True)
+class StickerSelection:
+    index: int
+    file_id: str
+    category: str
+    emoji: str
+    next_state: dict[str, Any]
+
+
+# The index is the verified position on the user's 18-sticker contact sheet.
+STICKER_DEFINITIONS: dict[int, tuple[str, str]] = {
+    1: ("explain", "объяснение и разбор механики"),
+    2: ("thinking", "сравнение и вдумчивый анализ"),
+    3: ("correction", "мягкое исправление явной ошибки"),
+    4: ("laughter", "явно смешная ситуация или шутка"),
+    5: ("told_you", "сбылся ранее обсуждавшийся прогноз"),
+    6: ("discovery", "неожиданный или любопытный игровой факт"),
+    7: ("victory", "подтверждённый успех или победа игрока"),
+    8: ("support", "мягкая поддержка без тяжёлого личного контекста"),
+    9: ("absurdity", "явный игровой абсурд или хаос"),
+    10: ("secret", "подсказка о неочевидном приёме или секрете"),
+    11: ("night_shift", "явное упоминание ночной смены или ночного бодрствования"),
+    12: ("farewell", "явное прощание"),
+    13: ("playful_tease", "безобидный дружеский подкол"),
+    14: ("archives", "поиск по архиву, каталогу или базе знаний"),
+    15: ("predictable", "ожидаемый и предсказуемый результат"),
+    16: ("affection", "игривое обращение или ласковая реплика"),
+    17: ("playful_silence", "шуточное обещание помолчать"),
+    18: ("game_love", "прямое признание в любви к Наследию Вампиров"),
+}
+
+
+# Higher priority wins when one message contains several signals.
+_RULES: tuple[tuple[int, str, re.Pattern[str], str], ...] = (
+    (18, "game_love", re.compile(
+        r"(?:люб\w*|обож\w*|обожаю).{0,45}(?:наследи\w* вампир\w*|эту игру|игр\w*)|"
+        r"(?:наследи\w* вампир\w*|эту игру).{0,45}(?:люб\w*|обож\w*)", re.I
+    ), "game_love"),
+    (12, "farewell", re.compile(
+        r"^\s*(?:(?:ну|ладно)[, ]+)?(?:все[, ]+)?"
+        r"(?:пока|до встречи|спокойной ночи|доброй ночи|бывай|покедова|"
+        r"я пошел|я пошла|я ушел|я ушла)\b", re.I
+    ), "user"),
+    (17, "playful_silence", re.compile(
+        r"(?:ладно[, ]+молчу|все[, ]+молчу|всё[, ]+молчу|"
+        r"замолкаю|не буду спорить|закрываю рот|ухожу в тень)", re.I
+    ), "combined"),
+    (16, "affection", re.compile(
+        r"(?:пусечк\w*|котик\w*|котен\w*|котён\w*|мил(?:ый|ая|еньк\w*)|"
+        r"обнимашк\w*|любимк\w*)", re.I
+    ), "combined"),
+    (11, "night_shift", re.compile(
+        r"(?:ночная смена|работаю ночью|сижу ночью|не сплю сегодня|"
+        r"опять до утра|в три часа ночи|полночь)", re.I
+    ), "combined"),
+    (7, "victory", re.compile(
+        r"(?:поздравляю|побед\w*|выиграл\w*|выиграла\w*|"
+        r"получилось|получилось!|успешно заверш\w*|закрыл событие|"
+        r"прошел этап|прошла этап|добился результата|добилась результата)", re.I
+    ), "combined"),
+    (8, "support", re.compile(
+        r"(?:я с тобой|держись|ты справишься|я рядом|поддерживаю|"
+        r"не остаешься один|не остаешься одна|обнимаю)", re.I
+    ), "answer"),
+    (4, "laughter", re.compile(
+        r"(?:ха{2,}|хе{2,}|ахах|ржу|смешно|угар|прикол|шутк\w*|😂|🤣)", re.I
+    ), "combined"),
+    (9, "absurdity", re.compile(
+        r"(?:что за безумие|абсурд\w*|полный хаос|какой-то цирк|"
+        r"какой то цирк|безумн\w*|бардак)", re.I
+    ), "combined"),
+    (10, "secret", re.compile(
+        r"(?:есть один секрет|маленький секрет|секретн\w* прием|"
+        r"неочевидн\w* (?:прием|нюанс)|маленькая хитрость|хитрость)", re.I
+    ), "combined"),
+    (5, "told_you", re.compile(
+        r"(?:я же говорил|я же говорила|как я и говорил|как я и говорила|"
+        r"я предупреждал|я предупреждала)", re.I
+    ), "answer"),
+    (15, "predictable", re.compile(
+        r"(?:это было предсказуемо|предсказуем\w*|как и ожидалось|"
+        r"ожидаем\w* результат)", re.I
+    ), "answer"),
+    (3, "correction", re.compile(
+        r"(?:не совсем так|на самом деле|здесь ошибка|это неверно|"
+        r"тут ошибка|поправлю|важно уточнить|неправильн\w* вывод)", re.I
+    ), "answer"),
+    (14, "archives", re.compile(
+        r"(?:откроем архив|открываем архив|по архиву|в архиве|"
+        r"игровой архив|архивн\w* материал|каталог\w*|база знаний)", re.I
+    ), "combined"),
+    (6, "discovery", re.compile(
+        r"(?:интересный факт|любопытн\w*|неожиданн\w*|"
+        r"обрати внимание|редкий факт|вот что интересно)", re.I
+    ), "answer"),
+    (2, "thinking", re.compile(
+        r"(?:сравни|сравним|проанализируй|разберем варианты|разберём варианты|"
+        r"если сравнить|есть два варианта|взвесим|по результатам анализа)", re.I
+    ), "combined"),
+    (1, "explain", re.compile(
+        r"(?:объясни|объясню|как работает|как устроен|по шагам|"
+        r"пошагов\w*|разберем механику|разберём механику|"
+        r"сейчас просвещу|давай разберемся|давай разберёмся)", re.I
+    ), "combined"),
+    (13, "playful_tease", re.compile(
+        r"(?:смертный, не позорься|не позорься|ну ты даешь|ну ты даёшь|"
+        r"вот же хитрец|вот же хитрюга|сам напросился)", re.I
+    ), "answer"),
+)
+
+
+# Serious or high-stakes conversations must never receive a comedy sticker.
+_SERIOUS_CONTEXT = re.compile(
+    r"(?:развод|смерт\w*|похорон\w*|суицид|самоубийств\w*|"
+    r"навредить себе|самоповрежден\w*|насили\w*|домашн\w* насили\w*|"
+    r"болезн\w*|диагноз\w*|симптом\w*|лекарств\w*|таблетк\w*|"
+    r"врач\w*|больниц\w*|операци\w*|травм\w*|медицин\w*|"
+    r"юридическ\w*|адвокат\w*|судебн\w*|суд\b|иск\w* заявление|"
+    r"долг\w*|кредит\w*|ипотек\w*|увольнен\w*|"
+    r"потерял\w* близк\w*|умер\w* близк\w*)",
+    re.I,
+)
+
+
+class CuratedStickerEngine:
+    """Load a verified sticker pack and select rare, context-matched reactions."""
+
+    def __init__(
+        self,
+        catalog_path: str | Path,
+        *,
+        user_cooldown_seconds: int = 900,
+        chat_cooldown_seconds: int = 120,
+    ) -> None:
+        self.catalog_path = Path(catalog_path)
+        self.user_cooldown_seconds = max(60, int(user_cooldown_seconds))
+        self.chat_cooldown_seconds = max(10, int(chat_cooldown_seconds))
+        self.stickers = self._load_catalog()
+
+    @property
+    def available(self) -> bool:
+        return bool(self.stickers)
+
+    def _load_catalog(self) -> dict[int, dict[str, Any]]:
+        try:
+            payload = json.loads(self.catalog_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, TypeError):
+            return {}
+        raw_items = payload.get("stickers") if isinstance(payload, dict) else None
+        if not isinstance(raw_items, list):
+            return {}
+
+        loaded: dict[int, dict[str, Any]] = {}
+        for item in raw_items:
+            if not isinstance(item, dict):
+                continue
+            try:
+                index = int(item.get("index"))
+            except (TypeError, ValueError):
+                continue
+            definition = STICKER_DEFINITIONS.get(index)
+            file_id = str(item.get("file_id") or "").strip()
+            if not definition or not file_id:
+                continue
+            if item.get("is_animated") or item.get("is_video"):
+                continue
+            loaded[index] = {
+                **item,
+                "index": index,
+                "file_id": file_id,
+                "category": definition[0],
+                "trigger": definition[1],
+                "emoji": str(item.get("emoji") or ""),
+            }
+        return loaded
+
+    def select(
+        self,
+        user_text: str,
+        answer: str,
+        state: dict[str, Any] | None = None,
+        *,
+        user_id: int | str | None,
+        now: float | None = None,
+    ) -> StickerSelection | None:
+        user_text = str(user_text or "").strip()
+        answer = str(answer or "").strip()
+        if not user_text or not answer or user_id is None or not self.available:
+            return None
+
+        # Do not let a keyword in a game answer turn a serious personal question
+        # into a joke. The user message is the decisive safety signal.
+        if _SERIOUS_CONTEXT.search(user_text):
+            return None
+
+        combined = f"{user_text}\n{answer}"
+        source_texts = {
+            "combined": combined,
+            "user": user_text,
+            "answer": answer,
+        }
+        matches = [
+            (index, category)
+            for index, category, pattern, source in _RULES
+            if pattern.search(source_texts[source])
+            and index in self.stickers
+        ]
+        if not matches:
+            return None
+
+        # Rules are ordered from most specific to broadest. One sticker at most.
+        index, category = matches[0]
+        current = time.time() if now is None else float(now)
+        root_state = dict(state or {})
+        sticker_state = root_state.get("curated_stickers")
+        if not isinstance(sticker_state, dict):
+            sticker_state = {}
+        participants = sticker_state.get("participants")
+        if not isinstance(participants, dict):
+            participants = {}
+        uid = str(user_id)
+        participant = participants.get(uid)
+        if not isinstance(participant, dict):
+            participant = {}
+
+        chat_last = float(sticker_state.get("chat_last_sent_at") or 0)
+        user_last = float(participant.get("last_sent_at") or 0)
+        if chat_last and current - chat_last < self.chat_cooldown_seconds:
+            return None
+        if user_last and current - user_last < self.user_cooldown_seconds:
+            return None
+
+        updated_participants = dict(participants)
+        updated_participants[uid] = {
+            "last_sent_at": current,
+            "last_index": index,
+            "last_category": category,
+        }
+        next_sticker_state = {
+            **sticker_state,
+            "chat_last_sent_at": current,
+            "participants": updated_participants,
+        }
+        next_state = {
+            **root_state,
+            "curated_stickers": next_sticker_state,
+        }
+        item = self.stickers[index]
+        return StickerSelection(
+            index=index,
+            file_id=item["file_id"],
+            category=category,
+            emoji=item["emoji"],
+            next_state=next_state,
+        )
