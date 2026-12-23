@@ -2864,7 +2864,11 @@ class NocturneApplication:
         post_id = int(candidate.get("message_id") or 0)
         content_hash = str(candidate.get("content_hash") or "")
         if not self.store.claim_community_feed_post(
-            source_id, post_id, content_hash, candidate.get("published_at")
+            source_id,
+            post_id,
+            content_hash,
+            candidate.get("published_at"),
+            candidate=candidate,
         ):
             return False
         try:
@@ -3222,6 +3226,45 @@ class NocturneApplication:
         cutoff_days = 21
         while True:
             try:
+                retry_jobs = self.store.list_due_community_feed_posts(limit=30)
+                for retry_job in retry_jobs:
+                    candidate = retry_job.get("candidate")
+                    if not isinstance(candidate, dict):
+                        continue
+                    source = resolve_community_channel(
+                        candidate.get("source_username")
+                    )
+                    if source is None:
+                        self.store.fail_community_feed_post(
+                            str(retry_job.get("source_id") or ""),
+                            int(retry_job.get("post_id") or 0),
+                            str(retry_job.get("content_hash") or ""),
+                            error="source_not_allowlisted",
+                        )
+                        continue
+                    try:
+                        await self._process_claimed_community_candidate(
+                            candidate,
+                            source,
+                            post_label=(
+                                f"retry/{source.username}/"
+                                f"{retry_job.get('post_id')}"
+                            ),
+                        )
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        log.warning(
+                            "NOCTURNE_PUBLIC_FEED_RETRY source=%s post=%s failed: %s",
+                            source.source_id,
+                            retry_job.get("post_id"),
+                            type(exc).__name__,
+                        )
+                if retry_jobs:
+                    log.info(
+                        "NOCTURNE_PUBLIC_FEED_RETRY due=%d processed",
+                        len(retry_jobs),
+                    )
                 async with aiohttp.ClientSession(timeout=timeout) as session:
                     for username in PUBLIC_TELEGRAM_FEEDS:
                         source = resolve_community_channel(username)
