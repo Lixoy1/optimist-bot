@@ -78,6 +78,7 @@ from .community_feeds import (
     extract_calendar_items,
     extract_ranking_forecasts,
     extract_relative_event_forecasts,
+    extract_absolute_event_forecasts,
     fetch_public_telegram_posts,
     format_channel_candidate_body,
     is_recent_community_post,
@@ -2855,6 +2856,35 @@ class NocturneApplication:
             "или пришли скриншот."
         )
 
+    async def _process_claimed_community_candidate(
+        self, candidate: dict, source, *, post_label: str
+    ) -> bool:
+        """Lease a feed post, process it, and only then mark its content hash complete."""
+        source_id = str(candidate.get("source_id") or source.source_id)
+        post_id = int(candidate.get("message_id") or 0)
+        content_hash = str(candidate.get("content_hash") or "")
+        if not self.store.claim_community_feed_post(
+            source_id, post_id, content_hash, candidate.get("published_at")
+        ):
+            return False
+        try:
+            completed = await self._process_community_candidate(
+                candidate, source, post_label=post_label
+            )
+        except Exception as exc:
+            self.store.fail_community_feed_post(
+                source_id, post_id, content_hash, error=type(exc).__name__
+            )
+            raise
+        if completed:
+            self.store.complete_community_feed_post(source_id, post_id, content_hash)
+        else:
+            self.store.fail_community_feed_post(
+                source_id, post_id, content_hash, error="summary_empty"
+            )
+        return completed
+
+
     async def _ingest_community_channel_post(self, message: Message, *, edited: bool = False) -> None:
         source = resolve_community_channel(message.chat.username)
         if source is None:
@@ -2877,14 +2907,7 @@ class NocturneApplication:
         )
         if candidate is None:
             return
-        if not self.store.claim_community_feed_post(
-            source.source_id,
-            message.message_id,
-            candidate["content_hash"],
-            candidate.get("published_at"),
-        ):
-            return
-        await self._process_community_candidate(
+        await self._process_claimed_community_candidate(
             candidate,
             source,
             post_label=f"{source.username}/{message.message_id}",
@@ -2896,8 +2919,8 @@ class NocturneApplication:
         source,
         *,
         post_label: str,
-    ) -> None:
-        """Process one new or edited post from an allowlisted community source."""
+    ) -> bool:
+        """Process one new or edited post; False means the summary needs retry."""
         calendar_items = extract_calendar_items(candidate)
         new_calendar_items = []
         for calendar_item in calendar_items:
@@ -2918,10 +2941,21 @@ class NocturneApplication:
             for item in calendar_items
             if item.get("item_type") == "event"
         }
-        event_forecasts = [
-            item for item in extract_relative_event_forecasts(candidate)
-            if str(item.get("title") or "").casefold() not in dated_event_titles
-        ]
+        raw_event_forecasts = (
+            extract_relative_event_forecasts(candidate)
+            + extract_absolute_event_forecasts(candidate)
+        )
+        event_forecasts = []
+        seen_event_keys = set()
+        for item in raw_event_forecasts:
+            key = (
+                str(item.get("title") or "").casefold(),
+                str(item.get("expected_date") or ""),
+            )
+            if key in seen_event_keys or key[0] in dated_event_titles:
+                continue
+            seen_event_keys.add(key)
+            event_forecasts.append(item)
         event_forecast_changed = False
         if event_forecasts:
             try:
@@ -3034,6 +3068,9 @@ class NocturneApplication:
             published_at=candidate["published_at"],
             fetched_at=time.time(),
         )
+        self.store.update_pending_knowledge_candidate_body(
+            candidate_id, body, fetched_at=time.time()
+        )
         if created:
             log.info(
                 "Staged community post %s from %s as candidate #%s (%s)",
@@ -3049,6 +3086,7 @@ class NocturneApplication:
             "official_announcement",
             "community_game_update",
             "community_forecast",
+            "community_event_announcement",
             "community_leak",
         }
         has_event_signal = bool(calendar_items or event_forecasts)
@@ -3123,6 +3161,8 @@ class NocturneApplication:
                 delivered,
                 len(broadcast_targets),
             )
+
+        return bool(clean_summary)
 
     async def _run_calendar_digest_dispatcher(
         self,
@@ -3209,19 +3249,12 @@ class NocturneApplication:
                                 )
                                 if candidate is None:
                                     continue
-                                if not self.store.claim_community_feed_post(
-                                    source.source_id,
-                                    int(post["message_id"]),
-                                    candidate["content_hash"],
-                                    published_text,
-                                ):
-                                    continue
-                                await self._process_community_candidate(
+                                if await self._process_claimed_community_candidate(
                                     candidate,
                                     source,
                                     post_label=f"{username}/{post['message_id']}",
-                                )
-                                processed += 1
+                                ):
+                                    processed += 1
                             log.info(
                                 "NOCTURNE_PUBLIC_FEED source=%s posts_seen=%d posts_processed=%d",
                                 source.source_id,
