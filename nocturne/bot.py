@@ -25,7 +25,7 @@ from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     FSInputFile, Message, BotCommand, ReplyParameters, CallbackQuery,
     ChatMemberUpdated, InlineKeyboardMarkup, InlineKeyboardButton,
-    BotCommandScopeAllPrivateChats, BotCommandScopeAllGroupChats,
+    BotCommandScopeAllPrivateChats, BotCommandScopeAllGroupChats, ReactionTypeEmoji,
 )
 
 from .config import Settings
@@ -43,6 +43,7 @@ from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .stickers import CuratedStickerEngine, is_serious_sticker_context
+from .reactions import ContextReactionEngine
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
 from .expert.private_memory_gate import may_access_private_memory
@@ -430,6 +431,12 @@ class NocturneApplication:
         if sticker_catalog_path is None:
             sticker_catalog_path = Path("/opt/nocturne/data/stickers/nocturne_stickers.json")
         self.curated_stickers = CuratedStickerEngine(sticker_catalog_path)
+        self.context_reactions = ContextReactionEngine(
+            chance=0.12,
+            chat_cooldown_seconds=75,
+            user_cooldown_seconds=180,
+            hourly_limit=6,
+        )
         chronicle_path = getattr(settings, "polina_chronicle_path", None)
         if chronicle_path is None:
             chronicle_path = settings.data_dir / "private_data" / "polina" / "chronicle.json"
@@ -917,7 +924,9 @@ class NocturneApplication:
                 await query.answer("Режим обновлён")
             elif action == "off":
                 self.store.set_group_settings(
-                    message.chat.id, enabled=False, mode=str(current.get("mode") or "companion"),
+                    message.chat.id, enabled=False,
+                    mode=str(current.get("mode") or "companion"),
+                    reactions_enabled=False,
                     updated_by=query.from_user.id,
                 )
                 self._group_last_auto_reply_at.pop(int(message.chat.id), None)
@@ -942,6 +951,16 @@ class NocturneApplication:
                 current = self.store.get_group_settings(message.chat.id)
                 await query.answer(
                     "Стикеры включены" if updated["stickers_enabled"] else "Стикеры выключены"
+                )
+            elif action == "reactions":
+                enabled = not bool(current.get("reactions_enabled", False))
+                current = self.store.set_group_settings(
+                    message.chat.id,
+                    reactions_enabled=enabled,
+                    updated_by=query.from_user.id,
+                )
+                await query.answer(
+                    "Контекстные реакции включены" if enabled else "Контекстные реакции выключены"
                 )
             elif action == "clear":
                 removed = self.store.clear_group_history(message.chat.id)
@@ -2695,6 +2714,7 @@ class NocturneApplication:
         mute_hint = "На паузе" if muted_until > time.monotonic() else "Активен"
         media = self.store.get_chat_media_settings(chat_id)
         sticker_hint = "включены" if media["stickers_enabled"] else "выключены"
+        reaction_hint = "включены" if settings.get("reactions_enabled") else "выключены"
         preferences = self.store.get_group_preferences(chat_id)
         preference_summary = " · ".join(
             f"{label}: {PREFERENCE_LABELS[key].get(preferences.get(key, ''), preferences.get(key, ''))}"
@@ -2712,7 +2732,7 @@ class NocturneApplication:
             "<b>NOCTURNE · НАСТРОЙКИ ГРУППЫ</b>\n"
             f"Статус: <b>{'подключён' if enabled else 'отключён'}</b>\n"
             f"Режим: <b>{html.escape(mode_labels.get(mode, mode))}</b>\n"
-            f"Состояние: <b>{mute_hint}</b> · стикеры: <b>{sticker_hint}</b>\n"
+            f"Состояние: <b>{mute_hint}</b> · стикеры: <b>{sticker_hint}</b> · реакции: <b>{reaction_hint}</b>\n"
             f"Подача: {html.escape(preference_summary)}\n\n"
             "Эти параметры общие для всех участников группы и не меняют личные настройки в ЛС. "
             "Добавление с правами администратора подключает меня автоматически. "
@@ -2725,6 +2745,7 @@ class NocturneApplication:
     ) -> InlineKeyboardMarkup:
         mode = str(settings.get("mode") or "companion")
         sticker_enabled = True
+        reaction_enabled = bool(settings.get("reactions_enabled", False))
         preferences = dict(DEFAULT_USER_PREFERENCES)
         if chat_id is not None:
             sticker_enabled = bool(self.store.get_chat_media_settings(chat_id)["stickers_enabled"])
@@ -2749,6 +2770,12 @@ class NocturneApplication:
                 InlineKeyboardButton(
                     text=("✓ " if sticker_enabled else "") + "🎭 Стикеры",
                     callback_data="group:stickers",
+                ),
+            ],
+            [
+                InlineKeyboardButton(
+                    text=("✓ " if reaction_enabled else "") + "✨ Реакции",
+                    callback_data="group:reactions",
                 ),
             ],
             [
@@ -3452,6 +3479,60 @@ class NocturneApplication:
             fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
         self._emit_usage_event("reply_sent", **fields, message_kind="photo")
 
+    async def _maybe_set_group_context_reaction(
+        self,
+        message: Message,
+        user_text: str,
+        group_settings: dict,
+        *,
+        addressed: bool,
+        reply_to_human: bool,
+    ) -> bool:
+        if (
+            message.chat.type not in {"group", "supergroup"}
+            or not bool(group_settings.get("reactions_enabled"))
+            or addressed
+            or reply_to_human
+            or str(group_settings.get("mode") or "companion") == "quiet"
+            or not message.message_id
+            or is_serious_sticker_context(user_text)
+        ):
+            return False
+        state = self.store.get_egg_state(message.chat.id)
+        selection = self.context_reactions.select(
+            user_text, state,
+            user_id=message.from_user.id if message.from_user else None,
+            random_value=random.random(),
+        )
+        if selection is None:
+            return False
+        try:
+            applied = await self.bot.set_message_reaction(
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                reaction=[ReactionTypeEmoji(emoji=selection.emoji)],
+                is_big=False,
+            )
+            if applied is False:
+                return False
+        except Exception as exc:
+            log.debug(
+                "Could not set NOCTURNE context reaction in chat %s: %s",
+                message.chat.id, type(exc).__name__,
+            )
+            return False
+        self.store.save_context_reaction_state(
+            message.chat.id,
+            selection.next_state.get("context_reactions", {}),
+        )
+        self._emit_usage_event(
+            "group_context_reaction_sent",
+            **self._usage_chat_fields(message.chat),
+            category=selection.category,
+            emoji=selection.emoji,
+        )
+        return True
+
     async def _maybe_send_context_sticker(
         self, message: Message, answer: str, *, user_text: str = ""
     ) -> None:
@@ -3755,8 +3836,7 @@ class NocturneApplication:
             )
             reply_to_human = bool(
                 message.reply_to_message
-                and replied_user is not None
-                and replied_user != self.bot_id
+                and (replied_user is None or replied_user != self.bot_id)
             )
             if group_history_enabled:
                 should_join = should_respond_in_group(
@@ -3775,6 +3855,10 @@ class NocturneApplication:
             else:
                 should_join = False
             if not should_join:
+                await self._maybe_set_group_context_reaction(
+                    message, user_text, group_settings,
+                    addressed=addressed, reply_to_human=reply_to_human,
+                )
                 return
             # Explicit mentions and replies to NOCTURNE bypass this cooldown.
             if not self._group_auto_reply_allowed(message.chat.id):
