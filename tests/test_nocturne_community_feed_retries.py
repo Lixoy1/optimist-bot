@@ -17,7 +17,18 @@ class CommunityFeedRetryStoreTests(unittest.TestCase):
         post_id = 123
         digest = "hash-v1"
 
-        self.assertTrue(self.store.claim_community_feed_post(source_id, post_id, digest))
+        retry_candidate = {
+            "source_id": source_id,
+            "source_username": "dampirology",
+            "message_id": post_id,
+            "content_hash": digest,
+            "text": "25.12.2026 стартует событие «Зимний бал».",
+        }
+        self.assertTrue(
+            self.store.claim_community_feed_post(
+                source_id, post_id, digest, candidate=retry_candidate
+            )
+        )
         self.assertFalse(self.store.claim_community_feed_post(source_id, post_id, digest))
 
         self.store.fail_community_feed_post(
@@ -32,6 +43,16 @@ class CommunityFeedRetryStoreTests(unittest.TestCase):
         self.assertEqual(row["attempts"], 1)
         self.assertEqual(row["last_error"], "provider_unavailable")
         self.assertGreater(float(row["retry_after"]), 0)
+        due = self.store.list_due_community_feed_posts(limit=10)
+        self.assertEqual(len(due), 0)  # Backoff has not expired.
+        self.store.connection.execute(
+            "UPDATE community_feed_posts SET retry_after=0 WHERE source_id=? AND post_id=?",
+            (source_id, post_id),
+        )
+        self.store.connection.commit()
+        due = self.store.list_due_community_feed_posts(limit=10)
+        self.assertEqual(len(due), 1)
+        self.assertEqual(due[0]["candidate"]["text"], retry_candidate["text"])
 
         self.store.connection.execute(
             "UPDATE community_feed_posts SET retry_after=0 WHERE source_id=? AND post_id=?",
@@ -51,6 +72,12 @@ class CommunityFeedRetryStoreTests(unittest.TestCase):
         self.assertEqual(row["retry_after"], 0)
         self.assertIsNone(row["last_error"])
         self.assertFalse(self.store.claim_community_feed_post(source_id, post_id, digest))
+        self.assertEqual(self.store.list_due_community_feed_posts(), [])
+        stored = self.store.connection.execute(
+            "SELECT candidate_json FROM community_feed_posts WHERE source_id=? AND post_id=?",
+            (source_id, post_id),
+        ).fetchone()
+        self.assertIsNone(stored["candidate_json"])
 
     def test_edited_content_gets_a_new_processing_attempt(self):
         self.assertTrue(self.store.claim_community_feed_post("dampirology", 44, "old"))
