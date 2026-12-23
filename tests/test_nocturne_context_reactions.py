@@ -70,7 +70,7 @@ class ContextReactionEngineTests(unittest.TestCase):
                 "Спасибо, очень помог!",
                 first.next_state,
                 user_id=11,
-                now=10_181,
+                now=10_179,
                 random_value=0.01,
             )
         )
