@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -311,7 +312,7 @@ class StoreTests(unittest.TestCase):
 
 
 class UserRegistryTests(unittest.TestCase):
-    def test_user_registry_tracks_ids_and_aggregate_usage_only(self):
+    def test_user_registry_tracks_ids_username_and_aggregate_usage(self):
         with tempfile.TemporaryDirectory() as temp:
             store = SQLiteStore(Path(temp) / "test.sqlite3")
 
@@ -319,17 +320,20 @@ class UserRegistryTests(unittest.TestCase):
                 "chat_type": "private",
                 "user_ref": "0123456789abcdef",
                 "telegram_user_id": 123456789,
+                "telegram_username": "oldname",
             })
             store.record_usage_event("private_message_received", {
                 "chat_type": "private",
                 "user_ref": "0123456789abcdef",
                 "telegram_user_id": 123456789,
+                "telegram_username": "@optimist2408",
             })
             store.record_usage_event("group_interaction_received", {
                 "chat_type": "supergroup",
                 "chat_id": -1001234567890,
                 "chat_title": "Test Guild",
                 "telegram_user_id": 123456789,
+                "telegram_username": "optimist2408",
             })
 
             row = store.connection.execute(
@@ -340,6 +344,7 @@ class UserRegistryTests(unittest.TestCase):
             self.assertEqual(row["private_messages"], 2)
             self.assertEqual(row["group_interactions"], 1)
             self.assertEqual(row["is_test_account"], 0)
+            self.assertEqual(row["telegram_username"], "optimist2408")
             self.assertGreaterEqual(row["last_seen_at"], row["first_seen_at"])
 
             self.assertTrue(store.set_user_test_account(123456789))
@@ -351,6 +356,39 @@ class UserRegistryTests(unittest.TestCase):
             self.assertTrue(store.set_user_test_account(123456789, False))
             self.assertFalse(store.set_user_test_account(999999999))
 
+            store.close()
+
+    def test_existing_user_registry_is_migrated_without_losing_rows(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "legacy.sqlite3"
+            with sqlite3.connect(path) as connection:
+                connection.execute(
+                    """
+                    CREATE TABLE user_registry (
+                        telegram_user_id INTEGER PRIMARY KEY CHECK(telegram_user_id > 0),
+                        first_seen_at REAL NOT NULL,
+                        last_seen_at REAL NOT NULL,
+                        private_messages INTEGER NOT NULL DEFAULT 0,
+                        group_interactions INTEGER NOT NULL DEFAULT 0,
+                        is_test_account INTEGER NOT NULL DEFAULT 0
+                            CHECK(is_test_account IN (0,1))
+                    )
+                    """
+                )
+                connection.execute(
+                    "INSERT INTO user_registry VALUES(?,?,?,?,?,?)",
+                    (123456789, 10.0, 20.0, 3, 2, 1),
+                )
+
+            store = SQLiteStore(path)
+            row = store.connection.execute(
+                "SELECT * FROM user_registry WHERE telegram_user_id=?",
+                (123456789,),
+            ).fetchone()
+            self.assertEqual(row["telegram_username"], "")
+            self.assertEqual(row["private_messages"], 3)
+            self.assertEqual(row["group_interactions"], 2)
+            self.assertEqual(row["is_test_account"], 1)
             store.close()
 
     def test_user_registry_ignores_invalid_or_unrelated_ids(self):
