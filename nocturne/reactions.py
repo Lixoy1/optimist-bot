@@ -135,13 +135,21 @@ class ContextReactionEngine:
         if not isinstance(participant, dict):
             participant = {}
 
-        last_chat = float(reaction_state.get("chat_last_sent_at") or 0)
-        last_user = float(participant.get("last_sent_at") or 0)
-        recent = [
-            float(value)
-            for value in reaction_state.get("sent_at") or []
-            if current - float(value) < 3600 and current >= float(value)
-        ]
+        def safe_timestamp(value: Any) -> float:
+            try:
+                return float(value)
+            except (TypeError, ValueError, OverflowError):
+                return 0.0
+
+        last_chat = safe_timestamp(reaction_state.get("chat_last_sent_at"))
+        last_user = safe_timestamp(participant.get("last_sent_at"))
+        recent = []
+        raw_sent_at = reaction_state.get("sent_at")
+        if isinstance(raw_sent_at, list):
+            for value in raw_sent_at:
+                timestamp = safe_timestamp(value)
+                if timestamp and current - timestamp < 3600 and current >= timestamp:
+                    recent.append(timestamp)
         if last_chat and current - last_chat < self.chat_cooldown_seconds:
             return None
         if last_user and current - last_user < self.user_cooldown_seconds:
