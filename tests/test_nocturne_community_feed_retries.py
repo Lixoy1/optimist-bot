@@ -1,0 +1,70 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from nocturne.store import SQLiteStore
+
+
+class CommunityFeedRetryStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.store = SQLiteStore(Path(self.temp_dir.name) / "nocturne.sqlite3")
+        self.addCleanup(self.store.connection.close)
+
+    def test_post_is_leased_then_failed_then_retried_and_completed(self):
+        source_id = "dampirology"
+        post_id = 123
+        digest = "hash-v1"
+
+        self.assertTrue(self.store.claim_community_feed_post(source_id, post_id, digest))
+        self.assertFalse(self.store.claim_community_feed_post(source_id, post_id, digest))
+
+        self.store.fail_community_feed_post(
+            source_id, post_id, digest, error="provider_unavailable"
+        )
+        row = self.store.connection.execute(
+            "SELECT status,attempts,last_error,retry_after FROM community_feed_posts "
+            "WHERE source_id=? AND post_id=?",
+            (source_id, post_id),
+        ).fetchone()
+        self.assertEqual(row["status"], "pending")
+        self.assertEqual(row["attempts"], 1)
+        self.assertEqual(row["last_error"], "provider_unavailable")
+        self.assertGreater(float(row["retry_after"]), 0)
+
+        self.store.connection.execute(
+            "UPDATE community_feed_posts SET retry_after=0 WHERE source_id=? AND post_id=?",
+            (source_id, post_id),
+        )
+        self.store.connection.commit()
+        self.assertTrue(self.store.claim_community_feed_post(source_id, post_id, digest))
+
+        self.store.complete_community_feed_post(source_id, post_id, digest)
+        row = self.store.connection.execute(
+            "SELECT status,lease_until,retry_after,last_error FROM community_feed_posts "
+            "WHERE source_id=? AND post_id=?",
+            (source_id, post_id),
+        ).fetchone()
+        self.assertEqual(row["status"], "completed")
+        self.assertEqual(row["lease_until"], 0)
+        self.assertEqual(row["retry_after"], 0)
+        self.assertIsNone(row["last_error"])
+        self.assertFalse(self.store.claim_community_feed_post(source_id, post_id, digest))
+
+    def test_edited_content_gets_a_new_processing_attempt(self):
+        self.assertTrue(self.store.claim_community_feed_post("dampirology", 44, "old"))
+        self.store.complete_community_feed_post("dampirology", 44, "old")
+        self.assertTrue(self.store.claim_community_feed_post("dampirology", 44, "edited"))
+        row = self.store.connection.execute(
+            "SELECT content_hash,status,attempts FROM community_feed_posts "
+            "WHERE source_id=? AND post_id=?",
+            ("dampirology", 44),
+        ).fetchone()
+        self.assertEqual(row["content_hash"], "edited")
+        self.assertEqual(row["status"], "processing")
+        self.assertEqual(row["attempts"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
