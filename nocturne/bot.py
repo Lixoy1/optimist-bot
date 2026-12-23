@@ -2148,8 +2148,8 @@ class NocturneApplication:
             self.store.record_usage_event(event, fields)
         except Exception as exc:
             log.debug("Could not persist NOCTURNE usage event: %s", type(exc).__name__)
-        # Raw Telegram IDs are persisted only in the restricted user registry,
-        # never copied into application logs.
+        # Raw Telegram IDs and usernames are persisted only in the restricted
+        # user registry, never copied into application logs.
         safe_payload = {
             key: value for key, value in payload.items()
             if key not in {"telegram_user_id", "telegram_username"}
