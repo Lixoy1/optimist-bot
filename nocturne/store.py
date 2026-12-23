@@ -1366,7 +1366,11 @@ class SQLiteStore:
 
 
     def record_usage_event(self, event: str, fields: dict[str, Any]) -> None:
-        """Persist aggregate usage metadata only; private users are HMAC-pseudonymous."""
+        """Persist aggregate usage metadata and a restricted ID-only user registry.
+
+        HMAC references remain the key for legacy analytics. Raw Telegram IDs are
+        retained only in user_registry with timestamps and aggregate counters.
+        """
         chat_type = str(fields.get("chat_type") or "")
         if chat_type == "private":
             user_ref = str(fields.get("user_ref") or "").strip()
