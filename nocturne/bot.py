@@ -42,6 +42,7 @@ from .game.calculator import GameCalculator
 from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
+from .stickers import CuratedStickerEngine, is_serious_sticker_context
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
 from .expert.private_memory_gate import may_access_private_memory
@@ -424,6 +425,10 @@ class NocturneApplication:
         self._web_search_last_at: dict[int, float] = {}
         self.llm = LLMRouter(settings)
         self.easter_eggs = EasterEggEngine()
+        sticker_catalog_path = getattr(settings, "sticker_catalog_path", None)
+        if sticker_catalog_path is None:
+            sticker_catalog_path = Path("/opt/nocturne/data/stickers/nocturne_stickers.json")
+        self.curated_stickers = CuratedStickerEngine(sticker_catalog_path)
         chronicle_path = getattr(settings, "polina_chronicle_path", None)
         if chronicle_path is None:
             chronicle_path = settings.data_dir / "private_data" / "polina" / "chronicle.json"
@@ -437,6 +442,7 @@ class NocturneApplication:
         self.bot_id = 0
         self._group_last_auto_reply_at: dict[int, float] = {}
         self._group_muted_until: dict[int, float] = {}
+        self._sticker_send_locks: dict[int, asyncio.Lock] = {}
 
     async def setup(self) -> None:
         me = await self.bot.get_me()
@@ -3367,12 +3373,66 @@ class NocturneApplication:
             fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
         self._emit_usage_event("reply_sent", **fields, message_kind="photo")
 
-    async def _maybe_send_context_sticker(self, message: Message, answer: str) -> None:
-        """Occasionally reuse a sticker already shared in this chat, never a foreign set."""
+    async def _maybe_send_context_sticker(
+        self, message: Message, answer: str, *, user_text: str = ""
+    ) -> None:
+        """Serialize sticker selection and delivery per chat to enforce cooldowns."""
+        chat_id = int(message.chat.id)
+        lock = self._sticker_send_locks.setdefault(chat_id, asyncio.Lock())
+        async with lock:
+            await self._send_context_sticker_locked(
+                message, answer, user_text=user_text
+            )
+
+    async def _send_context_sticker_locked(
+        self, message: Message, answer: str, *, user_text: str = ""
+    ) -> None:
+        """Prefer a curated NOCTURNE reaction; retain learned chat stickers as fallback."""
+        if is_serious_sticker_context(user_text or message.text or message.caption or ""):
+            return
         media = self.store.get_chat_media_settings(message.chat.id)
         chance = float(media.get("sticker_chance", 0.05))
         if not media.get("stickers_enabled", True) or chance <= 0 or random.random() >= chance:
             return
+
+        selection = self.curated_stickers.select(
+            user_text or message.text or message.caption or "",
+            answer,
+            self.store.get_egg_state(message.chat.id),
+            user_id=message.from_user.id if message.from_user else None,
+        )
+        if selection:
+            kwargs = {
+                "chat_id": message.chat.id,
+                "sticker": selection.file_id,
+            }
+            if message.message_thread_id:
+                kwargs["message_thread_id"] = message.message_thread_id
+            if message.message_id:
+                kwargs["reply_parameters"] = ReplyParameters(
+                    message_id=message.message_id,
+                    allow_sending_without_reply=True,
+                )
+            try:
+                await self.bot.send_sticker(**kwargs)
+                self.store.save_curated_sticker_state(
+                    message.chat.id,
+                    selection.next_state.get("curated_stickers", {}),
+                )
+                fields = self._usage_chat_fields(message.chat)
+                if message.chat.type == "private" and message.from_user:
+                    fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
+                self._emit_usage_event(
+                    "reply_sent", **fields, message_kind="sticker"
+                )
+            except Exception as exc:
+                log.debug(
+                    "Could not send curated NOCTURNE sticker %s: %s",
+                    selection.index,
+                    type(exc).__name__,
+                )
+            return
+
         text = str(answer or "").casefold()
         if re.search(r"(?:груст|жаль|скуч|обид|тяжело|😔|💔)", text):
             preferred = ("😔", "🥺", "💔", "😭")
@@ -4275,8 +4335,10 @@ class NocturneApplication:
             lines.append("\nРешение за тобой. Посмотреть очередь можно через /memory.")
             await self._reply_message(message, "\n".join(lines)[:3000])
 
-        if not media_target:
-            await self._maybe_send_context_sticker(message, answer)
+        if not media_target and not reaction:
+            await self._maybe_send_context_sticker(
+                message, answer, user_text=user_text
+            )
 
     async def _usage_metrics_loop(self, interval_seconds: int = 6 * 60 * 60) -> None:
         """Write aggregate product telemetry to server logs; there is no user-facing usage command."""

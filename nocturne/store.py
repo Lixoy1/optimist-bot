@@ -553,6 +553,38 @@ class SQLiteStore:
         )
         self.connection.commit()
 
+    def save_curated_sticker_state(
+        self, chat_id: int, sticker_state: dict[str, Any]
+    ) -> None:
+        """Atomically update sticker cooldowns without replacing other egg state."""
+        with self.connection:
+            row = self.connection.execute(
+                "SELECT state_json FROM easter_egg_state WHERE chat_id=?",
+                (int(chat_id),),
+            ).fetchone()
+            state: dict[str, Any] = {}
+            if row:
+                try:
+                    current = json.loads(row["state_json"])
+                    if isinstance(current, dict):
+                        state = current
+                except (ValueError, TypeError):
+                    state = {}
+            state["curated_stickers"] = dict(sticker_state or {})
+            self.connection.execute(
+                """
+                INSERT INTO easter_egg_state(chat_id,state_json,updated_at)
+                VALUES(?,?,?)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    state_json=excluded.state_json, updated_at=excluded.updated_at
+                """,
+                (
+                    int(chat_id),
+                    json.dumps(state, ensure_ascii=False),
+                    time.time(),
+                ),
+            )
+
     def save_player_profile(
         self,
         chat_id: int,

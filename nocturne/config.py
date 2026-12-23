@@ -60,6 +60,7 @@ class Settings:
     polina_chronicle_path: Path | None = None
     auto_translate_approved_guides: bool = True
     community_feeds_enabled: bool = True
+    sticker_catalog_path: Path | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -129,6 +130,10 @@ class Settings:
                 "NOCTURNE_AUTO_TRANSLATE_APPROVED_GUIDES", True
             ),
             community_feeds_enabled=_bool("NOCTURNE_COMMUNITY_FEEDS_ENABLED", True),
+            sticker_catalog_path=Path(os.getenv(
+                "NOCTURNE_STICKER_CATALOG_PATH",
+                "/opt/nocturne/data/stickers/nocturne_stickers.json",
+            )).expanduser(),
         )
 
     def validate_for_startup(self) -> None:
