@@ -1,5 +1,8 @@
+import sqlite3
 import tempfile
 import unittest
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from nocturne.store import SQLiteStore
@@ -78,6 +81,53 @@ class CommunityFeedRetryStoreTests(unittest.TestCase):
             (source_id, post_id),
         ).fetchone()
         self.assertIsNone(stored["candidate_json"])
+
+
+    def test_legacy_migration_reopens_only_recent_rows(self):
+        path = Path(self.temp_dir.name) / "legacy.sqlite3"
+        timezone = ZoneInfo("Europe/Moscow")
+        now = datetime.now(timezone)
+        old_db = sqlite3.connect(path)
+        old_db.execute(
+            """
+            CREATE TABLE community_feed_posts (
+                source_id TEXT NOT NULL,
+                post_id INTEGER NOT NULL,
+                content_hash TEXT NOT NULL,
+                published_at TEXT,
+                checked_at REAL NOT NULL,
+                PRIMARY KEY(source_id, post_id)
+            )
+            """
+        )
+        old_db.executemany(
+            "INSERT INTO community_feed_posts VALUES(?,?,?,?,?)",
+            [
+                (
+                    "dampirology", 1, "recent",
+                    (now - timedelta(hours=12)).isoformat(), 1.0,
+                ),
+                (
+                    "dampirology", 2, "stale",
+                    (now - timedelta(days=4)).isoformat(), 1.0,
+                ),
+            ],
+        )
+        old_db.commit()
+        old_db.close()
+
+        upgraded = SQLiteStore(path)
+        try:
+            rows = {
+                int(row["post_id"]): str(row["status"])
+                for row in upgraded.connection.execute(
+                    "SELECT post_id,status FROM community_feed_posts"
+                ).fetchall()
+            }
+            self.assertEqual(rows[1], "pending")
+            self.assertEqual(rows[2], "completed")
+        finally:
+            upgraded.close()
 
     def test_edited_content_gets_a_new_processing_attempt(self):
         self.assertTrue(self.store.claim_community_feed_post("dampirology", 44, "old"))
