@@ -166,6 +166,43 @@ class NocturneVpsDeployTests(unittest.TestCase):
         self.assertIn("User=optimist\nGroup=optimist\n", updated)
         self.assertIn("[Install]\nWantedBy=multi-user.target\n", updated)
 
+    def test_service_unit_normalizes_accumulated_readwritepaths_from_all_sections(self):
+        original = (
+            "[Unit]\nDescription=NOCTURNE\n"
+            "[Service]\nUser=optimist\nGroup=optimist\n"
+            "WorkingDirectory=/opt/nocturne/releases/old\n"
+            "EnvironmentFile=/opt/nocturne/.env\n"
+            "ExecStart=/old/python /old/nocturne_bot.py\n"
+            "ReadWritePaths=/opt/nocturne/data /opt/nocturne/assets /opt/nocturne/runtime-data/old\n"
+            "[Install]\nWantedBy=multi-user.target\n"
+            "ReadWritePaths=/opt/nocturne/data /opt/nocturne/assets /opt/nocturne/runtime-data/older\n"
+            "ReadWritePaths=/opt/nocturne/data /opt/nocturne/assets /opt/nocturne/runtime-data/oldest\n"
+        )
+        release = Path("/opt/nocturne/releases/new")
+        runtime_env = Path("/opt/nocturne/runtime-data/new/runtime-overrides.env")
+        updated = render_service_unit(original, release, runtime_env, "no")
+        directives = [
+            (section, line)
+            for section, line in self._unit_directives(updated)
+            if line.startswith("ReadWritePaths=")
+        ]
+        self.assertEqual(len(directives), 1)
+        self.assertEqual(directives[0][0], "[Service]")
+        self.assertEqual(
+            directives[0][1],
+            f"ReadWritePaths=/opt/nocturne/data /opt/nocturne/assets {runtime_env.parent}",
+        )
+        self.assertNotIn("[Install]\nWantedBy=multi-user.target\nReadWritePaths=", updated)
+
+    @staticmethod
+    def _unit_directives(unit):
+        section = None
+        for line in unit.splitlines():
+            if line.startswith("[") and line.endswith("]"):
+                section = line
+            elif line.strip():
+                yield section, line.strip()
+
     def test_service_unit_refuses_unrecognized_shape(self):
         with self.assertRaises(RuntimeError):
             render_service_unit("[Unit]\nDescription=x\n", Path("/r"), Path("/e"))

@@ -330,20 +330,29 @@ def prepare_runtime_data(release: Path, runtime_data: Path, service_uid: int, se
 
 def render_service_unit(original: str, release: Path, runtime_env: Path,
                         temporary_restart: str = "no") -> str:
+    """Render one clean service unit, normalizing legacy ReadWritePaths entries."""
     lines = original.splitlines()
     section = None
     output = []
     found_service = False
     found_workdir = found_exec = found_restart = found_env = False
-    readwrite_seen = False
+    readwrite_inserted = False
     readwrite_paths = [str(APP_ROOT / "data"), str(ASSETS_DIR), str(runtime_env.parent)]
     for line in lines:
         stripped = line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
+            # Put the canonical writable-path directive in [Service], before leaving it.
+            if section == "[Service]" and not readwrite_inserted:
+                output.append("ReadWritePaths=" + " ".join(readwrite_paths))
+                readwrite_inserted = True
             section = stripped
             if section == "[Service]":
                 found_service = True
             output.append(line)
+            continue
+        # Remove every legacy occurrence, including the incorrectly accumulated
+        # directives under [Install] and duplicate directives under [Service].
+        if stripped.startswith("ReadWritePaths="):
             continue
         if section == "[Service]":
             if stripped.startswith("WorkingDirectory="):
@@ -374,12 +383,10 @@ def render_service_unit(original: str, release: Path, runtime_env: Path,
                     output.append("EnvironmentFile=" + str(runtime_env))
                     found_env = True
                 continue
-            if stripped.startswith("ReadWritePaths="):
-                additions = [path for path in readwrite_paths if path not in stripped]
-                output.append(line + ((" " + " ".join(additions)) if additions else ""))
-                readwrite_seen = True
-                continue
         output.append(line)
+    if section == "[Service]" and not readwrite_inserted:
+        output.append("ReadWritePaths=" + " ".join(readwrite_paths))
+        readwrite_inserted = True
     if not found_service or not found_exec or not found_workdir:
         raise DeployError("Existing systemd unit is not in the expected shape; refusing to replace it.")
     if not found_restart:
@@ -390,8 +397,6 @@ def render_service_unit(original: str, release: Path, runtime_env: Path,
         if insert_at is None:
             raise DeployError("Could not locate [Service] section for runtime environment.")
         output.insert(insert_at, "EnvironmentFile=" + str(runtime_env))
-    if not readwrite_seen:
-        output.append("ReadWritePaths=" + " ".join(readwrite_paths))
     return "\n".join(output) + "\n"
 
 
