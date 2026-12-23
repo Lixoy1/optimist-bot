@@ -43,6 +43,7 @@ class SQLiteStore:
                 enabled INTEGER NOT NULL DEFAULT 0,
                 mode TEXT NOT NULL DEFAULT 'companion'
                     CHECK(mode IN ('quiet','companion','active')),
+                reactions_enabled INTEGER NOT NULL DEFAULT 0,
                 updated_by INTEGER,
                 updated_at REAL NOT NULL
             );
@@ -336,6 +337,15 @@ class SQLiteStore:
                 ON chat_stickers(chat_id, created_at DESC);
             """
         )
+        group_columns = {
+            str(row["name"])
+            for row in self.connection.execute("PRAGMA table_info(group_chat_settings)").fetchall()
+        }
+        if "reactions_enabled" not in group_columns:
+            self.connection.execute(
+                "ALTER TABLE group_chat_settings ADD COLUMN reactions_enabled INTEGER NOT NULL DEFAULT 0"
+            )
+
         # Migrate databases created by earlier NOCTURNE prototypes.
         message_columns = {
             str(row["name"])
@@ -411,7 +421,7 @@ class SQLiteStore:
 
     def get_group_settings(self, chat_id: int) -> dict[str, Any]:
         row = self.connection.execute(
-            "SELECT chat_id,enabled,mode,updated_by,updated_at "
+            "SELECT chat_id,enabled,mode,reactions_enabled,updated_by,updated_at "
             "FROM group_chat_settings WHERE chat_id=?",
             (int(chat_id),),
         ).fetchone()
@@ -420,11 +430,13 @@ class SQLiteStore:
                 "chat_id": int(chat_id),
                 "enabled": False,
                 "mode": "companion",
+                "reactions_enabled": False,
                 "updated_by": None,
                 "updated_at": None,
             }
         result = dict(row)
         result["enabled"] = bool(result.get("enabled"))
+        result["reactions_enabled"] = bool(result.get("reactions_enabled"))
         return result
 
     def set_group_settings(
@@ -433,6 +445,7 @@ class SQLiteStore:
         *,
         enabled: bool | None = None,
         mode: str | None = None,
+        reactions_enabled: bool | None = None,
         updated_by: int | None = None,
     ) -> dict[str, Any]:
         """Persist group participation settings; disabling also erases that group's transcript."""
@@ -440,21 +453,32 @@ class SQLiteStore:
         current = self.get_group_settings(chat_id)
         next_enabled = current["enabled"] if enabled is None else bool(enabled)
         next_mode = current["mode"] if mode is None else str(mode).casefold()
+        next_reactions = (
+            current.get("reactions_enabled", False)
+            if reactions_enabled is None else bool(reactions_enabled)
+        )
         if next_mode not in {"quiet", "companion", "active"}:
             raise ValueError("Group mode must be quiet, companion or active.")
         self.connection.execute(
             """
-            INSERT INTO group_chat_settings(chat_id,enabled,mode,updated_by,updated_at)
-            VALUES(?,?,?,?,?)
+            INSERT INTO group_chat_settings(
+                chat_id,enabled,mode,reactions_enabled,updated_by,updated_at
+            ) VALUES(?,?,?,?,?,?)
             ON CONFLICT(chat_id) DO UPDATE SET
                 enabled=excluded.enabled,
                 mode=excluded.mode,
+                reactions_enabled=excluded.reactions_enabled,
                 updated_by=excluded.updated_by,
                 updated_at=excluded.updated_at
             """,
-            (chat_id, int(next_enabled), next_mode, updated_by, time.time()),
+            (
+                chat_id, int(next_enabled), next_mode, int(next_reactions),
+                updated_by, time.time(),
+            ),
         )
-        if not next_enabled:
+        if enabled is False:
+            # Only an explicit disable action erases the group's transcript.
+            # Toggling reactions or changing a mode must not clear global history.
             self.connection.execute("DELETE FROM messages WHERE chat_id=?", (chat_id,))
         self.connection.commit()
         return self.get_group_settings(chat_id)
@@ -571,6 +595,38 @@ class SQLiteStore:
                 except (ValueError, TypeError):
                     state = {}
             state["curated_stickers"] = dict(sticker_state or {})
+            self.connection.execute(
+                """
+                INSERT INTO easter_egg_state(chat_id,state_json,updated_at)
+                VALUES(?,?,?)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    state_json=excluded.state_json, updated_at=excluded.updated_at
+                """,
+                (
+                    int(chat_id),
+                    json.dumps(state, ensure_ascii=False),
+                    time.time(),
+                ),
+            )
+
+    def save_context_reaction_state(
+        self, chat_id: int, reaction_state: dict[str, Any]
+    ) -> None:
+        """Atomically update automatic reaction cooldowns without replacing Easter Egg or sticker state."""
+        with self.connection:
+            row = self.connection.execute(
+                "SELECT state_json FROM easter_egg_state WHERE chat_id=?",
+                (int(chat_id),),
+            ).fetchone()
+            state: dict[str, Any] = {}
+            if row:
+                try:
+                    current = json.loads(row["state_json"])
+                    if isinstance(current, dict):
+                        state = current
+                except (ValueError, TypeError):
+                    state = {}
+            state["context_reactions"] = dict(reaction_state or {})
             self.connection.execute(
                 """
                 INSERT INTO easter_egg_state(chat_id,state_json,updated_at)
