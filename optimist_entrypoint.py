@@ -324,30 +324,34 @@ async def main():
     app.dp.include_router(features.feature_router)
     app.dp.include_router(app.router)
 
+    backup_task = None
     try:
         await production_startup()
 
         # Take a consistent first backup after loading/migrating legacy state,
         # then keep one daily snapshot without blocking Telegram updates.
-        backup_dir = os.path.join(DATA_DIR, "backups")
-        try:
-            backup = await asyncio.to_thread(state_repository.backup, backup_dir)
-            app.logger.info("💾 Initial Optimist backup: %s", backup.name)
-        except Exception as exc:
-            app.logger.error("Initial Optimist backup failed: %s", type(exc).__name__)
-        backup_task = asyncio.create_task(
-            run_backup_loop(state_repository, backup_dir, app.logger),
-            name="optimist_v3_backup_loop",
-        )
+        if state_repository is not None:
+            backup_dir = os.path.join(DATA_DIR, "backups")
+            try:
+                backup = await asyncio.to_thread(state_repository.backup, backup_dir)
+                app.logger.info("💾 Initial Optimist backup: %s", backup.name)
+            except Exception as exc:
+                app.logger.error("Initial Optimist backup failed: %s", type(exc).__name__)
+            backup_task = asyncio.create_task(
+                run_backup_loop(state_repository, backup_dir, app.logger),
+                name="optimist_v3_backup_loop",
+            )
+        else:
+            app.logger.warning("SQLite unavailable; Optimist is using legacy JSON storage only")
 
         threading.Thread(target=app.start_http_server, daemon=True).start()
         await app.dp.start_polling(app.bot, drop_pending_updates=True)
     finally:
-        tasks = [task for task in asyncio.all_tasks() if task is not asyncio.current_task()]
-        for task in tasks:
-            if task.get_name() == "optimist_v3_backup_loop":
-                task.cancel()
-        state_repository.close()
+        if backup_task is not None:
+            backup_task.cancel()
+            await asyncio.gather(backup_task, return_exceptions=True)
+        if state_repository is not None:
+            state_repository.close()
 
 
 if __name__ == "__main__":
