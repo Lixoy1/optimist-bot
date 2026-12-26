@@ -15,6 +15,12 @@ from optimist_v3.personas import (
     resolve_persona_id,
 )
 from optimist_v3.prompt_builder import PromptRequest, build_messages
+from optimist_v3.deepseek_adapter import (
+    DeepSeekAdapter,
+    DeepSeekConfig,
+    ProviderConfigurationError,
+    ProviderRequestError,
+)
 
 
 def _access(chat_type="group", chat_id=-100, user_id=7, owner_user_id=7, allow_owner_creative=False):
@@ -192,3 +198,155 @@ def test_silence_parser_requires_an_explicit_command():
     assert not is_silence_command("почему все молчат?")
     assert not is_silence_command("в комнате тихо")
     assert not is_silence_command("мне нравится тихая музыка")
+
+
+
+class _FakeResponse:
+    def __init__(self, status=200, payload=None):
+        self.status = status
+        self.payload = payload or {}
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        return False
+
+    async def json(self, content_type=None):
+        return self.payload
+
+
+class _FakeSession:
+    def __init__(self, response):
+        self.response = response
+        self.calls = []
+
+    def post(self, url, **kwargs):
+        self.calls.append(("POST", url, kwargs))
+        return self.response
+
+    def get(self, url, **kwargs):
+        self.calls.append(("GET", url, kwargs))
+        return self.response
+
+
+def _provider_config():
+    return DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "optimist-test-secret",
+        "OPTIMIST_DEEPSEEK_BASE_URL": "https://ai.starimg.ru/v1",
+        "OPTIMIST_DEEPSEEK_MODEL": "test/model-id",
+    })
+
+
+def test_deepseek_config_requires_optimist_specific_key_and_explicit_model():
+    try:
+        DeepSeekConfig.from_env({
+            "DEEPSEEK_API_KEY": "nocturne-key-must-not-be-read",
+            "DEEPSEEK_MODEL": "unrelated-model",
+        })
+    except ProviderConfigurationError as exc:
+        assert "OPTIMIST_DEEPSEEK_API_KEY" in str(exc)
+    else:
+        raise AssertionError("Optimist must not fall back to generic/NOCTURNE key names")
+
+
+def test_deepseek_config_never_prints_api_key_and_requires_https():
+    config = _provider_config()
+    assert "optimist-test-secret" not in repr(config)
+    try:
+        DeepSeekConfig.from_env({
+            "OPTIMIST_DEEPSEEK_API_KEY": "test",
+            "OPTIMIST_DEEPSEEK_MODEL": "model",
+            "OPTIMIST_DEEPSEEK_BASE_URL": "http://provider.example/v1",
+        })
+    except ProviderConfigurationError as exc:
+        assert "HTTPS" in str(exc)
+    else:
+        raise AssertionError("Non-HTTPS provider URL must be rejected")
+
+
+def test_deepseek_model_discovery_returns_ids_without_completion():
+    session = _FakeSession(_FakeResponse(payload={
+        "data": [{"id": "deepseek-v4.1-flash-1214"}, {"id": "another-model"}]
+    }))
+    adapter = DeepSeekAdapter(_provider_config())
+    import asyncio
+    models = asyncio.run(adapter.list_models(session))
+    assert models == ("deepseek-v4.1-flash-1214", "another-model")
+    assert len(session.calls) == 1
+    assert session.calls[0][0] == "GET"
+    assert session.calls[0][1] == "https://ai.starimg.ru/v1/models"
+
+
+def test_deepseek_completion_parses_text_and_usage_and_uses_configured_model():
+    session = _FakeSession(_FakeResponse(payload={
+        "choices": [{"message": {"content": "  Добрый вечер.  "}}],
+        "usage": {"prompt_tokens": 20, "completion_tokens": 8, "total_tokens": 28},
+    }))
+    adapter = DeepSeekAdapter(_provider_config())
+    import asyncio
+    result = asyncio.run(adapter.complete(
+        session,
+        [{"role": "system", "content": "Ты Optimist."}, {"role": "user", "content": "Привет"}],
+        max_tokens=300,
+        temperature=0.75,
+    ))
+    assert result.text == "Добрый вечер."
+    assert result.model == "test/model-id"
+    assert result.usage.total_tokens == 28
+    assert len(session.calls) == 1
+    method, url, kwargs = session.calls[0]
+    assert method == "POST"
+    assert url.endswith("/chat/completions")
+    assert kwargs["json"]["model"] == "test/model-id"
+    assert kwargs["json"]["stream"] is False
+    assert kwargs["headers"]["Authorization"] == "Bearer optimist-test-secret"
+    assert kwargs["allow_redirects"] is False
+
+
+def test_deepseek_completion_supports_text_part_arrays():
+    session = _FakeSession(_FakeResponse(payload={
+        "choices": [{
+            "message": {
+                "content": [{"type": "text", "text": "Первая строка"}, {"text": "Вторая строка"}]
+            }
+        }]
+    }))
+    adapter = DeepSeekAdapter(_provider_config())
+    import asyncio
+    result = asyncio.run(adapter.complete(
+        session,
+        [{"role": "user", "content": "Сделай красиво"}],
+    ))
+    assert result.text == "Первая строка\nВторая строка"
+
+
+def test_deepseek_http_errors_are_sanitized_and_not_retried():
+    session = _FakeSession(_FakeResponse(
+        status=401,
+        payload={"error": "secret prompt and credential details"},
+    ))
+    adapter = DeepSeekAdapter(_provider_config())
+    import asyncio
+    try:
+        asyncio.run(adapter.complete(session, [{"role": "user", "content": "Hello"}]))
+    except ProviderRequestError as exc:
+        assert "401" in str(exc)
+        assert "secret prompt" not in str(exc)
+    else:
+        raise AssertionError("Non-200 response must fail")
+    assert len(session.calls) == 1
+
+
+def test_deepseek_completion_validates_request_before_network_call():
+    session = _FakeSession(_FakeResponse(payload={}))
+    adapter = DeepSeekAdapter(_provider_config())
+    import asyncio
+    for invalid_messages in ([], [{"role": "tool", "content": "not allowed"}]):
+        try:
+            asyncio.run(adapter.complete(session, invalid_messages))
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid messages must fail before network call")
+    assert session.calls == []
