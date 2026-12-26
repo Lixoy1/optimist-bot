@@ -32,9 +32,9 @@ import optimist_group_memory as group_memory
 from optimist_v3.runtime import install_v3
 
 
-# Install after the legacy memory wrapper: v3 replaces only its provider route
-# and canonical prompt builder. Existing Telegram handlers and image fallbacks stay.
-optimist_v3_runtime = install_v3(app, group_memory)
+# v3 is installed from main(), not at module import time. This keeps imports
+# side-effect-light for diagnostics and regression tests.
+optimist_v3_runtime = None
 
 BOOT_TS = time.time()
 DATA_DIR = os.getenv("DATA_DIR", "/data").strip() or "/data"
@@ -310,6 +310,9 @@ async def production_startup():
 
 
 async def main():
+    global optimist_v3_runtime
+    # Install after imports and before startup readiness checks.
+    optimist_v3_runtime = install_v3(app, group_memory)
     # All extension handlers must be registered before the original router,
     # because the original module ends with a catch-all message handler.
     app.dp.include_router(extension_router)
