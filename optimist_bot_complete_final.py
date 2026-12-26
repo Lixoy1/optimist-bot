@@ -411,6 +411,17 @@ async def is_admin(chat_id: int, user_id: int) -> bool:
         return False
 
 
+async def require_chat_control_permission(message: types.Message) -> bool:
+    """Only group admins can change chat-wide sleep/silence state."""
+    if message.chat.id > 0:
+        return True
+    user_id = message.from_user.id if message.from_user else 0
+    if user_id and await is_admin(message.chat.id, user_id):
+        return True
+    await message.reply("⚠️ Управлять режимом Optimist в группе могут только администраторы.")
+    return False
+
+
 async def require_admin_callback(call: CallbackQuery) -> bool:
     if not call.message:
         await call.answer("Не удалось определить чат", show_alert=True)
@@ -1928,14 +1939,18 @@ async def main_handler(message: types.Message):
         await message.reply(ABOUT_BOT_TEXT)
         return
 
-    # Режим сна: включается командой и полностью молчит до обращения.
+    # Режим сна меняет состояние всего чата, поэтому в группах доступен админам.
     if is_sleep_command(text):
+        if not await require_chat_control_permission(message):
+            return
         s["sleep_mode"] = True
         save_settings()
         await message.reply("😴 Оптимист уходит в сон. Разбудишь меня обращением: <b>Оптимист, проснись</b>.")
         return
 
     if is_wake_command(text):
+        if not await require_chat_control_permission(message):
+            return
         s["sleep_mode"] = False
         save_settings()
         await message.reply("🌅 Я проснулся. Дон, инвестор и юморист внутри тоже потянулись.")
@@ -1952,7 +1967,9 @@ async def main_handler(message: types.Message):
     # Обычная временная тишина.
     if float(s.get("silence_until", 0.0)) > datetime.datetime.now().timestamp() and not direct:
         return
-    if any(word in lower for word in ["помолчи", "тихо", "молчи"]):
+    if is_silence_command(text):
+        if not await require_chat_control_permission(message):
+            return
         minutes = parse_silence_minutes(lower)
         s["silence_until"] = datetime.datetime.now().timestamp() + minutes * 60
         save_settings()
