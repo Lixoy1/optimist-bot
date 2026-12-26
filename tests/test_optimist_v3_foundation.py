@@ -1946,3 +1946,82 @@ def test_unified_ai_service_accounts_upper_bound_when_provider_omits_usage(tmp_p
     assert result.total_tokens == 160
     assert store.usage_totals(scope="optimist")["total_tokens"] == 160
     store.close()
+
+
+
+def test_activity_policy_treats_non_finite_and_malformed_legacy_values_safely():
+    settings = ActivitySettings(
+        reply_policy="ambient",
+        reaction_rate=float("nan"),
+        sticker_rate=float("inf"),
+        ambient_text_rate=-float("inf"),
+        reactions_enabled="false",
+        stickers_enabled="true",
+        sleep_mode="false",
+        silence_until="nan",
+        quiet_until="inf",
+        cooldown_seconds="broken",
+        max_actions_per_hour="broken",
+        max_actions_per_user_hour="broken",
+    ).normalized()
+
+    assert settings.reaction_rate == 0.0
+    assert settings.sticker_rate == 0.0
+    assert settings.ambient_text_rate == 0.0
+    assert settings.reactions_enabled is False
+    assert settings.stickers_enabled is True
+    assert settings.sleep_mode is False
+    assert settings.silence_until == 0.0
+    assert settings.quiet_until == 0.0
+    assert settings.cooldown_seconds == 3600
+    assert settings.max_actions_per_hour == 0
+    assert settings.max_actions_per_user_hour == 0
+
+
+def test_legacy_activity_import_handles_invalid_silence_timestamp():
+    settings = ActivitySettings.from_legacy({
+        "activity_level": "nan",
+        "sticker_chance": "inf",
+        "request_only": "false",
+        "context_reactions": "true",
+        "stickers_enabled": "false",
+        "sleep_mode": "false",
+        "silence_until": "not-a-timestamp",
+    })
+    assert settings.reaction_rate == 0.0
+    assert settings.sticker_rate == 0.0
+    assert settings.reply_policy == "ambient"
+    assert settings.sleep_mode is False
+    assert settings.silence_until == 0.0
+
+
+def test_activity_ledger_prunes_out_of_order_timestamps():
+    ledger = ActivityLedger(retention_seconds=3600)
+    ledger.record(
+        _activity_event(update_id=1, timestamp=9000, user_id=7),
+        "text",
+    )
+    ledger.record(
+        _activity_event(update_id=2, timestamp=8000, user_id=8),
+        "reaction",
+    )
+    ledger.prune(10000)
+    assert len(ledger._actions) == 1
+    assert ledger._actions[0].timestamp == 9000
+
+
+def test_activity_policy_invalid_random_value_never_triggers_proactive_action():
+    settings = ActivitySettings(
+        reply_policy="ambient",
+        ambient_text_rate=1.0,
+        max_actions_per_hour=10,
+        max_actions_per_user_hour=10,
+    )
+    decision = choose_proactive_action(
+        _activity_event(),
+        settings,
+        ActivityLedger(),
+        random_value=float("nan"),
+    )
+    assert decision.action is None
+    assert decision.reason == "random_gate_not_triggered"
