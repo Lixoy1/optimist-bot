@@ -1,8 +1,10 @@
+import asyncio
 import json
 import os
 
 os.environ.setdefault("TG_TOKEN", "123456789:" + "A" * 35)
 
+import optimist_bot_complete_final as legacy_app
 from optimist_bot_complete_final import is_silence_command
 from optimist_v3.memory_scopes import (
     MemoryAccessContext,
@@ -636,3 +638,46 @@ def test_private_memory_and_creative_archive_reject_forged_actor_ids(tmp_path):
     assert store.get_creative_asset("forged", actor_user_id=8) is None
     assert store.list_creative_assets(actor_user_id=8) == []
     store.close()
+
+
+
+class _FakeTelegramMessage:
+    def __init__(self, chat_id, user_id=7):
+        self.chat = type("Chat", (), {"id": chat_id})()
+        self.from_user = type("User", (), {"id": user_id})()
+        self.replies = []
+
+    async def reply(self, text):
+        self.replies.append(text)
+
+
+def test_group_control_permission_rejects_non_admin(monkeypatch):
+    async def fake_is_admin(chat_id, user_id):
+        return False
+
+    monkeypatch.setattr(legacy_app, "is_admin", fake_is_admin)
+    message = _FakeTelegramMessage(chat_id=-100, user_id=55)
+    allowed = asyncio.run(legacy_app.require_chat_control_permission(message))
+    assert allowed is False
+    assert len(message.replies) == 1
+    assert "только администраторы" in message.replies[0]
+
+
+def test_group_control_permission_allows_admin(monkeypatch):
+    async def fake_is_admin(chat_id, user_id):
+        return chat_id == -100 and user_id == 7
+
+    monkeypatch.setattr(legacy_app, "is_admin", fake_is_admin)
+    message = _FakeTelegramMessage(chat_id=-100, user_id=7)
+    assert asyncio.run(legacy_app.require_chat_control_permission(message)) is True
+    assert message.replies == []
+
+
+def test_private_chat_control_does_not_require_group_admin(monkeypatch):
+    async def fail_if_called(chat_id, user_id):
+        raise AssertionError("Private chat should not query group admin status")
+
+    monkeypatch.setattr(legacy_app, "is_admin", fail_if_called)
+    message = _FakeTelegramMessage(chat_id=7, user_id=7)
+    assert asyncio.run(legacy_app.require_chat_control_permission(message)) is True
+    assert message.replies == []
