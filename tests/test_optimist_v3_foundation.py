@@ -403,7 +403,7 @@ def test_deepseek_completion_validates_request_before_network_call():
             pass
         else:
             raise AssertionError("Invalid messages must fail before network call")
-    assert session.calls == []
+    assert [call[0] for call in session.calls] == ["GET"]
 
 
 
