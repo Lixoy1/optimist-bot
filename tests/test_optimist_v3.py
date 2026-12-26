@@ -10,19 +10,35 @@ from optimist_v3.personality import build_system_prompt
 from optimist_v3.runtime import OptimistV3Runtime
 
 
-def test_deepseek_config_uses_existing_nocturne_starimg_contract():
+def test_deepseek_config_uses_only_optimist_specific_key():
     config = DeepSeekConfig.from_env({
-        "DEEPSEEK_API_KEY": "do-not-print-this",
-        "DEEPSEEK_BASE_URL": "https://ai.starimg.ru/v1",
-        "NOCTURNE_DEEPSEEK_MODEL": "deepseek-v4.1-flash-1214",
-        "NOCTURNE_DEEPSEEK_REASONING_MODEL": "deepseek-v4-pro-0813",
+        "DEEPSEEK_API_KEY": "nocturne-key-must-not-be-used",
+        "DEEPSEEK_BASE_URL": "https://some-other-provider.example/v1",
+        "NOCTURNE_DEEPSEEK_MODEL": "nocturne-model",
+    })
+    assert not config.enabled
+    assert config.base_url == "https://api.deepseek.com"
+    assert config.chat_model == "deepseek-flash"
+    assert config.reasoning_model == "deepseek-v4-pro"
+    assert "nocturne-key-must-not-be-used" not in repr(config)
+
+
+def test_optimist_deepseek_key_and_endpoint_are_independent():
+    config = DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "optimist-own-secret",
+        "OPTIMIST_DEEPSEEK_BASE_URL": "https://gateway.optimist.example/v1",
+        "OPTIMIST_DEEPSEEK_CHAT_MODEL": "custom-flash",
+        "OPTIMIST_DEEPSEEK_REASONING_MODEL": "custom-pro",
+        "DEEPSEEK_API_KEY": "different-secret",
+        "NOCTURNE_DEEPSEEK_MODEL": "nocturne-model",
     })
     assert config.enabled
-    assert config.base_url == "https://ai.starimg.ru/v1"
-    assert config.chat_model == "deepseek-v4.1-flash-1214"
-    assert config.reasoning_model == "deepseek-v4-pro-0813"
-    assert "do-not-print-this" not in repr(config)
-    assert "do-not-print-this" not in str(config.safe_summary())
+    assert config.api_key == "optimist-own-secret"
+    assert config.base_url == "https://gateway.optimist.example/v1"
+    assert config.chat_model == "custom-flash"
+    assert config.reasoning_model == "custom-pro"
+    assert "optimist-own-secret" not in repr(config)
+    assert "optimist-own-secret" not in str(config.safe_summary())
 
 
 def test_deepseek_config_supports_direct_official_endpoint_defaults():
