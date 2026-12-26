@@ -955,3 +955,90 @@ def test_general_horoscope_cache_is_per_user_but_sign_cache_is_shared(monkeypatc
     assert "user:7" in cache
     assert "user:8" in cache
     assert "sign:овен" in cache
+
+
+
+def test_repeated_legacy_import_does_not_overwrite_new_runtime_messages(tmp_path):
+    source = tmp_path / "legacy.json"
+    original = {
+        "chat_settings": {"-100": {"mood": "optimist"}},
+        "chat_stats": {
+            "-100": {
+                "total_messages": 1,
+                "messages": [{"user_id": 7, "text": "old", "ts": 1}],
+            }
+        },
+        "chat_stickers": {},
+    }
+    source.write_text(json.dumps(original), encoding="utf-8")
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    initial_report = store.import_legacy_json(source)
+    store.append_message(-100, {"user_id": 8, "text": "new runtime event", "ts": 2})
+
+    repeated_report = store.import_legacy_json(source)
+    messages = store.get_recent_messages(-100)
+
+    assert repeated_report == initial_report
+    assert [item["text"] for item in messages] == ["old", "new runtime event"]
+    store.close()
+
+
+def test_changed_legacy_source_is_rejected_after_import_without_explicit_replace(tmp_path):
+    source = tmp_path / "legacy.json"
+    original = {
+        "chat_settings": {"-100": {"mood": "optimist"}},
+        "chat_stats": {
+            "-100": {"messages": [{"user_id": 7, "text": "old", "ts": 1}]}
+        },
+        "chat_stickers": {},
+    }
+    source.write_text(json.dumps(original), encoding="utf-8")
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store.import_legacy_json(source)
+    store.append_message(-100, {"user_id": 8, "text": "new runtime event", "ts": 2})
+
+    updated = {
+        "chat_settings": {"-100": {"mood": "pessimist"}},
+        "chat_stats": {
+            "-100": {"messages": [{"user_id": 9, "text": "replacement", "ts": 3}]}
+        },
+        "chat_stickers": {},
+    }
+    source.write_text(json.dumps(updated), encoding="utf-8")
+    try:
+        store.import_legacy_json(source)
+    except LegacyImportError as exc:
+        assert "changed after a previous import" in str(exc)
+    else:
+        raise AssertionError("Changed source must not overwrite live state implicitly")
+
+    assert [item["text"] for item in store.get_recent_messages(-100)] == [
+        "old",
+        "new runtime event",
+    ]
+    assert store.get_chat_settings(-100)["mood"] == "optimist"
+    store.close()
+
+
+def test_changed_legacy_source_requires_explicit_replace_flag(tmp_path):
+    source = tmp_path / "legacy.json"
+    source.write_text(json.dumps({
+        "chat_settings": {"-100": {"mood": "optimist"}},
+        "chat_stats": {"-100": {"messages": [{"text": "original", "ts": 1}]}},
+        "chat_stickers": {},
+    }), encoding="utf-8")
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store.import_legacy_json(source)
+    source.write_text(json.dumps({
+        "chat_settings": {"-100": {"mood": "pessimist"}},
+        "chat_stats": {"-100": {"messages": [{"text": "reviewed replacement", "ts": 2}]}},
+        "chat_stickers": {},
+    }), encoding="utf-8")
+
+    report = store.import_legacy_json(source, replace_existing=True)
+    assert report.message_events == 1
+    assert store.get_chat_settings(-100)["mood"] == "pessimist"
+    assert [item["text"] for item in store.get_recent_messages(-100)] == [
+        "reviewed replacement"
+    ]
+    store.close()
