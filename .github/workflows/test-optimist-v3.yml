@@ -1,0 +1,54 @@
+name: Test Optimist v3
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "optimist_v3/**"
+      - "optimist_*.py"
+      - "tests/test_optimist_v3*.py"
+      - "tests/test_ai_runtime_health.py"
+      - "tests/test_group_memory.py"
+      - "tests/test_production_upgrade.py"
+      - "requirements-optimist-v3.txt"
+  push:
+    branches:
+      - "feature/optimist-v3-*"
+
+jobs:
+  optimist-v3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-optimist-v3.txt
+      - name: Install Optimist v3 dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-optimist-v3.txt
+          pip install pytest
+      - name: Compile Optimist v3 and legacy entrypoint
+        env:
+          TG_TOKEN: "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          DATA_DIR: "/tmp/optimist-v3-test-data"
+        run: |
+          python -m compileall -q optimist_v3
+          python -m py_compile optimist_entrypoint.py optimist_bot_complete_final.py
+      - name: Run Optimist v3 and compatibility tests
+        env:
+          TG_TOKEN: "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          DATA_DIR: "/tmp/optimist-v3-test-data"
+        run: |
+          python -m pytest -q \
+            tests/test_optimist_v3.py \
+            tests/test_optimist_v3_storage.py \
+            tests/test_ai_runtime_health.py \
+            tests/test_group_memory.py \
+            tests/test_production_upgrade.py
