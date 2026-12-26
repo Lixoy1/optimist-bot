@@ -18,6 +18,7 @@
 
 import os
 import json
+import copy
 import asyncio
 import logging
 import urllib.parse
@@ -148,7 +149,7 @@ DEFAULT_CHAT_SETTINGS = {
     "last_summary_sent_ts": 0.0,
 }
 
-chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
+chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: copy.deepcopy(DEFAULT_CHAT_SETTINGS))
 chat_stats: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: {
     "total_messages": 0,
     "participants": set(),
@@ -166,8 +167,10 @@ def load_settings():
             data = json.load(f)
 
         for cid, s in data.get("chat_settings", {}).items():
-            merged = dict(DEFAULT_CHAT_SETTINGS)
+            merged = copy.deepcopy(DEFAULT_CHAT_SETTINGS)
             merged.update(s)
+            if not isinstance(merged.get("horoscope_cache"), dict):
+                merged["horoscope_cache"] = {}
             chat_settings[cid].update(merged)
 
         for cid, s in data.get("chat_stats", {}).items():
@@ -1767,11 +1770,29 @@ ZODIAC_SIGNS = {
     "стрелец": "Стрелец", "козерог": "Козерог", "водолей": "Водолей", "рыбы": "Рыбы",
 }
 
-async def generate_horoscope(chat_id: int, user_name: str, sign: Optional[str] = None) -> str:
+async def generate_horoscope(
+    chat_id: int,
+    user_name: str,
+    sign: Optional[str] = None,
+    user_id: Optional[int] = None,
+) -> str:
     cid = str(chat_id)
     today = datetime.date.today().isoformat()
-    cache_key = sign if sign else "общий"
-    cache = chat_settings[cid].get("horoscope_cache", {})
+    # Sign horoscopes are shared; the general horoscope includes the recipient's
+    # name and therefore must be cached separately per Telegram user.
+    if sign:
+        cache_key = f"sign:{sign.strip().lower()}"
+    elif user_id is not None:
+        cache_key = f"user:{int(user_id)}"
+    else:
+        # Backwards-compatible safety fallback: don't share a personalized
+        # horoscope across users when a caller omits Telegram user_id.
+        cache_key = f"name:{user_name.strip().casefold()}"
+    settings = chat_settings[cid]
+    cache = settings.get("horoscope_cache")
+    if not isinstance(cache, dict):
+        cache = {}
+        settings["horoscope_cache"] = cache
     if cache.get("date") == today and cache.get(cache_key):
         return cache[cache_key]
 
@@ -1817,7 +1838,12 @@ async def cmd_horoscope(message: types.Message):
                 sign = name
                 break
     await message.reply("🔮 Генерирую гороскоп...")
-    text = await generate_horoscope(message.chat.id, user_name, sign)
+    text = await generate_horoscope(
+        message.chat.id,
+        user_name,
+        sign,
+        user_id=message.from_user.id,
+    )
     if sign:
         await message.reply(f"🔮 <b>{sign}</b>\n{text}")
     else:
