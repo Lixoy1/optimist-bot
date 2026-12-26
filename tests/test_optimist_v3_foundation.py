@@ -1328,3 +1328,15 @@ def test_sqlite_database_and_backup_files_have_owner_only_permissions(tmp_path):
     assert database_mode == 0o600
     assert backup_mode == 0o600
     store.close()
+
+
+
+def test_command_catalog_does_not_advertise_unimplemented_slash_aliases():
+    group_admin = FeatureAccess(chat_type="group", is_group_admin=True)
+    commands = {item["command"] for item in command_catalog(group_admin)}
+    assert "draw" not in commands
+    assert "persona" not in commands
+    assert "optimist" not in commands
+    assert "sleep" not in commands
+    assert "wake" not in commands
+    assert "quiet" not in commands
