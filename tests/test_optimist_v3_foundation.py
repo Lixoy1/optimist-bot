@@ -1340,3 +1340,58 @@ def test_command_catalog_does_not_advertise_unimplemented_slash_aliases():
     assert "sleep" not in commands
     assert "wake" not in commands
     assert "quiet" not in commands
+
+
+
+def test_legacy_settings_save_is_atomic_and_secure(tmp_path, monkeypatch):
+    legacy_app.chat_settings.clear()
+    legacy_app.chat_stats.clear()
+    legacy_app.chat_stickers.clear()
+    legacy_app._SETTINGS_LOAD_FAILED = False
+    target = tmp_path / "bot_settings.json"
+    monkeypatch.setattr(legacy_app, "SETTINGS_FILE", str(target))
+
+    legacy_app.chat_settings["-100"]["mood"] = "pessimist"
+    legacy_app.save_settings()
+
+    saved = json.loads(target.read_text(encoding="utf-8"))
+    assert saved["chat_settings"]["-100"]["mood"] == "pessimist"
+    assert not list(tmp_path.glob(".optimist-settings-*.tmp"))
+    import os
+    import stat
+    assert stat.S_IMODE(os.stat(target).st_mode) == 0o600
+
+
+def test_failed_settings_serialization_keeps_previous_file_intact(tmp_path, monkeypatch):
+    legacy_app.chat_settings.clear()
+    legacy_app.chat_stats.clear()
+    legacy_app.chat_stickers.clear()
+    legacy_app._SETTINGS_LOAD_FAILED = False
+    target = tmp_path / "bot_settings.json"
+    original = '{"keep":"old settings"}'
+    target.write_text(original, encoding="utf-8")
+    monkeypatch.setattr(legacy_app, "SETTINGS_FILE", str(target))
+
+    legacy_app.chat_settings["-100"]["unserializable"] = object()
+    legacy_app.save_settings()
+
+    assert target.read_text(encoding="utf-8") == original
+    assert not list(tmp_path.glob(".optimist-settings-*.tmp"))
+
+
+def test_corrupt_settings_file_blocks_save_instead_of_overwriting(tmp_path, monkeypatch):
+    legacy_app.chat_settings.clear()
+    legacy_app.chat_stats.clear()
+    legacy_app.chat_stickers.clear()
+    legacy_app._SETTINGS_LOAD_FAILED = False
+    target = tmp_path / "corrupt-settings.json"
+    original = "{broken-json"
+    target.write_text(original, encoding="utf-8")
+    monkeypatch.setattr(legacy_app, "SETTINGS_FILE", str(target))
+
+    legacy_app.load_settings()
+    assert legacy_app._SETTINGS_LOAD_FAILED is True
+    legacy_app.save_settings()
+
+    assert target.read_text(encoding="utf-8") == original
+    legacy_app._SETTINGS_LOAD_FAILED = False
