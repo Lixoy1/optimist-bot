@@ -47,6 +47,7 @@ jobs:
           python -m py_compile optimist_v3/memory_scopes.py
           python -m py_compile optimist_v3/prompt_builder.py
           python -m py_compile optimist_v3/storage.py
+          python -m py_compile optimist_v3/activity_policy.py
           python -m py_compile optimist_bot_complete_final.py
 
       - name: Run Optimist v3 foundation tests only
