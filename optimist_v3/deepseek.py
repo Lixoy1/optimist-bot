@@ -1,8 +1,7 @@
-"""OpenAI-compatible DeepSeek adapter used by Optimist v3.
+"""OpenAI-compatible DeepSeek adapter isolated for Optimist v3.
 
-The default endpoint and model aliases mirror the current NOCTURNE installation
-(StarIMG / DeepSeek). A direct DeepSeek account can override the base URL and
-model IDs through OPTIMIST_DEEPSEEK_* environment variables.
+Optimist reads only OPTIMIST_DEEPSEEK_* settings. It never inherits NOCTURNE's
+API key, endpoint, model aliases or runtime configuration.
 """
 from __future__ import annotations
 
@@ -44,34 +43,25 @@ class DeepSeekConfig:
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "DeepSeekConfig":
         source = os.environ if env is None else env
-        api_key = (
-            source.get("OPTIMIST_DEEPSEEK_API_KEY")
-            or source.get("DEEPSEEK_API_KEY")
-            or ""
-        ).strip()
+        api_key = source.get("OPTIMIST_DEEPSEEK_API_KEY", "").strip()
 
+        # Default to DeepSeek's public API. A separately purchased
+        # OpenAI-compatible gateway can be configured explicitly.
         base_url = (
             source.get("OPTIMIST_DEEPSEEK_BASE_URL")
-            or source.get("DEEPSEEK_BASE_URL")
-            or "https://ai.starimg.ru/v1"
+            or "https://api.deepseek.com"
         ).strip().rstrip("/")
         parsed = urlparse(base_url)
         if parsed.scheme not in {"https", "http"} or not parsed.netloc:
             raise ValueError("OPTIMIST_DEEPSEEK_BASE_URL must be an HTTP(S) URL")
 
-        is_official_endpoint = parsed.hostname == "api.deepseek.com"
-        default_chat_model = "deepseek-flash" if is_official_endpoint else "deepseek-v4.1-flash-1214"
-        default_reasoning_model = "deepseek-v4-pro" if is_official_endpoint else "deepseek-v4-pro-0813"
-
         chat_model = (
             source.get("OPTIMIST_DEEPSEEK_CHAT_MODEL")
-            or source.get("NOCTURNE_DEEPSEEK_MODEL")
-            or default_chat_model
+            or "deepseek-flash"
         ).strip()
         reasoning_model = (
             source.get("OPTIMIST_DEEPSEEK_REASONING_MODEL")
-            or source.get("NOCTURNE_DEEPSEEK_REASONING_MODEL")
-            or default_reasoning_model
+            or "deepseek-v4-pro"
         ).strip()
 
         try:
