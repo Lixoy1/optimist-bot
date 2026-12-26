@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 import re
 import time
 from dataclasses import dataclass
@@ -170,4 +171,27 @@ def verify_init_data(
         chat_id=chat_id,
         chat_type=chat_type,
         allows_write_to_pm=fields.get("allows_write_to_pm", "").lower() == "true",
+    )
+
+
+
+def verify_optimist_init_data(
+    raw_init_data: str,
+    *,
+    env: dict[str, str] | None = None,
+    now: int | None = None,
+    max_age_seconds: int = 3600,
+) -> VerifiedMiniAppIdentity:
+    """Verify Mini App data using only Optimist's dedicated Telegram token."""
+    source = os.environ if env is None else env
+    bot_token = source.get("OPTIMIST_TELEGRAM_BOT_TOKEN", "").strip()
+    if not bot_token:
+        raise TelegramInitDataError(
+            "OPTIMIST_TELEGRAM_BOT_TOKEN is not configured"
+        )
+    return verify_init_data(
+        raw_init_data,
+        bot_token,
+        now=now,
+        max_age_seconds=max_age_seconds,
     )
