@@ -199,7 +199,7 @@ def _write_json_atomic(path: Path, payload: Mapping[str, Any]) -> None:
         raise
 
 
-def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository:
+def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository | None:
     """Patch legacy load/save calls to keep SQLite authoritative.
 
     The human-readable JSON file remains an atomic compatibility/export mirror;
@@ -216,12 +216,21 @@ def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository:
     if not database_path.is_absolute():
         database_path = root / database_path
 
-    repository = StateRepository(database_path)
+    try:
+        repository = StateRepository(database_path)
+    except (OSError, sqlite3.Error) as exc:
+        log.error("Optimist SQLite storage unavailable (%s); keeping legacy JSON storage", type(exc).__name__)
+        return None
+
     json_path = Path(app.SETTINGS_FILE).expanduser()
     original_load = app.load_settings
 
     def load_settings_v3() -> None:
-        stored = repository.load()
+        try:
+            stored = repository.load()
+        except Exception as exc:
+            log.error("Optimist SQLite state could not be read (%s); trying JSON mirror", type(exc).__name__)
+            stored = None
         if stored is not None:
             _write_json_atomic(json_path, stored)
             original_load()
@@ -247,9 +256,12 @@ def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository:
 
     def save_settings_v3() -> None:
         payload = serialize_legacy_state(app)
-        # SQLite is committed first. If the JSON mirror fails, the durable
-        # snapshot is still safe and can be restored on the next boot.
-        repository.save(payload)
+        # SQLite is primary. Keep attempting the compatibility mirror if the
+        # database becomes unavailable so the currently running bot can recover.
+        try:
+            repository.save(payload)
+        except Exception as exc:
+            log.error("Optimist SQLite save failed (%s); writing JSON mirror", type(exc).__name__)
         try:
             _write_json_atomic(json_path, payload)
         except OSError:
