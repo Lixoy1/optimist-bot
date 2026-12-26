@@ -1007,8 +1007,16 @@ class SQLiteStore:
             raise ValueError("scope must contain 1-80 characters")
         if limit <= 0:
             return BudgetReservationReport(False, 0, 0, 0, "budget_not_configured")
-        if reserve <= 0 or reserve > limit:
+        if reserve <= 0:
             return BudgetReservationReport(False, 0, 0, limit, "invalid_reservation_size")
+        if reserve > limit:
+            return BudgetReservationReport(
+                False,
+                0,
+                0,
+                limit,
+                "monthly_budget_exceeded",
+            )
         if period > current_time:
             raise ValueError("period_start cannot be in the future")
 
