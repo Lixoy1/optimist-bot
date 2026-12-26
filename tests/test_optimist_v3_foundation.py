@@ -15,6 +15,10 @@ from optimist_v3.personas import (
     resolve_persona_id,
 )
 from optimist_v3.prompt_builder import PromptRequest, build_messages
+from optimist_v3.storage import (
+    LegacyImportError,
+    SQLiteStore,
+)
 from optimist_v3.deepseek_adapter import (
     DeepSeekAdapter,
     DeepSeekConfig,
@@ -350,3 +354,240 @@ def test_deepseek_completion_validates_request_before_network_call():
         else:
             raise AssertionError("Invalid messages must fail before network call")
     assert session.calls == []
+
+
+
+def test_sqlite_import_preserves_legacy_json_and_is_idempotent(tmp_path):
+    import json
+
+    legacy_data = {
+        "chat_settings": {
+            "-100": {
+                "mood": "mafioso",
+                "assistant_memory": [{"text": "old bot reply", "ts": 2}],
+                "unknown_future_setting": {"keep": True},
+            }
+        },
+        "chat_stats": {
+            "-100": {
+                "total_messages": 2,
+                "participants": [7, 8],
+                "messages": [
+                    {"user_id": 7, "user": "A", "text": "first", "ts": 1.0},
+                    {"user_id": 8, "user": "B", "text": "second", "ts": 2.0},
+                ],
+                "daily_messages": {"2026-12-26": 2},
+                "weekly_messages": {"52": 2},
+            }
+        },
+        "chat_stickers": {
+            "-100": [{"file_id": "sticker-1", "emoji": "😂", "set_name": "test_set"}]
+        },
+    }
+    legacy_path = tmp_path / "legacy.json"
+    original_text = json.dumps(legacy_data, ensure_ascii=False)
+    legacy_path.write_text(original_text, encoding="utf-8")
+
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    first = store.import_legacy_json(legacy_path)
+    second = store.import_legacy_json(legacy_path)
+
+    assert first.chat_settings == 1
+    assert first.chat_stats == 1
+    assert first.message_events == 2
+    assert first.sticker_assets == 1
+    assert second.message_events == 2
+    assert store.row_counts()["message_events"] == 2
+    assert store.row_counts()["sticker_assets"] == 1
+    assert store.get_chat_settings(-100)["unknown_future_setting"] == {"keep": True}
+    assert store.get_chat_settings(-100)["assistant_memory"][0]["text"] == "old bot reply"
+    assert store.get_chat_stats(-100)["participants"] == [7, 8]
+    assert [m["text"] for m in store.get_recent_messages(-100)] == ["first", "second"]
+    assert store.get_stickers(-100)[0]["file_id"] == "sticker-1"
+    assert legacy_path.read_text(encoding="utf-8") == original_text
+    assert store.schema_version == 1
+    store.close()
+
+
+def test_sqlite_rejects_malformed_legacy_json_without_creating_defaults(tmp_path):
+    path = tmp_path / "broken.json"
+    path.write_text("{not-json", encoding="utf-8")
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    try:
+        store.import_legacy_json(path)
+    except LegacyImportError:
+        pass
+    else:
+        raise AssertionError("Corrupt legacy JSON must not be silently imported")
+    assert store.row_counts()["chat_settings"] == 0
+    store.close()
+
+
+def test_sqlite_chat_settings_and_stats_round_trip(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store.save_chat_settings(-100, {
+        "mood": "optimist",
+        "nested": {"keep": [1, 2, 3]},
+    })
+    store.save_chat_stats(-100, {
+        "total_messages": 4,
+        "participants": {7, 8},
+        "daily_messages": {"2026-12-26": 4},
+    })
+    assert store.get_chat_settings(-100)["nested"]["keep"] == [1, 2, 3]
+    assert set(store.get_chat_stats(-100)["participants"]) == {7, 8}
+    store.close()
+
+
+def test_sqlite_memory_queries_are_scope_isolated(tmp_path):
+    from optimist_v3.memory_scopes import MemoryAccessContext
+
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store.add_memory_item(scope="group_shared", chat_id=-100, text="group fact")
+    store.add_memory_item(scope="conversation_local", chat_id=-100, text="thread detail")
+    store.add_memory_item(scope="user_private", user_id=7, text="private preference")
+    store.add_memory_item(
+        scope="owner_creative",
+        user_id=7,
+        owner_user_id=7,
+        text="private lyrics",
+    )
+
+    group_context = MemoryAccessContext(
+        chat_id=-100,
+        chat_type="group",
+        user_id=7,
+        owner_user_id=7,
+        allow_owner_creative=True,
+    )
+    group_memory = store.get_authorized_memory(group_context)
+    assert {item.text for item in group_memory} == {"group fact", "thread detail"}
+
+    owner_context = MemoryAccessContext(
+        chat_id=7,
+        chat_type="private",
+        user_id=7,
+        owner_user_id=7,
+        allow_owner_creative=True,
+    )
+    owner_memory = store.get_authorized_memory(owner_context)
+    assert {item.text for item in owner_memory} == {"private preference", "private lyrics"}
+
+    other_user_context = MemoryAccessContext(
+        chat_id=8,
+        chat_type="private",
+        user_id=8,
+        owner_user_id=7,
+        allow_owner_creative=True,
+    )
+    assert store.get_authorized_memory(other_user_context) == ()
+    store.close()
+
+
+def test_sqlite_rejects_invalid_memory_scope_and_owner_mismatch(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    try:
+        store.add_memory_item(scope="group_shared", text="missing chat")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Chat memory must have a chat id")
+
+    try:
+        store.add_memory_item(
+            scope="owner_creative",
+            user_id=8,
+            owner_user_id=7,
+            text="not owner",
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Owner creative memory must belong to the owner")
+    store.close()
+
+
+def test_creative_archive_keeps_original_and_ai_suggestion_separate(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store.add_creative_asset(
+        asset_id="song-1",
+        owner_user_id=7,
+        title="Омут",
+        project="Optimist Noir",
+        kind="song",
+        original_text="Исходный авторский текст",
+        status="draft",
+        tags=["ночь", "романтика"],
+    )
+    store.add_creative_asset(
+        asset_id="song-1-ai-1",
+        owner_user_id=7,
+        title="Омут — вариант строки",
+        kind="lyric_variant",
+        original_text="Предложение AI, не оригинал",
+        asset_role="ai_suggestion",
+        parent_asset_id="song-1",
+    )
+    original = store.get_creative_asset("song-1", owner_user_id=7)
+    suggestion = store.get_creative_asset("song-1-ai-1", owner_user_id=7)
+    assert original["original_text"] == "Исходный авторский текст"
+    assert suggestion["original_text"] == "Предложение AI, не оригинал"
+    assert suggestion["parent_asset_id"] == "song-1"
+    assert store.get_creative_asset("song-1", owner_user_id=8) is None
+    assert len(store.list_creative_assets(owner_user_id=7)) == 2
+    store.close()
+
+
+def test_creative_suggestion_cannot_reference_another_owners_asset(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store.add_creative_asset(
+        asset_id="owner-7-song",
+        owner_user_id=7,
+        title="Original",
+        kind="song",
+        original_text="Text",
+    )
+    try:
+        store.add_creative_asset(
+            asset_id="owner-8-variant",
+            owner_user_id=8,
+            title="Variant",
+            kind="song",
+            original_text="Different text",
+            asset_role="ai_suggestion",
+            parent_asset_id="owner-7-song",
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Creative variants must not cross owner boundaries")
+    store.close()
+
+
+def test_usage_ledger_tracks_token_counts(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store.add_usage_record(
+        scope="owner_private",
+        provider="starimg-deepseek",
+        model="test-model",
+        prompt_tokens=100,
+        completion_tokens=40,
+    )
+    totals = store.usage_totals()
+    assert totals == {
+        "prompt_tokens": 100,
+        "completion_tokens": 40,
+        "total_tokens": 140,
+    }
+    store.close()
+
+
+def test_sqlite_backup_is_readable_and_does_not_replace_live_store(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store.save_chat_settings(-100, {"mood": "noir"})
+    backup_path = store.backup_to(tmp_path / "backup.sqlite3")
+    backup = SQLiteStore(backup_path)
+    assert backup.get_chat_settings(-100) == {"mood": "noir"}
+    assert store.get_chat_settings(-100) == {"mood": "noir"}
+    backup.close()
+    store.close()
