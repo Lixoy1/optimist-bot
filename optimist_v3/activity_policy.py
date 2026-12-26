@@ -9,6 +9,34 @@ from typing import Literal
 ActionType = Literal["reaction", "sticker", "text"]
 
 
+def _safe_float(value, default: float) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def _safe_int(value, default: int) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def _safe_bool(value, default: bool = False) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in {"1", "true", "yes", "on", "да", "вкл"}:
+            return True
+        if normalized in {"0", "false", "no", "off", "нет", "выкл", ""}:
+            return False
+    return default
+
+
 @dataclass(frozen=True, slots=True)
 class ActivitySettings:
     reply_policy: Literal["mention_and_reply", "ambient"] = "mention_and_reply"
@@ -25,9 +53,11 @@ class ActivitySettings:
     max_actions_per_user_hour: int = 1
 
     def normalized(self) -> "ActivitySettings":
-        clamp_rate = lambda value: max(0.0, min(float(value), 1.0))
-        reaction_rate = clamp_rate(self.reaction_rate) if self.reactions_enabled else 0.0
-        sticker_rate = clamp_rate(self.sticker_rate) if self.stickers_enabled else 0.0
+        clamp_rate = lambda value: max(0.0, min(_safe_float(value, 0.0), 1.0))
+        reactions_enabled = _safe_bool(self.reactions_enabled)
+        stickers_enabled = _safe_bool(self.stickers_enabled)
+        reaction_rate = clamp_rate(self.reaction_rate) if reactions_enabled else 0.0
+        sticker_rate = clamp_rate(self.sticker_rate) if stickers_enabled else 0.0
         ambient_text_rate = clamp_rate(self.ambient_text_rate)
         total_rate = reaction_rate + sticker_rate + ambient_text_rate
         if total_rate > 1.0:
@@ -35,19 +65,24 @@ class ActivitySettings:
             sticker_rate /= total_rate
             ambient_text_rate /= total_rate
 
+        reply_policy = (
+            self.reply_policy
+            if self.reply_policy in {"mention_and_reply", "ambient"}
+            else "mention_and_reply"
+        )
         return ActivitySettings(
-            reply_policy=self.reply_policy,
+            reply_policy=reply_policy,
             reaction_rate=reaction_rate,
             sticker_rate=sticker_rate,
             ambient_text_rate=ambient_text_rate,
-            reactions_enabled=self.reactions_enabled,
-            stickers_enabled=self.stickers_enabled,
-            sleep_mode=self.sleep_mode,
-            silence_until=max(0.0, float(self.silence_until)),
-            quiet_until=max(0.0, float(self.quiet_until)),
-            cooldown_seconds=max(0, min(int(self.cooldown_seconds), 3600)),
-            max_actions_per_hour=max(0, min(int(self.max_actions_per_hour), 100)),
-            max_actions_per_user_hour=max(0, min(int(self.max_actions_per_user_hour), 20)),
+            reactions_enabled=reactions_enabled,
+            stickers_enabled=stickers_enabled,
+            sleep_mode=_safe_bool(self.sleep_mode),
+            silence_until=max(0.0, _safe_float(self.silence_until, 0.0)),
+            quiet_until=max(0.0, _safe_float(self.quiet_until, 0.0)),
+            cooldown_seconds=max(0, min(_safe_int(self.cooldown_seconds, 3600), 3600)),
+            max_actions_per_hour=max(0, min(_safe_int(self.max_actions_per_hour, 0), 100)),
+            max_actions_per_user_hour=max(0, min(_safe_int(self.max_actions_per_user_hour, 0), 20)),
         )
 
     @classmethod
@@ -58,21 +93,15 @@ class ActivitySettings:
     @classmethod
     def from_legacy(cls, old: dict) -> "ActivitySettings":
         """Translate old chat settings without changing their saved values."""
-        try:
-            level = max(0.0, min(float(old.get("activity_level", 0.10)), 1.0))
-        except (TypeError, ValueError):
-            level = 0.10
-        try:
-            sticker_rate = max(
-                0.0,
-                min(float(old.get("sticker_chance", 0.05)), 1.0),
-            )
-        except (TypeError, ValueError):
-            sticker_rate = 0.05
+        level = max(0.0, min(_safe_float(old.get("activity_level", 0.10), 0.10), 1.0))
+        sticker_rate = max(
+            0.0,
+            min(_safe_float(old.get("sticker_chance", 0.05), 0.05), 1.0),
+        )
 
-        request_only = bool(old.get("request_only", False))
-        reactions_enabled = bool(old.get("context_reactions", True))
-        stickers_enabled = bool(old.get("stickers_enabled", True))
+        request_only = _safe_bool(old.get("request_only", False))
+        reactions_enabled = _safe_bool(old.get("context_reactions", True), True)
+        stickers_enabled = _safe_bool(old.get("stickers_enabled", True), True)
         return cls(
             reply_policy="mention_and_reply" if request_only else "ambient",
             reaction_rate=level if reactions_enabled else 0.0,
@@ -80,7 +109,7 @@ class ActivitySettings:
             ambient_text_rate=min(level * 0.25, 0.12) if not request_only else 0.0,
             reactions_enabled=reactions_enabled,
             stickers_enabled=stickers_enabled,
-            sleep_mode=bool(old.get("sleep_mode", False)),
+            sleep_mode=_safe_bool(old.get("sleep_mode", False)),
             silence_until=float(old.get("silence_until", 0.0) or 0.0),
             cooldown_seconds=60,
             max_actions_per_hour=3,
