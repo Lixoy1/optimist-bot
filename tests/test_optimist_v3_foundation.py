@@ -19,6 +19,10 @@ from optimist_v3.memory_scopes import (
     MemoryFragment,
     select_authorized_memory,
 )
+from optimist_v3.permissions import (
+    authorize_settings_chat,
+    can_access_owner_creative,
+)
 from optimist_v3.personas import (
     PERSONAS,
     get_persona,
@@ -1428,3 +1432,79 @@ def test_miniapp_auth_reads_only_optimist_specific_telegram_token():
         assert "OPTIMIST_TELEGRAM_BOT_TOKEN" in str(exc)
     else:
         raise AssertionError("Generic Telegram token names must not be used by Optimist")
+
+
+
+class _FakeMemberBot:
+    def __init__(self, status=None, error=None):
+        self.status = status
+        self.error = error
+        self.calls = []
+
+    async def get_chat_member(self, chat_id, user_id):
+        self.calls.append((chat_id, user_id))
+        if self.error:
+            raise self.error
+        return type("Member", (), {"status": self.status})()
+
+
+def _verified_identity(user_id=7):
+    from optimist_v3.telegram_auth import VerifiedMiniAppIdentity
+    return VerifiedMiniAppIdentity(
+        user_id=user_id,
+        auth_date=1700000000,
+        first_name="Test",
+    )
+
+
+def test_settings_access_allows_only_own_private_chat_without_bot_lookup():
+    identity = _verified_identity(7)
+    bot = _FakeMemberBot(status="left")
+    result = asyncio.run(authorize_settings_chat(bot, identity, 7))
+    assert result.allowed is True
+    assert result.chat_scope == "private"
+    assert result.reason == "verified_private_owner"
+    assert bot.calls == []
+
+
+def test_settings_access_rejects_another_users_private_chat():
+    identity = _verified_identity(7)
+    bot = _FakeMemberBot(status="administrator")
+    result = asyncio.run(authorize_settings_chat(bot, identity, 8))
+    assert result.allowed is False
+    assert result.reason == "cannot_manage_another_private_chat"
+    assert bot.calls == []
+
+
+def test_settings_access_requires_telegram_admin_for_group_settings():
+    identity = _verified_identity(7)
+    admin_bot = _FakeMemberBot(status="administrator")
+    creator_bot = _FakeMemberBot(status="creator")
+    member_bot = _FakeMemberBot(status="member")
+
+    admin_result = asyncio.run(authorize_settings_chat(admin_bot, identity, -100))
+    creator_result = asyncio.run(authorize_settings_chat(creator_bot, identity, -200))
+    member_result = asyncio.run(authorize_settings_chat(member_bot, identity, -300))
+
+    assert admin_result.allowed is True
+    assert creator_result.allowed is True
+    assert member_result.allowed is False
+    assert member_result.reason == "group_admin_required"
+    assert admin_bot.calls == [(-100, 7)]
+
+
+def test_settings_access_fails_closed_when_telegram_check_errors():
+    identity = _verified_identity(7)
+    bot = _FakeMemberBot(error=RuntimeError("telegram API unavailable"))
+    result = asyncio.run(authorize_settings_chat(bot, identity, -100))
+    assert result.allowed is False
+    assert result.reason == "telegram_permission_check_failed"
+
+
+def test_owner_creative_access_is_owner_private_only():
+    owner = _verified_identity(7)
+    other_user = _verified_identity(8)
+    assert can_access_owner_creative(owner, owner_user_id=7, chat_id=7)
+    assert not can_access_owner_creative(owner, owner_user_id=7, chat_id=-100)
+    assert not can_access_owner_creative(other_user, owner_user_id=7, chat_id=8)
+    assert not can_access_owner_creative(owner, owner_user_id=0, chat_id=7)
