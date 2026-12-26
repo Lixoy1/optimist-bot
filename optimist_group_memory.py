@@ -29,9 +29,9 @@ GROUP_CONTEXT_MAX_MESSAGES = max(25, int(os.getenv("GROUP_CONTEXT_MAX_MESSAGES",
 GROUP_CONTEXT_MAX_CHARS = max(8000, int(os.getenv("GROUP_CONTEXT_MAX_CHARS", "18000")))
 ASSISTANT_MEMORY_MAX = max(30, int(os.getenv("ASSISTANT_MEMORY_MAX", "160")))
 
-# Qwen 3.6 is the dialogue-oriented Groq replacement for retired Llama 3.3 70B.
-# GPT-OSS 120B is the large quality/reasoning fallback.
-LEGACY_DIALOGUE_MODEL = os.getenv("OPTIMIST_DIALOGUE_MODEL", "qwen/qwen3.6-27b").strip() or "qwen/qwen3.6-27b"
+# Current GPT-OSS models are the no-DeepSeek fallback; v3 routes to DeepSeek
+# when its dedicated Optimist key is configured.
+LEGACY_DIALOGUE_MODEL = os.getenv("OPTIMIST_DIALOGUE_MODEL", "openai/gpt-oss-20b").strip() or "openai/gpt-oss-20b"
 GROUP_GROQ_FALLBACK_MODEL = os.getenv("GROUP_GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b"
 REQUIRE_GROQ_READY = os.getenv("REQUIRE_GROQ_READY", "1").strip().lower() not in {"0", "false", "no", "off"}
 
@@ -71,12 +71,21 @@ def _rolling_history(
     thread_id: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     """Merge turns from one chat/topic only, including Optimist's own replies."""
-    humans = app.get_recent_messages(
-        chat_id,
-        limit=GROUP_CONTEXT_MAX_MESSAGES * 4,
-        thread_id=thread_id,
-        exact_thread=True,
-    )
+    try:
+        humans = app.get_recent_messages(
+            chat_id,
+            limit=GROUP_CONTEXT_MAX_MESSAGES * 4,
+            thread_id=thread_id,
+            exact_thread=True,
+        )
+    except TypeError:
+        # Compatibility with legacy test doubles or older app adapters.
+        humans = app.get_recent_messages(
+            chat_id,
+            limit=GROUP_CONTEXT_MAX_MESSAGES * 4,
+        )
+        if thread_id is not None:
+            humans = [item for item in humans if item.get("thread_id") == thread_id]
     if humans:
         # The current message is stored before inference and sent separately.
         humans = humans[:-1]
