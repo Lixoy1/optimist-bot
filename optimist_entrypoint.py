@@ -30,6 +30,7 @@ import optimist_hotfixes as hotfixes
 import optimist_ai_runtime as ai_runtime
 import optimist_group_memory as group_memory
 from optimist_v3.runtime import install_v3
+from optimist_v3.storage import install_state_storage, run_backup_loop
 
 
 # v3 is installed from main(), not at module import time. This keeps imports
@@ -145,7 +146,8 @@ async def cmd_status(message: types.Message):
         f"🧠 В памяти для summary: <b>{len(stats.get('messages', []))}</b>\n"
         f"🤖 Ответов бота в памяти: <b>{len(app.chat_settings[cid].get('assistant_memory', []))}</b>\n"
         f"🏠 Известных чатов: <b>{len(app.chat_settings)}</b>\n"
-        f"💾 Storage: <code>{html.escape(app.SETTINGS_FILE)}</code> ({storage_kb:.1f} KB)\n"
+        f"💾 JSON mirror: <code>{html.escape(app.SETTINGS_FILE)}</code> ({storage_kb:.1f} KB)\n"
+        f"🗄 SQLite state: <code>{html.escape(str(getattr(app, 'OPTIMIST_V3_DB_PATH', 'not installed')))}</code>\n"
         f"🕒 Сейчас: <b>{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</b>"
     )
     await message.reply(text)
@@ -311,16 +313,33 @@ async def production_startup():
 
 async def main():
     global optimist_v3_runtime
+    # Install persistence before app.on_startup() calls load_settings().
+    state_repository = install_state_storage(app, DATA_DIR)
     # Install after imports and before startup readiness checks.
     optimist_v3_runtime = install_v3(app, group_memory)
+
     # All extension handlers must be registered before the original router,
     # because the original module ends with a catch-all message handler.
     app.dp.include_router(extension_router)
     app.dp.include_router(features.feature_router)
     app.dp.include_router(app.router)
     await production_startup()
+
+    # Take a consistent first backup after loading/migrating legacy state,
+    # then keep one daily snapshot without blocking Telegram updates.
+    backup_dir = os.path.join(DATA_DIR, "backups")
+    try:
+        backup = await asyncio.to_thread(state_repository.backup, backup_dir)
+        app.logger.info("💾 Initial Optimist backup: %s", backup.name)
+    except Exception as exc:
+        app.logger.error("Initial Optimist backup failed: %s", type(exc).__name__)
+    asyncio.create_task(run_backup_loop(state_repository, backup_dir, app.logger))
+
     threading.Thread(target=app.start_http_server, daemon=True).start()
-    await app.dp.start_polling(app.bot, drop_pending_updates=True)
+    try:
+        await app.dp.start_polling(app.bot, drop_pending_updates=True)
+    finally:
+        state_repository.close()
 
 
 if __name__ == "__main__":
