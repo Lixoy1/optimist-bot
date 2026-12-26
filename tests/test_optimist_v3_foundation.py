@@ -882,3 +882,76 @@ def test_activity_probabilities_are_normalized_when_sum_exceeds_one():
     assert abs(
         settings.reaction_rate + settings.sticker_rate + settings.ambient_text_rate - 1.0
     ) < 1e-9
+
+
+
+def test_new_chat_settings_get_independent_nested_horoscope_cache():
+    legacy_app.chat_settings.clear()
+    first = legacy_app.chat_settings["-100"]
+    first["horoscope_cache"]["user:7"] = "private for first group"
+    second = legacy_app.chat_settings["-200"]
+    assert second["horoscope_cache"] == {}
+    assert first["horoscope_cache"] is not second["horoscope_cache"]
+
+
+def test_legacy_settings_merge_does_not_share_nested_horoscope_cache(tmp_path, monkeypatch):
+    legacy_app.chat_settings.clear()
+    legacy_app.chat_stats.clear()
+    legacy_app.chat_stickers.clear()
+    source = tmp_path / "legacy-settings.json"
+    source.write_text(json.dumps({
+        "chat_settings": {
+            "-100": {"mood": "optimist"},
+            "-200": {"mood": "pessimist"},
+        },
+        "chat_stats": {},
+        "chat_stickers": {},
+    }), encoding="utf-8")
+    monkeypatch.setattr(legacy_app, "SETTINGS_FILE", str(source))
+    legacy_app.load_settings()
+    first = legacy_app.chat_settings["-100"]
+    second = legacy_app.chat_settings["-200"]
+    assert first["horoscope_cache"] == {}
+    assert second["horoscope_cache"] == {}
+    assert first["horoscope_cache"] is not second["horoscope_cache"]
+
+
+def test_general_horoscope_cache_is_per_user_but_sign_cache_is_shared(monkeypatch):
+    legacy_app.chat_settings.clear()
+    calls = []
+
+    async def fake_ask_llm(system, prompt, max_tokens, temperature):
+        calls.append(prompt)
+        return f"horoscope-{len(calls)}"
+
+    monkeypatch.setattr(legacy_app, "ask_llm", fake_ask_llm)
+    monkeypatch.setattr(legacy_app, "save_settings", lambda: None)
+
+    import asyncio
+
+    first = asyncio.run(legacy_app.generate_horoscope(
+        -100, "Алекс", user_id=7
+    ))
+    second = asyncio.run(legacy_app.generate_horoscope(
+        -100, "Лена", user_id=8
+    ))
+    first_again = asyncio.run(legacy_app.generate_horoscope(
+        -100, "Алекс", user_id=7
+    ))
+    sign_one = asyncio.run(legacy_app.generate_horoscope(
+        -100, "Алекс", sign="Овен", user_id=7
+    ))
+    sign_two = asyncio.run(legacy_app.generate_horoscope(
+        -100, "Лена", sign="Овен", user_id=8
+    ))
+
+    assert first == "horoscope-1"
+    assert second == "horoscope-2"
+    assert first_again == first
+    assert sign_one == "horoscope-3"
+    assert sign_two == sign_one
+    assert len(calls) == 3
+    cache = legacy_app.chat_settings["-100"]["horoscope_cache"]
+    assert "user:7" in cache
+    assert "user:8" in cache
+    assert "sign:овен" in cache
