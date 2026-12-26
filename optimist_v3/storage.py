@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import os
 import sqlite3
 import threading
 import time
@@ -66,8 +67,10 @@ class SQLiteStore:
         owner_user_id: int | None = None,
     ):
         self.path = Path(path).expanduser().resolve()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
         self.owner_user_id = int(owner_user_id) if owner_user_id is not None else None
+        if self.owner_user_id is not None and self.owner_user_id <= 0:
+            raise ValueError("owner_user_id must be a positive Telegram user ID")
         self._lock = threading.RLock()
         try:
             self._connection = sqlite3.connect(
@@ -81,13 +84,32 @@ class SQLiteStore:
             self._connection.execute("PRAGMA synchronous=FULL")
             self._connection.execute("PRAGMA foreign_keys=ON")
             self._connection.execute("PRAGMA busy_timeout=15000")
+            self._secure_database_files()
             self._create_schema()
         except sqlite3.Error as exc:
             raise StorageError(f"Could not initialize SQLite storage: {type(exc).__name__}") from exc
 
+    def _secure_database_files(self) -> None:
+        """Restrict the database and SQLite sidecar files to the service user."""
+        for candidate in (
+            self.path,
+            Path(str(self.path) + "-wal"),
+            Path(str(self.path) + "-shm"),
+        ):
+            try:
+                if candidate.exists():
+                    os.chmod(candidate, 0o600)
+            except OSError as exc:
+                raise StorageError(
+                    f"Could not secure SQLite file permissions: {type(exc).__name__}"
+                ) from exc
+
     def close(self) -> None:
         with self._lock:
-            self._connection.close()
+            try:
+                self._connection.close()
+            finally:
+                self._secure_database_files()
 
     @contextmanager
     def _transaction(self) -> Iterator[sqlite3.Connection]:
@@ -647,6 +669,8 @@ class SQLiteStore:
         chat_id: int | str | None = None,
         source: str = "",
         actor_user_id: int | None = None,
+        actor_chat_id: int | str | None = None,
+        actor_chat_type: str | None = None,
     ) -> int:
         normalized_text = (text or "").strip()
         if scope not in _ALLOWED_MEMORY_SCOPES:
@@ -655,18 +679,32 @@ class SQLiteStore:
             raise ValueError("Memory text must not be empty")
         if scope in {"conversation_local", "group_shared"} and chat_id is None:
             raise ValueError("Chat-scoped memory requires chat_id")
-        if scope == "user_private" and user_id is None:
-            raise ValueError("User-private memory requires user_id")
-        if scope == "user_private" and actor_user_id != user_id:
-            raise ValueError("User-private memory can only be written by that user")
+        if scope in {"conversation_local", "group_shared"}:
+            if actor_chat_id is None or str(actor_chat_id) != str(chat_id):
+                raise ValueError("Chat memory must be written from the same verified chat")
+        if scope == "group_shared" and actor_chat_type not in {"group", "supergroup"}:
+            raise ValueError("Group-shared memory requires a verified group context")
+        if scope == "user_private":
+            if user_id is None:
+                raise ValueError("User-private memory requires user_id")
+            if (
+                actor_user_id != user_id
+                or actor_chat_type != "private"
+                or actor_chat_id is None
+                or str(actor_chat_id) != str(user_id)
+            ):
+                raise ValueError("User-private memory can only be written by that user in their private chat")
         if scope == "owner_creative":
             if (
                 self.owner_user_id is None
                 or owner_user_id != self.owner_user_id
                 or user_id != self.owner_user_id
                 or actor_user_id != self.owner_user_id
+                or actor_chat_type != "private"
+                or actor_chat_id is None
+                or str(actor_chat_id) != str(self.owner_user_id)
             ):
-                raise ValueError("Owner creative memory can only be written by the configured owner")
+                raise ValueError("Owner creative memory can only be written by the configured owner in private chat")
 
         now = time.time()
         with self._transaction() as connection:
@@ -970,4 +1008,10 @@ class SQLiteStore:
                     backup_connection.close()
         except sqlite3.Error as exc:
             raise StorageError(f"Database backup failed: {type(exc).__name__}") from exc
+        try:
+            os.chmod(target, 0o600)
+        except OSError as exc:
+            raise StorageError(
+                f"Could not secure backup permissions: {type(exc).__name__}"
+            ) from exc
         return target
