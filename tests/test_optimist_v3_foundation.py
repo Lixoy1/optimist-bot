@@ -1054,7 +1054,7 @@ def _signed_telegram_init_data(fields, token="123456789:OPTIMIST_TEST_TOKEN"):
     import hmac
     from urllib.parse import urlencode
 
-    data_check_string = "\\n".join(
+    data_check_string = "\n".join(
         f"{key}={value}" for key, value in sorted(fields.items())
     )
     secret_key = hmac.new(
