@@ -1,5 +1,9 @@
 import json
+import os
 
+os.environ.setdefault("TG_TOKEN", "123456789:" + "A" * 35)
+
+from optimist_bot_complete_final import is_silence_command
 from optimist_v3.memory_scopes import (
     MemoryAccessContext,
     MemoryFragment,
@@ -178,3 +182,13 @@ def test_pyramid_and_mafia_task_contracts_are_explicit():
     )
     assert "не обещай доход" in pyramid[0]["content"].lower()
     assert "не придумывай состояние партии" in mafia[0]["content"].lower()
+
+
+
+def test_silence_parser_requires_an_explicit_command():
+    assert is_silence_command("тихо")
+    assert is_silence_command("Оптимист, помолчи на 15 минут")
+    assert is_silence_command("молчи 30")
+    assert not is_silence_command("почему все молчат?")
+    assert not is_silence_command("в комнате тихо")
+    assert not is_silence_command("мне нравится тихая музыка")
