@@ -26,11 +26,20 @@ class ActivitySettings:
 
     def normalized(self) -> "ActivitySettings":
         clamp_rate = lambda value: max(0.0, min(float(value), 1.0))
+        reaction_rate = clamp_rate(self.reaction_rate) if self.reactions_enabled else 0.0
+        sticker_rate = clamp_rate(self.sticker_rate) if self.stickers_enabled else 0.0
+        ambient_text_rate = clamp_rate(self.ambient_text_rate)
+        total_rate = reaction_rate + sticker_rate + ambient_text_rate
+        if total_rate > 1.0:
+            reaction_rate /= total_rate
+            sticker_rate /= total_rate
+            ambient_text_rate /= total_rate
+
         return ActivitySettings(
             reply_policy=self.reply_policy,
-            reaction_rate=clamp_rate(self.reaction_rate) if self.reactions_enabled else 0.0,
-            sticker_rate=clamp_rate(self.sticker_rate) if self.stickers_enabled else 0.0,
-            ambient_text_rate=clamp_rate(self.ambient_text_rate),
+            reaction_rate=reaction_rate,
+            sticker_rate=sticker_rate,
+            ambient_text_rate=ambient_text_rate,
             reactions_enabled=self.reactions_enabled,
             stickers_enabled=self.stickers_enabled,
             sleep_mode=self.sleep_mode,
