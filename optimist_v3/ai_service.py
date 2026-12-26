@@ -10,6 +10,7 @@ from .deepseek_adapter import (
     ProviderRequestError,
 )
 from .prompt_builder import PromptRequest, build_messages
+from .personas import get_persona
 from .token_budget import TokenBudgetDecision, TokenBudgetGuard
 from .storage import StorageError
 
@@ -96,7 +97,7 @@ class OptimistAIService:
         selected_temperature = (
             float(temperature)
             if temperature is not None
-            else 0.72
+            else get_persona(request.persona_id).temperature
         )
 
         try:
