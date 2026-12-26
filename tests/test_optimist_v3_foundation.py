@@ -40,6 +40,11 @@ from optimist_v3.telegram_auth import (
     verify_init_data,
     verify_optimist_init_data,
 )
+from optimist_v3.token_budget import (
+    TokenBudgetConfig,
+    TokenBudgetGuard,
+    utc_month_start_timestamp,
+)
 from optimist_v3.storage import (
     LegacyImportError,
     SQLiteStore,
@@ -1508,3 +1513,181 @@ def test_owner_creative_access_is_owner_private_only():
     assert not can_access_owner_creative(owner, owner_user_id=7, chat_id=-100)
     assert not can_access_owner_creative(other_user, owner_user_id=7, chat_id=8)
     assert not can_access_owner_creative(owner, owner_user_id=0, chat_id=7)
+
+
+
+def test_token_budget_config_reads_only_optimist_monthly_limit():
+    config = TokenBudgetConfig.from_env({
+        "OPENAI_MONTHLY_LIMIT": "999999",
+        "DEEPSEEK_MONTHLY_LIMIT": "888888",
+    })
+    assert config.monthly_token_limit == 0
+
+    configured = TokenBudgetConfig.from_env({
+        "OPTIMIST_AI_MONTHLY_TOKEN_BUDGET": "3000000",
+        "OPTIMIST_AI_BUDGET_WARNING_RATIO": "0.85",
+        "OPTIMIST_AI_RESERVATION_TTL_SECONDS": "900",
+    })
+    assert configured.monthly_token_limit == 3_000_000
+    assert configured.warning_ratio == 0.85
+    assert configured.reservation_ttl_seconds == 900
+
+
+def test_token_budget_fails_closed_when_no_monthly_limit_is_configured(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    guard = TokenBudgetGuard(store, TokenBudgetConfig.from_env({}))
+    decision = guard.reserve(
+        request_id="no-budget",
+        estimated_input_tokens=100,
+        max_output_tokens=200,
+        now=1700000000,
+    )
+    assert decision.allowed is False
+    assert decision.reason == "budget_not_configured"
+    assert store.row_counts()["usage_reservations"] == 0
+    store.close()
+
+
+def test_token_budget_reserves_atomically_and_settles_actual_usage(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    guard = TokenBudgetGuard(
+        store,
+        TokenBudgetConfig(monthly_token_limit=1000, warning_ratio=0.8),
+    )
+    first = guard.reserve(
+        request_id="request-1",
+        estimated_input_tokens=500,
+        max_output_tokens=300,
+        now=1700000000,
+    )
+    duplicate = guard.reserve(
+        request_id="request-1",
+        estimated_input_tokens=500,
+        max_output_tokens=300,
+        now=1700000001,
+    )
+    second = guard.reserve(
+        request_id="request-2",
+        estimated_input_tokens=250,
+        max_output_tokens=100,
+        now=1700000002,
+    )
+
+    assert first.allowed is True
+    assert first.reserved_tokens == 800
+    assert first.warning is True
+    assert duplicate.allowed is True
+    assert duplicate.reason == "already_reserved"
+    assert duplicate.reserved_tokens == 800
+    assert second.allowed is False
+    assert second.reason == "monthly_budget_exceeded"
+
+    usage_id = guard.settle(
+        request_id="request-1",
+        provider="starimg-deepseek",
+        model="verified-model",
+        prompt_tokens=420,
+        completion_tokens=160,
+        user_id=7,
+        chat_id=7,
+        created_at=1700000010,
+    )
+    usage_id_repeat = guard.settle(
+        request_id="request-1",
+        provider="starimg-deepseek",
+        model="verified-model",
+        prompt_tokens=420,
+        completion_tokens=160,
+        user_id=7,
+        chat_id=7,
+        created_at=1700000011,
+    )
+    assert usage_id == usage_id_repeat
+    assert store.row_counts()["usage_ledger"] == 1
+    assert store.row_counts()["usage_reservations"] == 0
+    assert store.usage_totals(
+        since_ts=utc_month_start_timestamp(1700000010),
+        scope="optimist",
+    )["total_tokens"] == 580
+    store.close()
+
+
+def test_token_budget_release_frees_reserved_capacity(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    guard = TokenBudgetGuard(
+        store,
+        TokenBudgetConfig(monthly_token_limit=1000),
+    )
+    first = guard.reserve(
+        request_id="release-me",
+        estimated_input_tokens=600,
+        max_output_tokens=300,
+        now=1700000000,
+    )
+    assert first.allowed
+    assert guard.release("release-me") is True
+    next_request = guard.reserve(
+        request_id="next-request",
+        estimated_input_tokens=600,
+        max_output_tokens=300,
+        now=1700000001,
+    )
+    assert next_request.allowed
+    store.close()
+
+
+def test_token_budget_serializes_reservations_across_sqlite_connections(tmp_path):
+    database = tmp_path / "shared.sqlite3"
+    first_store = SQLiteStore(database)
+    second_store = SQLiteStore(database)
+    first_guard = TokenBudgetGuard(
+        first_store,
+        TokenBudgetConfig(monthly_token_limit=1000),
+    )
+    second_guard = TokenBudgetGuard(
+        second_store,
+        TokenBudgetConfig(monthly_token_limit=1000),
+    )
+    first = first_guard.reserve(
+        request_id="worker-1",
+        estimated_input_tokens=600,
+        max_output_tokens=200,
+        now=1700000000,
+    )
+    second = second_guard.reserve(
+        request_id="worker-2",
+        estimated_input_tokens=300,
+        max_output_tokens=200,
+        now=1700000001,
+    )
+    assert first.allowed is True
+    assert second.allowed is False
+    assert second.reason == "monthly_budget_exceeded"
+    first_store.close()
+    second_store.close()
+
+
+def test_token_budget_expired_reservations_are_released(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    first = store.reserve_usage(
+        request_id="expired",
+        scope="optimist",
+        monthly_limit=1000,
+        reserve_tokens=900,
+        period_start=0,
+        now=100,
+        expires_after_seconds=30,
+    )
+    second = store.reserve_usage(
+        request_id="fresh",
+        scope="optimist",
+        monthly_limit=1000,
+        reserve_tokens=900,
+        period_start=0,
+        now=131,
+        expires_after_seconds=30,
+    )
+    assert first.allowed
+    assert second.allowed
+    assert second.reserved_tokens == 900
+    store.close()
