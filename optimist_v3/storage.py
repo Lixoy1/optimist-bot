@@ -743,9 +743,9 @@ class SQLiteStore:
         self,
         asset_id: str,
         *,
-        owner_user_id: int,
+        actor_user_id: int,
     ) -> dict[str, Any] | None:
-        if self.owner_user_id is None or int(owner_user_id) != self.owner_user_id:
+        if self.owner_user_id is None or int(actor_user_id) != self.owner_user_id:
             return None
         with self._lock:
             row = self._connection.execute(
@@ -761,10 +761,10 @@ class SQLiteStore:
     def list_creative_assets(
         self,
         *,
-        owner_user_id: int,
+        actor_user_id: int,
         limit: int = 100,
     ) -> list[dict[str, Any]]:
-        if self.owner_user_id is None or int(owner_user_id) != self.owner_user_id:
+        if self.owner_user_id is None or int(actor_user_id) != self.owner_user_id:
             return []
         with self._lock:
             rows = self._connection.execute(
