@@ -6,6 +6,7 @@ Legacy JSON imports are non-destructive and can be repeated safely.
 from __future__ import annotations
 
 import json
+import hashlib
 import sqlite3
 import threading
 import time
@@ -108,6 +109,14 @@ class SQLiteStore:
             CREATE TABLE IF NOT EXISTS schema_meta (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS legacy_imports (
+                source_path TEXT PRIMARY KEY,
+                sha256 TEXT NOT NULL,
+                report_json TEXT NOT NULL,
+                imported_at REAL NOT NULL
             )
             """,
             """
@@ -393,11 +402,22 @@ class SQLiteStore:
         messages = [_json_load(row["payload_json"], fallback={}) for row in rows]
         return [item for item in reversed(messages) if isinstance(item, dict)]
 
-    def import_legacy_json(self, path: str | Path) -> MigrationReport:
-        """Import old bot_settings_complete_final.json without changing the source."""
-        source_path = Path(path)
+    def import_legacy_json(
+        self,
+        path: str | Path,
+        *,
+        replace_existing: bool = False,
+    ) -> MigrationReport:
+        """Import old JSON without changing it or overwriting newer DB state.
+
+        Re-importing the same file hash is a no-op. A changed source file is
+        rejected after an earlier import unless replace_existing=True is
+        explicitly supplied from a reviewed migration procedure.
+        """
+        source_path = Path(path).expanduser().resolve()
         try:
             raw = source_path.read_text(encoding="utf-8")
+            source_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()
             data = json.loads(raw)
         except FileNotFoundError as exc:
             raise LegacyImportError("Legacy settings file does not exist") from exc
@@ -421,6 +441,48 @@ class SQLiteStore:
 
         try:
             with self._transaction() as connection:
+                previous_import = connection.execute(
+                    """
+                    SELECT sha256, report_json
+                    FROM legacy_imports
+                    WHERE source_path=?
+                    """,
+                    (str(source_path),),
+                ).fetchone()
+
+                if previous_import is not None:
+                    if previous_import["sha256"] == source_hash:
+                        saved_report = _json_load(previous_import["report_json"], fallback={})
+                        if isinstance(saved_report, dict):
+                            return MigrationReport(
+                                chat_settings=int(saved_report.get("chat_settings", 0)),
+                                chat_stats=int(saved_report.get("chat_stats", 0)),
+                                message_events=int(saved_report.get("message_events", 0)),
+                                sticker_assets=int(saved_report.get("sticker_assets", 0)),
+                            )
+                        raise LegacyImportError("Stored migration report is invalid")
+                    if not replace_existing:
+                        raise LegacyImportError(
+                            "Legacy source changed after a previous import; "
+                            "use a fresh database or explicitly review replace_existing=True"
+                        )
+                else:
+                    existing_rows = 0
+                    for table in (
+                        "chat_settings",
+                        "chat_stats",
+                        "message_events",
+                        "sticker_assets",
+                    ):
+                        row = connection.execute(
+                            f"SELECT COUNT(*) AS count FROM {table}"
+                        ).fetchone()
+                        existing_rows += int(row["count"])
+                    if existing_rows and not replace_existing:
+                        raise LegacyImportError(
+                            "Target database is not empty; refusing to overwrite existing data"
+                        )
+
                 for chat_id, item in settings.items():
                     if not isinstance(item, dict):
                         raise LegacyImportError("A chat_settings entry is not an object")
@@ -512,6 +574,29 @@ class SQLiteStore:
                             ),
                         )
                         sticker_count += 1
+
+                report_payload = {
+                    "chat_settings": len(settings),
+                    "chat_stats": len(stats),
+                    "message_events": message_count,
+                    "sticker_assets": sticker_count,
+                }
+                connection.execute(
+                    """
+                    INSERT INTO legacy_imports(source_path, sha256, report_json, imported_at)
+                    VALUES(?, ?, ?, ?)
+                    ON CONFLICT(source_path) DO UPDATE SET
+                        sha256=excluded.sha256,
+                        report_json=excluded.report_json,
+                        imported_at=excluded.imported_at
+                    """,
+                    (
+                        str(source_path),
+                        source_hash,
+                        _json_dump(report_payload),
+                        now,
+                    ),
+                )
         except LegacyImportError:
             raise
         except (sqlite3.Error, StorageError) as exc:
