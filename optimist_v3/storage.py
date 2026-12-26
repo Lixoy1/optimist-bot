@@ -42,6 +42,15 @@ class MigrationReport:
     sticker_assets: int
 
 
+@dataclass(frozen=True, slots=True)
+class BudgetReservationReport:
+    allowed: bool
+    used_tokens: int
+    reserved_tokens: int
+    remaining_tokens: int
+    reason: str
+
+
 def _json_dump(value: Any) -> str:
     try:
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
@@ -250,6 +259,25 @@ class SQLiteStore:
                 status TEXT NOT NULL DEFAULT 'unknown',
                 request_id TEXT
             )
+            """,
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_usage_ledger_request_id
+            ON usage_ledger(request_id)
+            WHERE request_id IS NOT NULL
+            """,
+            """
+            CREATE TABLE IF NOT EXISTS usage_reservations (
+                request_id TEXT PRIMARY KEY,
+                scope TEXT NOT NULL,
+                period_start REAL NOT NULL,
+                reserved_tokens INTEGER NOT NULL,
+                created_at REAL NOT NULL,
+                expires_at REAL NOT NULL
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_usage_reservations_period
+            ON usage_reservations(scope, period_start, expires_at)
             """,
         )
         with self._transaction() as connection:
@@ -953,19 +981,232 @@ class SQLiteStore:
             )
             return int(cursor.lastrowid)
 
-    def usage_totals(self, *, since_ts: float = 0.0) -> dict[str, int]:
-        with self._lock:
-            row = self._connection.execute(
+    def reserve_usage(
+        self,
+        *,
+        request_id: str,
+        scope: str,
+        monthly_limit: int,
+        reserve_tokens: int,
+        period_start: float,
+        now: float | None = None,
+        expires_after_seconds: int = 600,
+    ) -> BudgetReservationReport:
+        """Atomically reserve a request's maximum token budget before API spend."""
+        request_id = str(request_id).strip()
+        scope = str(scope).strip()
+        limit = int(monthly_limit)
+        reserve = int(reserve_tokens)
+        current_time = time.time() if now is None else float(now)
+        period = float(period_start)
+        ttl = max(30, min(int(expires_after_seconds), 86400))
+
+        if not request_id or len(request_id) > 120:
+            raise ValueError("request_id must contain 1-120 characters")
+        if not scope or len(scope) > 80:
+            raise ValueError("scope must contain 1-80 characters")
+        if limit <= 0:
+            return BudgetReservationReport(False, 0, 0, 0, "budget_not_configured")
+        if reserve <= 0 or reserve > limit:
+            return BudgetReservationReport(False, 0, 0, limit, "invalid_reservation_size")
+        if period > current_time:
+            raise ValueError("period_start cannot be in the future")
+
+        with self._transaction() as connection:
+            connection.execute(
+                "DELETE FROM usage_reservations WHERE expires_at<=?",
+                (current_time,),
+            )
+            existing = connection.execute(
                 """
-                SELECT
-                    COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
-                    COALESCE(SUM(completion_tokens), 0) AS completion_tokens,
-                    COALESCE(SUM(total_tokens), 0) AS total_tokens
-                FROM usage_ledger
-                WHERE created_at>=?
+                SELECT scope, period_start, reserved_tokens
+                FROM usage_reservations
+                WHERE request_id=?
                 """,
-                (float(since_ts),),
+                (request_id,),
             ).fetchone()
+            if existing is not None:
+                if (
+                    existing["scope"] != scope
+                    or float(existing["period_start"]) != period
+                    or int(existing["reserved_tokens"]) != reserve
+                ):
+                    raise ValueError("request_id is already reserved with different parameters")
+                used_row = connection.execute(
+                    """
+                    SELECT COALESCE(SUM(total_tokens), 0) AS used
+                    FROM usage_ledger
+                    WHERE scope=? AND created_at>=?
+                    """,
+                    (scope, period),
+                ).fetchone()
+                reserved_row = connection.execute(
+                    """
+                    SELECT COALESCE(SUM(reserved_tokens), 0) AS reserved
+                    FROM usage_reservations
+                    WHERE scope=? AND period_start=? AND expires_at>?
+                    """,
+                    (scope, period, current_time),
+                ).fetchone()
+                used = int(used_row["used"])
+                reserved_total = int(reserved_row["reserved"])
+                return BudgetReservationReport(
+                    True,
+                    used,
+                    reserved_total,
+                    max(0, limit - used - reserved_total),
+                    "already_reserved",
+                )
+
+            used_row = connection.execute(
+                """
+                SELECT COALESCE(SUM(total_tokens), 0) AS used
+                FROM usage_ledger
+                WHERE scope=? AND created_at>=?
+                """,
+                (scope, period),
+            ).fetchone()
+            reserved_row = connection.execute(
+                """
+                SELECT COALESCE(SUM(reserved_tokens), 0) AS reserved
+                FROM usage_reservations
+                WHERE scope=? AND period_start=? AND expires_at>?
+                """,
+                (scope, period, current_time),
+            ).fetchone()
+            used = int(used_row["used"])
+            reserved_total = int(reserved_row["reserved"])
+            if used + reserved_total + reserve > limit:
+                return BudgetReservationReport(
+                    False,
+                    used,
+                    reserved_total,
+                    max(0, limit - used - reserved_total),
+                    "monthly_budget_exceeded",
+                )
+
+            connection.execute(
+                """
+                INSERT INTO usage_reservations(
+                    request_id, scope, period_start, reserved_tokens, created_at, expires_at
+                ) VALUES(?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    request_id,
+                    scope,
+                    period,
+                    reserve,
+                    current_time,
+                    current_time + ttl,
+                ),
+            )
+            return BudgetReservationReport(
+                True,
+                used,
+                reserved_total + reserve,
+                max(0, limit - used - reserved_total - reserve),
+                "reserved",
+            )
+
+    def release_usage_reservation(self, request_id: str) -> bool:
+        with self._transaction() as connection:
+            cursor = connection.execute(
+                "DELETE FROM usage_reservations WHERE request_id=?",
+                (str(request_id),),
+            )
+            return cursor.rowcount > 0
+
+    def record_reserved_usage(
+        self,
+        *,
+        request_id: str,
+        provider: str,
+        model: str,
+        prompt_tokens: int = 0,
+        completion_tokens: int = 0,
+        total_tokens: int | None = None,
+        user_id: int | None = None,
+        chat_id: int | str | None = None,
+        status: str = "ok",
+        created_at: float | None = None,
+    ) -> int:
+        """Finalize one reservation and record actual usage in the same transaction."""
+        request_id = str(request_id).strip()
+        prompt_count = max(0, int(prompt_tokens))
+        completion_count = max(0, int(completion_tokens))
+        total_count = (
+            max(0, int(total_tokens))
+            if total_tokens is not None
+            else prompt_count + completion_count
+        )
+        timestamp = time.time() if created_at is None else float(created_at)
+
+        with self._transaction() as connection:
+            existing = connection.execute(
+                "SELECT id FROM usage_ledger WHERE request_id=?",
+                (request_id,),
+            ).fetchone()
+            if existing is not None:
+                connection.execute(
+                    "DELETE FROM usage_reservations WHERE request_id=?",
+                    (request_id,),
+                )
+                return int(existing["id"])
+
+            reservation = connection.execute(
+                "SELECT scope FROM usage_reservations WHERE request_id=?",
+                (request_id,),
+            ).fetchone()
+            if reservation is None:
+                raise StorageError("No active token budget reservation for this request")
+
+            cursor = connection.execute(
+                """
+                INSERT INTO usage_ledger(
+                    created_at, scope, user_id, chat_id, provider, model,
+                    prompt_tokens, completion_tokens, total_tokens, status, request_id
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    timestamp,
+                    reservation["scope"],
+                    int(user_id) if user_id is not None else None,
+                    str(chat_id) if chat_id is not None else None,
+                    str(provider)[:80],
+                    str(model)[:160],
+                    prompt_count,
+                    completion_count,
+                    total_count,
+                    str(status)[:40],
+                    request_id,
+                ),
+            )
+            connection.execute(
+                "DELETE FROM usage_reservations WHERE request_id=?",
+                (request_id,),
+            )
+            return int(cursor.lastrowid)
+
+    def usage_totals(
+        self,
+        *,
+        since_ts: float = 0.0,
+        scope: str | None = None,
+    ) -> dict[str, int]:
+        query = """
+            SELECT
+                COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
+                COALESCE(SUM(completion_tokens), 0) AS completion_tokens,
+                COALESCE(SUM(total_tokens), 0) AS total_tokens
+            FROM usage_ledger
+            WHERE created_at>=?
+        """
+        params: tuple[Any, ...] = (float(since_ts),)
+        if scope is not None:
+            query += " AND scope=?"
+            params += (str(scope),)
+        with self._lock:
+            row = self._connection.execute(query, params).fetchone()
         return {
             "prompt_tokens": int(row["prompt_tokens"]),
             "completion_tokens": int(row["completion_tokens"]),
@@ -983,6 +1224,7 @@ class SQLiteStore:
             "creative_assets",
             "scheduled_jobs",
             "usage_ledger",
+            "usage_reservations",
         )
         with self._lock:
             result = {}
