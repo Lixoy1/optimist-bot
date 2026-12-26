@@ -6,6 +6,14 @@ os.environ.setdefault("TG_TOKEN", "123456789:" + "A" * 35)
 
 import optimist_bot_complete_final as legacy_app
 from optimist_bot_complete_final import is_silence_command
+from optimist_v3.feature_registry import (
+    FEATURES,
+    FeatureAccess,
+    command_catalog,
+    is_feature_available,
+    menu_categories,
+    visible_features,
+)
 from optimist_v3.memory_scopes import (
     MemoryAccessContext,
     MemoryFragment,
@@ -1171,3 +1179,69 @@ def test_telegram_init_data_rejects_missing_or_malformed_authentication():
             pass
         else:
             raise AssertionError("Malformed initData must be rejected")
+
+
+
+def test_feature_registry_preserves_old_commands_and_has_one_source():
+    access = FeatureAccess(chat_type="group", is_group_admin=True)
+    commands = {item["command"] for item in command_catalog(access)}
+    assert {"start", "menu", "help", "summary", "missed", "catchup"} <= commands
+    assert {"horoscope", "rates", "rate", "alert", "alerts", "delalert"} <= commands
+    assert {"myrating", "rating", "social", "connections", "awards"} <= commands
+    assert {"analyze", "status"} <= commands
+    assert "works" not in commands
+    assert "import_work" not in commands
+
+
+def test_owner_creative_features_are_never_visible_in_group_context():
+    owner_group = FeatureAccess(
+        chat_type="supergroup",
+        is_group_admin=True,
+        is_owner=True,
+    )
+    visible = {item.id for item in visible_features(owner_group, include_planned=True)}
+    assert "persona.noir" not in visible
+    assert "creative.archive" not in visible
+    assert "creative.rhyme" not in visible
+    assert not is_feature_available(
+        FEATURES["creative.archive"],
+        owner_group,
+    )
+
+
+def test_owner_creative_features_are_visible_only_in_owner_private_chat():
+    owner_private = FeatureAccess(chat_type="private", is_owner=True)
+    other_private = FeatureAccess(chat_type="private", is_owner=False)
+    owner_ids = {
+        item.id for item in visible_features(owner_private, include_planned=True)
+    }
+    other_ids = {
+        item.id for item in visible_features(other_private, include_planned=True)
+    }
+    assert {"persona.noir", "creative.archive", "creative.rhyme"} <= owner_ids
+    assert "persona.noir" not in other_ids
+    assert "creative.archive" not in other_ids
+
+
+def test_admin_settings_are_hidden_from_regular_group_members():
+    member = FeatureAccess(chat_type="group", is_group_admin=False)
+    admin = FeatureAccess(chat_type="group", is_group_admin=True)
+    member_ids = {item.id for item in visible_features(member, include_planned=True)}
+    admin_ids = {item.id for item in visible_features(admin, include_planned=True)}
+    assert "chat.proactive" not in member_ids
+    assert "chat.proactive" in admin_ids
+    assert "social.awards_settings" not in member_ids
+    assert "social.awards_settings" in admin_ids
+
+
+def test_menu_categories_include_only_current_features_by_default():
+    access = FeatureAccess(chat_type="private", is_owner=True)
+    current_menu = menu_categories(access)
+    extended_menu = menu_categories(access, include_planned=True)
+    assert "creative" not in current_menu
+    assert "creative" in extended_menu
+    assert all(
+        item.status == "current"
+        for features in current_menu.values()
+        for item in features
+    )
