@@ -36,12 +36,12 @@ _SPECS = (
     ),
     FeatureSpec(
         "chat.sleep", "Сон и тишина", "Временное отключение активности Optimist в группе.",
-        "chat", commands=("sleep", "wake", "quiet"), scopes=("group",),
+        "chat", scopes=("group",),
         permission="group_admin",
     ),
     FeatureSpec(
         "persona.select", "Характер", "Выбор одной из личностей Optimist.",
-        "personas", commands=("persona", "optimist"), scopes=("private", "group"),
+        "personas", scopes=("private", "group"),
         permission="group_admin",
     ),
     FeatureSpec(
@@ -61,7 +61,7 @@ _SPECS = (
     ),
     FeatureSpec(
         "creative.image", "Рисование", "Генерация изображений и визуальных идей по запросу.",
-        "create", commands=("draw",), scopes=("private", "group"),
+        "create", scopes=("private", "group"),
     ),
     FeatureSpec(
         "creative.sticker_image", "Картинка для стикера", "Генерация изображения в формате стикерной идеи.",
