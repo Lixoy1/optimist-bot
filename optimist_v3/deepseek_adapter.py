@@ -57,8 +57,16 @@ class DeepSeekConfig:
             raise ProviderConfigurationError(
                 "Provider base URL must use HTTPS"
             )
-        if not parsed.netloc:
-            raise ProviderConfigurationError("Provider base URL is invalid")
+        if (
+            not parsed.netloc
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ProviderConfigurationError(
+                "Provider base URL must not contain credentials, query parameters or fragments"
+            )
 
         try:
             timeout = float(source.get("OPTIMIST_DEEPSEEK_TIMEOUT", "45"))
@@ -152,6 +160,7 @@ class DeepSeekAdapter:
     def __init__(self, config: DeepSeekConfig):
         self._config = config
         self._timeout = aiohttp.ClientTimeout(total=config.timeout_seconds)
+        self._verified_model = False
 
     @property
     def model(self) -> str:
@@ -203,6 +212,20 @@ class DeepSeekAdapter:
                     model_ids.append(model_id.strip())
         return tuple(dict.fromkeys(model_ids))
 
+    async def verify_model_available(
+        self,
+        session: aiohttp.ClientSession,
+    ) -> tuple[str, ...]:
+        """Discover models and require an exact configured model ID match."""
+        models = await self.list_models(session)
+        if self._config.model not in models:
+            self._verified_model = False
+            raise ProviderConfigurationError(
+                f"Configured Optimist model '{self._config.model}' was not returned by /models"
+            )
+        self._verified_model = True
+        return models
+
     async def complete(
         self,
         session: aiohttp.ClientSession,
@@ -212,6 +235,10 @@ class DeepSeekAdapter:
         temperature: float = 0.72,
     ) -> CompletionResult:
         """Run one non-streaming completion; no automatic retries to avoid duplicate spend."""
+        if not self._verified_model:
+            raise ProviderConfigurationError(
+                "Configured model has not been verified through /models"
+            )
         if not messages:
             raise ValueError("messages must not be empty")
         if not 1 <= int(max_tokens) <= 8192:
