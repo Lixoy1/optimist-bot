@@ -173,6 +173,8 @@ class SQLiteStore:
                 project TEXT NOT NULL DEFAULT '',
                 kind TEXT NOT NULL,
                 status TEXT NOT NULL DEFAULT 'draft',
+                asset_role TEXT NOT NULL DEFAULT 'original',
+                parent_asset_id TEXT,
                 original_text TEXT NOT NULL,
                 version INTEGER NOT NULL DEFAULT 1,
                 tags_json TEXT NOT NULL DEFAULT '[]',
@@ -516,6 +518,308 @@ class SQLiteStore:
             message_events=message_count,
             sticker_assets=sticker_count,
         )
+
+    def save_user_settings(self, user_id: int, settings: Mapping[str, Any]) -> None:
+        payload = _json_dump(dict(settings))
+        now = time.time()
+        with self._transaction() as connection:
+            connection.execute(
+                """
+                INSERT INTO user_settings(user_id, settings_json, updated_at)
+                VALUES(?, ?, ?)
+                ON CONFLICT(user_id) DO UPDATE SET
+                    settings_json=excluded.settings_json,
+                    updated_at=excluded.updated_at
+                """,
+                (int(user_id), payload, now),
+            )
+
+    def get_user_settings(self, user_id: int) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT settings_json FROM user_settings WHERE user_id=?",
+                (int(user_id),),
+            ).fetchone()
+        if row is None:
+            return None
+        value = _json_load(row["settings_json"])
+        return value if isinstance(value, dict) else None
+
+    def add_memory_item(
+        self,
+        *,
+        scope: str,
+        text: str,
+        user_id: int | None = None,
+        owner_user_id: int | None = None,
+        chat_id: int | str | None = None,
+        source: str = "",
+    ) -> int:
+        normalized_text = (text or "").strip()
+        if scope not in _ALLOWED_MEMORY_SCOPES:
+            raise ValueError("Unsupported memory scope")
+        if not normalized_text:
+            raise ValueError("Memory text must not be empty")
+        if scope in {"conversation_local", "group_shared"} and chat_id is None:
+            raise ValueError("Chat-scoped memory requires chat_id")
+        if scope == "user_private" and user_id is None:
+            raise ValueError("User-private memory requires user_id")
+        if scope == "owner_creative":
+            if owner_user_id is None or user_id != owner_user_id:
+                raise ValueError("Owner creative memory requires matching owner/user IDs")
+
+        now = time.time()
+        with self._transaction() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO memory_items(
+                    scope, user_id, owner_user_id, chat_id, source, text, created_at, updated_at
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    scope,
+                    int(user_id) if user_id is not None else None,
+                    int(owner_user_id) if owner_user_id is not None else None,
+                    str(chat_id) if chat_id is not None else None,
+                    str(source)[:120],
+                    normalized_text,
+                    now,
+                    now,
+                ),
+            )
+            return int(cursor.lastrowid)
+
+    def get_authorized_memory(
+        self,
+        context: Any,
+        *,
+        max_chars: int = 6000,
+        limit: int = 200,
+    ) -> tuple[Any, ...]:
+        """Fetch only candidate scopes relevant to this access context, then re-check policy."""
+        from .memory_scopes import MemoryAccessContext, MemoryFragment, select_authorized_memory
+
+        if not isinstance(context, MemoryAccessContext):
+            raise TypeError("context must be a MemoryAccessContext")
+
+        candidates: list[tuple[str, tuple[Any, ...]]] = []
+        if context.chat_type in {"group", "supergroup"}:
+            candidates.extend([
+                ("scope='conversation_local' AND chat_id=?", (str(context.chat_id),)),
+                ("scope='group_shared' AND chat_id=?", (str(context.chat_id),)),
+            ])
+        else:
+            candidates.append(
+                ("scope='conversation_local' AND chat_id=?", (str(context.chat_id),))
+            )
+            candidates.append(
+                ("scope='user_private' AND user_id=?", (int(context.user_id),))
+            )
+            if (
+                context.allow_owner_creative
+                and context.user_id == context.owner_user_id
+            ):
+                candidates.append(
+                    (
+                        "scope='owner_creative' AND owner_user_id=? AND user_id=?",
+                        (int(context.owner_user_id), int(context.user_id)),
+                    )
+                )
+
+        rows_by_id: dict[int, sqlite3.Row] = {}
+        with self._lock:
+            for clause, params in candidates:
+                rows = self._connection.execute(
+                    f"""
+                    SELECT id, scope, user_id, chat_id, source, text
+                    FROM memory_items
+                    WHERE {clause}
+                    ORDER BY updated_at DESC
+                    LIMIT ?
+                    """,
+                    (*params, max(1, min(int(limit), 1000))),
+                ).fetchall()
+                for row in rows:
+                    rows_by_id[int(row["id"])] = row
+
+        fragments = [
+            MemoryFragment(
+                scope=row["scope"],
+                text=row["text"],
+                user_id=row["user_id"],
+                chat_id=int(row["chat_id"]) if row["chat_id"] is not None and str(row["chat_id"]).lstrip("-").isdigit() else None,
+                source=row["source"],
+            )
+            for row in rows_by_id.values()
+        ]
+        return select_authorized_memory(fragments, context, max_chars=max_chars)
+
+    def add_creative_asset(
+        self,
+        *,
+        asset_id: str,
+        owner_user_id: int,
+        title: str,
+        kind: str,
+        original_text: str,
+        project: str = "",
+        status: str = "draft",
+        asset_role: str = "original",
+        parent_asset_id: str | None = None,
+        version: int = 1,
+        tags: list[str] | None = None,
+    ) -> str:
+        """Insert an immutable original or a separately stored AI suggestion."""
+        if asset_role not in {"original", "ai_suggestion", "user_revision"}:
+            raise ValueError("Unsupported creative asset role")
+        if not asset_id.strip() or not title.strip() or not original_text:
+            raise ValueError("Creative asset requires id, title and text")
+        if asset_role == "original" and parent_asset_id is not None:
+            raise ValueError("Original assets cannot have a parent")
+        if asset_role != "original" and not parent_asset_id:
+            raise ValueError("A derived creative asset must reference its parent")
+
+        now = time.time()
+        with self._transaction() as connection:
+            if parent_asset_id:
+                parent = connection.execute(
+                    """
+                    SELECT owner_user_id FROM creative_assets WHERE id=?
+                    """,
+                    (parent_asset_id,),
+                ).fetchone()
+                if parent is None or int(parent["owner_user_id"]) != int(owner_user_id):
+                    raise ValueError("Parent asset is missing or belongs to another owner")
+            connection.execute(
+                """
+                INSERT INTO creative_assets(
+                    id, owner_user_id, title, project, kind, status, asset_role,
+                    parent_asset_id, original_text, version, tags_json, created_at, updated_at
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    asset_id.strip(),
+                    int(owner_user_id),
+                    title.strip()[:200],
+                    project.strip()[:200],
+                    kind.strip()[:40],
+                    status.strip()[:40],
+                    asset_role,
+                    parent_asset_id,
+                    original_text,
+                    max(1, int(version)),
+                    _json_dump(tags or []),
+                    now,
+                    now,
+                ),
+            )
+        return asset_id.strip()
+
+    def get_creative_asset(
+        self,
+        asset_id: str,
+        *,
+        owner_user_id: int,
+    ) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT * FROM creative_assets WHERE id=? AND owner_user_id=?",
+                (asset_id, int(owner_user_id)),
+            ).fetchone()
+        if row is None:
+            return None
+        result = dict(row)
+        result["tags"] = _json_load(result.pop("tags_json"), fallback=[])
+        return result
+
+    def list_creative_assets(
+        self,
+        *,
+        owner_user_id: int,
+        limit: int = 100,
+    ) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._connection.execute(
+                """
+                SELECT id, title, project, kind, status, asset_role,
+                       parent_asset_id, version, tags_json, created_at, updated_at
+                FROM creative_assets
+                WHERE owner_user_id=?
+                ORDER BY updated_at DESC
+                LIMIT ?
+                """,
+                (int(owner_user_id), max(1, min(int(limit), 1000))),
+            ).fetchall()
+        results = []
+        for row in rows:
+            item = dict(row)
+            item["tags"] = _json_load(item.pop("tags_json"), fallback=[])
+            results.append(item)
+        return results
+
+    def add_usage_record(
+        self,
+        *,
+        scope: str,
+        provider: str,
+        model: str,
+        prompt_tokens: int = 0,
+        completion_tokens: int = 0,
+        total_tokens: int | None = None,
+        user_id: int | None = None,
+        chat_id: int | str | None = None,
+        status: str = "ok",
+        request_id: str | None = None,
+    ) -> int:
+        prompt_count = max(0, int(prompt_tokens))
+        completion_count = max(0, int(completion_tokens))
+        total_count = (
+            max(0, int(total_tokens))
+            if total_tokens is not None
+            else prompt_count + completion_count
+        )
+        with self._transaction() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO usage_ledger(
+                    created_at, scope, user_id, chat_id, provider, model,
+                    prompt_tokens, completion_tokens, total_tokens, status, request_id
+                ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    time.time(),
+                    str(scope)[:80],
+                    int(user_id) if user_id is not None else None,
+                    str(chat_id) if chat_id is not None else None,
+                    str(provider)[:80],
+                    str(model)[:160],
+                    prompt_count,
+                    completion_count,
+                    total_count,
+                    str(status)[:40],
+                    str(request_id)[:120] if request_id else None,
+                ),
+            )
+            return int(cursor.lastrowid)
+
+    def usage_totals(self, *, since_ts: float = 0.0) -> dict[str, int]:
+        with self._lock:
+            row = self._connection.execute(
+                """
+                SELECT
+                    COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
+                    COALESCE(SUM(completion_tokens), 0) AS completion_tokens,
+                    COALESCE(SUM(total_tokens), 0) AS total_tokens
+                FROM usage_ledger
+                WHERE created_at>=?
+                """,
+                (float(since_ts),),
+            ).fetchone()
+        return {
+            "prompt_tokens": int(row["prompt_tokens"]),
+            "completion_tokens": int(row["completion_tokens"]),
+            "total_tokens": int(row["total_tokens"]),
+        }
 
     def row_counts(self) -> dict[str, int]:
         tables = (
