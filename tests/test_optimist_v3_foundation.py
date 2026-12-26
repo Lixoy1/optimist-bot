@@ -469,6 +469,8 @@ def test_sqlite_memory_queries_are_scope_isolated(tmp_path):
         scope="user_private",
         user_id=7,
         actor_user_id=7,
+        actor_chat_id=7,
+        actor_chat_type="private",
         text="private preference",
     )
     store.add_memory_item(
@@ -476,6 +478,8 @@ def test_sqlite_memory_queries_are_scope_isolated(tmp_path):
         user_id=7,
         owner_user_id=7,
         actor_user_id=7,
+        actor_chat_id=7,
+        actor_chat_type="private",
         text="private lyrics",
     )
 
@@ -525,6 +529,8 @@ def test_sqlite_rejects_invalid_memory_scope_and_owner_mismatch(tmp_path):
             user_id=8,
             owner_user_id=7,
             actor_user_id=8,
+            actor_chat_id=8,
+            actor_chat_type="private",
             text="not owner",
         )
     except ValueError:
@@ -1245,3 +1251,66 @@ def test_menu_categories_include_only_current_features_by_default():
         for features in current_menu.values()
         for item in features
     )
+
+
+
+def test_private_and_group_memory_writes_require_matching_verified_chat_context(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3", owner_user_id=7)
+
+    for kwargs in (
+        {
+            "scope": "user_private",
+            "user_id": 7,
+            "actor_user_id": 7,
+            "actor_chat_id": -100,
+            "actor_chat_type": "group",
+            "text": "group cannot write private memory",
+        },
+        {
+            "scope": "group_shared",
+            "chat_id": -100,
+            "actor_chat_id": -200,
+            "actor_chat_type": "group",
+            "text": "wrong group",
+        },
+        {
+            "scope": "group_shared",
+            "chat_id": -100,
+            "actor_chat_id": -100,
+            "actor_chat_type": "private",
+            "text": "private chat cannot write group memory",
+        },
+        {
+            "scope": "owner_creative",
+            "user_id": 7,
+            "owner_user_id": 7,
+            "actor_user_id": 7,
+            "actor_chat_id": -100,
+            "actor_chat_type": "group",
+            "text": "group cannot write owner archive",
+        },
+    ):
+        try:
+            store.add_memory_item(**kwargs)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Memory write must match authenticated identity and scope")
+
+    store.close()
+
+
+def test_sqlite_database_and_backup_files_have_owner_only_permissions(tmp_path):
+    import os
+    import stat
+
+    database = tmp_path / "optimist.sqlite3"
+    store = SQLiteStore(database)
+    store.save_chat_settings(-100, {"mood": "optimist"})
+    backup = store.backup_to(tmp_path / "backup.sqlite3")
+
+    database_mode = stat.S_IMODE(os.stat(database).st_mode)
+    backup_mode = stat.S_IMODE(os.stat(backup).st_mode)
+    assert database_mode == 0o600
+    assert backup_mode == 0o600
+    store.close()
