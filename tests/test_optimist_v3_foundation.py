@@ -34,6 +34,7 @@ from optimist_v3.activity_policy import (
 from optimist_v3.telegram_auth import (
     TelegramInitDataError,
     verify_init_data,
+    verify_optimist_init_data,
 )
 from optimist_v3.storage import (
     LegacyImportError,
@@ -1395,3 +1396,35 @@ def test_corrupt_settings_file_blocks_save_instead_of_overwriting(tmp_path, monk
 
     assert target.read_text(encoding="utf-8") == original
     legacy_app._SETTINGS_LOAD_FAILED = False
+
+
+
+def test_miniapp_auth_reads_only_optimist_specific_telegram_token():
+    raw = _signed_telegram_init_data({
+        "auth_date": "1700000000",
+        "user": json.dumps({"id": 7, "first_name": "Test"}),
+    })
+    identity = verify_optimist_init_data(
+        raw,
+        env={
+            "TG_TOKEN": "generic-token-must-not-be-used",
+            "BOT_TOKEN": "another-generic-token",
+            "OPTIMIST_TELEGRAM_BOT_TOKEN": "123456789:OPTIMIST_TEST_TOKEN",
+        },
+        now=1700000001,
+    )
+    assert identity.user_id == 7
+
+    try:
+        verify_optimist_init_data(
+            raw,
+            env={
+                "TG_TOKEN": "123456789:OPTIMIST_TEST_TOKEN",
+                "BOT_TOKEN": "123456789:OPTIMIST_TEST_TOKEN",
+            },
+            now=1700000001,
+        )
+    except TelegramInitDataError as exc:
+        assert "OPTIMIST_TELEGRAM_BOT_TOKEN" in str(exc)
+    else:
+        raise AssertionError("Generic Telegram token names must not be used by Optimist")
