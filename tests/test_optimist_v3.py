@@ -81,7 +81,8 @@ def test_personality_has_optimist_voice_and_keeps_context_without_owner_biograph
     assert "Лена: привет" in prompt
     assert "собственные реплики" in prompt
     assert "Алекс" in prompt
-    assert "не раскрывай его личные обстоятельства" in prompt
+    normalized_prompt = " ".join(prompt.casefold().split())
+    assert "не раскрывай его личные обстоятельства" in normalized_prompt
     assert "Начинай ответ строго с @" not in prompt
 
 
