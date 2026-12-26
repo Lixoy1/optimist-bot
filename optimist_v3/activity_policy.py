@@ -1,6 +1,7 @@
 """Deterministic, rate-limited policy for proactive group actions."""
 from __future__ import annotations
 
+import math
 from collections import deque
 from dataclasses import dataclass
 from typing import Literal
@@ -11,7 +12,8 @@ ActionType = Literal["reaction", "sticker", "text"]
 
 def _safe_float(value, default: float) -> float:
     try:
-        return float(value)
+        result = float(value)
+        return result if math.isfinite(result) else default
     except (TypeError, ValueError, OverflowError):
         return default
 
@@ -110,7 +112,7 @@ class ActivitySettings:
             reactions_enabled=reactions_enabled,
             stickers_enabled=stickers_enabled,
             sleep_mode=_safe_bool(old.get("sleep_mode", False)),
-            silence_until=float(old.get("silence_until", 0.0) or 0.0),
+            silence_until=_safe_float(old.get("silence_until", 0.0), 0.0),
             cooldown_seconds=60,
             max_actions_per_hour=3,
             max_actions_per_user_hour=1,
@@ -169,9 +171,11 @@ class ActivityLedger:
         return True
 
     def prune(self, now: float) -> None:
-        cutoff = float(now) - self.retention_seconds
-        while self._actions and self._actions[0].timestamp < cutoff:
-            self._actions.popleft()
+        cutoff = _safe_float(now, 0.0) - self.retention_seconds
+        # Do not assume events arrive in timestamp order.
+        self._actions = deque(
+            item for item in self._actions if item.timestamp >= cutoff
+        )
 
     def can_act(self, event: ActivityEvent, settings: ActivitySettings) -> tuple[bool, str]:
         cfg = settings.normalized()
@@ -244,7 +248,7 @@ def choose_proactive_action(
     if total_rate <= 0.0:
         return ActivityDecision(None, "all_proactive_actions_disabled")
 
-    value = max(0.0, min(float(random_value), 0.999999999))
+    value = max(0.0, min(_safe_float(random_value, 1.0), 0.999999999))
     if value >= min(total_rate, 1.0):
         return ActivityDecision(None, "random_gate_not_triggered")
 
