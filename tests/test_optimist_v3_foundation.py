@@ -23,6 +23,10 @@ from optimist_v3.activity_policy import (
     ActivitySettings,
     choose_proactive_action,
 )
+from optimist_v3.telegram_auth import (
+    TelegramInitDataError,
+    verify_init_data,
+)
 from optimist_v3.storage import (
     LegacyImportError,
     SQLiteStore,
@@ -1042,3 +1046,128 @@ def test_changed_legacy_source_requires_explicit_replace_flag(tmp_path):
         "reviewed replacement"
     ]
     store.close()
+
+
+
+def _signed_telegram_init_data(fields, token="123456789:OPTIMIST_TEST_TOKEN"):
+    import hashlib
+    import hmac
+    from urllib.parse import urlencode
+
+    data_check_string = "\\n".join(
+        f"{key}={value}" for key, value in sorted(fields.items())
+    )
+    secret_key = hmac.new(
+        b"WebAppData",
+        token.encode("utf-8"),
+        hashlib.sha256,
+    ).digest()
+    signature = hmac.new(
+        secret_key,
+        data_check_string.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return urlencode({**fields, "hash": signature})
+
+
+def test_telegram_init_data_verifies_and_uses_signed_user_identity():
+    token = "123456789:OPTIMIST_TEST_TOKEN"
+    fields = {
+        "auth_date": "1700000000",
+        "query_id": "AAHdF6IQAAAAAN0XohDhrOrc",
+        "user": json.dumps({
+            "id": 7000000001,
+            "first_name": "Василий",
+            "username": "optimist_noir",
+            "language_code": "ru",
+        }, ensure_ascii=False),
+        "chat": json.dumps({"id": -1001234567890, "type": "supergroup"}),
+        "chat_instance": "chat-instance-signed",
+        "allows_write_to_pm": "true",
+    }
+    raw = _signed_telegram_init_data(fields, token)
+    identity = verify_init_data(raw, token, now=1700000010)
+
+    assert identity.user_id == 7000000001
+    assert identity.first_name == "Василий"
+    assert identity.username == "optimist_noir"
+    assert identity.chat_id == -1001234567890
+    assert identity.chat_type == "supergroup"
+    assert identity.query_id == fields["query_id"]
+    assert identity.allows_write_to_pm is True
+
+
+def test_telegram_init_data_rejects_tampering_and_wrong_bot_token():
+    token = "123456789:OPTIMIST_TEST_TOKEN"
+    raw = _signed_telegram_init_data({
+        "auth_date": "1700000000",
+        "user": json.dumps({"id": 7, "first_name": "Test"}),
+    }, token)
+
+    changed = raw.replace("first_name", "username")
+    for candidate, candidate_token in (
+        (changed, token),
+        (raw, "987654321:OTHER_BOT_TOKEN"),
+    ):
+        try:
+            verify_init_data(candidate, candidate_token, now=1700000001)
+        except TelegramInitDataError:
+            pass
+        else:
+            raise AssertionError("Tampered or cross-bot initData must be rejected")
+
+
+def test_telegram_init_data_rejects_expired_and_future_timestamps():
+    token = "123456789:OPTIMIST_TEST_TOKEN"
+    expired = _signed_telegram_init_data({
+        "auth_date": "1000",
+        "user": json.dumps({"id": 7, "first_name": "Test"}),
+    }, token)
+    future = _signed_telegram_init_data({
+        "auth_date": "2000",
+        "user": json.dumps({"id": 7, "first_name": "Test"}),
+    }, token)
+
+    for raw, current_time in ((expired, 100000), (future, 1800)):
+        try:
+            verify_init_data(raw, token, now=current_time, max_age_seconds=3600)
+        except TelegramInitDataError:
+            pass
+        else:
+            raise AssertionError("Expired/future initData must be rejected")
+
+
+def test_telegram_init_data_rejects_duplicates_missing_user_and_invalid_user():
+    token = "123456789:OPTIMIST_TEST_TOKEN"
+    duplicate = _signed_telegram_init_data({
+        "auth_date": "1700000000",
+        "user": json.dumps({"id": 7, "first_name": "Test"}),
+    }, token) + "&user=%7B%22id%22%3A8%7D"
+    missing_user = _signed_telegram_init_data({"auth_date": "1700000000"}, token)
+    invalid_user = _signed_telegram_init_data({
+        "auth_date": "1700000000",
+        "user": json.dumps({"id": "not-an-id", "first_name": "Test"}),
+    }, token)
+
+    for raw in (duplicate, missing_user, invalid_user):
+        try:
+            verify_init_data(raw, token, now=1700000001)
+        except TelegramInitDataError:
+            pass
+        else:
+            raise AssertionError("Invalid user initData must be rejected")
+
+
+def test_telegram_init_data_rejects_missing_or_malformed_authentication():
+    for raw, token in (
+        ("", "123456789:OPTIMIST_TEST_TOKEN"),
+        ("auth_date=1", "123456789:OPTIMIST_TEST_TOKEN"),
+        ("hash=xyz", "123456789:OPTIMIST_TEST_TOKEN"),
+        ("auth_date=1&hash=" + "a" * 64, ""),
+    ):
+        try:
+            verify_init_data(raw, token, now=1700000001)
+        except TelegramInitDataError:
+            pass
+        else:
+            raise AssertionError("Malformed initData must be rejected")
