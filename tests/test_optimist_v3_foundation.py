@@ -442,14 +442,20 @@ def test_sqlite_chat_settings_and_stats_round_trip(tmp_path):
 def test_sqlite_memory_queries_are_scope_isolated(tmp_path):
     from optimist_v3.memory_scopes import MemoryAccessContext
 
-    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store = SQLiteStore(tmp_path / "optimist.sqlite3", owner_user_id=7)
     store.add_memory_item(scope="group_shared", chat_id=-100, text="group fact")
     store.add_memory_item(scope="conversation_local", chat_id=-100, text="thread detail")
-    store.add_memory_item(scope="user_private", user_id=7, text="private preference")
+    store.add_memory_item(
+        scope="user_private",
+        user_id=7,
+        actor_user_id=7,
+        text="private preference",
+    )
     store.add_memory_item(
         scope="owner_creative",
         user_id=7,
         owner_user_id=7,
+        actor_user_id=7,
         text="private lyrics",
     )
 
@@ -485,7 +491,7 @@ def test_sqlite_memory_queries_are_scope_isolated(tmp_path):
 
 
 def test_sqlite_rejects_invalid_memory_scope_and_owner_mismatch(tmp_path):
-    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store = SQLiteStore(tmp_path / "optimist.sqlite3", owner_user_id=7)
     try:
         store.add_memory_item(scope="group_shared", text="missing chat")
     except ValueError:
@@ -498,6 +504,7 @@ def test_sqlite_rejects_invalid_memory_scope_and_owner_mismatch(tmp_path):
             scope="owner_creative",
             user_id=8,
             owner_user_id=7,
+            actor_user_id=8,
             text="not owner",
         )
     except ValueError:
@@ -508,7 +515,7 @@ def test_sqlite_rejects_invalid_memory_scope_and_owner_mismatch(tmp_path):
 
 
 def test_creative_archive_keeps_original_and_ai_suggestion_separate(tmp_path):
-    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store = SQLiteStore(tmp_path / "optimist.sqlite3", owner_user_id=7)
     store.add_creative_asset(
         asset_id="song-1",
         owner_user_id=7,
@@ -518,6 +525,7 @@ def test_creative_archive_keeps_original_and_ai_suggestion_separate(tmp_path):
         original_text="Исходный авторский текст",
         status="draft",
         tags=["ночь", "романтика"],
+        actor_user_id=7,
     )
     store.add_creative_asset(
         asset_id="song-1-ai-1",
@@ -527,6 +535,7 @@ def test_creative_archive_keeps_original_and_ai_suggestion_separate(tmp_path):
         original_text="Предложение AI, не оригинал",
         asset_role="ai_suggestion",
         parent_asset_id="song-1",
+        actor_user_id=7,
     )
     original = store.get_creative_asset("song-1", owner_user_id=7)
     suggestion = store.get_creative_asset("song-1-ai-1", owner_user_id=7)
@@ -539,18 +548,20 @@ def test_creative_archive_keeps_original_and_ai_suggestion_separate(tmp_path):
 
 
 def test_creative_suggestion_cannot_reference_another_owners_asset(tmp_path):
-    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store = SQLiteStore(tmp_path / "optimist.sqlite3", owner_user_id=7)
     store.add_creative_asset(
         asset_id="owner-7-song",
         owner_user_id=7,
         title="Original",
         kind="song",
         original_text="Text",
+        actor_user_id=7,
     )
     try:
         store.add_creative_asset(
             asset_id="owner-8-variant",
             owner_user_id=8,
+            actor_user_id=8,
             title="Variant",
             kind="song",
             original_text="Different text",
