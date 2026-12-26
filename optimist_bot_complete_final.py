@@ -1873,6 +1873,18 @@ def parse_silence_minutes(text: str) -> int:
     return 15
 
 
+def is_silence_command(text: str) -> bool:
+    """Recognize an explicit silence command, not incidental use of 'тихо/молчи'."""
+    lower = (text or "").lower().strip()
+    pattern = (
+        r"^(?:оптимист[\s,:;\-]*)?"
+        r"(?:помолчи|тихо|молчи)"
+        r"(?:\s+(?:на\s+)?\d{1,3}(?:\s*(?:мин(?:ут[аы]?)?))?)?"
+        r"(?:\s+пожалуйста)?[.!?]*$"
+    )
+    return bool(re.fullmatch(pattern, lower))
+
+
 def is_sleep_command(text: str) -> bool:
     lower = text.lower().strip()
     return bool(re.search(r"\bоптимист\b.*\b(спи|спать|усни|засыпай)\b", lower))
