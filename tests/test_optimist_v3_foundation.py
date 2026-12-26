@@ -537,13 +537,13 @@ def test_creative_archive_keeps_original_and_ai_suggestion_separate(tmp_path):
         parent_asset_id="song-1",
         actor_user_id=7,
     )
-    original = store.get_creative_asset("song-1", owner_user_id=7)
-    suggestion = store.get_creative_asset("song-1-ai-1", owner_user_id=7)
+    original = store.get_creative_asset("song-1", actor_user_id=7)
+    suggestion = store.get_creative_asset("song-1-ai-1", actor_user_id=7)
     assert original["original_text"] == "Исходный авторский текст"
     assert suggestion["original_text"] == "Предложение AI, не оригинал"
     assert suggestion["parent_asset_id"] == "song-1"
-    assert store.get_creative_asset("song-1", owner_user_id=8) is None
-    assert len(store.list_creative_assets(owner_user_id=7)) == 2
+    assert store.get_creative_asset("song-1", actor_user_id=8) is None
+    assert len(store.list_creative_assets(actor_user_id=7)) == 2
     store.close()
 
 
@@ -601,4 +601,38 @@ def test_sqlite_backup_is_readable_and_does_not_replace_live_store(tmp_path):
     assert backup.get_chat_settings(-100) == {"mood": "noir"}
     assert store.get_chat_settings(-100) == {"mood": "noir"}
     backup.close()
+    store.close()
+
+
+
+def test_private_memory_and_creative_archive_reject_forged_actor_ids(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3", owner_user_id=7)
+    try:
+        store.add_memory_item(
+            scope="user_private",
+            user_id=7,
+            actor_user_id=8,
+            text="forged private memory",
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Private memory cannot be written for another user")
+
+    try:
+        store.add_creative_asset(
+            asset_id="forged",
+            owner_user_id=7,
+            actor_user_id=8,
+            title="Forged",
+            kind="song",
+            original_text="Not the owner",
+        )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Creative archive write must be owner-only")
+
+    assert store.get_creative_asset("forged", actor_user_id=8) is None
+    assert store.list_creative_assets(actor_user_id=8) == []
     store.close()
