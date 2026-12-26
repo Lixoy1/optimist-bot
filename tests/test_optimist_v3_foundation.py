@@ -17,6 +17,12 @@ from optimist_v3.personas import (
     resolve_persona_id,
 )
 from optimist_v3.prompt_builder import PromptRequest, build_messages
+from optimist_v3.activity_policy import (
+    ActivityEvent,
+    ActivityLedger,
+    ActivitySettings,
+    choose_proactive_action,
+)
 from optimist_v3.storage import (
     LegacyImportError,
     SQLiteStore,
@@ -681,3 +687,198 @@ def test_private_chat_control_does_not_require_group_admin(monkeypatch):
     message = _FakeTelegramMessage(chat_id=7, user_id=7)
     assert asyncio.run(legacy_app.require_chat_control_permission(message)) is True
     assert message.replies == []
+
+
+
+def _activity_event(
+    update_id=1,
+    *,
+    chat_id=-100,
+    user_id=7,
+    timestamp=1000.0,
+    chat_type="group",
+    is_bot=False,
+    is_command=False,
+    is_addressed=False,
+    is_reply_to_bot=False,
+):
+    return ActivityEvent(
+        update_id=update_id,
+        chat_id=chat_id,
+        user_id=user_id,
+        timestamp=timestamp,
+        chat_type=chat_type,
+        is_bot=is_bot,
+        is_command=is_command,
+        is_addressed=is_addressed,
+        is_reply_to_bot=is_reply_to_bot,
+    )
+
+
+def test_new_chat_has_no_proactive_activity_by_default():
+    settings = ActivitySettings.for_new_chat()
+    ledger = ActivityLedger()
+    decision = choose_proactive_action(
+        _activity_event(),
+        settings,
+        ledger,
+        random_value=0.0,
+    )
+    assert decision.action is None
+    assert decision.reason == "mention_and_reply_only"
+
+
+def test_legacy_activity_settings_are_mapped_without_resetting_behavior():
+    legacy = ActivitySettings.from_legacy({
+        "activity_level": 0.10,
+        "request_only": False,
+        "context_reactions": True,
+        "stickers_enabled": True,
+        "sticker_chance": 0.05,
+        "sleep_mode": False,
+    })
+    assert legacy.reply_policy == "ambient"
+    assert legacy.reaction_rate == 0.10
+    assert legacy.sticker_rate == 0.05
+    assert legacy.ambient_text_rate == 0.025
+
+    request_only = ActivitySettings.from_legacy({
+        "activity_level": 0.10,
+        "request_only": True,
+        "context_reactions": True,
+        "stickers_enabled": True,
+        "sticker_chance": 0.05,
+    })
+    assert request_only.reply_policy == "mention_and_reply"
+    assert request_only.ambient_text_rate == 0.0
+
+
+def test_proactive_policy_selects_at_most_one_action_per_message():
+    settings = ActivitySettings(
+        reply_policy="ambient",
+        reaction_rate=0.20,
+        sticker_rate=0.15,
+        ambient_text_rate=0.10,
+        reactions_enabled=True,
+        stickers_enabled=True,
+        cooldown_seconds=60,
+        max_actions_per_hour=10,
+        max_actions_per_user_hour=5,
+    )
+    ledger = ActivityLedger()
+    reaction = choose_proactive_action(
+        _activity_event(update_id=1, user_id=7, timestamp=1000),
+        settings,
+        ledger,
+        random_value=0.10,
+    )
+    duplicate = choose_proactive_action(
+        _activity_event(update_id=1, user_id=7, timestamp=1000),
+        settings,
+        ledger,
+        random_value=0.25,
+    )
+    sticker = choose_proactive_action(
+        _activity_event(update_id=2, user_id=8, timestamp=1070),
+        settings,
+        ledger,
+        random_value=0.25,
+    )
+    text_action = choose_proactive_action(
+        _activity_event(update_id=3, user_id=9, timestamp=1140),
+        settings,
+        ledger,
+        random_value=0.40,
+    )
+    assert reaction.action == "reaction"
+    assert duplicate.reason == "duplicate_update"
+    assert sticker.action == "sticker"
+    assert text_action.action == "text"
+
+
+def test_proactive_policy_ignores_private_bot_command_and_direct_messages():
+    settings = ActivitySettings(
+        reply_policy="ambient",
+        reaction_rate=1.0,
+        reactions_enabled=True,
+    )
+    cases = [
+        (_activity_event(chat_type="private"), "not_a_group"),
+        (_activity_event(update_id=2, is_bot=True), "bot_message"),
+        (_activity_event(update_id=3, is_command=True), "command_message"),
+        (_activity_event(update_id=4, is_addressed=True), "explicit_request_uses_reply_path"),
+        (_activity_event(update_id=5, is_reply_to_bot=True), "explicit_request_uses_reply_path"),
+    ]
+    for event, expected_reason in cases:
+        decision = choose_proactive_action(
+            event,
+            settings,
+            ActivityLedger(),
+            random_value=0.0,
+        )
+        assert decision.action is None
+        assert decision.reason == expected_reason
+
+
+def test_proactive_policy_respects_sleep_silence_and_quiet_time():
+    ledger = ActivityLedger()
+    event = _activity_event(timestamp=1000)
+    sleeping = ActivitySettings(reply_policy="ambient", sleep_mode=True, ambient_text_rate=1)
+    silenced = ActivitySettings(reply_policy="ambient", silence_until=1001, ambient_text_rate=1)
+    quiet = ActivitySettings(reply_policy="ambient", quiet_until=1001, ambient_text_rate=1)
+    assert choose_proactive_action(event, sleeping, ledger, random_value=0).reason == "sleep_mode"
+    assert choose_proactive_action(_activity_event(update_id=2), silenced, ledger, random_value=0).reason == "quiet_or_silence"
+    assert choose_proactive_action(_activity_event(update_id=3), quiet, ledger, random_value=0).reason == "quiet_or_silence"
+
+
+def test_proactive_policy_enforces_chat_cooldown_and_hourly_caps():
+    settings = ActivitySettings(
+        reply_policy="ambient",
+        ambient_text_rate=1.0,
+        cooldown_seconds=60,
+        max_actions_per_hour=2,
+        max_actions_per_user_hour=1,
+    )
+    ledger = ActivityLedger()
+    first = choose_proactive_action(
+        _activity_event(update_id=1, user_id=7, timestamp=1000),
+        settings,
+        ledger,
+        random_value=0.5,
+    )
+    same_user = choose_proactive_action(
+        _activity_event(update_id=2, user_id=7, timestamp=1061),
+        settings,
+        ledger,
+        random_value=0.5,
+    )
+    different_user = choose_proactive_action(
+        _activity_event(update_id=3, user_id=8, timestamp=1061),
+        settings,
+        ledger,
+        random_value=0.5,
+    )
+    hourly_limit = choose_proactive_action(
+        _activity_event(update_id=4, user_id=9, timestamp=1122),
+        settings,
+        ledger,
+        random_value=0.5,
+    )
+    assert first.action == "text"
+    assert same_user.reason == "user_hourly_limit"
+    assert different_user.action == "text"
+    assert hourly_limit.reason == "chat_hourly_limit"
+
+
+def test_activity_probabilities_are_normalized_when_sum_exceeds_one():
+    settings = ActivitySettings(
+        reply_policy="ambient",
+        reaction_rate=1.0,
+        sticker_rate=1.0,
+        ambient_text_rate=1.0,
+        reactions_enabled=True,
+        stickers_enabled=True,
+    ).normalized()
+    assert abs(
+        settings.reaction_rate + settings.sticker_rate + settings.ambient_text_rate - 1.0
+    ) < 1e-9
