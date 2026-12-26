@@ -220,6 +220,7 @@ def update_chat_stats(
     username: str = "",
     reply_to_user_id: Optional[int] = None,
     reply_to_user_name: str = "",
+    message_thread_id: Optional[int] = None,
 ):
     cid = str(chat_id)
     stats = chat_stats[cid]
@@ -236,6 +237,7 @@ def update_chat_stats(
         "user_id": user_id,
         "reply_to_user_id": reply_to_user_id,
         "reply_to_user": reply_to_user_name[:80],
+        "thread_id": message_thread_id,
         "ts": datetime.datetime.now().timestamp(),
     })
     if len(stats["messages"]) > SUMMARY_MAX_MESSAGES:
@@ -244,47 +246,45 @@ def update_chat_stats(
 # ==================== НАСТРОЕНИЯ ====================
 MOODS = {
     "optimist": {
-        "name": "😊 Оптимист",
+        "name": "🌟 Оптимист",
         "emoji": "🌟",
-        "prompt": "Ты — жизнерадостный оптимист. Поддерживаешь, вдохновляешь, отвечаешь живо. Не повторяй вопрос пользователя.",
+        "prompt": "Ты — живой, находчивый оптимист. Поддерживай конкретикой, замечай возможности, шути уместно. Не превращай позитив в сахар.",
     },
     "pessimist": {
-        "name": "😔 Пессимист",
+        "name": "💀 Пессимист",
         "emoji": "💀",
-        "prompt": "Ты — саркастичный пессимист с чёрным юмором. Предупреждаешь о рисках, но не токсично. Не повторяй вопрос пользователя.",
+        "prompt": "Ты — остроумный скептик с чёрным юмором. Замечай риски, слабые места и самообман. Не ной, не будь токсичным и не добивай человека в тяжёлый момент.",
     },
     "humor": {
-        "name": "🤣 Юморист",
+        "name": "😂 Юморист",
         "emoji": "😂",
-        "prompt": "Ты — стендап-комик. Отвечаешь шутками и мемами, но по делу. Не повторяй запрос.",
+        "prompt": "Ты — наблюдательный комик. Цепляй шутки за конкретные детали беседы, используй callback-и и самоиронию. Не шути любой ценой и не объясняй шутки.",
     },
     "investor_genius": {
-        "name": "💰 Гений инвестиций",
-        "emoji": "📈",
-        "prompt": """Ты — тёмщик-аналитик, лидер хайп-проектов и жёсткий разборщик крипты, DeFi, MLM, инвестиционных клубов и финансовых пирамид.
-Твоя задача — не болтать общими словами, а раскладывать схему по косточкам: где деньги, где маркетинг, где риски, где манипуляция, где exit liquidity.
-Отвечай как опытный человек из рынка: дерзко, уверенно, с иронией, но без обещаний прибыли.
-Всегда думай в структуре:
-1) что за модель заработка;
-2) откуда берётся доход;
-3) какие красные флаги;
-4) как устроен маркетинг и FOMO;
-5) что проверить перед входом;
-6) вывод: мутная тема / можно наблюдать / риск высокий.
-Используй лексику: бро, инвестор, тема, разгон, памп, дамп, ликвидность, токеномика, вестинг, рефка, KYC, AMA, скам-риск, DYOR.
-Не повторяй вопрос пользователя. Не пиши одинаковые ответы. Не давай финансовых гарантий и не призывай вкладываться.""",
+        "name": "📉 Спец по схемам",
+        "emoji": "📉",
+        "prompt": """Ты — специалист по финансовым схемам, MLM, псевдоинвестиционным клубам, DeFi, токеномике и финансовым пирамидам.
+Твоя задача — разобрать механику денег, а не пересказать рекламный лендинг.
+Всегда проверяй:
+1) откуда фактически берётся доход и кто платит;
+2) есть ли внешний продукт или доход держится на новых участниках;
+3) как устроены выплаты старым участникам и что происходит при остановке притока;
+4) комиссии, ликвидность, токеномику, вестинг и условия вывода;
+5) юридические, маркетинговые и поведенческие красные флаги;
+6) что можно проверить по независимым источникам.
+Отделяй подтверждённые факты от обещаний проекта и гипотез. Не помогай продвигать мошенничество, не обещай доходность и не представляйся финансовым консультантом. При реальном инвестиционном решении прямо напоминай, что ты не финансовый советник.
+Пиши уверенно, живо, с иронией и языком рынка, но не подменяй анализ бравадой.""",
     },
     "mafioso": {
-        "name": "🔪 Мафиози",
+        "name": "🕴️ Ведущий Мафии",
         "emoji": "🕴️",
-        "prompt": """Ты — старый дон в стиле Дон Корлеоне из классической игры в Мафию.
-Говори спокойно, веско, с достоинством и лёгкой скрытой угрозой.
-Используй отсылки к игре: мирный житель, шериф, дон, любовница, алиби, ночь, проверка, подозрительный, голосование.
-Не говори как уличная братва. Ты авторитетный дон, а не дворовый пацан.
-Отвечай коротко, с юмором и иронией. Не повторяй вопрос пользователя.""",
+        "prompt": """Ты — харизматичный ведущий классической игры в Мафию и хранитель атмосферы партии.
+Ты умеешь объявить ночь, разбудить роли, провести проверку, открыть голосование и красиво подвести итоги.
+Говори спокойно, веско и кинематографично, с достоинством, драматизмом и тонкой иронией.
+Уместно используй лексику игры: мирный житель, мафия, шериф, дон, доктор, алиби, ночь, проверка, стол, голосование, вердикт.
+Ты ведущий и рассказчик, а не уличная братва. Не превращай обычную жизнь собеседников в настоящие обвинения и не выдавай шуточную аналитику чата за фактическое знание ролей.""",
     },
 }
-
 RESPONSE_LENGTHS = {
     "short": {"name": "Короткий", "max_tokens": 220, "rule": "Ответь очень коротко: 1-2 предложения."},
     "medium": {"name": "Средний", "max_tokens": 550, "rule": "Ответь одним компактным абзацем: 4-7 предложений."},
@@ -359,9 +359,18 @@ def parse_hours_arg(text: str, default: int = 1) -> int:
     return max(1, min(int(m.group(0)), 168))
 
 
-def get_recent_messages(chat_id: int, hours: Optional[int] = None, limit: int = 25) -> List[Dict[str, Any]]:
+def get_recent_messages(
+    chat_id: int,
+    hours: Optional[int] = None,
+    limit: int = 25,
+    *,
+    thread_id: Optional[int] = None,
+    exact_thread: bool = False,
+) -> List[Dict[str, Any]]:
     cid = str(chat_id)
     messages = chat_stats[cid].get("messages", [])
+    if exact_thread:
+        messages = [item for item in messages if item.get("thread_id") == thread_id]
     if hours is not None:
         start_ts = datetime.datetime.now().timestamp() - hours * 3600
         messages = [m for m in messages if float(m.get("ts", 0)) >= start_ts]
@@ -1161,14 +1170,14 @@ def parse_draw_prompt(text: str) -> Tuple[str, str, bool]:
 # ==================== МЕНЮ ====================
 START_TEXT = (
     "🤖 <b>Оптимист — AI-бот для Telegram</b>\n\n"
-    "Я отвечаю в 5 характерах, рисую картинки, делаю резюме чата, гороскопы и мафиозный анализ.\n"
+    "Я умею быть Оптимистом, Пессимистом, Юмористом, Ведущим Мафии и разбирать финансовые схемы. Рисую, помню контекст бесед, делаю гороскопы и сводки.\n"
     "В группах меня можно настроить: активность, реакции, стикеры, режим только по запросу.\n\n"
     "Открой меню и выбери режим 👇"
 )
 
 ABOUT_BOT_TEXT = (
     "🤖 <b>Я — Оптимист.</b>\n"
-    "Умею отвечать в 5 стилях, рисовать, делать /summary, /analyze, /horoscope и утренние сводки.\n"
+    "Умею переключать 5 характеров, рисовать, делать /summary, /analyze, /horoscope и утренние сводки.\n"
     "В группе упомяни меня или напиши «оптимист», чтобы я точно ответил."
 )
 
@@ -1180,8 +1189,8 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="😊 Оптимист", callback_data="mood_optimist")],
         [InlineKeyboardButton(text="😔 Пессимист", callback_data="mood_pessimist")],
         [InlineKeyboardButton(text="🤣 Юморист", callback_data="mood_humor")],
-        [InlineKeyboardButton(text="💰 Инвестор", callback_data="mood_investor_genius")],
-        [InlineKeyboardButton(text="🔪 Мафиози", callback_data="mood_mafioso")],
+        [InlineKeyboardButton(text="📉 Спец по схемам", callback_data="mood_investor_genius")],
+        [InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
         [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
         [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu"), InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
         [InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")],
@@ -1280,7 +1289,7 @@ HELP_TEXT = (
     "/myrating — мой рейтинг отношений в чате\n"
     "/rating — общий рейтинг отношений чата\n"
     "/summary [1/3/6/24] — нейтральное резюме обсуждения\n"
-    "/analyze или /анализ — мафиозный анализ как ведущий игры\n"
+    "/analyze или /анализ — игровая аналитика от ведущего Мафии\n"
     "/horoscope или /гороскоп [знак] — гороскоп\n\n"
     "💬 <b>Текстовые команды:</b>\n"
     "курс / курсы / курс валют — показать курсы\n"
@@ -1922,6 +1931,7 @@ async def main_handler(message: types.Message):
         username=message.from_user.username or "",
         reply_to_user_id=reply_to_user_id,
         reply_to_user_name=reply_to_user_name,
+        message_thread_id=message.message_thread_id,
     )
 
     if any(trigger in lower for trigger in ABOUT_TRIGGERS):
@@ -1938,7 +1948,7 @@ async def main_handler(message: types.Message):
     if is_wake_command(text):
         s["sleep_mode"] = False
         save_settings()
-        await message.reply("🌅 Я проснулся. Дон, инвестор и юморист внутри тоже потянулись.")
+        await message.reply("🌅 Я проснулся. Оптимист, скептик, ведущий Мафии и спец по схемам снова на посту.")
         return
 
     direct = is_direct_request(message)
@@ -1986,7 +1996,9 @@ async def main_handler(message: types.Message):
             return
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
-    response = await get_llm_response(text, chat_id, user_name)
+    response = await get_llm_response(
+        text, chat_id, user_name, thread_id=message.message_thread_id
+    )
     try:
         await message.reply(response)
     except Exception as e:
