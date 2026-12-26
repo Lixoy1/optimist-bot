@@ -57,9 +57,16 @@ def _json_load(value: str, *, fallback: Any = None) -> Any:
 class SQLiteStore:
     """Thread-safe SQLite repository with explicit transactions and WAL mode."""
 
-    def __init__(self, path: str | Path, *, timeout_seconds: float = 15.0):
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        timeout_seconds: float = 15.0,
+        owner_user_id: int | None = None,
+    ):
         self.path = Path(path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.owner_user_id = int(owner_user_id) if owner_user_id is not None else None
         self._lock = threading.RLock()
         try:
             self._connection = sqlite3.connect(
@@ -554,6 +561,7 @@ class SQLiteStore:
         owner_user_id: int | None = None,
         chat_id: int | str | None = None,
         source: str = "",
+        actor_user_id: int | None = None,
     ) -> int:
         normalized_text = (text or "").strip()
         if scope not in _ALLOWED_MEMORY_SCOPES:
@@ -564,9 +572,16 @@ class SQLiteStore:
             raise ValueError("Chat-scoped memory requires chat_id")
         if scope == "user_private" and user_id is None:
             raise ValueError("User-private memory requires user_id")
+        if scope == "user_private" and actor_user_id != user_id:
+            raise ValueError("User-private memory can only be written by that user")
         if scope == "owner_creative":
-            if owner_user_id is None or user_id != owner_user_id:
-                raise ValueError("Owner creative memory requires matching owner/user IDs")
+            if (
+                self.owner_user_id is None
+                or owner_user_id != self.owner_user_id
+                or user_id != self.owner_user_id
+                or actor_user_id != self.owner_user_id
+            ):
+                raise ValueError("Owner creative memory can only be written by the configured owner")
 
         now = time.time()
         with self._transaction() as connection:
@@ -616,8 +631,10 @@ class SQLiteStore:
                 ("scope='user_private' AND user_id=?", (int(context.user_id),))
             )
             if (
-                context.allow_owner_creative
-                and context.user_id == context.owner_user_id
+                self.owner_user_id is not None
+                and context.allow_owner_creative
+                and context.user_id == self.owner_user_id
+                and context.owner_user_id == self.owner_user_id
             ):
                 candidates.append(
                     (
@@ -668,10 +685,17 @@ class SQLiteStore:
         parent_asset_id: str | None = None,
         version: int = 1,
         tags: list[str] | None = None,
+        actor_user_id: int | None = None,
     ) -> str:
         """Insert an immutable original or a separately stored AI suggestion."""
         if asset_role not in {"original", "ai_suggestion", "user_revision"}:
             raise ValueError("Unsupported creative asset role")
+        if (
+            self.owner_user_id is None
+            or owner_user_id != self.owner_user_id
+            or actor_user_id != self.owner_user_id
+        ):
+            raise ValueError("Creative archive writes are owner-only")
         if not asset_id.strip() or not title.strip() or not original_text:
             raise ValueError("Creative asset requires id, title and text")
         if asset_role == "original" and parent_asset_id is not None:
@@ -721,10 +745,12 @@ class SQLiteStore:
         *,
         owner_user_id: int,
     ) -> dict[str, Any] | None:
+        if self.owner_user_id is None or int(owner_user_id) != self.owner_user_id:
+            return None
         with self._lock:
             row = self._connection.execute(
                 "SELECT * FROM creative_assets WHERE id=? AND owner_user_id=?",
-                (asset_id, int(owner_user_id)),
+                (asset_id, self.owner_user_id),
             ).fetchone()
         if row is None:
             return None
@@ -738,6 +764,8 @@ class SQLiteStore:
         owner_user_id: int,
         limit: int = 100,
     ) -> list[dict[str, Any]]:
+        if self.owner_user_id is None or int(owner_user_id) != self.owner_user_id:
+            return []
         with self._lock:
             rows = self._connection.execute(
                 """
@@ -748,7 +776,7 @@ class SQLiteStore:
                 ORDER BY updated_at DESC
                 LIMIT ?
                 """,
-                (int(owner_user_id), max(1, min(int(limit), 1000))),
+                (self.owner_user_id, max(1, min(int(limit), 1000))),
             ).fetchall()
         results = []
         for row in rows:
