@@ -64,15 +64,28 @@ def _assistant_memory(app, chat_id: int) -> List[Dict[str, Any]]:
     return raw if isinstance(raw, list) else []
 
 
-def _rolling_history(app, chat_id: int) -> List[Dict[str, Any]]:
-    """Merge human turns with persisted Optimist turns in chronological order."""
-    humans = app.get_recent_messages(chat_id, limit=GROUP_CONTEXT_MAX_MESSAGES * 2)
+def _rolling_history(
+    app,
+    chat_id: int,
+    *,
+    thread_id: Optional[int] = None,
+) -> List[Dict[str, Any]]:
+    """Merge turns from one chat/topic only, including Optimist's own replies."""
+    humans = app.get_recent_messages(
+        chat_id,
+        limit=GROUP_CONTEXT_MAX_MESSAGES * 4,
+        thread_id=thread_id,
+        exact_thread=True,
+    )
     if humans:
-        # The catch-all handler stores the current user message immediately
-        # before calling get_llm_response, so the last human item is excluded
-        # and sent separately as the current user message.
+        # The current message is stored before inference and sent separately.
         humans = humans[:-1]
-    combined = [*humans, *_assistant_memory(app, chat_id)]
+
+    assistants = [
+        item for item in _assistant_memory(app, chat_id)
+        if item.get("thread_id") == thread_id
+    ]
+    combined = [*humans, *assistants]
     combined.sort(key=lambda item: float(item.get("ts", 0.0)))
     return combined[-GROUP_CONTEXT_MAX_MESSAGES:]
 
@@ -243,14 +256,26 @@ async def groq_chat(
     return None
 
 
-async def legacy_get_llm_response(app, hotfixes, user_text: str, chat_id: int, user_name: str) -> str:
+async def legacy_get_llm_response(
+    app,
+    hotfixes,
+    user_text: str,
+    chat_id: int,
+    user_name: str,
+    *,
+    thread_id: Optional[int] = None,
+) -> str:
     """Restore the original broad-context, low-micromanagement reply contract."""
     cid = str(chat_id)
     settings = app.chat_settings[cid]
     mood_key = settings.get("mood", "optimist")
 
     # The old investor mode already contains a purpose-built reasoning flow.
-    if mood_key == "investor_genius" and _BASE_GET_LLM is not None:
+    if (
+        mood_key == "investor_genius"
+        and _BASE_GET_LLM is not None
+        and not getattr(app, "_optimist_v3_runtime", None)
+    ):
         return await _BASE_GET_LLM(user_text, chat_id, user_name)
 
     length = app.RESPONSE_LENGTHS.get(
@@ -264,7 +289,7 @@ async def legacy_get_llm_response(app, hotfixes, user_text: str, chat_id: int, u
         else "Мат, грубость и оскорбления запрещены."
     )
 
-    context = build_group_context(_rolling_history(app, chat_id))
+    context = build_group_context(_rolling_history(app, chat_id, thread_id=thread_id))
     cleaned = app.clean_user_text_for_llm(user_text)
     system_prompt = (
         f"{_legacy_system_prompt(app, mood_key, user_name, context)}\n"
@@ -306,7 +331,14 @@ async def legacy_get_llm_response(app, hotfixes, user_text: str, chat_id: int, u
 group_smart_get_llm_response = legacy_get_llm_response
 
 
-async def _record_assistant_turn(app, chat_id: int, user_name: str, response: str) -> None:
+async def _record_assistant_turn(
+    app,
+    chat_id: int,
+    user_name: str,
+    response: str,
+    *,
+    thread_id: Optional[int] = None,
+) -> None:
     if not response:
         return
     cid = str(chat_id)
@@ -321,6 +353,7 @@ async def _record_assistant_turn(app, chat_id: int, user_name: str, response: st
         "user_id": getattr(app, "BOT_ID", None) or 0,
         "reply_to_user": user_name[:80],
         "reply_to_user_id": None,
+        "thread_id": thread_id,
         "is_bot": True,
         "ts": time.time(),
     })
@@ -409,9 +442,28 @@ def install(app, hotfixes) -> None:
     if _BASE_STARTUP is None:
         _BASE_STARTUP = app.on_startup
 
-    async def _legacy_brain(user_text: str, chat_id: int, user_name: str) -> str:
-        response = await legacy_get_llm_response(app, hotfixes, user_text, chat_id, user_name)
-        await _record_assistant_turn(app, chat_id, user_name, response)
+    async def _legacy_brain(
+        user_text: str,
+        chat_id: int,
+        user_name: str,
+        *,
+        thread_id: Optional[int] = None,
+    ) -> str:
+        response = await legacy_get_llm_response(
+            app,
+            hotfixes,
+            user_text,
+            chat_id,
+            user_name,
+            thread_id=thread_id,
+        )
+        await _record_assistant_turn(
+            app,
+            chat_id,
+            user_name,
+            response,
+            thread_id=thread_id,
+        )
         return response
 
     async def _startup_with_ai_readiness():
