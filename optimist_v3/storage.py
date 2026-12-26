@@ -1017,6 +1017,19 @@ class SQLiteStore:
                 "DELETE FROM usage_reservations WHERE expires_at<=?",
                 (current_time,),
             )
+            settled = connection.execute(
+                "SELECT id FROM usage_ledger WHERE request_id=?",
+                (request_id,),
+            ).fetchone()
+            if settled is not None:
+                return BudgetReservationReport(
+                    False,
+                    0,
+                    0,
+                    limit,
+                    "request_already_settled",
+                )
+
             existing = connection.execute(
                 """
                 SELECT scope, period_start, reserved_tokens
