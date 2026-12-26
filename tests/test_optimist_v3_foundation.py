@@ -463,8 +463,20 @@ def test_sqlite_memory_queries_are_scope_isolated(tmp_path):
     from optimist_v3.memory_scopes import MemoryAccessContext
 
     store = SQLiteStore(tmp_path / "optimist.sqlite3", owner_user_id=7)
-    store.add_memory_item(scope="group_shared", chat_id=-100, text="group fact")
-    store.add_memory_item(scope="conversation_local", chat_id=-100, text="thread detail")
+    store.add_memory_item(
+        scope="group_shared",
+        chat_id=-100,
+        actor_chat_id=-100,
+        actor_chat_type="group",
+        text="group fact",
+    )
+    store.add_memory_item(
+        scope="conversation_local",
+        chat_id=-100,
+        actor_chat_id=-100,
+        actor_chat_type="group",
+        text="thread detail",
+    )
     store.add_memory_item(
         scope="user_private",
         user_id=7,
@@ -638,6 +650,8 @@ def test_private_memory_and_creative_archive_reject_forged_actor_ids(tmp_path):
             scope="user_private",
             user_id=7,
             actor_user_id=8,
+            actor_chat_id=8,
+            actor_chat_type="private",
             text="forged private memory",
         )
     except ValueError:
