@@ -26,6 +26,7 @@ import datetime
 import base64
 import re
 import threading
+import tempfile
 import http.server
 import socketserver
 from collections import defaultdict
@@ -158,13 +159,25 @@ chat_stats: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: {
     "weekly_messages": defaultdict(int),
 })
 chat_stickers: defaultdict[str, List[Dict[str, str]]] = defaultdict(list)
+_SETTINGS_WRITE_LOCK = threading.RLock()
+_SETTINGS_LOAD_FAILED = False
 
 
 def load_settings():
-    global chat_settings, chat_stats, chat_stickers
+    global chat_settings, chat_stats, chat_stickers, _SETTINGS_LOAD_FAILED
     try:
         with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
+
+        if not isinstance(data, dict):
+            raise ValueError("Корень файла настроек должен быть JSON-объектом")
+        for section in ("chat_settings", "chat_stats", "chat_stickers"):
+            if not isinstance(data.get(section, {}), dict):
+                raise ValueError(f"Раздел настроек {section} должен быть JSON-объектом")
+        if any(not isinstance(item, dict) for item in data.get("chat_settings", {}).values()):
+            raise ValueError("Некорректная запись chat_settings")
+        if any(not isinstance(item, dict) for item in data.get("chat_stats", {}).values()):
+            raise ValueError("Некорректная запись chat_stats")
 
         for cid, s in data.get("chat_settings", {}).items():
             merged = copy.deepcopy(DEFAULT_CHAT_SETTINGS)
@@ -186,33 +199,74 @@ def load_settings():
             if isinstance(stickers, list):
                 chat_stickers[cid] = stickers[-STICKERS_MAX_PER_CHAT:]
 
+        _SETTINGS_LOAD_FAILED = False
         logger.info("✅ Настройки загружены")
     except FileNotFoundError:
+        _SETTINGS_LOAD_FAILED = False
         logger.info("📁 Новый файл настроек создан")
     except Exception as e:
-        logger.error(f"Ошибка загрузки настроек: {e}")
+        _SETTINGS_LOAD_FAILED = True
+        logger.error(f"Ошибка загрузки настроек; сохранение заблокировано во избежание потери данных: {type(e).__name__}")
 
 
 def save_settings():
-    data = {
-        "chat_settings": {k: dict(v) for k, v in chat_settings.items()},
-        "chat_stats": {
-            k: {
-                "total_messages": v.get("total_messages", 0),
-                "participants": list(v.get("participants", set())),
-                "messages": v.get("messages", [])[-SUMMARY_MAX_MESSAGES:],
-                "daily_messages": dict(v.get("daily_messages", {})),
-                "weekly_messages": dict(v.get("weekly_messages", {})),
-            }
-            for k, v in chat_stats.items()
-        },
-        "chat_stickers": {k: v[-STICKERS_MAX_PER_CHAT:] for k, v in chat_stickers.items()},
-    }
-    try:
-        with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-    except Exception as e:
-        logger.error(f"Ошибка сохранения настроек: {e}")
+    if _SETTINGS_LOAD_FAILED:
+        logger.error("Сохранение настроек отменено: исходный файл не загружен из-за ошибки")
+        return
+
+    with _SETTINGS_WRITE_LOCK:
+        data = {
+            "chat_settings": {k: dict(v) for k, v in chat_settings.items()},
+            "chat_stats": {
+                k: {
+                    "total_messages": v.get("total_messages", 0),
+                    "participants": list(v.get("participants", set())),
+                    "messages": v.get("messages", [])[-SUMMARY_MAX_MESSAGES:],
+                    "daily_messages": dict(v.get("daily_messages", {})),
+                    "weekly_messages": dict(v.get("weekly_messages", {})),
+                }
+                for k, v in chat_stats.items()
+            },
+            "chat_stickers": {k: v[-STICKERS_MAX_PER_CHAT:] for k, v in chat_stickers.items()},
+        }
+
+        target_path = os.path.abspath(SETTINGS_FILE)
+        target_dir = os.path.dirname(target_path) or "."
+        temp_path = None
+        try:
+            os.makedirs(target_dir, exist_ok=True)
+            file_descriptor, temp_path = tempfile.mkstemp(
+                prefix=".optimist-settings-",
+                suffix=".tmp",
+                dir=target_dir,
+            )
+            os.fchmod(file_descriptor, 0o600)
+            with os.fdopen(file_descriptor, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2, ensure_ascii=False)
+                f.flush()
+                os.fsync(f.fileno())
+
+            os.replace(temp_path, target_path)
+            temp_path = None
+
+            try:
+                directory_fd = os.open(target_dir, os.O_RDONLY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
+            except OSError:
+                # The atomic replace already succeeded; some filesystems do not
+                # support fsync on directories.
+                pass
+        except Exception as e:
+            logger.error(f"Ошибка атомарного сохранения настроек: {type(e).__name__}")
+        finally:
+            if temp_path:
+                try:
+                    os.unlink(temp_path)
+                except OSError:
+                    pass
 
 
 def update_chat_stats(
