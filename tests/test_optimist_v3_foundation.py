@@ -251,17 +251,19 @@ class _FakeResponse:
 
 
 class _FakeSession:
-    def __init__(self, response):
+    def __init__(self, response=None, *, get_response=None, post_response=None):
         self.response = response
+        self.get_response = get_response or response
+        self.post_response = post_response or response
         self.calls = []
 
     def post(self, url, **kwargs):
         self.calls.append(("POST", url, kwargs))
-        return self.response
+        return self.post_response
 
     def get(self, url, **kwargs):
         self.calls.append(("GET", url, kwargs))
-        return self.response
+        return self.get_response
 
 
 def _provider_config():
@@ -313,12 +315,16 @@ def test_deepseek_model_discovery_returns_ids_without_completion():
 
 
 def test_deepseek_completion_parses_text_and_usage_and_uses_configured_model():
-    session = _FakeSession(_FakeResponse(payload={
-        "choices": [{"message": {"content": "  Добрый вечер.  "}}],
-        "usage": {"prompt_tokens": 20, "completion_tokens": 8, "total_tokens": 28},
-    }))
+    session = _FakeSession(
+        get_response=_FakeResponse(payload={"data": [{"id": "test/model-id"}]}),
+        post_response=_FakeResponse(payload={
+            "choices": [{"message": {"content": "  Добрый вечер.  "}}],
+            "usage": {"prompt_tokens": 20, "completion_tokens": 8, "total_tokens": 28},
+        }),
+    )
     adapter = DeepSeekAdapter(_provider_config())
     import asyncio
+    asyncio.run(adapter.verify_model_available(session))
     result = asyncio.run(adapter.complete(
         session,
         [{"role": "system", "content": "Ты Optimist."}, {"role": "user", "content": "Привет"}],
@@ -328,8 +334,9 @@ def test_deepseek_completion_parses_text_and_usage_and_uses_configured_model():
     assert result.text == "Добрый вечер."
     assert result.model == "test/model-id"
     assert result.usage.total_tokens == 28
-    assert len(session.calls) == 1
-    method, url, kwargs = session.calls[0]
+    assert len(session.calls) == 2
+    assert session.calls[0][0] == "GET"
+    method, url, kwargs = session.calls[1]
     assert method == "POST"
     assert url.endswith("/chat/completions")
     assert kwargs["json"]["model"] == "test/model-id"
@@ -339,15 +346,19 @@ def test_deepseek_completion_parses_text_and_usage_and_uses_configured_model():
 
 
 def test_deepseek_completion_supports_text_part_arrays():
-    session = _FakeSession(_FakeResponse(payload={
-        "choices": [{
-            "message": {
-                "content": [{"type": "text", "text": "Первая строка"}, {"text": "Вторая строка"}]
-            }
-        }]
-    }))
+    session = _FakeSession(
+        get_response=_FakeResponse(payload={"data": [{"id": "test/model-id"}]}),
+        post_response=_FakeResponse(payload={
+            "choices": [{
+                "message": {
+                    "content": [{"type": "text", "text": "Первая строка"}, {"text": "Вторая строка"}]
+                }
+            }]
+        }),
+    )
     adapter = DeepSeekAdapter(_provider_config())
     import asyncio
+    asyncio.run(adapter.verify_model_available(session))
     result = asyncio.run(adapter.complete(
         session,
         [{"role": "user", "content": "Сделай красиво"}],
@@ -356,12 +367,16 @@ def test_deepseek_completion_supports_text_part_arrays():
 
 
 def test_deepseek_http_errors_are_sanitized_and_not_retried():
-    session = _FakeSession(_FakeResponse(
-        status=401,
-        payload={"error": "secret prompt and credential details"},
-    ))
+    session = _FakeSession(
+        get_response=_FakeResponse(payload={"data": [{"id": "test/model-id"}]}),
+        post_response=_FakeResponse(
+            status=401,
+            payload={"error": "secret prompt and credential details"},
+        ),
+    )
     adapter = DeepSeekAdapter(_provider_config())
     import asyncio
+    asyncio.run(adapter.verify_model_available(session))
     try:
         asyncio.run(adapter.complete(session, [{"role": "user", "content": "Hello"}]))
     except ProviderRequestError as exc:
@@ -369,13 +384,18 @@ def test_deepseek_http_errors_are_sanitized_and_not_retried():
         assert "secret prompt" not in str(exc)
     else:
         raise AssertionError("Non-200 response must fail")
-    assert len(session.calls) == 1
+    assert len(session.calls) == 2
+    assert [call[0] for call in session.calls].count("POST") == 1
 
 
 def test_deepseek_completion_validates_request_before_network_call():
-    session = _FakeSession(_FakeResponse(payload={}))
+    session = _FakeSession(
+        get_response=_FakeResponse(payload={"data": [{"id": "test/model-id"}]}),
+        post_response=_FakeResponse(payload={}),
+    )
     adapter = DeepSeekAdapter(_provider_config())
     import asyncio
+    asyncio.run(adapter.verify_model_available(session))
     for invalid_messages in ([], [{"role": "tool", "content": "not allowed"}]):
         try:
             asyncio.run(adapter.complete(session, invalid_messages))
@@ -1691,3 +1711,43 @@ def test_token_budget_expired_reservations_are_released(tmp_path):
     assert second.allowed
     assert second.reserved_tokens == 900
     store.close()
+
+
+
+def test_deepseek_adapter_requires_exact_model_id_before_completion():
+    session = _FakeSession(_FakeResponse(payload={
+        "data": [{"id": "different-model"}]
+    }))
+    adapter = DeepSeekAdapter(_provider_config())
+    import asyncio
+    try:
+        asyncio.run(adapter.verify_model_available(session))
+    except ProviderConfigurationError as exc:
+        assert "test/model-id" in str(exc)
+    else:
+        raise AssertionError("Unlisted model ID must be rejected")
+
+    try:
+        asyncio.run(adapter.complete(session, [{"role": "user", "content": "Hello"}]))
+    except ProviderConfigurationError as exc:
+        assert "has not been verified" in str(exc)
+    else:
+        raise AssertionError("Completion must require successful model discovery")
+
+
+def test_deepseek_base_url_rejects_embedded_credentials_and_query_parameters():
+    for url in (
+        "https://user:pass@ai.starimg.ru/v1",
+        "https://ai.starimg.ru/v1?api_key=secret",
+        "https://ai.starimg.ru/v1#token",
+    ):
+        try:
+            DeepSeekConfig.from_env({
+                "OPTIMIST_DEEPSEEK_API_KEY": "test",
+                "OPTIMIST_DEEPSEEK_MODEL": "model",
+                "OPTIMIST_DEEPSEEK_BASE_URL": url,
+            })
+        except ProviderConfigurationError:
+            pass
+        else:
+            raise AssertionError("Provider base URL must not embed secrets")
