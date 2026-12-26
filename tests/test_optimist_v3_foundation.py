@@ -1627,6 +1627,14 @@ def test_token_budget_reserves_atomically_and_settles_actual_usage(tmp_path):
         created_at=1700000011,
     )
     assert usage_id == usage_id_repeat
+    repeated_reservation = guard.reserve(
+        request_id="request-1",
+        estimated_input_tokens=500,
+        max_output_tokens=300,
+        now=1700000012,
+    )
+    assert repeated_reservation.allowed is False
+    assert repeated_reservation.reason == "request_already_settled"
     assert store.row_counts()["usage_ledger"] == 1
     assert store.row_counts()["usage_reservations"] == 0
     assert store.usage_totals(
