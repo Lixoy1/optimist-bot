@@ -29,7 +29,12 @@ import optimist_features as features
 import optimist_hotfixes as hotfixes
 import optimist_ai_runtime as ai_runtime
 import optimist_group_memory as group_memory
+from optimist_v3.runtime import install_v3
 
+
+# Install after the legacy memory wrapper: v3 replaces only its provider route
+# and canonical prompt builder. Existing Telegram handlers and image fallbacks stay.
+optimist_v3_runtime = install_v3(app, group_memory)
 
 BOOT_TS = time.time()
 DATA_DIR = os.getenv("DATA_DIR", "/data").strip() or "/data"
@@ -81,11 +86,16 @@ def _provider_state(env_name: str) -> str:
 def _model_lines() -> str:
     models = ai_runtime.effective_models(app)
     startup = "🟢 ready" if group_memory.AI_DIAGNOSTICS.get("startup_ready") else "🔴 not-ready"
+    deepseek = getattr(app, "OPTIMIST_V3_CONFIG", {})
+    deepseek_state = "🟢 configured" if deepseek.get("configured") else "⚪ not configured"
+    deepseek_host = html.escape(str(deepseek.get("host") or "unavailable"))
+    deepseek_model = html.escape(str(deepseek.get("chat_model") or "unavailable"))
     return (
-        f"💬 Groq dialogue: <code>{html.escape(group_memory.LEGACY_DIALOGUE_MODEL)}</code>\n"
+        f"🧠 DeepSeek: <b>{deepseek_state}</b> (<code>{deepseek_host}</code>)\n"
+        f"💬 DeepSeek dialogue: <code>{deepseek_model}</code>\n"
         f"🧠 Groq quality fallback: <code>{html.escape(group_memory.GROUP_GROQ_FALLBACK_MODEL)}</code>\n"
-        f"⚡ Groq legacy fast fallback: <code>{html.escape(models['groq_fast'])}</code>\n"
-        f"✅ Groq startup: <b>{startup}</b>\n"
+        f"⚡ Groq fast fallback: <code>{html.escape(models['groq_fast'])}</code>\n"
+        f"✅ AI startup readiness: <b>{startup}</b>\n"
         f"✨ Gemini: <code>{html.escape(models['gemini'])}</code>\n"
         f"🖼 Gemini Image: <code>{html.escape(models['gemini_image'])}</code>\n"
         f"🧩 OpenRouter reasoning: <code>{html.escape(models['openrouter_reasoning'])}</code>\n"
@@ -113,6 +123,7 @@ async def cmd_status(message: types.Message):
     text = (
         "🤖 <b>OPTIMIST STATUS</b>\n\n"
         f"{telegram_state} Telegram API\n"
+        f"{'🟢' if getattr(app, 'OPTIMIST_V3_CONFIG', {}).get('configured') else '⚪'} DeepSeek\n"
         f"{_provider_state('GROQ_API_KEY')} Groq\n"
         f"{_provider_state('GEMINI_API_KEY')} Gemini\n"
         f"{_provider_state('OPENROUTER_API_KEY')} OpenRouter\n"
@@ -142,7 +153,7 @@ async def cmd_status(message: types.Message):
 
 @extension_router.message(Command("diagnose"))
 async def cmd_diagnose(message: types.Message):
-    status = await message.reply("🧪 Проверяю AI API, реальные Groq completions и режимы без вывода секретов...")
+    status = await message.reply("🧪 Проверяю DeepSeek, Groq и резервные AI-провайдеры без вывода секретов...")
 
     telegram_ok = True
     try:
@@ -176,7 +187,7 @@ async def cmd_diagnose(message: types.Message):
         f"🟢 dialogue: <code>{html.escape(group_memory.LEGACY_DIALOGUE_MODEL)}</code>",
         f"🟢 quality fallback: <code>{html.escape(group_memory.GROUP_GROQ_FALLBACK_MODEL)}</code>",
         f"🟢 context window: <b>{group_memory.GROUP_CONTEXT_MAX_MESSAGES}</b> turns",
-        f"{'🟢' if group_memory.AI_DIAGNOSTICS.get('startup_ready') else '🔴'} startup Groq readiness: <code>{html.escape(str(group_memory.AI_DIAGNOSTICS.get('startup_detail') or 'unknown'))}</code>",
+        f"{'🟢' if group_memory.AI_DIAGNOSTICS.get('startup_ready') else '🔴'} startup AI readiness: <code>{html.escape(str(group_memory.AI_DIAGNOSTICS.get('startup_detail') or 'unknown'))}</code>",
         "",
         "🎭 <b>Режимы</b>",
     ])
@@ -277,8 +288,7 @@ async def cmd_missed(message: types.Message):
 
 
 async def production_startup():
-    # group_memory wraps the original startup and refuses Railway readiness if
-    # the configured Groq key cannot perform a real completion.
+    # The v3 readiness gate accepts a real DeepSeek or Groq completion.
     await app.on_startup()
     current = await app.bot.get_my_commands()
     existing = {cmd.command for cmd in current}
