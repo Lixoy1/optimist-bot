@@ -29,6 +29,10 @@ from optimist_v3.personas import (
     resolve_persona_id,
 )
 from optimist_v3.prompt_builder import PromptRequest, build_messages
+from optimist_v3.ai_service import (
+    OptimistAIService,
+    OptimistAIBudgetExceeded,
+)
 from optimist_v3.activity_policy import (
     ActivityEvent,
     ActivityLedger,
@@ -1751,3 +1755,186 @@ def test_deepseek_base_url_rejects_embedded_credentials_and_query_parameters():
             pass
         else:
             raise AssertionError("Provider base URL must not embed secrets")
+
+
+
+def _prompt_request(persona_id="optimist", task_id="chat"):
+    return PromptRequest(
+        persona_id=persona_id,
+        task_id=task_id,
+        current_text="Привет, Optimist",
+        access=_access(
+            chat_type="private",
+            chat_id=7,
+            user_id=7,
+            owner_user_id=7,
+        ),
+    )
+
+
+def _input_token_estimator(messages):
+    return max(1, sum(len(item["content"]) for item in messages) // 5)
+
+
+def test_unified_ai_service_verifies_model_reserves_and_settles_usage(tmp_path):
+    session = _FakeSession(
+        get_response=_FakeResponse(payload={"data": [{"id": "test/model-id"}]}),
+        post_response=_FakeResponse(payload={
+            "choices": [{"message": {"content": "Привет! Рад тебя видеть."}}],
+            "usage": {"prompt_tokens": 80, "completion_tokens": 15, "total_tokens": 95},
+        }),
+    )
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    guard = TokenBudgetGuard(
+        store,
+        TokenBudgetConfig(monthly_token_limit=5000),
+    )
+    service = OptimistAIService(
+        adapter=DeepSeekAdapter(_provider_config()),
+        budget=guard,
+        session=session,
+        token_estimator=_input_token_estimator,
+    )
+
+    result = asyncio.run(service.generate(
+        _prompt_request(),
+        request_id="ai-service-1",
+        max_output_tokens=200,
+        user_id=7,
+        chat_id=7,
+    ))
+
+    assert result.text == "Привет! Рад тебя видеть."
+    assert result.provider == "starimg-deepseek"
+    assert result.total_tokens == 95
+    assert result.usage_reported is True
+    assert [call[0] for call in session.calls] == ["GET", "POST"]
+    assert session.calls[1][2]["json"]["model"] == "test/model-id"
+    assert store.row_counts()["usage_ledger"] == 1
+    assert store.row_counts()["usage_reservations"] == 0
+    assert store.usage_totals(scope="optimist")["total_tokens"] == 95
+    store.close()
+
+
+def test_unified_ai_service_uses_persona_generation_temperature(tmp_path):
+    session = _FakeSession(
+        get_response=_FakeResponse(payload={"data": [{"id": "test/model-id"}]}),
+        post_response=_FakeResponse(payload={
+            "choices": [{"message": {"content": "Ночь помнит."}}],
+            "usage": {"prompt_tokens": 40, "completion_tokens": 8, "total_tokens": 48},
+        }),
+    )
+    store = SQLiteStore(tmp_path / "optimist.sqlite3", owner_user_id=7)
+    guard = TokenBudgetGuard(store, TokenBudgetConfig(monthly_token_limit=5000))
+    service = OptimistAIService(
+        adapter=DeepSeekAdapter(_provider_config()),
+        budget=guard,
+        session=session,
+        token_estimator=_input_token_estimator,
+    )
+    request = _prompt_request("optimist_noir", "creative_writing")
+    asyncio.run(service.generate(
+        request,
+        request_id="ai-service-noir",
+        max_output_tokens=100,
+        user_id=7,
+        chat_id=7,
+    ))
+    assert session.calls[1][2]["json"]["temperature"] == 0.88
+    store.close()
+
+
+def test_unified_ai_service_blocks_before_post_when_budget_is_exhausted(tmp_path):
+    session = _FakeSession(
+        get_response=_FakeResponse(payload={"data": [{"id": "test/model-id"}]}),
+        post_response=_FakeResponse(payload={
+            "choices": [{"message": {"content": "must not be used"}}]
+        }),
+    )
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    service = OptimistAIService(
+        adapter=DeepSeekAdapter(_provider_config()),
+        budget=TokenBudgetGuard(
+            store,
+            TokenBudgetConfig(monthly_token_limit=5),
+        ),
+        session=session,
+        token_estimator=lambda messages: 100,
+    )
+    try:
+        asyncio.run(service.generate(
+            _prompt_request(),
+            request_id="ai-service-over-budget",
+            max_output_tokens=100,
+        ))
+    except OptimistAIBudgetExceeded as exc:
+        assert exc.decision.reason == "monthly_budget_exceeded"
+    else:
+        raise AssertionError("AI generation must be blocked by the monthly cap")
+    assert [call[0] for call in session.calls] == ["GET"]
+    assert store.row_counts()["usage_reservations"] == 0
+    store.close()
+
+
+def test_unified_ai_service_conservatively_accounts_provider_errors(tmp_path):
+    session = _FakeSession(
+        get_response=_FakeResponse(payload={"data": [{"id": "test/model-id"}]}),
+        post_response=_FakeResponse(
+            status=504,
+            payload={"error": "upstream timeout"},
+        ),
+    )
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    service = OptimistAIService(
+        adapter=DeepSeekAdapter(_provider_config()),
+        budget=TokenBudgetGuard(
+            store,
+            TokenBudgetConfig(monthly_token_limit=5000),
+        ),
+        session=session,
+        token_estimator=lambda messages: 50,
+    )
+    try:
+        asyncio.run(service.generate(
+            _prompt_request(),
+            request_id="ai-service-timeout",
+            max_output_tokens=100,
+        ))
+    except ProviderRequestError:
+        pass
+    else:
+        raise AssertionError("Provider errors must be propagated")
+    assert store.row_counts()["usage_ledger"] == 1
+    assert store.row_counts()["usage_reservations"] == 0
+    usage = store.usage_totals(scope="optimist")
+    assert usage["total_tokens"] == 150
+    assert [call[0] for call in session.calls].count("POST") == 1
+    store.close()
+
+
+def test_unified_ai_service_accounts_upper_bound_when_provider_omits_usage(tmp_path):
+    session = _FakeSession(
+        get_response=_FakeResponse(payload={"data": [{"id": "test/model-id"}]}),
+        post_response=_FakeResponse(payload={
+            "choices": [{"message": {"content": "Ответ без usage"}}]
+        }),
+    )
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    service = OptimistAIService(
+        adapter=DeepSeekAdapter(_provider_config()),
+        budget=TokenBudgetGuard(
+            store,
+            TokenBudgetConfig(monthly_token_limit=5000),
+        ),
+        session=session,
+        token_estimator=lambda messages: 40,
+    )
+    result = asyncio.run(service.generate(
+        _prompt_request(),
+        request_id="ai-service-no-usage",
+        max_output_tokens=120,
+    ))
+    assert result.usage_reported is False
+    assert result.total_tokens == 160
+    assert store.usage_totals(scope="optimist")["total_tokens"] == 160
+    store.close()
