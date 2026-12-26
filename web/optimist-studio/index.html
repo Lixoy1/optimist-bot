@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101225">
+  <title>Optimist Studio</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">O<span>✦</span></div>
+        <div>
+          <div class="brand-name">OPTIMIST <span>STUDIO</span></div>
+          <div class="brand-subtitle">Настрой своего собеседника</div>
+        </div>
+      </div>
+      <div class="status-pill"><i></i><span id="connection-status">ПРОТОТИП</span></div>
+    </header>
+
+    <section class="welcome">
+      <p class="eyebrow">ТВОЁ ПРОСТРАНСТВО</p>
+      <h1>У каждого настроения<br><em>свой голос.</em></h1>
+      <p class="welcome-copy">Характеры, атмосфера общения и творческие инструменты в одном месте.</p>
+    </section>
+
+    <nav class="tabs" aria-label="Основная навигация">
+      <button class="tab active" data-tab="home">Обзор</button>
+      <button class="tab" data-tab="personas">Личности</button>
+      <button class="tab" data-tab="settings">Настройки</button>
+      <button class="tab noir-tab" data-tab="noir">Noir <span>✦</span></button>
+    </nav>
+
+    <section class="page active" id="page-home">
+      <article class="hero-card">
+        <div class="hero-card-glow"></div>
+        <div class="hero-top"><span class="mini-label">СЕЙЧАС АКТИВЕН</span><span class="tiny-status">● DEMO</span></div>
+        <div class="active-persona">
+          <div class="persona-icon large" id="active-icon">🌟</div>
+          <div>
+            <h2 id="active-name">Optimist</h2>
+            <p id="active-description">Живой, уверенный и остроумный собеседник.</p>
+          </div>
+        </div>
+        <div class="hero-bottom">
+          <span class="subtle">Режим общения</span>
+          <button class="text-button" data-open-tab="personas">Сменить характер <b>↗</b></button>
+        </div>
+      </article>
+
+      <div class="section-heading">
+        <div><p class="eyebrow">БЫСТРЫЙ ДОСТУП</p><h2>Возможности</h2></div>
+        <span class="section-count">01 — 06</span>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card"><span class="feature-symbol">✦</span><h3>Общение</h3><p>Контекст бесед и реакции</p></article>
+        <article class="feature-card"><span class="feature-symbol">🎭</span><h3>Характеры</h3><p>Шесть разных голосов</p></article>
+        <article class="feature-card"><span class="feature-symbol">🎨</span><h3>Изображения</h3><p>Идеи и рисунки по запросу</p></article>
+        <article class="feature-card"><span class="feature-symbol">🌙</span><h3>Гороскопы</h3><p>Немного космического хаоса</p></article>
+        <article class="feature-card"><span class="feature-symbol">🕴</span><h3>Мафия</h3><p>Атмосфера и игровые партии</p></article>
+        <article class="feature-card"><span class="feature-symbol">📈</span><h3>Инструменты</h3><p>Сводки, награды, курсы</p></article>
+      </div>
+
+      <div class="notice"><span>ⓘ</span><p>Это интерактивный макет. Настройки здесь пока меняются только визуально и не отправляются боту.</p></div>
+    </section>
+
+    <section class="page" id="page-personas">
+      <div class="section-heading compact">
+        <div><p class="eyebrow">ВЫБЕРИ ГОЛОС</p><h2>Личности</h2></div>
+        <span class="section-count">06 MODES</span>
+      </div>
+      <div class="persona-list" id="persona-list">
+        <article class="persona-card selected" data-persona="optimist" data-icon="🌟" data-name="Optimist" data-description="Живой, уверенный и остроумный собеседник."><div class="persona-icon">🌟</div><div class="persona-info"><h3>Optimist</h3><p>Энергия, ирония и здравый смысл.</p></div><span class="selected-mark">✓</span></article>
+        <article class="persona-card" data-persona="pessimist" data-icon="💀" data-name="Pessimist" data-description="Сухой скептик с чёрным юмором."><div class="persona-icon">💀</div><div class="persona-info"><h3>Pessimist</h3><p>Скепсис, сарказм и холодный душ.</p></div><span class="selected-mark">✓</span></article>
+        <article class="persona-card" data-persona="humor" data-icon="😂" data-name="Humor" data-description="Контекстный стендап и неожиданные панчлайны."><div class="persona-icon">😂</div><div class="persona-info"><h3>Humor</h3><p>Шутки по делу, а не случайные мемы.</p></div><span class="selected-mark">✓</span></article>
+        <article class="persona-card" data-persona="mafia_host" data-icon="🕴" data-name="Mafia Host" data-description="Харизматичный ведущий мафиозной ночи."><div class="persona-icon">🕴</div><div class="persona-info"><h3>Mafia Host</h3><p>Атмосфера, интрига и игровые раунды.</p></div><span class="selected-mark">✓</span></article>
+        <article class="persona-card" data-persona="pyramid_specialist" data-icon="📉" data-name="Pyramid Specialist" data-description="Скептический разборщик денежных схем."><div class="persona-icon">📉</div><div class="persona-info"><h3>Pyramid Specialist</h3><p>Денежные потоки без сказок о доходности.</p></div><span class="selected-mark">✓</span></article>
+        <article class="persona-card noir-persona" data-persona="optimist_noir" data-icon="🖤" data-name="Optimist Noir" data-description="Поэзия, песни, романтика и ночная эстетика."><div class="persona-icon">🖤</div><div class="persona-info"><h3>Optimist Noir <span>OWNER</span></h3><p>Творчество, тексты и авторский стиль.</p></div><span class="selected-mark">✓</span></article>
+      </div>
+      <div class="notice"><span>ⓘ</span><p>В группах характер выбирает администратор. Optimist Noir и архив авторских текстов доступны только владельцу в личном чате.</p></div>
+    </section>
+
+    <section class="page" id="page-settings">
+      <div class="section-heading compact">
+        <div><p class="eyebrow">УПРАВЛЕНИЕ</p><h2>Общение</h2></div>
+        <span class="section-count">CHAT SETTINGS</span>
+      </div>
+      <article class="settings-card">
+        <div class="settings-row"><div><h3>Только по обращению</h3><p>Отвечать на упоминания и ответы</p></div><label class="switch"><input type="checkbox" id="mention-only" checked><span></span></label></div>
+        <div class="settings-row"><div><h3>Реакции</h3><p>Контекстные эмодзи к сообщениям</p></div><label class="switch"><input type="checkbox" id="reactions"><span></span></label></div>
+        <div class="settings-row"><div><h3>Стикеры</h3><p>Редкие реакции стикерами</p></div><label class="switch"><input type="checkbox" id="stickers"><span></span></label></div>
+        <div class="settings-row"><div><h3>Тихие часы</h3><p>Не проявлять инициативу ночью</p></div><label class="switch"><input type="checkbox" id="quiet-hours"><span></span></label></div>
+      </article>
+
+      <div class="section-heading compact">
+        <div><p class="eyebrow">ЧАСТОТА</p><h2>Активность</h2></div>
+        <span class="section-count">0 — 100%</span>
+      </div>
+      <article class="settings-card sliders">
+        <label class="slider-label" for="reaction-rate"><span>Реакции</span><output id="reaction-value">0%</output></label>
+        <input type="range" min="0" max="40" value="0" id="reaction-rate">
+        <label class="slider-label" for="sticker-rate"><span>Стикеры</span><output id="sticker-value">0%</output></label>
+        <input type="range" min="0" max="20" value="0" id="sticker-rate">
+        <label class="slider-label" for="text-rate"><span>Самостоятельные сообщения</span><output id="text-value">0%</output></label>
+        <input type="range" min="0" max="12" value="0" id="text-rate">
+        <p class="helper">На одно сообщение — не больше одного автоматического действия. В новом чате активность выключена до разрешения администратора.</p>
+      </article>
+      <div class="notice"><span>ⓘ</span><p>В реальной версии все групповые переключатели будут доступны только администраторам чата. Этот экран пока демонстрационный.</p></div>
+    </section>
+
+    <section class="page" id="page-noir">
+      <div class="noir-banner">
+        <div class="noir-star">✦</div>
+        <p class="eyebrow">PRIVATE CREATIVE ROOM</p>
+        <h2>Optimist <em>Noir</em></h2>
+        <p>Там, где строки становятся песнями,<br>а чувства — образами.</p>
+      </div>
+      <div class="noir-tools">
+        <article><span>✎</span><div><h3>Тексты и черновики</h3><p>Приватный архив твоих работ</p></div><b>↗</b></article>
+        <article><span>⌁</span><div><h3>Рифмы и строки</h3><p>Ритм, звучание и варианты</p></div><b>↗</b></article>
+        <article><span>♫</span><div><h3>Разбор песни</h3><p>Образы, структура и припев</p></div><b>↗</b></article>
+      </div>
+      <div class="notice private-notice"><span>♢</span><p>Приватная зона владельца. Оригиналы хранятся отдельно от AI-вариантов и никогда не попадают в групповые беседы.</p></div>
+    </section>
+
+    <footer><span>OPTIMIST V3</span><span>BLUEPRINT / PREVIEW</span></footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
