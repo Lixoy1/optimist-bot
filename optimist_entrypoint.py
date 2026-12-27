@@ -301,7 +301,6 @@ async def production_startup():
         BotCommand(command="diagnose", description="Проверить AI API и Groq inference"),
         BotCommand(command="missed", description="Что пропустил за N часов"),
         *features.FEATURE_COMMANDS,
-        *group_admin.ADMIN_COMMANDS,
     ]
     for command in local_commands:
         if command.command not in existing:
