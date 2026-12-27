@@ -9,6 +9,7 @@ import json
 import hashlib
 import os
 import sqlite3
+import tempfile
 import threading
 import time
 from contextlib import contextmanager
@@ -1280,4 +1281,119 @@ class SQLiteStore:
             raise StorageError(
                 f"Could not secure backup permissions: {type(exc).__name__}"
             ) from exc
+        return target
+
+
+    def export_legacy_json(self, destination: str | Path) -> Path:
+        """Atomically export a compatibility JSON snapshot for controlled rollback.
+
+        The live SQLite database remains authoritative. This export preserves
+        all chat settings/stat fields and projects recent message events into
+        the legacy chat_stats.messages field.
+        """
+        target = Path(destination).expanduser().resolve()
+        target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if target == self.path:
+            raise ValueError("Export destination must differ from the live database")
+
+        with self._lock:
+            settings_rows = self._connection.execute(
+                "SELECT chat_id, settings_json FROM chat_settings ORDER BY chat_id"
+            ).fetchall()
+            stats_rows = self._connection.execute(
+                "SELECT chat_id, stats_json FROM chat_stats ORDER BY chat_id"
+            ).fetchall()
+            message_rows = self._connection.execute(
+                """
+                SELECT chat_id, payload_json
+                FROM message_events
+                ORDER BY chat_id, ts ASC, id ASC
+                """
+            ).fetchall()
+            sticker_rows = self._connection.execute(
+                """
+                SELECT chat_id, file_id, emoji, set_name
+                FROM sticker_assets
+                ORDER BY chat_id, position ASC
+                """
+            ).fetchall()
+
+        chat_settings: dict[str, dict[str, Any]] = {}
+        for row in settings_rows:
+            value = _json_load(row["settings_json"], fallback={})
+            if isinstance(value, dict):
+                chat_settings[str(row["chat_id"])] = value
+
+        chat_stats: dict[str, dict[str, Any]] = {}
+        for row in stats_rows:
+            value = _json_load(row["stats_json"], fallback={})
+            if isinstance(value, dict):
+                chat_stats[str(row["chat_id"])] = value
+
+        messages_by_chat: dict[str, list[dict[str, Any]]] = {}
+        for row in message_rows:
+            value = _json_load(row["payload_json"], fallback=None)
+            if isinstance(value, dict):
+                messages_by_chat.setdefault(str(row["chat_id"]), []).append(value)
+
+        for chat_id, messages in messages_by_chat.items():
+            stats = chat_stats.setdefault(
+                chat_id,
+                {
+                    "total_messages": len(messages),
+                    "participants": [],
+                    "daily_messages": {},
+                    "weekly_messages": {},
+                },
+            )
+            stats["messages"] = messages
+
+        chat_stickers: dict[str, list[dict[str, str]]] = {}
+        for row in sticker_rows:
+            chat_stickers.setdefault(str(row["chat_id"]), []).append(
+                {
+                    "file_id": str(row["file_id"]),
+                    "emoji": str(row["emoji"]),
+                    "set_name": str(row["set_name"]),
+                }
+            )
+
+        payload = {
+            "chat_settings": chat_settings,
+            "chat_stats": chat_stats,
+            "chat_stickers": chat_stickers,
+        }
+        temp_path: str | None = None
+        try:
+            descriptor, temp_path = tempfile.mkstemp(
+                prefix=".optimist-export-",
+                suffix=".tmp",
+                dir=str(target.parent),
+            )
+            os.fchmod(descriptor, 0o600)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                json.dump(payload, handle, ensure_ascii=False, indent=2)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temp_path, target)
+            temp_path = None
+            try:
+                directory_fd = os.open(target.parent, os.O_RDONLY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
+            except OSError:
+                pass
+            os.chmod(target, 0o600)
+        except (OSError, TypeError, ValueError) as exc:
+            raise StorageError(
+                f"Legacy JSON export failed: {type(exc).__name__}"
+            ) from exc
+        finally:
+            if temp_path:
+                try:
+                    os.unlink(temp_path)
+                except OSError:
+                    pass
         return target
