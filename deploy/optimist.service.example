@@ -1,0 +1,38 @@
+[Unit]
+Description=Optimist Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=optimist
+Group=optimist
+WorkingDirectory=/opt/optimist/app
+EnvironmentFile=/opt/optimist/app/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONFAULTHANDLER=1
+ExecStart=/opt/optimist/venv/bin/python -u /opt/optimist/app/optimist_entrypoint.py
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGINT
+UMask=0077
+
+# Keep the application tree read-only and restrict writes to persistent state.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectKernelLogs=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+ReadWritePaths=/opt/optimist/data
+
+[Install]
+WantedBy=multi-user.target
