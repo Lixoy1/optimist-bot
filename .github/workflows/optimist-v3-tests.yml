@@ -55,6 +55,9 @@ jobs:
           python -m py_compile optimist_v3/telegram_auth.py
           python -m py_compile optimist_v3/permissions.py
           python -m py_compile optimist_v3/feature_registry.py
+          python -m py_compile optimist_v3/social_policy.py
+          python -m py_compile optimist_v3/public_lore.py
+          python -m py_compile optimist_v3/expertise_profiles.py
           python -m py_compile optimist_bot_complete_final.py
           python -m py_compile optimist_entrypoint.py
 
