@@ -89,6 +89,23 @@ def _storage_size() -> int:
         return 0
 
 
+STATE_FLUSH_SECONDS = max(
+    5, min(int(os.getenv("OPTIMIST_STATE_FLUSH_SECONDS", "30")), 300)
+)
+
+
+async def state_flush_loop():
+    """Persist passive group traffic even when Optimist does not answer."""
+    while True:
+        await asyncio.sleep(STATE_FLUSH_SECONDS)
+        try:
+            # Run synchronously on the event loop so the in-memory dictionaries
+            # are not mutated by another update while the snapshot is serialized.
+            app.save_settings()
+        except Exception as exc:
+            app.logger.error("Periodic Optimist state flush failed: %s", type(exc).__name__)
+
+
 def _provider_state(env_name: str) -> str:
     return "🟢" if os.getenv(env_name) else "⚪"
 
@@ -352,12 +369,18 @@ async def main():
     app.dp.include_router(app.router)
 
     backup_task = None
+    flush_task = None
     try:
         await production_startup()
         app.SERVICE_READY = True
 
         # Take a consistent first backup after loading/migrating legacy state,
         # then keep one daily snapshot without blocking Telegram updates.
+        flush_task = asyncio.create_task(
+            state_flush_loop(),
+            name="optimist_state_flush_loop",
+        )
+
         if state_repository is not None:
             backup_dir = os.path.join(DATA_DIR, "backups")
             try:
@@ -376,6 +399,13 @@ async def main():
         await app.dp.start_polling(app.bot, drop_pending_updates=False)
     finally:
         app.SERVICE_READY = False
+        if flush_task is not None:
+            flush_task.cancel()
+            await asyncio.gather(flush_task, return_exceptions=True)
+        try:
+            app.save_settings()
+        except Exception as exc:
+            app.logger.error("Final Optimist state flush failed: %s", type(exc).__name__)
         if backup_task is not None:
             backup_task.cancel()
             await asyncio.gather(backup_task, return_exceptions=True)
