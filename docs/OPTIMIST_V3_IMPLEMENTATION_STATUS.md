@@ -19,7 +19,7 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - `OPTIMIST_V3_MIGRATION_RUNBOOK.md` — порядок миграции, резервного копирования, запуска и отката.
 
 ### Изолированный кодовый фундамент
-- `optimist_v3/social_policy.py` — детерминированное разрешение личного/группового флирта, opt-out участника, взаимности и серьёзного контекста.
+- `optimist_v3/social_policy.py` — permission/boundary guard для контекстной игривости и серьёзного контекста; социальное решение оставлено языковой модели.
 - `optimist_v3/knowledge_loader.py` и `optimist_v3/knowledge/*.json` — шесть source-attributed reference packs для всех личностей: продуктовая работа, критическое мышление, юмор, онлайн-мафия, финансовые модели и songwriting.
 - `optimist_v3/public_easter_eggs.py` — публичный триггер имени «Полина» для всех пользователей и групп; не привязан к owner identity и не содержит приватного лора.
 - `optimist_v3/owner_style_profile.py` — приватный стилевой fingerprint Optimist Noir без оригинальных текстов; добавляется только в подтверждённый owner-private контекст Optimist Noir.
@@ -58,7 +58,7 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 
 Есть отдельный workflow `.github/workflows/optimist-v3-tests.yml`, который запускает только `tests/test_optimist_v3_foundation.py` на feature-ветке. Он не запускает NOCTURNE tests и не обращается к Railway или VPS.
 
-Последний подтверждённый изолированный CI run #130: **114 passed** (GitHub Actions run ID `52108085023`). Workflow компилирует v3-модули, knowledge loader, public Easter egg, serious-context gate, owner-style profile, shared interaction style, legacy brain и core. Тесты покрывают групповую взаимность, opt-out, admin toggles, приватность и структурированную базу знаний. CI не оценивает качество реальных ответов DeepSeek.
+Последний подтверждённый изолированный CI run #130: **114 passed** (GitHub Actions run ID `52108085023`) до текущего набора социальных изменений. После них требуется новый CI.
 
 ## Что пока НЕ подключено и НЕ выполнено
 
@@ -70,7 +70,7 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - Mini App backend endpoints не созданы; UI только визуальный прототип.
 - Полноценный stateful Mafia engine не реализован; текущий `/analyze` остаётся развлекательным анализом переписки.
 - Профили компетенций и шесть справочных пакетов подключены к v3 Prompt Builder. Это retrieval/prompt-based specialization, а не fine-tuning весов модели. Набор из 18 golden-сценариев проверяет структуру, но оценка реальных ответов DeepSeek ещё не запускалась.
-- Group lore и глобальная пасхалка на имя «Полина» подключены к v3 Prompt Builder и legacy prompt paths (`optimist_group_memory.py` и specialist core route). Serious-context gate также работает в обоих legacy paths. Групповые настройки и opt-out подключены к legacy prompt paths; команды `/flirtoff`, `/flirton`, `/groupflirtoff`, `/groupflirton` добавлены в `optimist_entrypoint.py`. Они находятся только в feature-ветке и не включены в production. Reciprocal-signal classifier пока эвристический и требует проверки на реальных диалогах/false positives.
+- Сохранены старые социальные функции Optimist: inline-меню, групповые настройки, контекстные Telegram-реакции, сбор и контекстная отправка стикеров, вероятности активности, режим «только по запросу», сон/тишина, статистика и память. Новая контекстная игривость управляется одним переключателем в `/menu`: в личке — пользователем, в группе — администратором. Отдельные команды флирта и regex-gate удалены из feature-ветки. Модель получает доступную историю и сама выбирает, уместна ли игривость; serious-context guard и отключатель имеют приоритет. Эти изменения ещё требуют нового CI и не включены в production.
 - Присланные владельцем оригинальные тексты песен не коммитятся в открытый GitHub-репозиторий. Стилевой профиль содержит только обобщённые приёмы; оригиналы должны храниться в owner-only creative scope и подключаться как приватный retrieval-корпус. Локально сформированы приватный рабочий корпус (25 записей), индекс и стилевой отчёт; в SQLite/runtime они ещё не импортированы. Архив содержит предоставленные автором тексты в рабочей транскрипции и помечен как private-only.
 - DeepSeek API не выполняет обучение весов по этим текстам. Планируемый механизм — приватный архив оригиналов, метаданные, тематический/семантический retrieval и prompt context; fine-tuning возможен только при отдельной поддерживаемой платформе и отдельном согласовании.
 - VPS resources и отдельный deployment Optimist ещё не проверялись. Dedicated read-only preflight workflow создан, но SSH secrets/host fingerprint ещё не настроены и workflow не запускался.
