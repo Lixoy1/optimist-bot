@@ -52,8 +52,18 @@ class DeepSeekConfig:
             or "https://api.deepseek.com"
         ).strip().rstrip("/")
         parsed = urlparse(base_url)
-        if parsed.scheme not in {"https", "http"} or not parsed.netloc:
-            raise ValueError("OPTIMIST_DEEPSEEK_BASE_URL must be an HTTP(S) URL")
+        local_http_hosts = {"localhost", "127.0.0.1", "::1"}
+        secure_url = parsed.scheme == "https"
+        local_test_url = parsed.scheme == "http" and parsed.hostname in local_http_hosts
+        if not parsed.netloc or not (secure_url or local_test_url):
+            raise ValueError(
+                "OPTIMIST_DEEPSEEK_BASE_URL must use HTTPS "
+                "(HTTP is allowed only for localhost test endpoints)"
+            )
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError(
+                "OPTIMIST_DEEPSEEK_BASE_URL must not contain credentials, query parameters or fragments"
+            )
 
         chat_model = (
             source.get("OPTIMIST_DEEPSEEK_CHAT_MODEL")
@@ -190,25 +200,38 @@ class DeepSeekProvider:
                         if response.status >= 400:
                             # Never include response body, headers, API key or prompt in logs.
                             last_error = f"HTTP {response.status}"
+                            self.last_error = last_error
+                            self.last_latency_ms = int((time.monotonic() - started) * 1000)
                             if response.status not in self.RETRYABLE_STATUSES or attempt >= self.config.retry_attempts:
                                 raise DeepSeekError(last_error, status=response.status)
                         else:
                             try:
                                 data = await response.json(content_type=None)
                             except (aiohttp.ContentTypeError, ValueError) as exc:
+                                self.last_error = "invalid JSON response"
+                                self.last_latency_ms = int((time.monotonic() - started) * 1000)
                                 raise DeepSeekError("invalid JSON response", status=response.status) from exc
+
+                            if not isinstance(data, Mapping):
+                                self.last_error = "invalid response shape"
+                                self.last_latency_ms = int((time.monotonic() - started) * 1000)
+                                raise DeepSeekError("invalid response shape", status=response.status)
 
                             text = self._extract_text(data)
                             if not text:
+                                self.last_error = "empty completion"
+                                self.last_latency_ms = int((time.monotonic() - started) * 1000)
                                 raise DeepSeekError("empty completion", status=response.status)
 
                             usage = data.get("usage") or {}
                             if isinstance(usage, Mapping):
-                                self.last_usage = {
-                                    "prompt_tokens": int(usage.get("prompt_tokens") or 0),
-                                    "completion_tokens": int(usage.get("completion_tokens") or 0),
-                                    "total_tokens": int(usage.get("total_tokens") or 0),
-                                }
+                                parsed_usage: dict[str, int] = {}
+                                for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                                    try:
+                                        parsed_usage[key] = max(0, int(usage.get(key) or 0))
+                                    except (TypeError, ValueError, OverflowError):
+                                        parsed_usage[key] = 0
+                                self.last_usage = parsed_usage
                             else:
                                 self.last_usage = {}
 
@@ -227,9 +250,9 @@ class DeepSeekProvider:
                 raise
             except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
                 last_error = type(exc).__name__
+                self.last_error = last_error
+                self.last_latency_ms = int((time.monotonic() - started) * 1000)
                 if attempt >= self.config.retry_attempts:
-                    self.last_error = last_error
-                    self.last_latency_ms = int((time.monotonic() - started) * 1000)
                     raise DeepSeekError(last_error) from exc
 
             if attempt < self.config.retry_attempts:
