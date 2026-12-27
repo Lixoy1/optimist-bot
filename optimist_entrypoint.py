@@ -26,6 +26,7 @@ from aiogram.types import BotCommand
 
 import optimist_bot_complete_final as app
 import optimist_features as features
+import optimist_group_admin as group_admin
 import optimist_hotfixes as hotfixes
 import optimist_ai_runtime as ai_runtime
 import optimist_group_memory as group_memory
@@ -300,6 +301,7 @@ async def production_startup():
         BotCommand(command="diagnose", description="Проверить AI API и Groq inference"),
         BotCommand(command="missed", description="Что пропустил за N часов"),
         *features.FEATURE_COMMANDS,
+        *group_admin.ADMIN_COMMANDS,
     ]
     for command in local_commands:
         if command.command not in existing:
@@ -322,6 +324,7 @@ async def main():
     # because the original module ends with a catch-all message handler.
     app.dp.include_router(extension_router)
     app.dp.include_router(features.feature_router)
+    app.dp.include_router(group_admin.group_admin_router)
     app.dp.include_router(app.router)
 
     backup_task = None
