@@ -97,8 +97,14 @@ _SPECS = (
         "social", scopes=("group",), permission="group_admin",
     ),
     FeatureSpec(
-        "social.flirt_lore", "Лор и флирт", "Публичная легенда Optimist и настройка групповой игривой манеры.",
-        "social", scopes=("group",), permission="group_admin", status="planned",
+        "social.flirt_lore", "Лор и флирт", "Публичная легенда Optimist и управление групповой игривой манерой.",
+        "social", commands=("groupflirton", "groupflirtoff"), scopes=("group",),
+        permission="group_admin", status="current",
+    ),
+    FeatureSpec(
+        "social.flirt_participation", "Мои границы флирта", "Личный opt-in/opt-out адресного флирта в группе и приватном чате.",
+        "social", commands=("flirton", "flirtoff"), scopes=("private", "group"),
+        status="current",
     ),
     FeatureSpec(
         "social.stickers", "Стикеры", "Коллекция и контекстная отправка стикеров группы.",
