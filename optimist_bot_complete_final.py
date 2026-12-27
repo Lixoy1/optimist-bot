@@ -59,6 +59,9 @@ TG_TOKEN = os.getenv("TG_TOKEN")
 GROQ_ENABLED = False
 GROQ_API_KEY = None
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+# Nano Banana is separately billed. A text-fallback key must not silently
+# enable paid image generation; set GEMINI_IMAGE_API_KEY explicitly to opt in.
+GEMINI_IMAGE_API_KEY = os.getenv("GEMINI_IMAGE_API_KEY")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
@@ -795,7 +798,7 @@ async def translate_to_english_for_image(text: str) -> str:
 
 async def gemini_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
     """Генерация изображения через Gemini/Nano Banana. Возвращает bytes PNG/JPEG или None."""
-    if not GEMINI_API_KEY:
+    if not GEMINI_IMAGE_API_KEY:
         return None
 
     en_prompt = await translate_to_english_for_image(prompt)
@@ -819,7 +822,7 @@ async def gemini_generate_image_bytes(prompt: str, style: str = "") -> Optional[
     }
     url = "https://generativelanguage.googleapis.com/v1beta/interactions"
     headers = {
-        "x-goog-api-key": GEMINI_API_KEY,
+        "x-goog-api-key": GEMINI_IMAGE_API_KEY,
         "Content-Type": "application/json",
         "Api-Revision": "2026-05-20",
     }
