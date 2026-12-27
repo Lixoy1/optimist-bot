@@ -2294,7 +2294,7 @@ def test_adaptive_flirt_is_private_only_and_requires_reciprocal_signal():
     assert normalize_flirt_mode("adaptive", private_chat=False) == "off"
     assert "явная" in FLIRT_MODE_PROMPTS["adaptive"]
     assert "дискомфорт" in FLIRT_MODE_PROMPTS["adaptive"]
-    assert "не повышай интенсивность быстрее собеседника" in FLIRT_MODE_PROMPTS["adaptive"]
+    assert "не повышай интенсивность быстрее собеседника" in FLIRT_MODE_PROMPTS["adaptive"].lower()
 
 
 def test_owner_profile_contains_creator_traits_without_public_leakage():
