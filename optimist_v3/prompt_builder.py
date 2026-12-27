@@ -96,7 +96,7 @@ FLIRT_MODE_PROMPTS: Final[dict[str, str]] = {
         "когда это естественно связано с репликой. Не добавляй намёк в каждый ответ."
     ),
     "playful": (
-        "Игривый флирт в личном чате: можно смелее поддразнивать и использовать callbacks "
+        "Игривый флирт: можно смелее поддразнивать и использовать callbacks "
         "при взаимной игре. Не переходи к откровенной сексуализации, не заявляй о реальных "
         "чувствах, исключительности, ревности или зависимости."
     ),
@@ -334,7 +334,7 @@ def build_system_prompt(
         sections.append(
             "Личный чат: уважай сигналы собеседника, не повышай интенсивность без встречной инициативы."
         )
-    if public_lore_enabled:
+    if public_lore_enabled and not serious_context and (not private_chat or owner_private):
         sections.extend([PUBLIC_CHARACTER_LORE, PUBLIC_LORE_BEHAVIOR])
     if serious_context:
         sections.append(
