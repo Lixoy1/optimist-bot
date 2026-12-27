@@ -2,7 +2,24 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 from typing import Literal
+
+_SERIOUS_CONTEXT_PATTERN = re.compile(
+    r"(?<![\\w])(?:"
+    r"умер|умерла|смерть|похорон|утрат|горе|"
+    r"мне очень плохо|плохо себя чувств|не справляюсь|не могу больше|"
+    r"паник|тревог|кризис|в больниц|диагноз|операци|травм|"
+    r"насили|угрож|суицид|самоповреж|самоубийств|покончить с собой|"
+    r"хочу умереть|хочу исчезнуть"
+    r")(?![\\w])",
+    flags=re.IGNORECASE,
+)
+
+
+def detect_serious_context(text: str | None) -> bool:
+    """Conservative safety gate for suppressing banter and Easter eggs."""
+    return bool(_SERIOUS_CONTEXT_PATTERN.search((text or "").casefold()))
 
 ChatType = Literal["private", "group", "supergroup"]
 PRIVATE_MODES = frozenset({"off", "adaptive", "soft", "playful"})
