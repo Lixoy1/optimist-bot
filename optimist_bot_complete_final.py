@@ -27,6 +27,7 @@ import re
 import threading
 import http.server
 import socketserver
+import xml.etree.ElementTree as ET
 from collections import defaultdict
 from random import choice, random
 from typing import Any, Dict, List, Optional, Tuple
@@ -149,6 +150,12 @@ DEFAULT_CHAT_SETTINGS = {
     "summary_schedule_enabled": False,
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
+    "welcome_enabled": False,
+    "welcome_template": "",
+    "welcomed_member_ids": [],
+    "rules_text": "",
+    "moderation_warnings": {},
+    "last_admin_call_ts": 0.0,
 }
 
 chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
@@ -1280,7 +1287,7 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"💬 Реакции на сообщения: <b>{reactions}</b>\n"
         f"🎭 Стикеры из чата: <b>{stickers}</b> / шанс <b>{sticker_chance}</b>\n"
         f"🤬 Мат: <b>{prof}</b>\n"
-        f"🌅 Утро: <b>{morning}</b>\n"
+        f"🌅 Утреннее AI-приветствие: <b>{morning}</b>\n"
         f"📝 Авто-summary: <b>{auto_summary}</b> каждые {summary_int} ч"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
@@ -1681,10 +1688,11 @@ def format_rates_message(rates: Dict[str, Any]) -> str:
     return (
         "💱 <b>Курсы валют</b>\n\n"
         f"• BTC: <b>{fmt_money(rates.get('btc'), 0)}</b> ₽\n"
-        f"• USDT: <b>{fmt_money(rates.get('usdt'))}</b> ₽\n"
+        f"• {'USDT ≈' if rates.get('usdt_estimated') else 'USDT'}: <b>{fmt_money(rates.get('usdt'))}</b> ₽\n"
         f"• USD: <b>{fmt_money(rates.get('usd'))}</b> ₽\n"
         f"• EUR: <b>{fmt_money(rates.get('eur'))}</b> ₽\n\n"
         f"<i>Источник: {html_escape(source)}</i>"
+        + (f"\n<i>Справочные курсы ЦБ на {html_escape(str(rates.get('cbr_date')))}</i>" if rates.get("cbr_date") else "")
     )
 
 
@@ -2214,17 +2222,27 @@ def fmt_money(value: Any, digits: int = 2) -> str:
 
 
 async def get_rates() -> Dict[str, Any]:
-    rates: Dict[str, Any] = {"btc": None, "usdt": None, "usd": None, "eur": None, "source": []}
+    rates: Dict[str, Any] = {
+        "btc": None,
+        "usdt": None,
+        "usd": None,
+        "eur": None,
+        "usdt_estimated": False,
+        "cbr_date": None,
+        "source": [],
+    }
     async with aiohttp.ClientSession() as session:
-        # 1) ЦБ РФ для USD/EUR.
-        cbr = await fetch_json(session, "https://www.cbr-xml-daily.ru/daily_json.js")
-        if cbr and cbr.get("Valute"):
+        # 1) Официальный XML API Банка России: дневные справочные курсы USD/EUR.
+        cbr_xml = await fetch_text(session, "https://www.cbr.ru/scripts/XML_daily.asp")
+        if cbr_xml:
             try:
-                rates["usd"] = float(cbr["Valute"]["USD"]["Value"])
-                rates["eur"] = float(cbr["Valute"]["EUR"]["Value"])
-                rates["source"].append("ЦБ РФ")
+                cbr_rates, cbr_date = parse_cbr_rates(cbr_xml)
+                rates.update(cbr_rates)
+                rates["cbr_date"] = cbr_date
+                if cbr_rates.get("usd") is not None or cbr_rates.get("eur") is not None:
+                    rates["source"].append("Банк России")
             except Exception as e:
-                logger.warning(f"CBR parse error: {e}")
+                logger.warning(f"CBR XML parse error: {e}")
 
         # 2) CoinGecko для BTC/USDT в RUB.
         cg = await fetch_json(session, "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,tether&vs_currencies=rub")
@@ -2251,31 +2269,56 @@ async def get_rates() -> Dict[str, Any]:
         # 4) USDT fallback примерно равен USD/RUB.
         if rates["usdt"] is None and rates["usd"] is not None:
             rates["usdt"] = rates["usd"]
+            rates["usdt_estimated"] = True
             rates["source"].append("USDT≈USD")
-
+    rates["fetched_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     return rates
 
 
-async def send_morning_greeting(chat_id: int):
-    quote = choice(OPTIMISTIC_QUOTES)
-    rates = await get_rates()
-    source = ", ".join(dict.fromkeys(rates.get("source", []))) or "источники временно недоступны"
-    if all(rates.get(k) is None for k in ["btc", "usdt", "usd", "eur"]):
-        rates_text = "💰 <b>Курсы:</b> временно не удалось получить данные."
-    else:
-        rates_text = (
-            "💰 <b>Курсы:</b>\n"
-            f"• BTC: <b>{fmt_money(rates.get('btc'), 0)}</b> ₽\n"
-            f"• USDT: <b>{fmt_money(rates.get('usdt'))}</b> ₽\n"
-            f"• USD: <b>{fmt_money(rates.get('usd'))}</b> ₽\n"
-            f"• EUR: <b>{fmt_money(rates.get('eur'))}</b> ₽\n"
-            f"<i>Источник: {html_escape(source)}</i>"
-        )
-    text = f"🌅 <b>Доброе утро!</b>\n\n{quote}\n\n{rates_text}"
+async def fetch_text(session: aiohttp.ClientSession, url: str, timeout: int = 10) -> Optional[str]:
     try:
-        await bot.send_message(chat_id, text)
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=timeout)) as resp:
+            if resp.status == 200:
+                return await resp.text()
+            logger.warning(f"GET {url} -> {resp.status}")
     except Exception as e:
-        logger.error(f"Утреннее сообщение ошибка: {e}")
+        logger.warning(f"GET {url} error: {e}")
+    return None
+
+
+def parse_cbr_rates(xml_text: str) -> Tuple[Dict[str, Optional[float]], Optional[str]]:
+    """Parse official CBR daily XML quotes and normalize them per one currency unit."""
+    root = ET.fromstring(xml_text)
+    rates: Dict[str, Optional[float]] = {"usd": None, "eur": None}
+    for node in root.findall(".//Valute"):
+        code = (node.findtext("CharCode") or "").upper()
+        if code not in rates:
+            continue
+        nominal_text = (node.findtext("Nominal") or "1").replace(",", ".")
+        value_text = (node.findtext("Value") or "").replace(",", ".")
+        nominal = float(nominal_text)
+        value = float(value_text)
+        if nominal > 0:
+            rates[code.lower()] = value / nominal
+    return rates, root.attrib.get("Date")
+
+
+async def send_morning_greeting(chat_id: int) -> bool:
+    """Send an AI-written group greeting; never fall back to stale quotes or market spam."""
+    generator = globals().get("generate_morning_greeting")
+    if not callable(generator):
+        logger.warning("Morning greeting generator is unavailable")
+        return False
+    try:
+        greeting = await generator(chat_id)
+        if not greeting or not str(greeting).strip():
+            logger.warning("Morning greeting skipped: AI returned no useful text")
+            return False
+        await bot.send_message(chat_id, "🌅 " + html_escape(str(greeting).strip()))
+        return True
+    except Exception as e:
+        logger.error(f"AI morning greeting failed chat={chat_id}: {type(e).__name__}")
+        return False
 
 
 async def morning_loop():
@@ -2286,10 +2329,16 @@ async def morning_loop():
             if now.hour == MORNING_HOUR and now.minute < 5:
                 today = now.date().isoformat()
                 for cid_str, s in list(chat_settings.items()):
-                    if s.get("morning_enabled", True) and s.get("last_morning_sent") != today:
-                        await send_morning_greeting(int(cid_str))
-                        s["last_morning_sent"] = today
-                        save_settings()
+                    chat_id = int(cid_str)
+                    if (
+                        chat_id < 0
+                        and s.get("morning_enabled", True)
+                        and s.get("last_morning_sent") != today
+                    ):
+                        sent = await send_morning_greeting(chat_id)
+                        if sent:
+                            s["last_morning_sent"] = today
+                            save_settings()
             await asyncio.sleep(60)
         except Exception as e:
             logger.error(f"Morning loop error: {e}")
