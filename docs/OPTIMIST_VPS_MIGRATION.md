@@ -48,7 +48,7 @@ Set at least:
 - `OPTIMIST_REQUIRE_SQLITE=1`
 - `OPTIMIST_GROQ_ENABLED=0`
 
-Do not add `GROQ_API_KEY`: Groq is intentionally disabled and is not part of this migration. Gemini, OpenRouter and GitHub Models keys are optional secondary text fallbacks; image provider keys are optional and only affect image generation. The template pins DeepSeek Flash for normal dialogue and V4 Pro for reasoning, plus configured model IDs for optional fallbacks and image providers. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real `.env` in the repository.
+Do not add `GROQ_API_KEY`: Groq is intentionally disabled and is not part of this migration. Gemini and OpenRouter keys are optional secondary text fallbacks; image provider keys are optional and only affect image generation. GitHub Models was retired on July 30, 2026 and is not used. The template pins DeepSeek Flash for normal dialogue and V4 Pro for reasoning, plus configured model IDs for optional fallbacks and image providers. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real `.env` in the repository.
 
 ## 4. Preflight before switching traffic
 
