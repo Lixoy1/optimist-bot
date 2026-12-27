@@ -2233,12 +2233,18 @@ async def main_handler(message: types.Message):
 
     # Режим сна: включается командой и полностью молчит до обращения.
     if is_sleep_command(text):
+        if chat_id < 0 and not await is_admin(chat_id, message.from_user.id):
+            await message.reply("😴 Режим сна группы может менять администратор через /menu.")
+            return
         s["sleep_mode"] = True
         save_settings()
         await message.reply("😴 Оптимист уходит в сон. Разбудишь меня обращением: <b>Оптимист, проснись</b>.")
         return
 
     if is_wake_command(text):
+        if chat_id < 0 and not await is_admin(chat_id, message.from_user.id):
+            await message.reply("🌅 Разбудить Оптимиста в группе может администратор через /menu.")
+            return
         s["sleep_mode"] = False
         save_settings()
         await message.reply("🌅 Я проснулся. Оптимист, скептик, ведущий Мафии и спец по схемам снова на посту.")
