@@ -2607,3 +2607,58 @@ def test_legacy_live_brain_injects_polina_easter_egg_for_all_group_users():
     assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" in prompt
     assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in prompt
     assert "ПРИВАТНАЯ ПАСХАЛКА" not in prompt
+
+
+def test_serious_context_detector_suppresses_flirt_and_name_callbacks():
+    from optimist_v3.social_policy import detect_serious_context
+
+    serious_examples = [
+        "Полина, я в больнице и мне страшно",
+        "Умер близкий человек, я не знаю, что делать",
+        "Я не справляюсь, мне очень плохо",
+        "Не могу больше, хочу исчезнуть",
+        "Началась паника и сильная тревога",
+    ]
+    ordinary_examples = [
+        "Полина опять выиграла мафию",
+        "Сегодня отличная погода",
+        "Пора придумать новый припев",
+    ]
+    for message in serious_examples:
+        assert detect_serious_context(message), message
+    for message in ordinary_examples:
+        assert not detect_serious_context(message), message
+
+    prompt = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Полина, я в больнице и мне страшно",
+            access=_access(),
+        )
+    )[0]["content"]
+    assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" not in prompt
+    assert "СЕЙЧАС СЕРЬЁЗНЫЙ КОНТЕКСТ" in prompt
+
+
+def test_legacy_group_brain_suppresses_polina_callback_in_grief_context():
+    import optimist_group_memory
+
+    prompt = optimist_group_memory._legacy_system_prompt(
+        legacy_app,
+        "optimist",
+        "Участник",
+        "Полина умерла, мы скорбим",
+        user_id=88,
+        chat_id=-10088,
+        chat_type="supergroup",
+        current_text="Полина умерла, мы скорбим",
+    )
+    assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" not in prompt
+    assert "СЕЙЧАС СЕРЬЁЗНЫЙ КОНТЕКСТ" in prompt
+
+
+def test_polina_recognizer_covers_extended_cyrillic_case_forms():
+    from optimist_v3.public_easter_eggs import mentions_polina
+
+    assert mentions_polina("Полинею зовут Полина")
