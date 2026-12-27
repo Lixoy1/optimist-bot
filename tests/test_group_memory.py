@@ -618,3 +618,29 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
     monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", True)
     with pytest.raises(RuntimeError, match="Groq readiness failed"):
         asyncio.run(gm.verify_startup_readiness(app))
+
+
+
+def test_investor_persona_uses_reasoning_route_by_default(monkeypatch):
+    app = _fake_app("investor_genius")
+    app.MOODS["investor_genius"] = {
+        "prompt": "Разбирай финансовые модели, источники выплат и риски."
+    }
+    app._optimist_v3_runtime = object()
+    captured = []
+
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+        captured.append((model, reasoning))
+        return "Проверим денежный поток и условия вывода."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    result = asyncio.run(gm.legacy_get_llm_response(
+        app,
+        SimpleNamespace(_fallback_response=lambda *args: "fallback"),
+        "Что думаешь об этом проекте?",
+        -100,
+        "Алекс",
+    ))
+
+    assert "денежный поток" in result
+    assert captured and captured[0][1] is True
