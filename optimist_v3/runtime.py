@@ -125,6 +125,8 @@ class OptimistV3Runtime:
             mood_key: str,
             user_name: str,
             context: str,
+            *,
+            autonomous: bool = False,
         ) -> str:
             mood = app_obj.MOODS.get(mood_key, app_obj.MOODS["optimist"])
             return build_system_prompt(
