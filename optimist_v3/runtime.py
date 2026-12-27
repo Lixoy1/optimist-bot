@@ -137,7 +137,11 @@ class OptimistV3Runtime:
                 legacy_mode_prompt=str(mood.get("prompt") or ""),
             )
             if autonomous:
-                prompt += group_memory.autonomous_group_participation_instruction()
+                participation_rule = getattr(
+                    group_memory, "autonomous_group_participation_instruction", None
+                )
+                if callable(participation_rule):
+                    prompt += participation_rule()
             return prompt
 
         group_memory._legacy_system_prompt = v3_system_prompt
