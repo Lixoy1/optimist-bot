@@ -417,6 +417,8 @@ def test_admin_only_weekly_awards_switch_is_menu_driven_not_slash_commands():
     assert "awards" in command_names
     assert "awards_on" not in command_names
     assert "awards_off" not in command_names
+    assert app.DEFAULT_CHAT_SETTINGS["weekly_awards_enabled"] is False
+    assert app.DEFAULT_CHAT_SETTINGS["last_weekly_awards_date"] == ""
     assert {"admin", "welcome", "warn", "mute", "ban", "awards_on", "awards_off"}.issubset(
         entry.DEPRECATED_ADMIN_COMMANDS
     )
