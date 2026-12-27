@@ -29,21 +29,20 @@ import optimist_features as features
 import optimist_hotfixes as hotfixes
 import optimist_ai_runtime as ai_runtime
 import optimist_group_memory as group_memory
+from optimist_v3.runtime_paths import RuntimePathError, resolve_settings_path
 
 
 BOOT_TS = time.time()
 DATA_DIR = os.getenv("DATA_DIR", "/data").strip() or "/data"
 DATA_FILE_NAME = os.getenv("DATA_FILE_NAME", "bot_settings_complete_final.json").strip()
 
+# Never fall back to the code directory: a missing/unwritable persistent
+# volume must stop startup rather than silently create disposable local data.
 try:
-    os.makedirs(DATA_DIR, exist_ok=True)
-except OSError as exc:
-    app.logger.warning("Persistent DATA_DIR %s unavailable: %s; using current directory", DATA_DIR, exc)
-    DATA_DIR = "."
-
-# The original module only loads settings during on_startup(), so replacing the
-# path here safely redirects all existing load/save calls without rewriting it.
-app.SETTINGS_FILE = os.path.join(DATA_DIR, DATA_FILE_NAME)
+    app.SETTINGS_FILE = str(resolve_settings_path(DATA_DIR, DATA_FILE_NAME))
+except RuntimePathError as exc:
+    app.logger.critical("Optimist persistent storage configuration is unsafe: %s", exc)
+    raise SystemExit(2) from exc
 
 # Runtime-only patches keep the large original file unchanged and easy to roll back.
 ai_runtime.install(app)
