@@ -36,9 +36,11 @@ LEGACY_DIALOGUE_MODEL = os.getenv("OPTIMIST_DIALOGUE_MODEL", "openai/gpt-oss-20b
 GROUP_GROQ_FALLBACK_MODEL = os.getenv("GROUP_GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b"
 # Kept under its legacy internal name; readiness now means at least one configured
 # inference provider (DeepSeek or Groq) completed a real request.
-REQUIRE_GROQ_READY = os.getenv(
-    "OPTIMIST_REQUIRE_AI_READY", os.getenv("REQUIRE_GROQ_READY", "1")
+REQUIRE_AI_READY = os.getenv(
+    "OPTIMIST_REQUIRE_AI_READY", "1"
 ).strip().lower() not in {"0", "false", "no", "off"}
+# Backward-compatible alias for integrations that still read the old name.
+REQUIRE_GROQ_READY = REQUIRE_AI_READY
 
 # Qwen's current non-thinking guidance favors lower temperature for coherence;
 # Humor gets a wider creative range while the normal persona stays logical.
@@ -906,23 +908,61 @@ async def probe_groq_inference(app) -> Dict[str, Dict[str, Any]]:
 
 
 async def verify_startup_readiness(app) -> Dict[str, Dict[str, Any]]:
-    """Railway readiness gate: prove at least one real Groq completion works."""
-    if not getattr(app, "GROQ_API_KEY", None):
-        AI_DIAGNOSTICS["startup_ready"] = False
-        AI_DIAGNOSTICS["startup_detail"] = "GROQ_API_KEY missing"
-        if REQUIRE_GROQ_READY:
-            raise RuntimeError("Groq readiness failed: GROQ_API_KEY is not configured")
-        return {"Groq inference": {"ok": False, "status": None, "detail": "key not configured"}}
+    """Legacy guard: require the configured primary provider, never Groq by default."""
+    provider = getattr(app, "OPTIMIST_V3_PROVIDER", None)
+    config = getattr(app, "OPTIMIST_V3_CONFIG", {}) or {}
+    if provider is not None and config.get("configured"):
+        try:
+            result = await provider.probe()
+            _set_ai_diag("DeepSeek", result.model, 200, result.latency_ms)
+            AI_DIAGNOSTICS["startup_ready"] = True
+            AI_DIAGNOSTICS["startup_detail"] = f"DeepSeek inference {result.model}"
+            return {
+                "DeepSeek inference": {
+                    "ok": True,
+                    "status": 200,
+                    "detail": f"{result.model}; {result.latency_ms}ms",
+                }
+            }
+        except Exception as exc:
+            AI_DIAGNOSTICS["startup_ready"] = False
+            AI_DIAGNOSTICS["startup_detail"] = type(exc).__name__
+            if REQUIRE_AI_READY:
+                raise RuntimeError(
+                    "AI readiness failed: DeepSeek primary inference did not complete."
+                ) from exc
+            return {
+                "DeepSeek inference": {
+                    "ok": False,
+                    "status": getattr(exc, "status", None),
+                    "detail": type(exc).__name__,
+                }
+            }
 
-    probes = await probe_groq_inference(app)
-    working = [name for name, info in probes.items() if info.get("ok")]
-    AI_DIAGNOSTICS["startup_ready"] = bool(working)
-    AI_DIAGNOSTICS["startup_detail"] = ", ".join(working) if working else "no working Groq inference model"
-    if REQUIRE_GROQ_READY and not working:
-        compact = "; ".join(f"{name}: {info.get('status')} {info.get('detail', '')[:100]}" for name, info in probes.items())
-        raise RuntimeError(f"Groq readiness failed: {compact}")
-    app.logger.info("✅ Groq startup readiness: %s", AI_DIAGNOSTICS["startup_detail"])
-    return probes
+    # Groq remains an optional compatibility route only when explicitly enabled.
+    if getattr(app, "GROQ_API_KEY", None):
+        probes = await probe_groq_inference(app)
+        working = [name for name, info in probes.items() if info.get("ok")]
+        AI_DIAGNOSTICS["startup_ready"] = bool(working)
+        AI_DIAGNOSTICS["startup_detail"] = ", ".join(working) if working else "no working optional Groq model"
+        if REQUIRE_AI_READY and not working:
+            raise RuntimeError("AI readiness failed: no configured inference provider completed a real request.")
+        return probes
+
+    AI_DIAGNOSTICS["startup_ready"] = False
+    AI_DIAGNOSTICS["startup_detail"] = "OPTIMIST_DEEPSEEK_API_KEY missing"
+    if REQUIRE_AI_READY:
+        raise RuntimeError(
+            "AI readiness failed: OPTIMIST_DEEPSEEK_API_KEY is required. "
+            "Groq is disabled unless OPTIMIST_GROQ_ENABLED=1."
+        )
+    return {
+        "DeepSeek inference": {
+            "ok": False,
+            "status": None,
+            "detail": "OPTIMIST_DEEPSEEK_API_KEY missing",
+        }
+    }
 
 
 def install(app, hotfixes) -> None:
@@ -1024,10 +1064,10 @@ def install(app, hotfixes) -> None:
     app.discard_optimist_assistant_turn = discard_assistant_message_id
     app.on_startup = _startup_with_ai_readiness
     app.logger.info(
-        "🧠 Legacy brain installed: transcript=%s turns, dialogue=%s, fallback=%s, humor-temp=%.2f, Groq-ready=%s",
+        "🧠 Legacy brain installed: transcript=%s turns, dialogue=%s, optional_fallback=%s, humor-temp=%.2f, ai_required=%s",
         GROUP_CONTEXT_MAX_MESSAGES,
-        LEGACY_DIALOGUE_MODEL,
-        GROUP_GROQ_FALLBACK_MODEL,
+        LEGACY_DIALOGUE_MODEL or "DeepSeek runtime",
+        GROUP_GROQ_FALLBACK_MODEL if getattr(app, "GROQ_API_KEY", None) else "Gemini/OpenRouter/GitHub when configured",
         MODE_TEMPERATURES["humor"],
-        REQUIRE_GROQ_READY,
+        REQUIRE_AI_READY,
     )
