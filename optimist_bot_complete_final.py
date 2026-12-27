@@ -616,7 +616,16 @@ async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperatu
 
     return None
 
-async def get_llm_response(user_text: str, chat_id: int, user_name: str) -> str:
+async def get_llm_response(
+    user_text: str,
+    chat_id: int,
+    user_name: str,
+    *,
+    thread_id: Optional[int] = None,
+    message_id: Optional[int] = None,
+    reply_to_message_id: Optional[int] = None,
+    autonomous: bool = False,
+) -> str:
     cid = str(chat_id)
     s = chat_settings[cid]
     mood_key = s.get("mood", "optimist")
@@ -2118,7 +2127,7 @@ async def main_handler(message: types.Message):
             await set_context_reaction(message, kind)
             return
 
-        # Do not interrupt a human-to-human reply chain with unsolicited text.
+        # Short human-to-human exchanges are filtered; substantive discussion can be joined.
         replying_to_another_participant = bool(
             message.reply_to_message
             and not group_memory.is_reply_to_optimist(
