@@ -169,6 +169,7 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
             "last_status": None,
             "last_error": "",
         },
+        REQUIRE_AI_READY=True,
         REQUIRE_GROQ_READY=True,
         MOODS={},
         autonomous_group_participation_instruction=lambda: (
@@ -241,6 +242,10 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
     assert fake_group_memory.LEGACY_DIALOGUE_MODEL == "deepseek-flash"
     assert fake_app.OPTIMIST_V3_CONFIG["configured"] is True
     assert fake_group_memory.GROUP_GROQ_FALLBACK_MODEL == ""
+
+    readiness = asyncio.run(fake_group_memory.verify_startup_readiness(fake_app))
+    assert readiness["DeepSeek inference deepseek-flash"]["ok"] is True
+    assert all(not name.startswith("Groq") for name in readiness)
 
 
 def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
