@@ -2732,3 +2732,19 @@ def test_polina_easter_egg_is_available_for_all_six_personalities():
             )
         )[0]["content"]
         assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" in prompt
+
+
+def test_loader_exposes_structured_mafia_variants_and_humor_license_caveats():
+    from optimist_v3.knowledge_loader import load_persona_knowledge
+
+    mafia = load_persona_knowledge("mafia_host")
+    assert "mafiaonline_ru_browser" in mafia
+    assert "jawaker_group_2025" in mafia
+    assert "mafiadrive_live_room" in mafia
+    assert '"players": 8' in mafia
+    assert "opening_mafia_discussion_seconds" in mafia
+    assert "dead_chat_separate" in mafia
+
+    humor = load_persona_knowledge("humor")
+    assert "CleanComedy (license: CC-BY-4.0)" in humor
+    assert "Do not copy the full joke corpus into production prompts" in humor
