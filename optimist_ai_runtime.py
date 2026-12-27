@@ -108,40 +108,48 @@ async def probe_apis(app) -> Dict[str, Dict[str, Any]]:
     """Lightweight provider checks. Never returns or logs secret values."""
     result: Dict[str, Dict[str, Any]] = {}
     async with aiohttp.ClientSession() as session:
-        # Gemini catalog is fetched once, but text and image model IDs are
-        # evaluated independently. A missing paid image model must not mark
-        # the text fallback as unhealthy (or vice versa).
-        gemini_key = getattr(app, "GEMINI_API_KEY", None)
-        if gemini_key:
+        async def gemini_models_for_key(key: str | None) -> tuple[int | None, str]:
+            if not key:
+                return None, "key not configured"
             status, body = await _get(
                 session,
                 "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
-                {"x-goog-api-key": str(gemini_key)},
+                {"x-goog-api-key": str(key)},
                 max_chars=1_000_000,
             )
-            text_model = str(getattr(app, "GEMINI_MODEL", "")).strip()
-            image_model = str(getattr(app, "GEMINI_IMAGE_MODEL", "")).strip()
-            result["Gemini Text"] = {
-                "ok": status == 200 and bool(text_model) and text_model in body,
-                "status": status,
-                "detail": text_model if status == 200 and text_model in body else (body[:120] or "text model unavailable"),
-            }
-            result["Gemini Image"] = {
-                "ok": status == 200 and bool(image_model) and image_model in body,
-                "status": status,
-                "detail": image_model if status == 200 and image_model in body else (body[:120] or "image model unavailable"),
-            }
+            return status, body
+
+        text_model = str(getattr(app, "GEMINI_MODEL", "")).strip()
+        image_model = str(getattr(app, "GEMINI_IMAGE_MODEL", "")).strip()
+        text_key = getattr(app, "GEMINI_API_KEY", None)
+        image_key = getattr(app, "GEMINI_IMAGE_API_KEY", None)
+
+        text_status, text_catalog = await gemini_models_for_key(text_key)
+        result["Gemini Text"] = {
+            "ok": text_status == 200 and bool(text_model) and text_model in text_catalog,
+            "status": text_status,
+            "detail": (
+                text_model
+                if text_status == 200 and text_model in text_catalog
+                else (text_catalog[:120] or "text model unavailable")
+            ),
+        }
+
+        # Nano Banana uses a separately billed image key. Do not infer access
+        # from GEMINI_API_KEY, even when both keys happen to be identical.
+        if image_key and image_key == text_key:
+            image_status, image_catalog = text_status, text_catalog
         else:
-            result["Gemini Text"] = {
-                "ok": False,
-                "status": None,
-                "detail": "key not configured",
-            }
-            result["Gemini Image"] = {
-                "ok": False,
-                "status": None,
-                "detail": "key not configured",
-            }
+            image_status, image_catalog = await gemini_models_for_key(image_key)
+        result["Gemini Image"] = {
+            "ok": image_status == 200 and bool(image_model) and image_model in image_catalog,
+            "status": image_status,
+            "detail": (
+                image_model
+                if image_status == 200 and image_model in image_catalog
+                else (image_catalog[:120] or "image key not configured" if image_status is None else "image model unavailable")
+            ),
+        }
 
         # OpenRouter: current-key metadata validates a normal API key without a generation request.
         if getattr(app, "OPENROUTER_API_KEY", None):
