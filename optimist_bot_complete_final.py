@@ -1992,7 +1992,9 @@ def is_rating_request_text(text: str) -> Optional[str]:
 async def text_relationship_rating(message: types.Message):
     mode = is_rating_request_text(message.text or "")
     target = message.from_user.id if mode == "my" else None
-    await message.reply(await build_relationship_rating(message.chat.id, target_user_id=target))
+    await message.reply(await build_relationship_rating(
+        message.chat.id, target_user_id=target, thread_id=message.message_thread_id
+    ))
 
 # ==================== SUMMARY И ANALYZE ====================
 async def build_summary(
@@ -2200,7 +2202,9 @@ async def main_handler(message: types.Message):
     rating_mode = is_rating_request_text(raw_text)
     if rating_mode:
         target = message.from_user.id if rating_mode == "my" else None
-        await message.reply(await build_relationship_rating(message.chat.id, target_user_id=target))
+        await message.reply(await build_relationship_rating(
+        message.chat.id, target_user_id=target, thread_id=message.message_thread_id
+    ))
         return
 
     chat_id = message.chat.id
@@ -2607,7 +2611,7 @@ async def main():
     dp.include_router(router)
     await on_startup()
     threading.Thread(target=start_http_server, daemon=True).start()
-    await dp.start_polling(bot, drop_pending_updates=True)
+    await dp.start_polling(bot, drop_pending_updates=False)
 
 
 if __name__ == "__main__":
