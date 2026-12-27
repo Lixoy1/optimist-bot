@@ -32,7 +32,7 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - `optimist_v3/feature_registry.py` — единый каталог функций и команд для будущего меню/справки.
 - `optimist_v3/ai_service.py` — единый AI flow: prompt → model validation → budget reserve → completion → usage settlement.
 - `web/optimist-studio/` — интерактивный визуальный прототип Mini App, пока без backend persistence.
-- `.github/workflows/optimist-vps-readonly-preflight.yml` — отдельная ручная read-only инвентаризация VPS через Optimist-specific SSH credentials.
+- `.github/workflows/optimist-vps-readonly-preflight.yml` — отдельная ручная read-only инвентаризация VPS через forced-command account `optimist-audit`; не использует shell, sudo или NOCTURNE SSH credentials.
 - `ops/systemd/optimist-bot.service.example`, `ops/optimist.env.example` — шаблоны отдельного systemd-сервиса и env без секретов.
 - `ops/OPTIMIST_DEPLOYMENT_ARCHITECTURE.md` — структура релизов, изоляция и правила cutover.
 - `docs/OPTIMIST_RAILWAY_PRODUCTION_BASELINE_2026-12-27.md` — read-only baseline текущего Railway production.
