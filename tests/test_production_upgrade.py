@@ -585,7 +585,7 @@ def test_gemini_image_request_uses_stable_model_and_key_header(monkeypatch):
         return "translated prompt"
 
     monkeypatch.setattr(app, "GEMINI_API_KEY", "test-gemini-key")
-    monkeypatch.setattr(app, "GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
+    monkeypatch.setattr(app, "GEMINI_IMAGE_MODEL", "gemini-nano-banana-3")
     monkeypatch.setattr(app, "GEMINI_IMAGE_SIZE", "2K")
     monkeypatch.setattr(app, "GEMINI_IMAGE_ASPECT_RATIO", "16:9")
     monkeypatch.setattr(app, "translate_to_english_for_image", translated)
