@@ -27,7 +27,6 @@ import base64
 import re
 import threading
 import http.server
-import socketserver
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from random import choice, random
@@ -149,7 +148,6 @@ def start_http_server():
             httpd.serve_forever()
     except Exception as e:
         logger.error("HTTP health server failed to bind on %s:%s (%s)", host, port, type(e).__name__)
-        raise
 
 # ==================== ХРАНИЛИЩЕ ====================
 SETTINGS_FILE = "bot_settings_complete_final.json"
