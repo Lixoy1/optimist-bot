@@ -12,6 +12,10 @@ on:
       - "tests/test_group_memory.py"
       - "tests/test_production_upgrade.py"
       - "requirements-optimist-v3.txt"
+      - ".env.example"
+      - ".gitignore"
+      - "docs/**"
+      - ".github/workflows/test-optimist-v3.yml"
   push:
     branches:
       - "feature/optimist-v3-*"
