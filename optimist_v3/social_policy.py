@@ -1,0 +1,64 @@
+"""Deterministic social/flirt policy for private and group conversations."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal
+
+ChatType = Literal["private", "group", "supergroup"]
+PRIVATE_MODES = frozenset({"off", "adaptive", "soft", "playful"})
+GROUP_MODES = frozenset({"off", "lore", "playful"})
+
+
+@dataclass(frozen=True, slots=True)
+class FlirtDecision:
+    mode: str
+    allow_public_lore: bool
+    allow_direct_flirt: bool
+    reason: str
+
+
+def resolve_flirt_policy(
+    *,
+    chat_type: ChatType,
+    private_mode: str = "off",
+    group_mode: str = "lore",
+    group_enabled: bool = True,
+    member_opted_out: bool = False,
+    reciprocal_signal: bool = False,
+    serious_context: bool = False,
+) -> FlirtDecision:
+    """Resolve flirt behavior before prompt construction; fail closed on invalid input."""
+    if serious_context:
+        return FlirtDecision("off", True, False, "serious_context")
+
+    if chat_type == "private":
+        mode = (private_mode or "off").strip().lower()
+        if mode not in PRIVATE_MODES:
+            mode = "off"
+        if member_opted_out:
+            mode = "off"
+        return FlirtDecision(
+            mode=mode,
+            allow_public_lore=True,
+            allow_direct_flirt=mode not in {"off", "adaptive"},
+            reason="private_setting",
+        )
+
+    if chat_type not in {"group", "supergroup"} or not group_enabled:
+        return FlirtDecision("off", True, False, "group_flirt_disabled")
+
+    mode = (group_mode or "lore").strip().lower()
+    if mode not in GROUP_MODES:
+        mode = "lore"
+
+    # Group lore is character-facing and non-targeted. It remains available even
+    # when one member opts out of direct flirtation.
+    if mode == "off":
+        return FlirtDecision("off", True, False, "group_mode_off")
+    if mode == "lore":
+        return FlirtDecision("lore", True, False, "public_character_lore")
+    if member_opted_out:
+        return FlirtDecision("lore", True, False, "member_opted_out")
+    if not reciprocal_signal:
+        return FlirtDecision("lore", True, False, "waiting_for_reciprocity")
+    return FlirtDecision("playful", True, True, "reciprocal_group_banter")
