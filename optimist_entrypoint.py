@@ -52,6 +52,113 @@ group_memory.install(app, hotfixes)
 extension_router = Router(name="optimist_production_extensions")
 
 
+def _group_chat_type(message: types.Message) -> bool:
+    return getattr(message.chat, "type", None) in {"group", "supergroup"}
+
+
+async def _persist_chat_settings() -> None:
+    try:
+        await asyncio.to_thread(app.save_settings)
+    except Exception as exc:
+        app.logger.warning("social settings persistence failed: %s", exc)
+        raise
+
+
+def _flirt_opt_outs(settings: dict) -> set[str]:
+    raw = settings.get("group_flirt_opt_out_users", [])
+    if not isinstance(raw, (list, tuple, set)):
+        return set()
+    return {str(item) for item in raw if item is not None}
+
+
+@extension_router.message(Command("flirtoff"))
+async def cmd_flirt_off(message: types.Message):
+    """Allow a user to disable direct flirt in private chat or one group."""
+    if message.from_user is None:
+        return
+    cid = str(message.chat.id)
+    settings = app.chat_settings[cid]
+    if _group_chat_type(message):
+        opted_out = _flirt_opt_outs(settings)
+        opted_out.add(str(message.from_user.id))
+        settings["group_flirt_opt_out_users"] = sorted(opted_out)
+        response = (
+            "Принято. Персональный флирт с тобой отключён. "
+            "Общий лор и мои байки могут остаться, если администраторы их не выключили."
+        )
+    elif message.chat.type == "private":
+        settings["flirt_mode"] = "off"
+        response = "Флирт отключён. Остаёмся в дружеском режиме."
+    else:
+        await message.reply("Эту настройку можно менять только в личном или групповом чате.")
+        return
+    await _persist_chat_settings()
+    await message.reply(response)
+
+
+@extension_router.message(Command("flirton"))
+async def cmd_flirt_on(message: types.Message):
+    """Re-enable adaptive private flirt or direct group banter for this user."""
+    if message.from_user is None:
+        return
+    cid = str(message.chat.id)
+    settings = app.chat_settings[cid]
+    if _group_chat_type(message):
+        opted_out = _flirt_opt_outs(settings)
+        opted_out.discard(str(message.from_user.id))
+        settings["group_flirt_opt_out_users"] = sorted(opted_out)
+        response = (
+            "Твой персональный opt-out снят. Адресная игра возможна только при явной "
+            "взаимной инициативе; общий лор работает отдельно."
+        )
+    elif message.chat.type == "private":
+        settings["flirt_mode"] = "adaptive"
+        response = "Включён адаптивный флирт: без навязчивости и только по контексту."
+    else:
+        await message.reply("Эту настройку можно менять только в личном или групповом чате.")
+        return
+    await _persist_chat_settings()
+    await message.reply(response)
+
+
+async def _set_group_flirt_enabled(message: types.Message, enabled: bool) -> None:
+    if not _group_chat_type(message):
+        await message.reply("Команда работает только в группе.")
+        return
+    if message.from_user is None:
+        return
+    try:
+        member = await app.bot.get_chat_member(message.chat.id, message.from_user.id)
+        status = getattr(member.status, "value", member.status)
+    except Exception as exc:
+        app.logger.warning("group flirt admin check failed: %s", exc)
+        await message.reply("Не удалось проверить права администратора. Настройка не изменена.")
+        return
+    if status not in {"creator", "administrator"}:
+        await message.reply("Эту настройку может менять только администратор группы.")
+        return
+    settings = app.chat_settings[str(message.chat.id)]
+    settings["group_flirt_enabled"] = bool(enabled)
+    settings["group_flirt_mode"] = "playful" if enabled else "off"
+    await _persist_chat_settings()
+    if enabled:
+        await message.reply(
+            "Групповой лор и игривый режим включены. Адресный флирт — только при взаимной игре."
+        )
+    else:
+        await message.reply("Групповой флирт и публичный лор отключены для этой группы.")
+
+
+@extension_router.message(Command("groupflirtoff"))
+async def cmd_group_flirt_off(message: types.Message):
+    await _set_group_flirt_enabled(message, False)
+
+
+@extension_router.message(Command("groupflirton"))
+async def cmd_group_flirt_on(message: types.Message):
+    await _set_group_flirt_enabled(message, True)
+
+
 def _human_uptime(seconds: float) -> str:
     seconds = max(0, int(seconds))
     days, rem = divmod(seconds, 86400)
@@ -286,6 +393,10 @@ async def production_startup():
         BotCommand(command="status", description="Состояние, AI и память бота"),
         BotCommand(command="diagnose", description="Проверить AI API и Groq inference"),
         BotCommand(command="missed", description="Что пропустил за N часов"),
+        BotCommand(command="flirtoff", description="Отключить персональный флирт"),
+        BotCommand(command="flirton", description="Включить адаптивный флирт"),
+        BotCommand(command="groupflirtoff", description="Админу: выключить флирт и лор группы"),
+        BotCommand(command="groupflirton", description="Админу: включить флирт и лор группы"),
         *features.FEATURE_COMMANDS,
     ]
     for command in local_commands:
