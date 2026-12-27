@@ -127,15 +127,13 @@ def _model_lines() -> str:
     deepseek_host = html.escape(str(deepseek.get("host") or "unavailable"))
     deepseek_model = html.escape(str(deepseek.get("chat_model") or "unavailable"))
     return (
-        f"🧠 DeepSeek: <b>{deepseek_state}</b> (<code>{deepseek_host}</code>)\n"
-        f"💬 DeepSeek dialogue: <code>{deepseek_model}</code>\n"
-        f"🧠 Groq quality fallback: <code>{html.escape(group_memory.GROUP_GROQ_FALLBACK_MODEL)}</code>\n"
-        f"⚡ Groq fast fallback: <code>{html.escape(models['groq_fast'])}</code>\n"
+        f"🧠 DeepSeek primary: <b>{deepseek_state}</b> (<code>{deepseek_host}</code>)\n"
+        f"💬 Dialogue model: <code>{deepseek_model}</code>\n"
         f"✅ AI startup readiness: <b>{startup}</b>\n"
-        f"✨ Gemini: <code>{html.escape(models['gemini'])}</code>\n"
+        f"✨ Gemini fallback: <code>{html.escape(models['gemini'])}</code>\n"
         f"🖼 Gemini Image: <code>{html.escape(models['gemini_image'])}</code>\n"
-        f"🧩 OpenRouter reasoning: <code>{html.escape(models['openrouter_reasoning'])}</code>\n"
-        f"🐙 GitHub Models: <code>{html.escape(models['github'])}</code>"
+        f"🧩 OpenRouter reasoning fallback: <code>{html.escape(models['openrouter_reasoning'])}</code>\n"
+        f"🐙 GitHub Models fallback: <code>{html.escape(models['github'])}</code>"
     )
 
 
@@ -159,7 +157,6 @@ async def _build_status_text(chat_id: int) -> str:
         "🤖 <b>OPTIMIST STATUS</b>\n\n"
         f"{telegram_state} Telegram API\n"
         f"{'🟢' if getattr(app, 'OPTIMIST_V3_CONFIG', {}).get('configured') else '⚪'} DeepSeek\n"
-        f"{_provider_state('GROQ_API_KEY')} Groq\n"
         f"{_provider_state('GEMINI_API_KEY')} Gemini\n"
         f"{_provider_state('OPENROUTER_API_KEY')} OpenRouter\n"
         f"{_provider_state('GITHUB_MODELS_TOKEN') if os.getenv('GITHUB_MODELS_TOKEN') else _provider_state('GITHUB_TOKEN')} GitHub Models\n"
@@ -194,7 +191,7 @@ async def _build_diagnostics_text() -> str:
         telegram_ok = False
 
     probes = await ai_runtime.probe_apis(app)
-    probes.update(await group_memory.probe_groq_inference(app))
+    probes.update(await group_memory.probe_ai_providers(app))
     lines = [
         "🧪 <b>OPTIMIST DIAGNOSTICS</b>",
         "",
@@ -366,7 +363,7 @@ async def cmd_missed(message: types.Message):
 
 
 async def production_startup():
-    # The v3 readiness gate accepts a real DeepSeek or Groq completion.
+    # The v3 readiness gate requires a successful DeepSeek primary inference.
     await app.on_startup()
     remote_commands = await app.bot.get_my_commands()
     current = [
