@@ -16,8 +16,8 @@ CURRENT_GEMINI_MODEL = os.getenv(
     "OPTIMIST_GEMINI_MODEL", "gemini-3.8-flash"
 ).strip() or "gemini-3.8-flash"
 CURRENT_GEMINI_IMAGE_MODEL = os.getenv(
-    "OPTIMIST_GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"
-).strip() or "gemini-3.1-flash-image"
+    "OPTIMIST_GEMINI_IMAGE_MODEL", "gemini-nano-banana-3"
+).strip() or "gemini-nano-banana-3"
 
 DEPRECATED_GROQ_MODELS = {
     "llama-3.3-70b-versatile",
@@ -34,6 +34,8 @@ LEGACY_GEMINI_TEXT_MODELS = {
 LEGACY_GEMINI_IMAGE_MODELS = {
     "gemini-2.5-flash-image-preview",
     "gemini-2.5-flash-image",
+    "gemini-3.1-flash-image-preview",
+    "gemini-3.1-flash-image",
 }
 
 
