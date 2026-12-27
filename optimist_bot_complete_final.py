@@ -159,6 +159,8 @@ DEFAULT_CHAT_SETTINGS = {
     "summary_schedule_enabled": False,
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
+    "weekly_awards_enabled": False,
+    "last_weekly_awards_date": "",
     "welcome_enabled": False,
     "welcome_template": "",
     "welcomed_member_ids": [],
