@@ -83,6 +83,7 @@ class OptimistV3Runtime:
                         system_prompt,
                         user_text,
                         max_tokens=max_tokens,
+                        temperature=temperature,
                         reasoning=use_reasoning,
                     )
                     group_memory._set_ai_diag(
