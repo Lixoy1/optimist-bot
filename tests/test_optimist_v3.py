@@ -150,6 +150,9 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
         },
         REQUIRE_GROQ_READY=True,
         MOODS={},
+        autonomous_group_participation_instruction=lambda: (
+            "\\nТы не молчаливый наблюдатель. Подхватывай интересные темы."
+        ),
         _set_ai_diag=lambda *args: None,
     )
 
