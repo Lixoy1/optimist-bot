@@ -3,7 +3,7 @@
 
 Keeps the original bot file untouched while adding:
 - persistent JSON storage through DATA_DIR (Railway Volume-friendly),
-- /status and /diagnose diagnostics,
+- menu-based status and AI diagnostics,
 - /missed [hours] rich catch-up summary,
 - weekly awards, social graph and crypto alerts,
 - legacy-style broad conversation memory with bot-turn persistence,
@@ -20,9 +20,9 @@ import threading
 import time
 from collections import Counter
 
-from aiogram import Router, types
+from aiogram import Router, types, F
 from aiogram.filters import Command
-from aiogram.types import BotCommand
+from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
 
 import optimist_bot_complete_final as app
 import optimist_features as features
@@ -48,7 +48,7 @@ DEPRECATED_ADMIN_COMMANDS = {
     "admin", "welcome", "welcome_on", "welcome_off", "setwelcome",
     "setrules", "delrules", "admins", "callmods", "warn", "warns",
     "unwarn", "mute", "unmute", "kick", "ban", "unban", "del",
-    "awards_on", "awards_off",
+    "awards_on", "awards_off", "status", "diagnose",
 }
 
 try:
@@ -139,9 +139,8 @@ def _model_lines() -> str:
     )
 
 
-@extension_router.message(Command("status"))
-async def cmd_status(message: types.Message):
-    cid = str(message.chat.id)
+async def _build_status_text(chat_id: int) -> str:
+    cid = str(chat_id)
     stats = app.chat_stats[cid]
     uptime = _human_uptime(time.time() - BOOT_TS)
     storage_bytes = _storage_size()
@@ -156,42 +155,38 @@ async def cmd_status(message: types.Message):
     last_image = html.escape(hotfixes.image_diag_text())
     last_ai = html.escape(group_memory.ai_diag_text())
     modes = ai_runtime.mode_contract(app)
-    text = (
-        "🤖 <b>OPTIMIST STATUS</b>\n\n"
-        f"{telegram_state} Telegram API\n"
-        f"{'🟢' if getattr(app, 'OPTIMIST_V3_CONFIG', {}).get('configured') else '⚪'} DeepSeek\n"
-        f"{_provider_state('GROQ_API_KEY')} Groq\n"
-        f"{_provider_state('GEMINI_API_KEY')} Gemini\n"
-        f"{_provider_state('OPENROUTER_API_KEY')} OpenRouter\n"
-        f"{_provider_state('GITHUB_MODELS_TOKEN') if os.getenv('GITHUB_MODELS_TOKEN') else _provider_state('GITHUB_TOKEN')} GitHub Models\n"
-        "🧠 Dialogue brain: <b>LEGACY BROAD CONTEXT</b>\n"
-        "🗣 Group memory: <b>humans + bot replies</b>\n"
-        f"🧪 Последний AI: <code>{last_ai}</code>\n"
-        f"🎭 Режимов: <b>{len(modes)}</b>\n\n"
-        "<b>Фактическая AI-маршрутизация</b>\n"
-        f"{_model_lines()}\n\n"
-        "🎨 <b>Image providers</b>\n"
-        f"{_provider_state('PIXAZO_API_KEY')} Pixazo\n"
-        f"{_provider_state('GEMINI_API_KEY')} Gemini Image\n"
-        f"{_provider_state('HF_TOKEN') if os.getenv('HF_TOKEN') else _provider_state('HUGGINGFACE_API_KEY')} Hugging Face\n"
-        f"{_provider_state('POLLINATIONS_API_KEY')} Pollinations\n"
-        f"🧪 Последняя попытка: <code>{last_image}</code>\n\n"
-        f"⏱ Uptime: <b>{uptime}</b>\n"
-        f"💬 Сообщений в этом чате: <b>{stats.get('total_messages', 0)}</b>\n"
-        f"🧠 В памяти для summary: <b>{len(stats.get('messages', []))}</b>\n"
-        f"🤖 Ответов бота в памяти: <b>{len(app.chat_settings[cid].get('assistant_memory', []))}</b>\n"
-        f"🏠 Известных чатов: <b>{len(app.chat_settings)}</b>\n"
-        f"💾 JSON mirror: <code>{html.escape(app.SETTINGS_FILE)}</code> ({storage_kb:.1f} KB)\n"
-        f"🗄 SQLite state: <code>{html.escape(str(getattr(app, 'OPTIMIST_V3_DB_PATH', 'not installed')))}</code>\n"
+    return (
+        "🤖 <b>OPTIMIST STATUS</b>\\n\\n"
+        f"{telegram_state} Telegram API\\n"
+        f"{'🟢' if getattr(app, 'OPTIMIST_V3_CONFIG', {}).get('configured') else '⚪'} DeepSeek\\n"
+        f"{_provider_state('GROQ_API_KEY')} Groq\\n"
+        f"{_provider_state('GEMINI_API_KEY')} Gemini\\n"
+        f"{_provider_state('OPENROUTER_API_KEY')} OpenRouter\\n"
+        f"{_provider_state('GITHUB_MODELS_TOKEN') if os.getenv('GITHUB_MODELS_TOKEN') else _provider_state('GITHUB_TOKEN')} GitHub Models\\n"
+        "🧠 Dialogue brain: <b>LEGACY BROAD CONTEXT</b>\\n"
+        "🗣 Group memory: <b>humans + bot replies</b>\\n"
+        f"🧪 Последний AI: <code>{last_ai}</code>\\n"
+        f"🎭 Режимов: <b>{len(modes)}</b>\\n\\n"
+        "<b>Фактическая AI-маршрутизация</b>\\n"
+        f"{_model_lines()}\\n\\n"
+        "🎨 <b>Image providers</b>\\n"
+        f"{_provider_state('PIXAZO_API_KEY')} Pixazo\\n"
+        f"{_provider_state('GEMINI_API_KEY')} Gemini Image\\n"
+        f"{_provider_state('HF_TOKEN') if os.getenv('HF_TOKEN') else _provider_state('HUGGINGFACE_API_KEY')} Hugging Face\\n"
+        f"{_provider_state('POLLINATIONS_API_KEY')} Pollinations\\n"
+        f"🧪 Последняя попытка: <code>{last_image}</code>\\n\\n"
+        f"⏱ Uptime: <b>{uptime}</b>\\n"
+        f"💬 Сообщений в этом чате: <b>{stats.get('total_messages', 0)}</b>\\n"
+        f"🧠 В памяти для summary: <b>{len(stats.get('messages', []))}</b>\\n"
+        f"🤖 Ответов бота в памяти: <b>{len(app.chat_settings[cid].get('assistant_memory', []))}</b>\\n"
+        f"🏠 Известных чатов: <b>{len(app.chat_settings)}</b>\\n"
+        f"💾 JSON mirror: <code>{html.escape(app.SETTINGS_FILE)}</code> ({storage_kb:.1f} KB)\\n"
+        f"🗄 SQLite state: <code>{html.escape(str(getattr(app, 'OPTIMIST_V3_DB_PATH', 'not installed')))}</code>\\n"
         f"🕒 Сейчас: <b>{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</b>"
     )
-    await message.reply(text)
 
 
-@extension_router.message(Command("diagnose"))
-async def cmd_diagnose(message: types.Message):
-    status = await message.reply("🧪 Проверяю DeepSeek, Groq и резервные AI-провайдеры без вывода секретов...")
-
+async def _build_diagnostics_text() -> str:
     telegram_ok = True
     try:
         await app.bot.get_me()
@@ -232,11 +227,46 @@ async def cmd_diagnose(message: types.Message):
         lines.append(f"🟢 <code>{html.escape(key)}</code> — {html.escape(name)}")
 
     lines.extend(["", "<b>Активные модели</b>", _model_lines()])
-    final_text = "\n".join(lines)
-    try:
-        await status.edit_text(final_text)
-    except Exception:
-        await message.reply(final_text)
+    return "\\n".join(lines)
+
+
+async def _require_group_admin_callback(call: CallbackQuery) -> bool:
+    if not call.message or call.message.chat.type not in {"group", "supergroup"}:
+        await call.answer("Диагностика доступна администраторам группы.", show_alert=True)
+        return False
+    if not await app.is_admin(call.message.chat.id, call.from_user.id):
+        await call.answer("Эти сведения доступны только администраторам группы.", show_alert=True)
+        return False
+    return True
+
+
+def _admin_diagnostics_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔙 В админку", callback_data="group_admin_open")],
+        [InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+    ])
+
+
+@extension_router.callback_query(F.data == "optimist_status")
+async def show_optimist_status(call: CallbackQuery):
+    if not await _require_group_admin_callback(call):
+        return
+    await call.answer("Получаю состояние...")
+    await call.message.edit_text(
+        await _build_status_text(call.message.chat.id),
+        reply_markup=_admin_diagnostics_keyboard(),
+    )
+
+
+@extension_router.callback_query(F.data == "optimist_diagnose")
+async def diagnose_optimist_ai(call: CallbackQuery):
+    if not await _require_group_admin_callback(call):
+        return
+    await call.answer("Проверяю AI-провайдеры. Это может занять несколько секунд.")
+    await call.message.edit_text(
+        await _build_diagnostics_text(),
+        reply_markup=_admin_diagnostics_keyboard(),
+    )
 
 
 def _recent_messages(
@@ -346,8 +376,6 @@ async def production_startup():
     existing = {command.command for command in current}
     additions = []
     local_commands = [
-        BotCommand(command="status", description="Состояние, AI и память бота"),
-        BotCommand(command="diagnose", description="Проверить AI API и Groq inference"),
         BotCommand(command="missed", description="Что пропустил за N часов"),
         *features.FEATURE_COMMANDS,
     ]
