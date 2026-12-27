@@ -483,3 +483,17 @@ def test_settings_overview_shows_mode_and_all_automation_switches():
     assert "Юморист" in text
     assert "награды <b>вкл</b>" in text
     assert keyboard.inline_keyboard
+
+
+
+def test_admin_diagnostics_are_buttons_not_slash_commands():
+    _, keyboard = group_admin._panel_text(-100991236), group_admin._panel_keyboard()
+    callbacks = {
+        button.callback_data
+        for row in keyboard.inline_keyboard
+        for button in row
+    }
+    assert {"optimist_status", "optimist_diagnose"}.issubset(callbacks)
+    assert {"status", "diagnose"}.issubset(entry.DEPRECATED_ADMIN_COMMANDS)
+    assert not hasattr(entry, "cmd_status")
+    assert not hasattr(entry, "cmd_diagnose")
