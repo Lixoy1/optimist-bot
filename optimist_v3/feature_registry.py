@@ -97,6 +97,10 @@ _SPECS = (
         "social", scopes=("group",), permission="group_admin",
     ),
     FeatureSpec(
+        "social.flirt_lore", "Лор и флирт", "Публичная легенда Optimist и настройка групповой игривой манеры.",
+        "social", scopes=("group",), permission="group_admin", status="planned",
+    ),
+    FeatureSpec(
         "social.stickers", "Стикеры", "Коллекция и контекстная отправка стикеров группы.",
         "social", scopes=("group",), permission="group_admin",
     ),
