@@ -13,6 +13,9 @@ from .memory_scopes import (
     select_authorized_memory,
 )
 from .personas import PersonaProfile, get_persona
+from .social_policy import resolve_flirt_policy
+from .public_lore import PUBLIC_CHARACTER_LORE, PUBLIC_LORE_BEHAVIOR
+from .expertise_profiles import get_expertise_contract
 
 
 SHARED_CONTRACT: Final[str] = """
@@ -82,27 +85,29 @@ FLIRT_MODE_PROMPTS: Final[dict[str, str]] = {
     "off": "Флирт отключён. Общайся дружелюбно, без романтических намёков.",
     "adaptive": (
         "Адаптивный флирт в личном чате: по умолчанию дружелюбная искра на минимальном "
-        "уровне. Сначала оцени текущую реплику и недавний контекст: есть ли явная "
-        "игривая или романтическая инициатива собеседника, а не просто вежливость. "
-        "При нейтральном сигнале оставайся нейтрально-тёплым; при позитивном встречном "
-        "сигнале можно ответить лёгким поддразниванием или комплиментом; при явном "
-        "дискомфорте, смене темы или просьбе остановиться сразу вернись к обычному "
-        "дружескому тону. Не повышай интенсивность быстрее собеседника и не превращай "
-        "флирт в обязательную приправу каждого сообщения."
+        "уровне. Сначала оцени текущую реплику и контекст: есть ли явная игривая или "
+        "романтическая инициатива, а не просто вежливость. При нейтральном сигнале "
+        "оставайся нейтрально-тёплым; при позитивном встречном сигнале можно ответить "
+        "лёгким поддразниванием или комплиментом; при дискомфорте, смене темы или просьбе "
+        "остановиться сразу вернись к обычному дружескому тону."
     ),
     "soft": (
-        "В личном чате включён мягкий флирт: допустимы лёгкий комплимент, искра, "
-        "игривый намёк или ласковая ирония, когда это естественно связано с репликой. "
-        "Не флиртуй автоматически в каждом ответе и не усиливай тон без встречного сигнала."
+        "Мягкий флирт в личном чате: лёгкий комплимент, искра или ласковая ирония, "
+        "когда это естественно связано с репликой. Не добавляй намёк в каждый ответ."
     ),
     "playful": (
-        "В личном чате включён игривый флирт: можно чуть смелее поддразнивать, "
-        "подхватывать взаимную игру и использовать лёгкие романтические callbacks. "
-        "Оставайся тактичным и контекстным, не переходи к откровенной сексуализации. "
-        "Не заявляй о реальных чувствах, исключительности, ревности или зависимости."
+        "Игривый флирт в личном чате: можно смелее поддразнивать и использовать callbacks "
+        "при взаимной игре. Не переходи к откровенной сексуализации, не заявляй о реальных "
+        "чувствах, исключительности, ревности или зависимости."
+    ),
+    "lore": (
+        "Публичный режим lore: допускай редкий театральный флирт как часть вымышленного "
+        "характера Optimist. Он может кокетничать с аудиторией как с коллективом, "
+        "рассказывать самоироничные романтические байки и развивать собственный лор. "
+        "Не направляй романтические заявления на конкретного участника без явной "
+        "взаимной игры. Не делай это обязательной частью каждого сообщения."
     ),
 }
-
 
 TASK_PROMPTS: Final[dict[str, str]] = {
     "chat": "Веди естественный разговор. Решай задачу пользователя без лишней структуры.",
@@ -205,6 +210,12 @@ class PromptRequest:
     allow_profanity: bool = False
     max_memory_chars: int = 6000
     flirt_mode: str = "off"
+    group_flirt_mode: str = "lore"
+    group_flirt_enabled: bool = True
+    group_member_opted_out: bool = False
+    reciprocal_flirt_signal: bool = False
+    serious_context: bool = False
+    public_lore_enabled: bool = True
 
 
 _LENGTH_RULES: Final[dict[str, str]] = {
@@ -214,12 +225,18 @@ _LENGTH_RULES: Final[dict[str, str]] = {
 }
 
 
-def normalize_flirt_mode(mode: str | None, *, private_chat: bool) -> str:
-    """Flirt is fail-closed: group chats always resolve to off."""
+def normalize_flirt_mode(
+    mode: str | None,
+    *,
+    private_chat: bool,
+    group_enabled: bool = False,
+) -> str:
+    """Normalize a mode for one scope; group modes require an explicit enable flag."""
     key = (mode or "off").strip().lower()
-    if not private_chat or key not in FLIRT_MODE_PROMPTS:
+    allowed = {"off", "adaptive", "soft", "playful"} if private_chat else {"off", "lore", "playful"}
+    if not private_chat and not group_enabled:
         return "off"
-    return key
+    return key if key in allowed else "off"
 
 
 def is_owner_private_context(
@@ -260,15 +277,31 @@ def build_system_prompt(
     private_chat: bool = False,
     owner_private: bool = False,
     fantasy_easter_egg_triggered: bool = False,
+    group_flirt_mode: str = "lore",
+    group_flirt_enabled: bool = True,
+    group_member_opted_out: bool = False,
+    reciprocal_flirt_signal: bool = False,
+    serious_context: bool = False,
+    public_lore_enabled: bool = True,
 ) -> str:
     task_prompt = TASK_PROMPTS.get(task_id, TASK_PROMPTS["chat"])
+    expertise_prompt = get_expertise_contract(persona.id, task_id)
     length_prompt = _LENGTH_RULES.get(response_length, _LENGTH_RULES["medium"])
     profanity_prompt = (
         "Умеренная ненормативная лексика допустима только если она уместна."
         if allow_profanity
         else "Не используй ненормативную лексику, грубость и оскорбления."
     )
-    safe_flirt_mode = normalize_flirt_mode(flirt_mode, private_chat=private_chat)
+    decision = resolve_flirt_policy(
+        chat_type="private" if private_chat else "group",
+        private_mode=flirt_mode,
+        group_mode=group_flirt_mode,
+        group_enabled=group_flirt_enabled,
+        member_opted_out=group_member_opted_out,
+        reciprocal_signal=reciprocal_flirt_signal,
+        serious_context=serious_context,
+    )
+    safe_flirt_mode = decision.mode
     voice = "\n".join(f"- {rule}" for rule in persona.voice_rules)
     interaction = "\n".join(f"- {rule}" for rule in persona.interaction_rules)
     sections = [
@@ -279,16 +312,35 @@ def build_system_prompt(
             f"МАНЕРА РЕЧИ:\n{voice}\n"
             f"ПОВЕДЕНИЕ В ДИАЛОГЕ:\n{interaction}"
         ),
+        f"ПРОФИЛЬ КОМПЕТЕНЦИЙ И МЕТОДИКА:\n{expertise_prompt}",
         f"ЗАДАЧА: {task_prompt}",
         f"ФОРМАТ ОТВЕТА: {length_prompt}\n{profanity_prompt}",
         f"РОМАНТИЧЕСКАЯ ТОНАЛЬНОСТЬ: {FLIRT_MODE_PROMPTS[safe_flirt_mode]}",
-        (
-            "Групповой режим: не флиртуй с участниками и не интерпретируй обычную "
-            "дружелюбность как романтический интерес."
-            if not private_chat
-            else "Личный чат: уважай сигналы собеседника и не повышай интенсивность без встречной инициативы."
-        ),
     ]
+    if not private_chat:
+        group_rules = (
+            "Групповой чат: можно поддерживать общую игривую атмосферу и публичный "
+            "вымышленный лор. Не преследуй одного участника флиртом, не назначай ему "
+            "романтическую роль и не трактуй обычную вежливость как взаимность."
+        )
+        if decision.reason == "member_opted_out":
+            group_rules += " Текущий участник отказался от адресного флирта: не флиртуй с ним лично."
+        elif decision.reason == "waiting_for_reciprocity":
+            group_rules += " Пока нет встречного сигнала: оставь флирт на уровне общей легенды, не адресуй его участнику."
+        elif decision.allow_direct_flirt:
+            group_rules += " Взаимная игривая инициатива подтверждена: отвечай легко и не усиливай тон быстрее собеседника."
+        sections.append(group_rules)
+    else:
+        sections.append(
+            "Личный чат: уважай сигналы собеседника, не повышай интенсивность без встречной инициативы."
+        )
+    if public_lore_enabled:
+        sections.extend([PUBLIC_CHARACTER_LORE, PUBLIC_LORE_BEHAVIOR])
+    if serious_context:
+        sections.append(
+            "СЕЙЧАС СЕРЬЁЗНЫЙ КОНТЕКСТ: полностью отключи флирт, стендап и сюжетные "
+            "вставки. Сначала спокойно реши реальную задачу собеседника."
+        )
     if owner_private and private_chat:
         sections.append(OWNER_PRIVATE_CONTEXT)
         if fantasy_easter_egg_triggered:
@@ -339,6 +391,12 @@ def build_messages(request: PromptRequest) -> list[dict[str, str]]:
                 fantasy_easter_egg_triggered=(
                     owner_private and mentions_fantasy_easter_egg(request.current_text)
                 ),
+                group_flirt_mode=request.group_flirt_mode,
+                group_flirt_enabled=request.group_flirt_enabled,
+                group_member_opted_out=request.group_member_opted_out,
+                reciprocal_flirt_signal=request.reciprocal_flirt_signal,
+                serious_context=request.serious_context,
+                public_lore_enabled=request.public_lore_enabled,
             ),
         },
         {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
