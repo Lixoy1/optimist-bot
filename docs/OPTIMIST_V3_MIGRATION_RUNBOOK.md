@@ -208,3 +208,40 @@ No VPS preflight has been executed yet. No SSH key or host fingerprint has been 
 - `.gitignore` now excludes local environment files, private keys, runtime databases, backups and logs.
 
 All assets remain in the feature branch. None have been installed on the VPS.
+
+
+## 13. Verified Railway production baseline (27 Dec 2026)
+
+Read-only inventory is recorded in `docs/OPTIMIST_RAILWAY_PRODUCTION_BASELINE_2026-12-27.md`.
+
+Correct production target:
+- Project `superb-serenity`, ID `df8e411e-b627-44f4-ba5a-d0683169878b`.
+- Environment `production`, ID `1d28a49c-3e1e-4d14-bf18-1228e8eb638d`.
+- Service `OptimistBot`, ID `a99d6791-d40c-4fc2-94ea-5582af2de0c8`.
+- Latest successful deployment `fe690cf0-9d09-488f-b2a8-f380d0cb5e58`, commit `0032ed967bbf34d4ab6e3d8897e5cb12212303ee`.
+
+The separate project `Mafia` has service `Mafia-Optimisma-bot`; it is not the active Optimist production service.
+
+The latest deployed commit includes `railway.toml` with `python optimist_entrypoint.py`. Railway Config-as-Code overrides dashboard base values for the deployment. The dashboard/base config still displays `python optimist_bot_complete_final.py`; inspect deployment-specific effective settings before changing this in future. The entrypoint uses `DATA_DIR=/data` by default.
+
+No Volume is attached to OptimistBot. The JSON file in `/data` is therefore not guaranteed to survive a deployment. **Do not trigger another Railway deployment until the current settings file has been downloaded, hashed and validated.**
+
+### Manual file export from Railway (not yet executed)
+
+After verifying the Railway CLI is authenticated to the intended account, use the correct project/service only:
+
+```bash
+railway link --project df8e411e-b627-44f4-ba5a-d0683169878b --environment production --service OptimistBot
+railway service files list /data
+railway service files download /data/bot_settings_complete_final.json ./bot_settings_complete_final.json
+sha256sum ./bot_settings_complete_final.json
+python -m json.tool ./bot_settings_complete_final.json > /dev/null
+```
+
+This is a manual procedure only. It has not been run. Verify the file path with the file listing first; never assume the file exists solely because the code default points to `/data`. Store the export in a private, access-controlled location, not in Git or a public CI artifact. Do not send the JSON content or tokens in chat.
+
+Railway documents that files outside a mounted Volume are ephemeral and do not persist across deployments. The Railway service is connected to GitHub branch `main`; automatic deployment occurs on commits unless disabled. The current autodeploy toggle state was not exposed by the read-only service description, so check the Settings UI. Configure watch paths to Optimist-specific files, or disable autodeploy and deploy manually. Do not change this production setting without a separate approved action.
+
+The current default-branch `railway-deploy.yml` had a project/service mismatch (Mafia project ID with service name OptimistBot). The feature branch now contains a corrected manual-only workflow with an explicit `DEPLOY` confirmation. Do not merge it until the whole branch is reviewed; merging that workflow does not itself deploy because the new workflow is manual-only.
+
+Railway Config-as-Code is scheduled to stop being supported for existing files after 1 Jan 2027. If Railway remains the fallback after that date, migrate the service configuration to the supported Infrastructure-as-Code/dashboard configuration and verify the effective start command before relying on rollback.
