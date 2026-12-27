@@ -203,7 +203,7 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
         autonomous=True,
     )
     assert "Контекст последних сообщений" in autonomous_prompt
-    assert "не молчаливый наблюдатель" in autonomous_prompt
+    assert autonomous_prompt.count("не молчаливый наблюдатель") == 1
     assert "Начинай ответ строго с @Алекс" not in autonomous_prompt
 
     scheduled_prompt = fake_group_memory._legacy_system_prompt(
