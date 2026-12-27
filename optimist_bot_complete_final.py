@@ -55,7 +55,10 @@ logger = logging.getLogger("OPTIMIST_COMPLETE_FINAL")
 
 load_dotenv()
 TG_TOKEN = os.getenv("TG_TOKEN")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_ENABLED = os.getenv("OPTIMIST_GROQ_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+# Groq is opt-in and disabled by default. A stale key in the host environment
+# must never reactivate a provider that is intentionally not being migrated.
+GROQ_API_KEY = os.getenv("GROQ_API_KEY") if GROQ_ENABLED else None
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 GITHUB_MODELS_TOKEN = os.getenv("GITHUB_MODELS_TOKEN") or os.getenv("GITHUB_TOKEN")
@@ -571,7 +574,7 @@ async def ask_github_models_llm(system_prompt: str, user_text: str, max_tokens: 
 
 
 async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperature: float = 0.8, reasoning: bool = False) -> Optional[str]:
-    """Groq → Gemini → OpenRouter → GitHub Models. Для сложной логики можно reasoning=True."""
+    """Use optional fallback providers after the primary DeepSeek route; Groq is opt-in."""
     if GROQ_API_KEY:
         for model in [GROQ_MODEL, GROQ_FAST_MODEL]:
             try:
