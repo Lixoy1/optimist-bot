@@ -20,6 +20,9 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 
 ### Изолированный кодовый фундамент
 - `optimist_v3/social_policy.py` — детерминированное разрешение личного/группового флирта, opt-out участника, взаимности и серьёзного контекста.
+- `optimist_v3/knowledge_loader.py` и `optimist_v3/knowledge/*.json` — шесть source-attributed reference packs для всех личностей: продуктовая работа, критическое мышление, юмор, онлайн-мафия, финансовые модели и songwriting.
+- `optimist_v3/public_easter_eggs.py` — публичный триггер имени «Полина» для всех пользователей и групп; не привязан к owner identity и не содержит приватного лора.
+- `optimist_v3/owner_style_profile.py` — приватный стилевой fingerprint Optimist Noir без оригинальных текстов; добавляется только в подтверждённый owner-private контекст Optimist Noir.
 - `optimist_v3/public_lore.py` — публичный вымышленный канон Optimist, включая «Девочку Фантазий» как персонажа собственной легенды; не содержит private owner facts.
 - `optimist_v3/expertise_profiles.py` — отдельные методики и критерии качества для шести личностей и специализированных задач.
 - `tests/fixtures/optimist_persona_eval_cases.json` — 18 эталонных сценариев по шести личностям для будущей модельной оценки; текущий CI проверяет структуру и покрытие сценариев, но не оценивает ответы DeepSeek.
@@ -53,7 +56,7 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 
 Есть отдельный workflow `.github/workflows/optimist-v3-tests.yml`, который запускает только `tests/test_optimist_v3_foundation.py` на feature-ветке. Он не запускает NOCTURNE tests и не обращается к Railway или VPS.
 
-Последний подтверждённый изолированный CI run #84: **97 passed** (GitHub Actions run ID `52103664360`). Workflow компилирует v3-модули, включая social policy, public lore и expertise playbooks, затем запускает `tests/test_optimist_v3_foundation.py`. Оценка ответов модели по golden corpus пока не запускалась: CI проверяет структуру и покрытие сценариев.
+Последний подтверждённый изолированный CI run #97: **104 passed** (GitHub Actions run ID `52105411581`). Workflow компилирует v3-модули, knowledge loader, Easter egg и owner-style profile, затем запускает `tests/test_optimist_v3_foundation.py`. CI проверяет архитектурные контракты и полноту golden corpus, но не оценивает ответы DeepSeek.
 
 ## Что пока НЕ подключено и НЕ выполнено
 
@@ -64,8 +67,10 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - Feature Registry пока не генерирует текущие Telegram menus/commands автоматически.
 - Mini App backend endpoints не созданы; UI только визуальный прототип.
 - Полноценный stateful Mafia engine не реализован; текущий `/analyze` остаётся развлекательным анализом переписки.
-- Профили компетенций добавлены в Prompt Builder, но это prompt-based specialization, а не fine-tuning модели. Для проверки качества требуется golden conversation/evaluation suite.
-- Group lore и социальная политика поддерживаются новым Prompt Builder API; подключение реальных group settings, per-member opt-out и reciprocal-signal classifier к legacy Telegram handlers ещё не завершено.
+- Профили компетенций и шесть справочных пакетов подключены к v3 Prompt Builder. Это retrieval/prompt-based specialization, а не fine-tuning весов модели. Набор из 18 golden-сценариев проверяет структуру, но оценка реальных ответов DeepSeek ещё не запускалась.
+- Group lore, социальная политика и глобальная пасхалка на имя «Полина» поддерживаются новым Prompt Builder API; подключение реальных group settings, per-member opt-out и reciprocal-signal classifier к legacy Telegram handlers ещё не завершено.
+- Присланные владельцем оригинальные тексты песен не коммитятся в открытый GitHub-репозиторий. Стилевой профиль содержит только обобщённые приёмы; оригиналы должны храниться в owner-only creative scope и подключаться как приватный retrieval-корпус.
+- DeepSeek API не выполняет обучение весов по этим текстам. Планируемый механизм — приватный архив оригиналов, метаданные, тематический/семантический retrieval и prompt context; fine-tuning возможен только при отдельной поддерживаемой платформе и отдельном согласовании.
 - VPS resources и отдельный deployment Optimist ещё не проверялись. Dedicated read-only preflight workflow создан, но SSH secrets/host fingerprint ещё не настроены и workflow не запускался.
 - Production Railway не менялся. Его фактический target: project `superb-serenity`, service `OptimistBot`; no Volume is attached. Последний deployment SHA `0032ed967bbf34d4ab6e3d8897e5cb12212303ee`.
 - Dashboard base config показывает старую команду запуска, но deployed `railway.toml` задаёт `python optimist_entrypoint.py`; Railway Config-as-Code overrides dashboard values for that deployment.
