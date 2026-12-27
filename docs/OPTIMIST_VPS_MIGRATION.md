@@ -46,7 +46,7 @@ Set at least:
 - \`PORT=8000\`
 - \`OPTIMIST_REQUIRE_SQLITE=1\`
 
-Optional image and fallback providers can remain blank. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real \`.env\` in the repository.
+Optional image and fallback providers can remain blank. The template pins Gemini 3.8 Flash for text and Gemini 3.1 Flash Image for images; do not restore the retired Gemini 2.5 Flash text model. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real \`.env\` in the repository.
 
 ## 4. Preflight before switching traffic
 

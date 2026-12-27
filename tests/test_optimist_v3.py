@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+import optimist_v3.deepseek as deepseek_module
 from optimist_v3.deepseek import DeepSeekConfig, DeepSeekError, DeepSeekProvider
 from optimist_v3.personality import build_system_prompt
 from optimist_v3.runtime import OptimistV3Runtime
@@ -281,3 +282,53 @@ def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
         app, gm.LEGACY_DIALOGUE_MODEL, "system", "hello", 100, 0.7
     ))
     assert answer is None
+
+
+
+def test_deepseek_client_explicitly_toggles_thinking_for_each_route(monkeypatch):
+    captured = []
+
+    class FakeResponse:
+        status = 200
+
+        async def json(self, content_type=None):
+            return {"choices": [{"message": {"content": "OK"}}], "usage": {}}
+
+    class FakeRequest:
+        async def __aenter__(self):
+            return FakeResponse()
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class FakeSession:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        def post(self, url, *, headers, json):
+            captured.append({"url": url, "payload": json})
+            return FakeRequest()
+
+    monkeypatch.setattr(deepseek_module.aiohttp, "ClientSession", FakeSession)
+    config = DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "test-key",
+        "OPTIMIST_DEEPSEEK_BASE_URL": "https://api.deepseek.com/",
+    })
+    provider = DeepSeekProvider(config)
+
+    async def run():
+        await provider.complete("system", "hello", reasoning=False)
+        await provider.complete("system", "please analyze", reasoning=True)
+
+    asyncio.run(run())
+    assert captured[0]["url"] == "https://api.deepseek.com/chat/completions"
+    assert captured[0]["payload"]["model"] == "deepseek-flash"
+    assert captured[0]["payload"]["thinking"] == {"type": "disabled"}
+    assert captured[1]["payload"]["model"] == "deepseek-v4-pro"
+    assert captured[1]["payload"]["thinking"] == {"type": "enabled"}

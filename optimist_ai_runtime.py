@@ -13,6 +13,9 @@ CURRENT_GROQ_FAST_MODEL = os.getenv("OPTIMIST_GROQ_FAST_MODEL", "openai/gpt-oss-
 CURRENT_OPENROUTER_REASONING_MODEL = os.getenv(
     "OPTIMIST_OPENROUTER_REASONING_MODEL", "deepseek/deepseek-r1-0528:free"
 ).strip() or "deepseek/deepseek-r1-0528:free"
+CURRENT_GEMINI_MODEL = os.getenv(
+    "OPTIMIST_GEMINI_MODEL", "gemini-3.8-flash"
+).strip() or "gemini-3.8-flash"
 CURRENT_GEMINI_IMAGE_MODEL = os.getenv(
     "OPTIMIST_GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"
 ).strip() or "gemini-3.1-flash-image"
@@ -23,6 +26,11 @@ DEPRECATED_GROQ_MODELS = {
 }
 LEGACY_OPENROUTER_REASONING_MODELS = {
     "deepseek/deepseek-r1:free",
+}
+LEGACY_GEMINI_TEXT_MODELS = {
+    "gemini-2.5-flash",
+    "gemini-2.5-pro",
+    "gemini-2.5-flash-lite",
 }
 LEGACY_GEMINI_IMAGE_MODELS = {
     "gemini-2.5-flash-image-preview",
@@ -44,6 +52,10 @@ def install(app) -> None:
     old_reasoning = getattr(app, "OPENROUTER_REASONING_MODEL", "")
     if not allow_legacy and old_reasoning in LEGACY_OPENROUTER_REASONING_MODELS:
         app.OPENROUTER_REASONING_MODEL = CURRENT_OPENROUTER_REASONING_MODEL
+
+    old_gemini = getattr(app, "GEMINI_MODEL", "")
+    if not allow_legacy and old_gemini in LEGACY_GEMINI_TEXT_MODELS:
+        app.GEMINI_MODEL = CURRENT_GEMINI_MODEL
 
     old_image = getattr(app, "GEMINI_IMAGE_MODEL", "")
     if not allow_legacy and old_image in LEGACY_GEMINI_IMAGE_MODELS:

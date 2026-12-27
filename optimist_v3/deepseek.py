@@ -160,6 +160,9 @@ class DeepSeekProvider:
                 {"role": "user", "content": user_text},
             ],
             "max_tokens": max(32, min(int(max_tokens), 4096)),
+            # DeepSeek enables thinking by default. Keep normal chat fast and
+            # explicitly enable deeper reasoning only on the reasoning route.
+            "thinking": {"type": "enabled" if reasoning else "disabled"},
         }
         # The NOCTURNE StarIMG integration already uses this OpenAI-compatible
         # payload shape. Do not send provider-specific extensions unless needed.

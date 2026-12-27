@@ -34,7 +34,11 @@ ASSISTANT_MEMORY_MAX = max(30, int(os.getenv("ASSISTANT_MEMORY_MAX", "160")))
 # when its dedicated Optimist key is configured.
 LEGACY_DIALOGUE_MODEL = os.getenv("OPTIMIST_DIALOGUE_MODEL", "openai/gpt-oss-20b").strip() or "openai/gpt-oss-20b"
 GROUP_GROQ_FALLBACK_MODEL = os.getenv("GROUP_GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b"
-REQUIRE_GROQ_READY = os.getenv("REQUIRE_GROQ_READY", "1").strip().lower() not in {"0", "false", "no", "off"}
+# Kept under its legacy internal name; readiness now means at least one configured
+# inference provider (DeepSeek or Groq) completed a real request.
+REQUIRE_GROQ_READY = os.getenv(
+    "OPTIMIST_REQUIRE_AI_READY", os.getenv("REQUIRE_GROQ_READY", "1")
+).strip().lower() not in {"0", "false", "no", "off"}
 
 # Qwen's current non-thinking guidance favors lower temperature for coherence;
 # Humor gets a wider creative range while the normal persona stays logical.

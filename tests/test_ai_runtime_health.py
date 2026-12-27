@@ -29,6 +29,7 @@ def test_stale_provider_models_are_migrated():
     assert app.GROQ_MODEL == "openai/gpt-oss-120b"
     assert app.GROQ_FAST_MODEL == "openai/gpt-oss-20b"
     assert app.OPENROUTER_REASONING_MODEL == "deepseek/deepseek-r1-0528:free"
+    assert app.GEMINI_MODEL == "gemini-3.8-flash"
     assert app.GEMINI_IMAGE_MODEL == "gemini-3.1-flash-image"
 
 
