@@ -179,6 +179,18 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
         autonomous=True,
     )
     assert "Контекст последних сообщений" in autonomous_prompt
+    assert "не молчаливый наблюдатель" in autonomous_prompt
+    assert "Начинай ответ строго с @Алекс" not in autonomous_prompt
+
+    scheduled_prompt = fake_group_memory._legacy_system_prompt(
+        fake_app,
+        "optimist",
+        "",
+        "Лена: обсуждаем планы",
+        scheduled=True,
+    )
+    assert "Контекст последних сообщений" in scheduled_prompt
+    assert "Текущий собеседник:" not in scheduled_prompt
 
     answer = asyncio.run(fake_group_memory.groq_chat(
         fake_app,
