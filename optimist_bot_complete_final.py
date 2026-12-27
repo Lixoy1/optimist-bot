@@ -49,6 +49,8 @@ from aiogram.types import (
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
+from optimist_v3.social_policy import private_flirt_mode_from_settings
+
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 logger = logging.getLogger("OPTIMIST_COMPLETE_FINAL")
@@ -150,6 +152,10 @@ DEFAULT_CHAT_SETTINGS = {
     "summary_schedule_enabled": False,
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
+    # One contextual permission switch; the model decides whether flirting fits.
+    "contextual_flirt_enabled": True,
+    "group_flirt_enabled": True,
+    "group_flirt_mode": "playful",
 }
 
 chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: copy.deepcopy(DEFAULT_CHAT_SETTINGS))
@@ -342,12 +348,6 @@ MOODS = {
 Не говори как уличная братва. Ты авторитетный дон, а не дворовый пацан.
 Отвечай коротко, с юмором и иронией. Не повторяй вопрос пользователя.""",
     },
-}
-
-FLIRT_MODES = {
-    "off": {"name": "Выключен"},
-    "soft": {"name": "Мягкий"},
-    "playful": {"name": "Игривый"},
 }
 
 RESPONSE_LENGTHS = {
@@ -701,10 +701,7 @@ async def get_llm_response(
         resolve_task_id,
     )
     from optimist_v3.public_easter_eggs import mentions_polina
-    from optimist_v3.social_policy import (
-        detect_reciprocal_flirt_signal,
-        detect_serious_context,
-    )
+    from optimist_v3.social_policy import detect_serious_context
 
     private_chat = (
         chat_type == "private"
@@ -716,7 +713,7 @@ async def get_llm_response(
         task_id=resolve_task_id(mood_key, user_text),
         response_length=settings.get("response_length", "medium"),
         allow_profanity=settings.get("allow_profanity", False),
-        flirt_mode=settings.get("flirt_mode", "off") if private_chat else "off",
+        flirt_mode=private_flirt_mode_from_settings(settings) if private_chat else "off",
         private_chat=private_chat,
         owner_private=is_owner_private_context(
             chat_id=chat_id,
@@ -733,16 +730,9 @@ async def get_llm_response(
             and mentions_fantasy_easter_egg(user_text)
         ),
         polina_easter_egg_triggered=mentions_polina(user_text),
-        serious_context=detect_serious_context(user_text),
+        serious_context=detect_serious_context(f"{context}\n{user_text}"),
         group_flirt_mode=settings.get("group_flirt_mode", "playful"),
         group_flirt_enabled=bool(settings.get("group_flirt_enabled", True)),
-        group_member_opted_out=(
-            user_id is not None
-            and str(user_id) in {
-                str(item) for item in settings.get("group_flirt_opt_out_users", [])
-            }
-        ),
-        reciprocal_flirt_signal=detect_reciprocal_flirt_signal(user_text),
         public_lore_enabled=bool(settings.get("group_flirt_enabled", True)),
     )
     system_prompt += (
@@ -1337,8 +1327,12 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     morning = "✅ Вкл" if s.get("morning_enabled", True) else "❌ Выкл"
     auto_summary = "✅ Вкл" if s.get("summary_schedule_enabled") else "❌ Выкл"
     summary_int = s.get("summary_interval_hours", 6)
-    flirt_mode = s.get("flirt_mode", "off")
-    flirt_label = FLIRT_MODES.get(flirt_mode, FLIRT_MODES["off"])["name"]
+    if chat_id > 0:
+        contextual_flirt_enabled = private_flirt_mode_from_settings(s) != "off"
+        flirt_label = "✅ Вкл" if contextual_flirt_enabled else "❌ Выкл"
+    else:
+        contextual_flirt_enabled = bool(s.get("group_flirt_enabled", True))
+        flirt_label = "✅ Вкл" if contextual_flirt_enabled else "❌ Выкл"
 
     text = (
         "⚙️ <b>Настройки чата</b>\n\n"
@@ -1350,7 +1344,8 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"🎭 Стикеры из чата: <b>{stickers}</b> / шанс <b>{sticker_chance}</b>\n"
         f"🤬 Мат: <b>{prof}</b>\n"
         f"🌅 Утро: <b>{morning}</b>\n"
-        f"📝 Авто-summary: <b>{auto_summary}</b> каждые {summary_int} ч"
+        f"📝 Авто-summary: <b>{auto_summary}</b> каждые {summary_int} ч\n"
+        f"💞 Контекстная игривость: <b>{flirt_label}</b>"
     )
     rows = [
         [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length")],
@@ -1364,15 +1359,8 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning")],
         [InlineKeyboardButton(text=f"📝 Авто-summary: {auto_summary}", callback_data="toggle_summary_schedule")],
         [InlineKeyboardButton(text=f"⏱ Интервал summary: {summary_int}ч", callback_data="summary_interval_menu")],
+        [InlineKeyboardButton(text=f"💞 Контекстная игривость: {flirt_label}", callback_data="toggle_contextual_flirt")],
     ]
-    if chat_id > 0:
-        text += f"\n💞 Флирт: <b>{flirt_label}</b>"
-        rows.append([
-            InlineKeyboardButton(
-                text=f"💞 Флирт: {flirt_label}",
-                callback_data="flirt_mode_menu",
-            )
-        ])
     rows.append([
         InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"),
         InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu"),
@@ -1592,46 +1580,25 @@ async def toggle_profanity(call: CallbackQuery):
     save_settings()
     await show_settings(call)
 
-@router.callback_query(F.data == "flirt_mode_menu")
-async def flirt_mode_menu(call: CallbackQuery):
-    if (
-        not call.message
-        or call.message.chat.type != "private"
-        or call.message.chat.id != call.from_user.id
-    ):
-        await call.answer("Флирт доступен только в личном чате.", show_alert=True)
+@router.callback_query(F.data == "toggle_contextual_flirt")
+async def toggle_contextual_flirt(call: CallbackQuery):
+    if not await require_admin_callback(call):
         return
-    current = chat_settings[str(call.message.chat.id)].get("flirt_mode", "off")
-    current_name = FLIRT_MODES.get(current, FLIRT_MODES["off"])["name"]
-    kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🚫 Выключен", callback_data="set_flirt_off")],
-        [InlineKeyboardButton(text="🌙 Мягкий", callback_data="set_flirt_soft")],
-        [InlineKeyboardButton(text="😉 Игривый", callback_data="set_flirt_playful")],
-        [InlineKeyboardButton(text="🔙 Настройки", callback_data="settings")],
-    ])
-    await call.message.edit_text(
-        f"💞 <b>Тон общения</b>\n\nСейчас: <b>{current_name}</b>\n"
-        "Флирт включается только в личном чате и только по контексту. "
-        "В группах он всегда отключён.",
-        reply_markup=kb,
-    )
-    await call.answer()
+    if not call.message:
+        await call.answer("Не удалось определить чат", show_alert=True)
+        return
 
+    settings = chat_settings[str(call.message.chat.id)]
+    if call.message.chat.type in {"group", "supergroup"}:
+        enabled = not bool(settings.get("group_flirt_enabled", True))
+        settings["group_flirt_enabled"] = enabled
+        settings["group_flirt_mode"] = "playful" if enabled else "off"
+    else:
+        enabled = private_flirt_mode_from_settings(settings) == "off"
+        settings["contextual_flirt_enabled"] = enabled
+        # Keep the former field in sync while older prompt paths are retired.
+        settings["flirt_mode"] = "adaptive" if enabled else "off"
 
-@router.callback_query(F.data.startswith("set_flirt_"))
-async def set_flirt_mode(call: CallbackQuery):
-    if (
-        not call.message
-        or call.message.chat.type != "private"
-        or call.message.chat.id != call.from_user.id
-    ):
-        await call.answer("Эту настройку можно менять только в личном чате.", show_alert=True)
-        return
-    mode = call.data.removeprefix("set_flirt_")
-    if mode not in FLIRT_MODES:
-        await call.answer("Неизвестный режим", show_alert=True)
-        return
-    chat_settings[str(call.message.chat.id)]["flirt_mode"] = mode
     save_settings()
     await show_settings(call)
 
