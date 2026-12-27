@@ -62,6 +62,47 @@ def _fake_app(mood="optimist"):
 
 
 
+
+def test_automatic_action_gate_applies_shared_cooldown_across_action_types():
+    gate = gm.AutomaticActionGate(window_seconds=600, max_actions=8, max_text_replies=2)
+    assert gate.reserve(-100, None, 1, "reaction", cooldown_seconds=30, now=100.0)
+    assert not gate.reserve(-100, None, 2, "sticker", cooldown_seconds=30, now=110.0)
+    assert not gate.reserve(-100, None, 3, "text", cooldown_seconds=30, now=129.9)
+    assert gate.reserve(-100, None, 4, "text", cooldown_seconds=30, now=130.0)
+
+
+def test_automatic_action_gate_deduplicates_message_ids_and_isolates_threads():
+    gate = gm.AutomaticActionGate(window_seconds=600, max_actions=8, max_text_replies=2)
+    assert gate.reserve(-100, 7, 42, "sticker", cooldown_seconds=0, now=10.0)
+    assert not gate.reserve(-100, 7, 42, "reaction", cooldown_seconds=0, now=11.0)
+    assert gate.reserve(-100, 8, 42, "reaction", cooldown_seconds=0, now=11.0)
+    assert gate.reserve(-200, 7, 42, "text", cooldown_seconds=0, now=11.0)
+
+
+def test_automatic_action_gate_limits_total_and_text_actions_per_window():
+    gate = gm.AutomaticActionGate(window_seconds=100, max_actions=4, max_text_replies=2)
+    assert gate.reserve(-100, None, 1, "text", cooldown_seconds=0, now=1.0)
+    assert gate.reserve(-100, None, 2, "reaction", cooldown_seconds=0, now=2.0)
+    assert gate.reserve(-100, None, 3, "text", cooldown_seconds=0, now=3.0)
+    assert not gate.reserve(-100, None, 4, "text", cooldown_seconds=0, now=4.0)
+    assert gate.reserve(-100, None, 5, "sticker", cooldown_seconds=0, now=5.0)
+    assert gate.reserve(-100, None, 6, "reaction", cooldown_seconds=0, now=6.0)
+    assert not gate.reserve(-100, None, 7, "sticker", cooldown_seconds=0, now=7.0)
+
+
+def test_automatic_action_gate_releases_capacity_after_window_expires():
+    gate = gm.AutomaticActionGate(window_seconds=60, max_actions=1, max_text_replies=1)
+    assert gate.reserve(-100, None, 1, "reaction", cooldown_seconds=0, now=1.0)
+    assert not gate.reserve(-100, None, 2, "reaction", cooldown_seconds=0, now=30.0)
+    assert gate.reserve(-100, None, 3, "reaction", cooldown_seconds=0, now=61.1)
+
+
+def test_automatic_action_reservation_is_attached_to_bot_instance():
+    app = SimpleNamespace()
+    assert gm.reserve_automatic_action(app, -100, 3, 10, "reaction", cooldown_seconds=0, now=1.0)
+    assert not gm.reserve_automatic_action(app, -100, 3, 10, "sticker", cooldown_seconds=0, now=2.0)
+
+
 def test_contextual_playfulness_setting_allows_only_context_led_flirt():
     rule = gm.contextual_playfulness_instruction(True)
     assert "только когда собеседник сам задаёт такой тон" in rule
