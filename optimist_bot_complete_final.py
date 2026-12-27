@@ -138,6 +138,7 @@ SETTINGS_FILE = "bot_settings_complete_final.json"
 DEFAULT_CHAT_SETTINGS = {
     "mood": "optimist",
     "response_length": "medium",
+    "replies_enabled": True,
     "activity_level": 0.10,
     "request_only": False,
     "sleep_mode": False,
@@ -1316,6 +1317,7 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
 def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     s = chat_settings[str(chat_id)]
     length_name = RESPONSE_LENGTHS.get(s.get("response_length", "medium"), RESPONSE_LENGTHS["medium"])["name"]
+    replies = "✅ Вкл" if s.get("replies_enabled", True) else "❌ Выкл"
     activity_name = get_activity_name(float(s.get("activity_level", 0.1)))
     request_only = "✅ Вкл" if s.get("request_only") else "❌ Выкл"
     sleep = "😴 Спит" if s.get("sleep_mode") else "✅ Бодрствует"
@@ -1335,6 +1337,7 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
 
     text = (
         "⚙️ <b>Настройки чата</b>\n\n"
+        f"🗣 Ответы в чате: <b>{replies}</b>\n"
         f"📝 Длина ответов: <b>{length_name}</b>\n"
         f"📊 Активность без обращения: <b>{activity_name}</b>\n"
         f"🎯 Только по запросу: <b>{request_only}</b>\n"
@@ -1347,6 +1350,7 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"💞 Контекстная игривость: <b>{flirt_label}</b>"
     )
     rows = [
+        [InlineKeyboardButton(text=f"🗣 Ответы: {replies}", callback_data="toggle_replies_enabled")],
         [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length")],
         [InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
         [InlineKeyboardButton(text=f"🎯 Только по запросу: {request_only}", callback_data="toggle_request_only")],
@@ -1506,6 +1510,16 @@ async def toggle_length(call: CallbackQuery):
     chat_settings[cid]["response_length"] = lengths[(current + 1) % len(lengths)]
     save_settings()
     await show_settings(call)
+
+@router.callback_query(F.data == "toggle_replies_enabled")
+async def toggle_replies_enabled(call: CallbackQuery):
+    if not await require_admin_callback(call):
+        return
+    settings = chat_settings[str(call.message.chat.id)]
+    settings["replies_enabled"] = not settings.get("replies_enabled", True)
+    save_settings()
+    await show_settings(call)
+
 
 @router.callback_query(F.data == "toggle_request_only")
 async def toggle_request_only(call: CallbackQuery):
@@ -2156,6 +2170,10 @@ async def main_handler(message: types.Message):
         s["silence_until"] = datetime.datetime.now().timestamp() + minutes * 60
         save_settings()
         await message.reply(f"🤫 Молчу {minutes} мин.")
+        return
+
+    # Полное отключение диалоговых ответов не блокирует команды и настройки бота.
+    if not s.get("replies_enabled", True):
         return
 
     # Группа: режим только по запросу полностью запрещает самовольную активность.
