@@ -549,12 +549,14 @@ def test_assistant_reply_is_persisted_for_future_context():
         "Алекс",
         "@Алекс Вот мой ответ",
         reply_to_message_id=42,
+        assistant_message_id=84,
     ))
     memory = settings["-100"]["assistant_memory"]
     assert len(memory) == 1
     assert memory[0]["is_bot"] is True
     assert memory[0]["reply_to_user"] == "Алекс"
     assert memory[0]["reply_to_message_id"] == 42
+    assert memory[0]["message_id"] == 84
     assert calls == ["saved"]
 
 
