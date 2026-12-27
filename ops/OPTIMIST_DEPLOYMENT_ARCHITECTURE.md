@@ -76,14 +76,14 @@ Do not rely on two independent SQLite ledgers to protect one shared provider bal
 
 ## Preflight workflow
 
-Run `.github/workflows/optimist-vps-readonly-preflight.yml` only after configuring Optimist-specific SSH credentials and a verified host fingerprint. It does not read secrets or mutate the server.
+Run `.github/workflows/optimist-vps-readonly-preflight.yml` only after installing the server-side forced-command script and configuring the dedicated `optimist-audit` account with a verified host fingerprint.
 
 Required GitHub settings:
-- Secret: `OPTIMIST_VPS_SSH_PRIVATE_KEY`
+- Secret: `OPTIMIST_VPS_AUDIT_SSH_PRIVATE_KEY`
 - Secret: `OPTIMIST_VPS_KNOWN_HOSTS`
 - Variable: `OPTIMIST_VPS_HOST`
 
-Do not reuse NOCTURNE's forced-command SSH credentials.
+The audit key has no interactive shell and is restricted by `authorized_keys` to `/usr/local/sbin/optimist-vps-preflight`. Do not reuse the Optimist runtime account's key or NOCTURNE's forced-command SSH credentials.
 
 ## Not yet decided
 
