@@ -19,6 +19,9 @@ CURRENT_GEMINI_MODEL = os.getenv(
 CURRENT_GEMINI_IMAGE_MODEL = os.getenv(
     "OPTIMIST_GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image"
 ).strip() or "gemini-3.1-flash-image"
+CURRENT_GITHUB_MODEL = os.getenv(
+    "OPTIMIST_GITHUB_MODELS_MODEL", "openai/gpt-4.1-mini"
+).strip() or "openai/gpt-4.1-mini"
 
 DEPRECATED_GROQ_MODELS = {
     "llama-3.3-70b-versatile",
@@ -36,6 +39,7 @@ LEGACY_GEMINI_IMAGE_MODELS = {
     "gemini-2.5-flash-image-preview",
     "gemini-2.5-flash-image",
 }
+LEGACY_GITHUB_MODELS = {"openai/gpt-4o-mini"}
 
 
 def install(app) -> None:
@@ -60,6 +64,10 @@ def install(app) -> None:
     old_image = getattr(app, "GEMINI_IMAGE_MODEL", "")
     if not allow_legacy and old_image in LEGACY_GEMINI_IMAGE_MODELS:
         app.GEMINI_IMAGE_MODEL = CURRENT_GEMINI_IMAGE_MODEL
+
+    old_github = getattr(app, "GITHUB_MODELS_MODEL", "")
+    if not allow_legacy and old_github in LEGACY_GITHUB_MODELS:
+        app.GITHUB_MODELS_MODEL = CURRENT_GITHUB_MODEL
 
     app.logger.info(
         "🤖 Current AI routing: Groq=%s fast=%s | Gemini=%s image=%s | OpenRouter reasoning=%s | GitHub=%s",

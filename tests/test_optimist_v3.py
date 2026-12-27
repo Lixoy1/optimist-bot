@@ -203,9 +203,7 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
         autonomous=True,
     )
     assert "Контекст последних сообщений" in autonomous_prompt
-    # The autonomous participation rule is appended once by the group-memory
-    # request path, not duplicated in the v3 personality builder.
-    assert "не молчаливый наблюдатель" not in autonomous_prompt
+    assert "не молчаливый наблюдатель" in autonomous_prompt
     assert "Начинай ответ строго с @Алекс" not in autonomous_prompt
 
     scheduled_prompt = fake_group_memory._legacy_system_prompt(
@@ -337,3 +335,18 @@ def test_deepseek_client_explicitly_toggles_thinking_for_each_route(monkeypatch)
     assert captured[1]["payload"]["thinking"] == {"type": "enabled"}
     assert captured[1]["payload"]["reasoning_effort"] == "high"
     assert "temperature" not in captured[1]["payload"]
+
+
+
+def test_system_prompt_never_claims_unavailable_search_or_private_storage():
+    prompt = build_system_prompt(
+        mood_key="optimist",
+        user_name="",
+        context="",
+    )
+    normalized = " ".join(prompt.casefold().split())
+    assert "не молчаливый наблюдатель" in normalized
+    assert "не выдумывай свежие факты, ссылки и даты" in normalized
+    assert "реально подключённом хранилище" in normalized
+    assert "если проверить нечем" in normalized
+    assert "не заканчивай каждый ответ вопросом" in normalized
