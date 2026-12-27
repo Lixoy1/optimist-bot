@@ -119,8 +119,8 @@ After startup:
 
 1. Verify the service stays active, \`/healthz\` returns HTTP 200 for process liveness, and \`/readyz\` returns HTTP 200 only after storage and AI startup checks have passed.
 2. Check startup logs for a successful SQLite initialization/restore and a working AI inference provider.
-3. In a private chat, verify \`/menu\`, settings, direct replies, image requests, and \`/status\`.
-4. In a test group, verify menu sections, per-group isolation, reactions, stickers, replies to bot messages, welcome opt-in, rules and moderation permissions.
+3. In a private chat, verify \`/menu\`, settings, direct replies, image requests, .
+4. In a test group, verify menu sections, per-group isolation, reactions, stickers, replies to bot messages, welcome opt-in, rules, moderation permissions, and the admin-panel status/AI diagnostics buttons.
 5. Verify the first scheduled tasks only after checking timezone and chat-level switches.
 
 Rollback: stop the new service, restore the untouched data snapshot if any migration altered it, then start the old instance. Never run both polling processes for the same token.
