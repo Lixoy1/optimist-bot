@@ -95,10 +95,10 @@ class ActivitySettings:
     @classmethod
     def from_legacy(cls, old: dict) -> "ActivitySettings":
         """Translate old chat settings without changing their saved values."""
-        level = max(0.0, min(_safe_float(old.get("activity_level", 0.10), 0.10), 1.0))
+        level = max(0.0, min(_safe_float(old.get("activity_level", 0.10), 0.0), 1.0))
         sticker_rate = max(
             0.0,
-            min(_safe_float(old.get("sticker_chance", 0.05), 0.05), 1.0),
+            min(_safe_float(old.get("sticker_chance", 0.05), 0.0), 1.0),
         )
 
         request_only = _safe_bool(old.get("request_only", False))
@@ -248,7 +248,9 @@ def choose_proactive_action(
     if total_rate <= 0.0:
         return ActivityDecision(None, "all_proactive_actions_disabled")
 
-    value = max(0.0, min(_safe_float(random_value, 1.0), 0.999999999))
+    if not math.isfinite(_safe_float(random_value, float("nan"))):
+        return ActivityDecision(None, "random_gate_not_triggered")
+    value = max(0.0, min(float(random_value), 0.999999999))
     if value >= min(total_rate, 1.0):
         return ActivityDecision(None, "random_gate_not_triggered")
 
