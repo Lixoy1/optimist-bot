@@ -499,7 +499,7 @@ async def cmd_warn(message: types.Message):
     store[str(target.id)] = items[-WARNING_HISTORY_LIMIT:]
     app.save_settings()
     await message.reply(
-        f"⚠️ {_mention_user(target)}, предупреждение {len(store[str(target.id)])}/3.\n"
+        f"⚠️ {_mention_user(target)}, предупреждение №{len(store[str(target.id)])}.\n"
         f"Причина: {html.escape(reason[:300])}"
     )
 
