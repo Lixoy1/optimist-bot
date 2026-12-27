@@ -59,6 +59,9 @@ jobs:
           python -m py_compile optimist_v3/social_policy.py
           python -m py_compile optimist_v3/public_lore.py
           python -m py_compile optimist_v3/expertise_profiles.py
+          python -m py_compile optimist_v3/knowledge_loader.py
+          python -m py_compile optimist_v3/public_easter_eggs.py
+          python -m py_compile optimist_v3/owner_style_profile.py
           python -m py_compile optimist_bot_complete_final.py
           python -m py_compile optimist_entrypoint.py
 
