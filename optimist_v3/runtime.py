@@ -37,27 +37,24 @@ class OptimistV3Runtime:
 
         original_groq_chat = group_memory.groq_chat
 
-        # Do not keep using the retired Qwen 3.6 model. DeepSeek is primary when
-        # configured; otherwise use the current Groq fast model. GPT-OSS remains
-        # the quality fallback before the legacy Gemini/OpenRouter/GitHub chain.
+        # DeepSeek is the required primary provider. The legacy Groq adapter is
+        # available only when OPTIMIST_GROQ_ENABLED=1 and a key is explicitly set.
+        groq_enabled = bool(getattr(app, "GROQ_API_KEY", None))
         if self.config.enabled:
             dialogue_model = self.config.chat_model
-            fallback_model = (
-                os.getenv("GROUP_GROQ_FALLBACK_MODEL", "").strip()
-                or getattr(app, "GROQ_MODEL", "")
-                or "openai/gpt-oss-120b"
-            )
         else:
             dialogue_model = (
-                getattr(app, "GROQ_FAST_MODEL", "")
-                or getattr(app, "GROQ_MODEL", "")
-                or "openai/gpt-oss-20b"
+                (getattr(app, "GROQ_FAST_MODEL", "") or getattr(app, "GROQ_MODEL", ""))
+                if groq_enabled else ""
             )
-            fallback_model = (
+        fallback_model = (
+            (
                 os.getenv("GROUP_GROQ_FALLBACK_MODEL", "").strip()
                 or getattr(app, "GROQ_MODEL", "")
                 or "openai/gpt-oss-120b"
             )
+            if groq_enabled else ""
+        )
 
         group_memory.LEGACY_DIALOGUE_MODEL = dialogue_model
         group_memory.GROUP_GROQ_FALLBACK_MODEL = fallback_model
@@ -108,6 +105,8 @@ class OptimistV3Runtime:
                         str(exc),
                     )
                     return None
+            if not groq_enabled:
+                return None
             return await original_groq_chat(
                 app_obj,
                 model,
@@ -212,7 +211,7 @@ class OptimistV3Runtime:
             group_memory.AI_DIAGNOSTICS["startup_detail"] = (
                 ", ".join(working) if working else "no working inference provider"
             )
-            if group_memory.REQUIRE_GROQ_READY and not ready:
+            if group_memory.REQUIRE_AI_READY and not ready:
                 details = "; ".join(
                     f"{name}: {result.get('status')} {str(result.get('detail') or '')[:100]}"
                     for name, result in probes.items()
@@ -227,6 +226,8 @@ class OptimistV3Runtime:
             )
             return probes
 
+        group_memory.probe_ai_providers = probe_all
+        # Backward-compatible alias for any older extension that still calls it.
         group_memory.probe_groq_inference = probe_all
         group_memory.verify_startup_readiness = verify_provider_readiness
 
@@ -235,10 +236,10 @@ class OptimistV3Runtime:
         app.OPTIMIST_V3_CONFIG = self.config.safe_summary()
 
         app.logger.info(
-            "✨ Optimist v3 runtime installed: DeepSeek=%s model=%s; Groq fallback=%s",
+            "✨ Optimist v3 runtime installed: DeepSeek=%s model=%s; optional Groq compatibility=%s",
             self.config.enabled,
             self.config.chat_model if self.config.enabled else "disabled",
-            group_memory.GROUP_GROQ_FALLBACK_MODEL,
+            groq_enabled,
         )
 
 
