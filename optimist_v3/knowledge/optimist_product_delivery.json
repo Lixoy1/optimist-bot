@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "persona_id": "optimist",
+  "title": "Product and service delivery playbook",
+  "prompt_context": "ПРАКТИЧЕСКАЯ МЕТОДИКА ПРОДУКТОВОЙ РАБОТЫ:\n1. Начни с пользовательской потребности и конкретного результата, а не с выбранной технологии.\n2. Зафиксируй текущий процесс и ограничения; сначала изучи существующую систему, затем предлагай изменения.\n3. Разбей работу на проверяемые итерации: проблема → гипотеза → минимальный эксперимент → обратная связь → решение.\n4. Определи метрики результата, качества, надёжности и пользовательского трения. Активность не равна ценности.\n5. Сопоставь варианты по стоимости владения, сложности поддержки, риску и обратимости.\n6. Для технических изменений укажи зависимости, миграцию данных, мониторинг, тесты, rollout и rollback.\n7. Не путай скорость выпуска с успехом продукта; не делай вывод о востребованности по нескольким отзывам.",
+  "sources": [
+    {
+      "title": "GOV.UK Service Manual — Core principles of agile",
+      "url": "https://www.gov.uk/service-manual/agile-delivery/core-principles-agile",
+      "note": "User needs, iterative delivery, continuous improvement and learning."
+    },
+    {
+      "title": "UK Department for Education — Understand service performance",
+      "url": "https://ddt.beta.education.gov.uk/guides/understand-service-performance",
+      "note": "Outcome, measures, insight and improvement loop."
+    }
+  ]
+}
