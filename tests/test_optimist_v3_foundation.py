@@ -1601,8 +1601,8 @@ def test_token_budget_reserves_atomically_and_settles_actual_usage(tmp_path):
     assert first.allowed is True
     assert first.reserved_tokens == 800
     assert first.warning is True
-    assert duplicate.allowed is True
-    assert duplicate.reason == "already_reserved"
+    assert duplicate.allowed is False
+    assert duplicate.reason == "request_in_progress"
     assert duplicate.reserved_tokens == 800
     assert second.allowed is False
     assert second.reason == "monthly_budget_exceeded"
