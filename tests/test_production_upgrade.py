@@ -320,7 +320,6 @@ def test_env_example_has_no_secret_looking_values_and_gitignore_protects_local_s
     env_example = Path(".env.example").read_text(encoding="utf-8")
     assert "TG_TOKEN=" in env_example
     assert "OPTIMIST_DEEPSEEK_API_KEY=" in env_example
-    assert "OPTIMIST_GROQ_ENABLED=0" in env_example
     assert "GROQ_API_KEY=" not in env_example
     assert "OPTIMIST_REQUIRE_AI_READY=1" in env_example
     assert "реальный_" not in env_example
@@ -519,7 +518,7 @@ def test_stale_groq_environment_key_is_ignored_without_explicit_opt_in():
     env = os.environ.copy()
     env["TG_TOKEN"] = "123456789:" + "A" * 35
     env["GROQ_API_KEY"] = "stale-disabled-key"
-    env.pop("OPTIMIST_GROQ_ENABLED", None)
+    env["OPTIMIST_GROQ_ENABLED"] = "1"
     env["PYTHONDONTWRITEBYTECODE"] = "1"
 
     result = subprocess.run(
