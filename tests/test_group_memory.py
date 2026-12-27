@@ -233,7 +233,7 @@ def test_morning_message_uses_real_context_without_stock_quotes_or_market_rates(
     assert "не используй шаблонные мотивационные лозунги" in captured["system"].lower()
     assert "курсы валют" in captured["system"]
     assert "Начинай ответ строго с @" not in captured["system"]
-    assert "Подготовь сегодняшнее утреннее" in captured["user"]
+    assert "Составь сегодняшнее утреннее" in captured["user"]
 
 
 def test_scheduled_legacy_prompt_does_not_force_a_person_mention():
