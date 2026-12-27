@@ -72,6 +72,11 @@ IMAGE_PROVIDER = os.getenv("IMAGE_PROVIDER", "pixazo,pollinations").lower().stri
 IMAGE_FALLBACK_PROVIDER = os.getenv("IMAGE_FALLBACK_PROVIDER", "huggingface,horde,pollinations").lower().strip()
 POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux").lower().strip()
 GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
+GEMINI_IMAGE_SIZE = os.getenv("GEMINI_IMAGE_SIZE", "1K").strip().upper()
+if GEMINI_IMAGE_SIZE not in {"0.5K", "1K", "2K", "4K"}:
+    logger.warning("Unsupported GEMINI_IMAGE_SIZE; using 1K")
+    GEMINI_IMAGE_SIZE = "1K"
+GEMINI_IMAGE_ASPECT_RATIO = os.getenv("GEMINI_IMAGE_ASPECT_RATIO", "1:1").strip()
 AI_HORDE_API_KEY = os.getenv("AI_HORDE_API_KEY", "0000000000")
 AI_HORDE_MODEL = os.getenv("AI_HORDE_MODEL", "stable_diffusion_xl")
 AI_HORDE_TIMEOUT_SECONDS = int(os.getenv("AI_HORDE_TIMEOUT_SECONDS", "120"))
@@ -526,7 +531,7 @@ async def ask_openrouter_llm(system_prompt: str, user_text: str, max_tokens: int
                     content = await _extract_openai_chat_content(json.loads(raw))
                     if content:
                         return content
-                logger.warning(f"OpenRouter {model} вернул {resp.status}: {raw[:300]}")
+                logger.warning("OpenRouter model %s returned HTTP %s", model, resp.status)
     except Exception as e:
         logger.warning(f"OpenRouter ошибка: {e}")
     return None
@@ -557,7 +562,7 @@ async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperatu
                             content = await _extract_openai_chat_content(json.loads(raw))
                             if content:
                                 return content
-                        logger.warning(f"Groq {model} вернул {resp.status}: {raw[:300]}")
+                        logger.warning("Groq model %s returned HTTP %s", model, resp.status)
             except Exception as e:
                 logger.warning(f"Groq {model} ошибка: {e}")
 
@@ -572,11 +577,11 @@ async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperatu
             }
             async with aiohttp.ClientSession() as session:
                 async with session.post(
-                url,
-                headers={"x-goog-api-key": GEMINI_API_KEY},
-                json=payload,
-                timeout=aiohttp.ClientTimeout(total=25),
-            ) as resp:
+                    url,
+                    headers={"x-goog-api-key": GEMINI_API_KEY},
+                    json=payload,
+                    timeout=aiohttp.ClientTimeout(total=25),
+                ) as resp:
                     raw = await resp.text()
                     if resp.status == 200:
                         data = json.loads(raw)
@@ -585,7 +590,7 @@ async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperatu
                             parts = candidates[0].get("content", {}).get("parts", [])
                             if parts and "text" in parts[0]:
                                 return parts[0]["text"].strip()
-                    logger.warning(f"Gemini вернул {resp.status}: {raw[:300]}")
+                    logger.warning("Gemini text model %s returned HTTP %s", GEMINI_MODEL, resp.status)
         except Exception as e:
             logger.warning(f"Gemini ошибка: {e}")
 
@@ -791,14 +796,19 @@ async def gemini_generate_image_bytes(prompt: str, style: str = "") -> Optional[
         f"Style: {style_text}. Square composition, high quality, no text unless explicitly requested."
     )
 
-    model_candidates = []
-    for model in [GEMINI_IMAGE_MODEL, "gemini-3.1-flash-image-preview", "gemini-2.5-flash-image"]:
-        if model and model not in model_candidates:
-            model_candidates.append(model)
-
+    # Use one maintained stable model ID. Deprecated preview/2.5 fallbacks
+    # only add latency and make failures noisier; the outer image router already
+    # has independent provider fallbacks.
+    model_candidates = [GEMINI_IMAGE_MODEL]
     payload = {
         "contents": [{"parts": [{"text": full_prompt}]}],
-        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+        "generationConfig": {
+            "responseModalities": ["IMAGE"],
+            "imageConfig": {
+                "imageSize": GEMINI_IMAGE_SIZE,
+                "aspectRatio": GEMINI_IMAGE_ASPECT_RATIO,
+            },
+        },
     }
 
     async with aiohttp.ClientSession() as session:
@@ -813,7 +823,7 @@ async def gemini_generate_image_bytes(prompt: str, style: str = "") -> Optional[
                 ) as resp:
                     raw = await resp.text()
                     if resp.status != 200:
-                        logger.warning(f"Gemini image {model} status {resp.status}: {raw[:300]}")
+                        logger.warning("Gemini image %s returned HTTP %s", model, resp.status)
                         continue
                     data = json.loads(raw)
 
@@ -836,7 +846,7 @@ async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool 
     """Невидимо улучшает запрос пользователя для генерации картинки.
 
     Важно: улучшенный prompt не показывается пользователю.
-    Сначала пробуем Groq/Gemini, потом бесплатный Pollinations text, потом локальный усилитель.
+    Сначала пробуем DeepSeek через общий AI-router, затем настроенные Gemini/OpenRouter, после — бесплатный Pollinations text и локальный усилитель.
     """
     sticker_rule = "It must look like a Telegram sticker, clean silhouette, expressive emotion, simple background." if sticker_mode else ""
     base_quality = (
