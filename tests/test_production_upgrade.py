@@ -406,6 +406,9 @@ def test_admin_only_weekly_awards_switch_is_menu_driven_not_slash_commands():
     assert "awards" in command_names
     assert "awards_on" not in command_names
     assert "awards_off" not in command_names
+    assert {"admin", "welcome", "warn", "mute", "ban", "awards_on", "awards_off"}.issubset(
+        entry.DEPRECATED_ADMIN_COMMANDS
+    )
 
     _, automation = app.settings_section_keyboard(-99100000000004, "automation")
     callbacks = {button.callback_data for row in automation.inline_keyboard for button in row}
