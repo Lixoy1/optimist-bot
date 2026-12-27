@@ -39,8 +39,17 @@ from optimist_v3.storage import install_state_storage, run_backup_loop
 optimist_v3_runtime = None
 
 BOOT_TS = time.time()
-DATA_DIR = os.getenv("DATA_DIR", "/data").strip() or "/data"
+DATA_DIR = os.getenv("DATA_DIR", "/opt/optimist/data").strip() or "/opt/optimist/data"
 DATA_FILE_NAME = os.getenv("DATA_FILE_NAME", "bot_settings_complete_final.json").strip()
+
+if not os.path.isabs(DATA_DIR):
+    raise RuntimeError("DATA_DIR must be an absolute persistent directory path")
+if (
+    not DATA_FILE_NAME
+    or DATA_FILE_NAME in {".", ".."}
+    or os.path.basename(DATA_FILE_NAME) != DATA_FILE_NAME
+):
+    raise RuntimeError("DATA_FILE_NAME must be a plain filename inside DATA_DIR")
 
 # Remove legacy admin slash commands from Telegram's command menu as well as
 # from the dispatcher. Telegram keeps previously registered commands until reset.
