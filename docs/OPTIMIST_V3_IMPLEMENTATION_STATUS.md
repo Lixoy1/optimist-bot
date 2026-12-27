@@ -58,7 +58,7 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 
 Есть отдельный workflow `.github/workflows/optimist-v3-tests.yml`, который запускает только `tests/test_optimist_v3_foundation.py` на feature-ветке. Он не запускает NOCTURNE tests и не обращается к Railway или VPS.
 
-Последний подтверждённый изолированный CI run #130: **114 passed** (GitHub Actions run ID `52108085023`) до текущего набора социальных изменений. После них требуется новый CI.
+Последний подтверждённый изолированный CI run #140: **115 passed** (GitHub Actions run ID `52110906692`), commit `f2ed58dcf336d889b95a4da547cbe0e5d6a0f3a1`. Проверены компиляция legacy entrypoint/core/group-memory и полный `tests/test_optimist_v3_foundation.py`. CI не проверяет живой Telegram runtime и качество ответов DeepSeek на реальных переписках.
 
 ## Что пока НЕ подключено и НЕ выполнено
 
