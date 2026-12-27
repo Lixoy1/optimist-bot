@@ -1,5 +1,6 @@
 import asyncio
 import datetime
+import json
 import os
 import pytest
 import subprocess
@@ -610,3 +611,47 @@ def test_gemini_image_request_uses_stable_model_and_key_header(monkeypatch):
         "image_size": "2K",
     }
     assert request["headers"]["Api-Revision"] == "2026-05-20"
+
+
+
+def test_gemini_interactions_parser_handles_image_steps_without_output_image_shortcut(monkeypatch):
+    class FakeResponse:
+        status = 200
+
+        async def text(self):
+            return json.dumps({
+                "steps": [
+                    {"type": "model_output", "content": [
+                        {"type": "text", "text": "Here is the image."},
+                        {"type": "image", "mime_type": "image/png", "data": "aGVsbG8="},
+                    ]}
+                ]
+            })
+
+    class FakeRequest:
+        async def __aenter__(self):
+            return FakeResponse()
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        def post(self, url, *, headers, json, timeout):
+            return FakeRequest()
+
+    async def translated(prompt):
+        return "translated prompt"
+
+    monkeypatch.setattr(app, "GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr(app, "GEMINI_IMAGE_MODEL", "gemini-nano-banana-3")
+    monkeypatch.setattr(app, "translate_to_english_for_image", translated)
+    monkeypatch.setattr(app.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
+
+    image_bytes = asyncio.run(app.gemini_generate_image_bytes("city skyline"))
+    assert image_bytes == b"hello"
