@@ -16,16 +16,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Validate Optimist-specific SSH configuration
+      - name: Validate Optimist audit SSH configuration
         shell: bash
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.OPTIMIST_VPS_SSH_PRIVATE_KEY }}
+          SSH_PRIVATE_KEY: ${{ secrets.OPTIMIST_VPS_AUDIT_SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.OPTIMIST_VPS_KNOWN_HOSTS }}
           SSH_HOST: ${{ vars.OPTIMIST_VPS_HOST }}
         run: |
           set -Eeuo pipefail
           if [[ -z "${SSH_PRIVATE_KEY}" || -z "${SSH_KNOWN_HOSTS}" || -z "${SSH_HOST}" ]]; then
-            echo "::error::Configure OPTIMIST_VPS_SSH_PRIVATE_KEY, OPTIMIST_VPS_KNOWN_HOSTS and OPTIMIST_VPS_HOST first."
+            echo "::error::Configure OPTIMIST_VPS_AUDIT_SSH_PRIVATE_KEY, OPTIMIST_VPS_KNOWN_HOSTS and OPTIMIST_VPS_HOST first."
             exit 1
           fi
           if [[ ! "${SSH_HOST}" =~ ^[A-Za-z0-9.-]+$ ]]; then
@@ -35,28 +35,28 @@ jobs:
 
           install -d -m 700 "${HOME}/.ssh"
           if [[ "${SSH_PRIVATE_KEY}" == "-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
-            printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/optimist_vps"
+            printf '%s\n' "${SSH_PRIVATE_KEY}" > "${HOME}/.ssh/optimist_audit"
           else
-            if ! printf '%s' "${SSH_PRIVATE_KEY}" | base64 --decode > "${HOME}/.ssh/optimist_vps"; then
-              echo "::error::OPTIMIST_VPS_SSH_PRIVATE_KEY is neither a multiline OpenSSH key nor valid base64."
+            if ! printf '%s' "${SSH_PRIVATE_KEY}" | base64 --decode > "${HOME}/.ssh/optimist_audit"; then
+              echo "::error::OPTIMIST_VPS_AUDIT_SSH_PRIVATE_KEY is neither a multiline OpenSSH key nor valid base64."
               exit 1
             fi
           fi
           printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${HOME}/.ssh/known_hosts"
-          chmod 600 "${HOME}/.ssh/optimist_vps" "${HOME}/.ssh/known_hosts"
-          if ! ssh-keygen -y -f "${HOME}/.ssh/optimist_vps" >/dev/null 2>&1; then
-            echo "::error::Optimist SSH private key is invalid."
+          chmod 600 "${HOME}/.ssh/optimist_audit" "${HOME}/.ssh/known_hosts"
+          if ! ssh-keygen -y -f "${HOME}/.ssh/optimist_audit" >/dev/null 2>&1; then
+            echo "::error::Optimist audit SSH private key is invalid."
             exit 1
           fi
 
-      - name: Collect read-only host and service inventory
+      - name: Run the server-installed forced read-only command
         shell: bash
         env:
           SSH_HOST: ${{ vars.OPTIMIST_VPS_HOST }}
         run: |
           set -Eeuo pipefail
           ssh -F /dev/null -T \
-            -i "${HOME}/.ssh/optimist_vps" \
+            -i "${HOME}/.ssh/optimist_audit" \
             -o IdentitiesOnly=yes \
             -o BatchMode=yes \
             -o PreferredAuthentications=publickey \
@@ -64,51 +64,6 @@ jobs:
             -o KbdInteractiveAuthentication=no \
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="${HOME}/.ssh/known_hosts" \
+            -o ClearAllForwardings=yes \
             -o ConnectTimeout=10 \
-            "optimist@${SSH_HOST}" "bash -s" <<'REMOTE'
-          set -Eeuo pipefail
-          echo "=== HOST ==="
-          hostname
-          id
-          uptime
-          echo "=== CPU / MEMORY ==="
-          nproc
-          free -b
-          echo "=== FILESYSTEMS ==="
-          df -hT / /opt /var/lib 2>/dev/null || true
-          echo "=== BLOCK DEVICES ==="
-          lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS 2>/dev/null || true
-          echo "=== TOP PROCESSES (NO COMMAND-LINE ARGS) ==="
-          ps -eo pid,comm,%cpu,%mem,rss --sort=-rss | head -n 16
-          echo "=== LISTENING TCP PORTS ==="
-          ss -ltn 2>/dev/null || true
-          echo "=== OPTIMIST PATH METADATA ==="
-          for path in /opt/optimist /opt/optimist/repo /var/lib/optimist /etc/optimist; do
-            if [[ -e "$path" ]]; then
-              stat -c '%A %U:%G %n' "$path"
-              if [[ -d "$path" ]]; then
-                find "$path" -maxdepth 2 -type f \
-                  ! -name '*.env' ! -name '.env' \
-                  -printf '%M %u:%g %s bytes %p\n' 2>/dev/null | head -n 40 || true
-              fi
-            else
-              echo "absent: $path"
-            fi
-          done
-          echo "=== OPTIMIST GIT METADATA ==="
-          if [[ -d /opt/optimist/repo/.git ]]; then
-            git -C /opt/optimist/repo rev-parse --short HEAD
-            git -C /opt/optimist/repo status --short --branch
-          else
-            echo "No Git checkout at /opt/optimist/repo"
-          fi
-          echo "=== SERVICE STATES ==="
-          systemctl list-units --all --type=service --no-legend 2>/dev/null | grep -Ei 'optimist|nocturne' || true
-          for unit in nocturne.service nocturne-bot.service optimist-bot.service; do
-            if systemctl cat "$unit" >/dev/null 2>&1; then
-              echo "-- $unit (selected non-secret properties) --"
-              systemctl show "$unit" -p LoadState -p ActiveState -p SubState -p MemoryCurrent -p CPUUsageNSec -p FragmentPath --no-pager
-            fi
-          done
-          echo "=== END READ-ONLY PREFLIGHT ==="
-          REMOTE
+            "optimist-audit@${SSH_HOST}"
