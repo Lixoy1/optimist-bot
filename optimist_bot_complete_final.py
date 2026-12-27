@@ -2266,6 +2266,9 @@ async def main_handler(message: types.Message):
     if s.get("sleep_mode", False) and not direct:
         return
     if s.get("sleep_mode", False) and direct:
+        if chat_id < 0 and not await is_admin(chat_id, message.from_user.id):
+            await message.reply("😴 Я в режиме сна. Разбудить меня может администратор через /menu.")
+            return
         s["sleep_mode"] = False
         save_settings()
 
