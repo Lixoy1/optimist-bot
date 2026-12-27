@@ -11,6 +11,7 @@ WorkingDirectory=/opt/optimist/app
 EnvironmentFile=/opt/optimist/app/.env
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONFAULTHANDLER=1
+Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=/opt/optimist/venv/bin/python -u /opt/optimist/app/optimist_entrypoint.py
 Restart=always
 RestartSec=5
