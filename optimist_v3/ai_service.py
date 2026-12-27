@@ -27,6 +27,10 @@ class OptimistAIBudgetExceeded(OptimistAIError):
         )
 
 
+class OptimistAIRequestInProgress(OptimistAIError):
+    """Raised when the same paid request ID already has an active reservation."""
+
+
 @dataclass(frozen=True, slots=True)
 class OptimistAIResponse:
     text: str
@@ -92,6 +96,10 @@ class OptimistAIService:
             max_output_tokens=output_reservation,
         )
         if not decision.allowed:
+            if decision.reason == "request_in_progress":
+                raise OptimistAIRequestInProgress(
+                    "This Optimist AI request is already in progress"
+                )
             raise OptimistAIBudgetExceeded(decision)
 
         selected_temperature = (
