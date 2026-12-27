@@ -341,7 +341,7 @@ def build_system_prompt(
         sections.append(
             "Личный чат: уважай сигналы собеседника, не повышай интенсивность без встречной инициативы."
         )
-    if public_lore_enabled and not serious_context and (not private_chat or owner_private):
+    if decision.allow_public_lore and public_lore_enabled and not serious_context and (not private_chat or owner_private):
         sections.extend([PUBLIC_CHARACTER_LORE, PUBLIC_LORE_BEHAVIOR])
     if knowledge_prompt:
         sections.append(knowledge_prompt)
