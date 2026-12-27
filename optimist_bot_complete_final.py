@@ -402,9 +402,11 @@ def is_direct_request(message: types.Message) -> bool:
     by_name = "оптимист" in lower
     reply_to_bot = bool(
         message.reply_to_message
-        and message.reply_to_message.from_user
-        and BOT_ID
-        and message.reply_to_message.from_user.id == BOT_ID
+        and group_memory.is_reply_to_optimist(
+            message.reply_to_message.from_user,
+            BOT_ID,
+            BOT_USERNAME,
+        )
     )
     return mention or by_name or reply_to_bot
 
@@ -2059,6 +2061,7 @@ async def main_handler(message: types.Message):
         return
 
     direct = is_direct_request(message)
+    autonomous = False
 
     if s.get("sleep_mode", False) and not direct:
         return
@@ -2118,9 +2121,10 @@ async def main_handler(message: types.Message):
         # Do not interrupt a human-to-human reply chain with unsolicited text.
         replying_to_another_participant = bool(
             message.reply_to_message
-            and (
-                not message.reply_to_message.from_user
-                or message.reply_to_message.from_user.id != BOT_ID
+            and not group_memory.is_reply_to_optimist(
+                message.reply_to_message.from_user,
+                BOT_ID,
+                BOT_USERNAME,
             )
         )
         if not group_memory.is_automatic_text_candidate(
@@ -2129,8 +2133,9 @@ async def main_handler(message: types.Message):
         ):
             return
 
-        # Automatic text replies are rarer and have a tighter rolling cap.
-        text_answer_chance = min(0.12, activity * 0.25)
+        # Give meaningful group discussions a real chance to receive a useful
+        # interjection. The model still decides whether it has something to add.
+        text_answer_chance = group_memory.automatic_text_reply_chance(activity)
         if random() >= text_answer_chance:
             return
         if not s.get("bot_replies_enabled", True):
@@ -2140,6 +2145,7 @@ async def main_handler(message: types.Message):
             "text", cooldown_seconds=cooldown_seconds,
         ):
             return
+        autonomous = True
 
     # Explicit mentions/replies bypass the automatic-action gate. The master
     # text switch only suppresses unsolicited text, never a direct request.
@@ -2152,7 +2158,17 @@ async def main_handler(message: types.Message):
         thread_id=message.message_thread_id,
         message_id=message.message_id,
         reply_to_message_id=reply_to_message_id,
+        autonomous=autonomous,
     )
+    if autonomous and group_memory.is_no_reply_response(response):
+        group_memory.release_automatic_action(
+            app,
+            chat_id,
+            message.message_thread_id,
+            message.message_id,
+            "text",
+        )
+        return
     try:
         sent_message = await message.reply(response)
         bind_assistant_message_id = globals().get("bind_optimist_assistant_message_id")
