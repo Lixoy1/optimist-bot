@@ -70,7 +70,7 @@ Set at least:
 - `OPTIMIST_REQUIRE_SQLITE=1`
 - `OPTIMIST_ALLOW_LEGACY_MODELS=0`
 
-Do not add `GROQ_API_KEY`: Groq has been removed from the runtime and is not part of this migration. Gemini and OpenRouter keys are optional secondary text fallbacks; image provider keys are optional and only affect image generation. GitHub Models was retired on July 30, 2026 and is not used. Nano Banana 3 image generation is a paid API route; its key remains optional, with a conservative 1K image-size default. The template pins DeepSeek Flash for normal dialogue and V4 Pro for reasoning. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real `.env` in the repository.
+Do not add `GROQ_API_KEY`: Groq has been removed from the runtime and is not part of this migration. `GEMINI_API_KEY` and `OPENROUTER_API_KEY` are optional secondary text fallbacks. `GEMINI_IMAGE_API_KEY` is a separate, optional paid Nano Banana 3 key; leaving it blank prevents Gemini image requests even when the text Gemini key is set. Other image provider keys are optional. GitHub Models was retired on July 30, 2026 and is not used. Nano Banana 3 defaults to 1K when explicitly enabled. The template pins DeepSeek Flash for normal dialogue and V4 Pro for reasoning. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real `.env` in the repository.
 
 ## 4. Preflight before switching traffic
 
