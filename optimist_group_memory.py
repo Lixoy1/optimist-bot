@@ -25,8 +25,8 @@ import aiohttp
 from optimist_v3.personas import get_persona
 from optimist_v3.public_easter_eggs import mentions_polina
 from optimist_v3.social_policy import (
-    detect_reciprocal_flirt_signal,
     detect_serious_context,
+    private_flirt_mode_from_settings,
 )
 from optimist_v3.prompt_builder import (
     build_system_prompt,
@@ -162,7 +162,7 @@ def _legacy_system_prompt(
             owner_private and mentions_fantasy_easter_egg(current_text)
         ),
         polina_easter_egg_triggered=mentions_polina(current_text),
-        serious_context=detect_serious_context(current_text),
+        serious_context=detect_serious_context(f"{context}\n{current_text}"),
         group_flirt_mode=group_flirt_mode,
         group_flirt_enabled=group_flirt_enabled,
         group_member_opted_out=group_member_opted_out,
@@ -333,14 +333,9 @@ async def legacy_get_llm_response(
     context = build_group_context(_rolling_history(app, chat_id))
     cleaned = app.clean_user_text_for_llm(user_text)
     private_chat = chat_type == "private"
-    flirt_mode = settings.get("flirt_mode", "off") if private_chat else "off"
+    flirt_mode = private_flirt_mode_from_settings(settings) if private_chat else "off"
     group_flirt_mode = settings.get("group_flirt_mode", "playful")
     group_flirt_enabled = bool(settings.get("group_flirt_enabled", True))
-    opted_out = {
-        str(item) for item in settings.get("group_flirt_opt_out_users", [])
-    }
-    group_member_opted_out = user_id is not None and str(user_id) in opted_out
-    reciprocal_flirt_signal = detect_reciprocal_flirt_signal(user_text)
     system_prompt = _legacy_system_prompt(
         app,
         mood_key,
@@ -355,8 +350,6 @@ async def legacy_get_llm_response(
         current_text=user_text,
         group_flirt_mode=group_flirt_mode,
         group_flirt_enabled=group_flirt_enabled,
-        group_member_opted_out=group_member_opted_out,
-        reciprocal_flirt_signal=reciprocal_flirt_signal,
         public_lore_enabled=group_flirt_enabled,
     )
     temperature = _clamp_temperature(
