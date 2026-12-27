@@ -394,3 +394,77 @@ def test_system_prompt_never_claims_unavailable_search_or_private_storage():
     assert "реально подключённом хранилище" in normalized
     assert "если проверить нечем" in normalized
     assert "не заканчивай каждый ответ вопросом" in normalized
+
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://api.deepseek.com",
+        "https://user:password@api.deepseek.com",
+        "https://api.deepseek.com?token=secret",
+        "https://api.deepseek.com#fragment",
+    ],
+)
+def test_deepseek_config_rejects_insecure_or_credential_bearing_urls(endpoint):
+    with pytest.raises(ValueError):
+        DeepSeekConfig.from_env({
+            "OPTIMIST_DEEPSEEK_API_KEY": "secret",
+            "OPTIMIST_DEEPSEEK_BASE_URL": endpoint,
+        })
+
+
+def test_deepseek_config_allows_loopback_http_for_local_tests():
+    config = DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "secret",
+        "OPTIMIST_DEEPSEEK_BASE_URL": "http://127.0.0.1:8080/v1",
+    })
+    assert config.base_url == "http://127.0.0.1:8080/v1"
+
+
+def test_deepseek_usage_metadata_is_normalized_and_never_breaks_completion(monkeypatch):
+    class FakeResponse:
+        status = 200
+
+        async def json(self, content_type=None):
+            return {
+                "choices": [{"message": {"content": "safe response"}}],
+                "usage": {
+                    "prompt_tokens": "12",
+                    "completion_tokens": "not-a-number",
+                    "total_tokens": -7,
+                },
+            }
+
+    class FakeRequest:
+        async def __aenter__(self):
+            return FakeResponse()
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class FakeSession:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        def post(self, url, *, headers, json):
+            return FakeRequest()
+
+    monkeypatch.setattr(deepseek_module.aiohttp, "ClientSession", FakeSession)
+    config = DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "secret",
+        "OPTIMIST_DEEPSEEK_BASE_URL": "https://api.deepseek.com",
+    })
+    provider = DeepSeekProvider(config)
+    result = asyncio.run(provider.complete("system", "hello"))
+
+    assert result.text == "safe response"
+    assert result.prompt_tokens == 12
+    assert result.completion_tokens == 0
+    assert provider.last_usage["total_tokens"] == 0
