@@ -27,6 +27,7 @@ from optimist_v3.prompt_builder import (
     build_system_prompt,
     is_owner_private_context,
     mentions_fantasy_easter_egg,
+    resolve_task_id,
 )
 
 
@@ -141,7 +142,7 @@ def _legacy_system_prompt(
     )
     prompt = build_system_prompt(
         persona=get_persona(mood_key),
-        task_id="chat",
+        task_id=resolve_task_id(mood_key, current_text),
         response_length=response_length,
         allow_profanity=allow_profanity,
         flirt_mode=flirt_mode,

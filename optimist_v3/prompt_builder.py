@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass
 from typing import Final, Sequence
 
@@ -132,6 +133,51 @@ TASK_PROMPTS: Final[dict[str, str]] = {
         "что неизвестно и какие данные нужны для проверки."
     ),
 }
+
+
+
+def resolve_task_id(persona_id: str | None, current_text: str) -> str:
+    """Select a narrow task contract only when the message clearly asks for it."""
+    persona = get_persona(persona_id)
+    text = (current_text or "").casefold()
+
+    if persona.id == "pyramid_specialist":
+        return "pyramid_analysis"
+
+    if persona.id == "mafia_host":
+        if re.search(
+            r"(начни|объяви|открой|закрой|веди|проведи).{0,30}"
+            r"(ноч|день|голосован|фаз|парти)|"
+            r"(итоги голосован|ночная фаза|объяви результаты)",
+            text,
+        ):
+            return "mafia_narration"
+
+    if persona.id == "optimist_noir":
+        if re.search(r"(рифм|созвуч|ассонанс|консонанс)", text):
+            return "rhyme"
+
+        action = (
+            r"(напиш|сочин|допис|продолж|редакт|перепиш|поправ|подправ|"
+            r"улучш|разбер|оцени|проверь|сделай|создай|передел|подбери|"
+            r"посмотр|помог|доработ)"
+        )
+        song_subject = (
+            r"(песн|трек|куплет|припев|хук|вокал|строк|размер|метр|ударен)"
+        )
+        creative_subject = (
+            r"(стих|поэм|проз|истор|монолог|текст|строк|сцен|образ)"
+        )
+        if re.search(action + r".{0,48}" + song_subject, text) or re.search(
+            song_subject + r".{0,48}" + action, text
+        ):
+            return "song_edit"
+        if re.search(action + r".{0,48}" + creative_subject, text) or re.search(
+            creative_subject + r".{0,48}" + action, text
+        ):
+            return "creative_writing"
+
+    return "chat"
 
 
 @dataclass(frozen=True, slots=True)

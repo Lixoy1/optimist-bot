@@ -698,6 +698,7 @@ async def get_llm_response(
         build_system_prompt,
         is_owner_private_context,
         mentions_fantasy_easter_egg,
+        resolve_task_id,
     )
 
     private_chat = (
@@ -707,7 +708,7 @@ async def get_llm_response(
     )
     system_prompt = build_system_prompt(
         persona=get_persona(mood_key),
-        task_id="pyramid_analysis" if mood_key in {"investor_genius", "pyramid_specialist"} else "chat",
+        task_id=resolve_task_id(mood_key, user_text),
         response_length=settings.get("response_length", "medium"),
         allow_profanity=settings.get("allow_profanity", False),
         flirt_mode=settings.get("flirt_mode", "off") if private_chat else "off",

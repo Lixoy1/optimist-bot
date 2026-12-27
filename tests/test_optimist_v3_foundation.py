@@ -2273,3 +2273,16 @@ def test_fantasy_easter_egg_is_injected_only_after_explicit_owner_mention():
     )
     assert "ПРИВАТНАЯ ПАСХАЛКА" not in group_triggered[0]["content"]
     assert "девочка фантазий" not in group_triggered[0]["content"]
+
+
+
+def test_task_router_activates_narrow_creative_and_mafia_contracts():
+    from optimist_v3.prompt_builder import resolve_task_id
+
+    assert resolve_task_id("optimist_noir", "Подбери рифмы к этой строке") == "rhyme"
+    assert resolve_task_id("noir", "Помоги доработать припев песни") == "song_edit"
+    assert resolve_task_id("optimist_noir", "Продолжи этот стих") == "creative_writing"
+    assert resolve_task_id("optimist_noir", "Привет, как настроение?") == "chat"
+    assert resolve_task_id("mafioso", "Объяви начало ночи") == "mafia_narration"
+    assert resolve_task_id("mafioso", "Что думаешь о погоде?") == "chat"
+    assert resolve_task_id("investor_genius", "Привет") == "pyramid_analysis"
