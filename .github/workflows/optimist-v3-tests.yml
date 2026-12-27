@@ -8,6 +8,7 @@ on:
       - "optimist_v3/**"
       - "optimist_bot_complete_final.py"
       - "tests/test_optimist_v3_foundation.py"
+      - "tests/fixtures/optimist_persona_eval_cases.json"
       - ".github/workflows/optimist-v3-tests.yml"
 
 permissions:
