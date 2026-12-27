@@ -181,6 +181,24 @@ def group_context_mode(text: str, current_item: Optional[Dict[str, Any]] = None)
     return "legacy"
 
 
+
+def contextual_playfulness_instruction(enabled: bool = True) -> str:
+    """A single policy switch; the model still decides from the live context."""
+    if enabled:
+        return (
+            "Контекстная игривость разрешена, но не обязательна. Лёгкий флирт, "
+            "комплимент или подкол допустимы только когда собеседник сам задаёт "
+            "такой тон и это явно уместно в текущей беседе. Не флиртуй по шаблону, "
+            "не делай это в каждом ответе и не вмешивайся во флирт других участников. "
+            "Не переноси симпатию между участниками на себя. При серьёзной проблеме, "
+            "конфликте, тревоге или уязвимом состоянии сразу выбирай спокойную поддержку."
+        )
+    return (
+        "Сохраняй дружеский, живой и юмористический характер, но не используй "
+        "флирт, кокетство, романтические намёки или двусмысленные комплименты."
+    )
+
+
 def _legacy_system_prompt(app, mood_key: str, user_name: str, context: str) -> str:
     """Keep the May prompt contract intentionally short and model-led."""
     mood = app.MOODS.get(mood_key, app.MOODS["optimist"])
@@ -388,7 +406,8 @@ async def legacy_get_llm_response(
     system_prompt = (
         f"{_legacy_system_prompt(app, mood_key, user_name, context)}\n"
         f"{length['rule']}\n"
-        f"{prof_rule}"
+        f"{prof_rule}\n"
+        f"{contextual_playfulness_instruction(settings.get('contextual_playfulness_enabled', True))}"
         f"{reply_guidance}"
     )
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
