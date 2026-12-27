@@ -109,7 +109,7 @@ def test_settings_menu_is_split_into_four_clear_sections():
         "communication": {"toggle_length", "activity_menu", "toggle_request_only", "toggle_bot_replies", "toggle_sleep"},
         "style": {"toggle_contextual_playfulness", "toggle_profanity"},
         "reactions": {"toggle_reactions", "toggle_stickers", "sticker_chance_menu"},
-        "automation": {"toggle_morning", "toggle_summary_schedule", "summary_interval_menu"},
+        "automation": {"toggle_morning", "toggle_summary_schedule", "toggle_weekly_awards", "summary_interval_menu"},
     }
     for section, required in expected.items():
         _, keyboard = app.settings_section_keyboard(-99100000000003, section)
@@ -398,3 +398,15 @@ def test_entrypoint_preserves_pending_telegram_updates_and_has_readiness_probe()
 
     health_source = app.HealthHandler.do_GET.__code__.co_consts
     assert "/readyz" in health_source
+
+
+
+def test_admin_only_weekly_awards_switch_is_menu_driven_not_slash_commands():
+    command_names = {command.command for command in features.FEATURE_COMMANDS}
+    assert "awards" in command_names
+    assert "awards_on" not in command_names
+    assert "awards_off" not in command_names
+
+    _, automation = app.settings_section_keyboard(-99100000000004, "automation")
+    callbacks = {button.callback_data for row in automation.inline_keyboard for button in row}
+    assert "toggle_weekly_awards" in callbacks
