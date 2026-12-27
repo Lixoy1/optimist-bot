@@ -2124,3 +2124,107 @@ def test_sqlite_export_does_not_replace_live_database(tmp_path):
         raise AssertionError("Export must not overwrite the live SQLite database")
     assert database.read_bytes() == before
     store.close()
+
+
+def test_owner_private_context_and_fantasy_easter_egg_are_private_only():
+    owner = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(
+                chat_type="private",
+                chat_id=7,
+                user_id=7,
+                owner_user_id=7,
+            ),
+        )
+    )
+    assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" in owner[0]["content"]
+    assert "девочка фантазий" in owner[0]["content"]
+
+    other_user = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(
+                chat_type="private",
+                chat_id=8,
+                user_id=8,
+                owner_user_id=7,
+            ),
+        )
+    )
+    group = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(),
+        )
+    )
+    assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in other_user[0]["content"]
+    assert "девочка фантазий" not in other_user[0]["content"]
+    assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in group[0]["content"]
+    assert "девочка фантазий" not in group[0]["content"]
+
+
+def test_flirt_modes_are_contextual_and_fail_closed_in_groups():
+    private_soft = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(
+                chat_type="private",
+                chat_id=7,
+                user_id=7,
+                owner_user_id=7,
+            ),
+            flirt_mode="soft",
+        )
+    )
+    private_playful = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(
+                chat_type="private",
+                chat_id=7,
+                user_id=7,
+                owner_user_id=7,
+            ),
+            flirt_mode="playful",
+        )
+    )
+    group = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(),
+            flirt_mode="playful",
+        )
+    )
+    assert "мягкий флирт" in private_soft[0]["content"]
+    assert "игривый флирт" in private_playful[0]["content"]
+    assert "Флирт отключён" in group[0]["content"]
+    assert "игривый флирт" not in group[0]["content"]
+    assert "не заявляй о реальных чувствах" in private_playful[0]["content"].lower()
+
+
+def test_v3_personality_prompt_replaces_legacy_mandatory_username_prefix():
+    import optimist_group_memory
+
+    prompt = optimist_group_memory._legacy_system_prompt(
+        legacy_app,
+        "optimist_noir",
+        "Вася",
+        "Участник: тестовое сообщение",
+    )
+    assert "Optimist Noir" in prompt
+    assert "ударений" in prompt
+    assert "Начинай ответ строго с @" not in prompt
+    assert "КОНТЕКСТ ПЕРЕПИСКИ" in prompt
