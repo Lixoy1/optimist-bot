@@ -42,6 +42,15 @@ BOOT_TS = time.time()
 DATA_DIR = os.getenv("DATA_DIR", "/data").strip() or "/data"
 DATA_FILE_NAME = os.getenv("DATA_FILE_NAME", "bot_settings_complete_final.json").strip()
 
+# Remove legacy admin slash commands from Telegram's command menu as well as
+# from the dispatcher. Telegram keeps previously registered commands until reset.
+DEPRECATED_ADMIN_COMMANDS = {
+    "admin", "welcome", "welcome_on", "welcome_off", "setwelcome",
+    "setrules", "delrules", "admins", "callmods", "warn", "warns",
+    "unwarn", "mute", "unmute", "kick", "ban", "unban", "del",
+    "awards_on", "awards_off",
+}
+
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
     if not os.access(DATA_DIR, os.W_OK | os.X_OK):
@@ -329,8 +338,12 @@ async def cmd_missed(message: types.Message):
 async def production_startup():
     # The v3 readiness gate accepts a real DeepSeek or Groq completion.
     await app.on_startup()
-    current = await app.bot.get_my_commands()
-    existing = {cmd.command for cmd in current}
+    remote_commands = await app.bot.get_my_commands()
+    current = [
+        command for command in remote_commands
+        if command.command not in DEPRECATED_ADMIN_COMMANDS
+    ]
+    existing = {command.command for command in current}
     additions = []
     local_commands = [
         BotCommand(command="status", description="Состояние, AI и память бота"),
@@ -342,8 +355,9 @@ async def production_startup():
         if command.command not in existing:
             additions.append(command)
             existing.add(command.command)
-    if additions:
-        await app.bot.set_my_commands([*current, *additions])
+    desired_commands = [*current, *additions]
+    if desired_commands != remote_commands:
+        await app.bot.set_my_commands(desired_commands)
     features.start_feature_tasks()
     app.logger.info("💾 Persistent storage: %s", app.SETTINGS_FILE)
 
