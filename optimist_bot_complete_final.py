@@ -140,12 +140,16 @@ class HealthHandler(http.server.BaseHTTPRequestHandler):
 
 def start_http_server():
     port = int(os.environ.get("PORT", 8000))
+    host = os.environ.get("HEALTH_HOST", "0.0.0.0").strip() or "0.0.0.0"
     try:
-        with socketserver.TCPServer(("", port), HealthHandler) as httpd:
-            logger.info(f"🌐 HTTP health server on port {port}")
+        # ThreadingHTTPServer prevents one slow health client from blocking
+        # readiness checks; VPS deployments bind to loopback in .env.
+        with http.server.ThreadingHTTPServer((host, port), HealthHandler) as httpd:
+            logger.info("🌐 HTTP health server bound to %s:%s", host, port)
             httpd.serve_forever()
     except Exception as e:
-        logger.error(f"HTTP server error: {e}")
+        logger.error("HTTP health server failed to bind on %s:%s (%s)", host, port, type(e).__name__)
+        raise
 
 # ==================== ХРАНИЛИЩЕ ====================
 SETTINGS_FILE = "bot_settings_complete_final.json"
