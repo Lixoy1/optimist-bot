@@ -12,6 +12,8 @@ on:
       - "tests/test_group_memory.py"
       - "tests/test_production_upgrade.py"
       - "requirements-optimist-v3.txt"
+      - ".python-version"
+      - "deploy/**"
       - ".env.example"
       - ".gitignore"
       - "docs/**"
