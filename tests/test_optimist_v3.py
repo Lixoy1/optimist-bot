@@ -203,7 +203,7 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
         autonomous=False,
     )
     assert "Начинай ответ строго с @Алекс" not in direct_prompt
-    assert "обязательного @mention" in direct_prompt
+    assert "не начинай каждый ответ с обязательного @упоминания" in direct_prompt
 
     autonomous_prompt = fake_group_memory._legacy_system_prompt(
         fake_app,
