@@ -16,7 +16,7 @@ class PersonaProfile:
     interaction_rules: tuple[str, ...] = ()
     task_affinities: tuple[str, ...] = ()
     temperature: float = 0.72
-    prompt_version: int = 2
+    prompt_version: int = 3
     legacy_ids: tuple[str, ...] = ()
 
 
