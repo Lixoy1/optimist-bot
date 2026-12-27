@@ -48,8 +48,19 @@ def _name(item: Dict[str, Any]) -> str:
     return (item.get("user") or item.get("username") or "Участник").strip()[:80]
 
 
-def _recent(chat_id: int, hours: int = 168) -> List[Dict[str, Any]]:
-    return app.get_recent_messages(chat_id, hours=hours, limit=app.SUMMARY_MAX_MESSAGES)
+def _recent(
+    chat_id: int,
+    hours: int = 168,
+    *,
+    thread_id: Optional[int] = None,
+) -> List[Dict[str, Any]]:
+    return app.get_recent_messages(
+        chat_id,
+        hours=hours,
+        limit=app.SUMMARY_MAX_MESSAGES,
+        thread_id=thread_id,
+        exact_thread=thread_id is not None,
+    )
 
 
 def _display_name(names: Dict[int, str], uid: Optional[int]) -> str:
@@ -58,8 +69,13 @@ def _display_name(names: Dict[int, str], uid: Optional[int]) -> str:
     return html.escape(names.get(int(uid), f"ID {uid}"))
 
 
-def build_awards(chat_id: int, hours: int = 168) -> str:
-    messages = _recent(chat_id, hours)
+def build_awards(
+    chat_id: int,
+    hours: int = 168,
+    *,
+    thread_id: Optional[int] = None,
+) -> str:
+    messages = _recent(chat_id, hours, thread_id=thread_id)
     if len(messages) < 5:
         return f"🏆 За последние {hours} ч. пока мало сообщений для нормальных наград."
 
@@ -120,7 +136,9 @@ def build_awards(chat_id: int, hours: int = 168) -> str:
 @feature_router.message(Command("awards"))
 async def cmd_awards(message: types.Message):
     hours = app.parse_hours_arg(message.text or "", default=168)
-    await message.reply(build_awards(message.chat.id, hours))
+    await message.reply(build_awards(
+        message.chat.id, hours, thread_id=message.message_thread_id
+    ))
 
 
 @feature_router.message(Command("awards_on"))
@@ -147,8 +165,13 @@ async def cmd_awards_off(message: types.Message):
     await message.reply("🏆 Автоматические еженедельные награды выключены.")
 
 
-def build_social_graph(chat_id: int, hours: int = 168) -> str:
-    messages = _recent(chat_id, hours)
+def build_social_graph(
+    chat_id: int,
+    hours: int = 168,
+    *,
+    thread_id: Optional[int] = None,
+) -> str:
+    messages = _recent(chat_id, hours, thread_id=thread_id)
     names: Dict[int, str] = {}
     directed: Counter[Tuple[int, int]] = Counter()
     undirected: Counter[Tuple[int, int]] = Counter()
@@ -207,7 +230,9 @@ def build_social_graph(chat_id: int, hours: int = 168) -> str:
 @feature_router.message(Command("social", "connections"))
 async def cmd_social(message: types.Message):
     hours = app.parse_hours_arg(message.text or "", default=168)
-    await message.reply(build_social_graph(message.chat.id, hours))
+    await message.reply(build_social_graph(
+        message.chat.id, hours, thread_id=message.message_thread_id
+    ))
 
 
 def _parse_alert(text: str) -> Optional[Tuple[str, str, float, str]]:
