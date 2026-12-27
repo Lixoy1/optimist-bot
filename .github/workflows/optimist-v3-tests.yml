@@ -64,6 +64,7 @@ jobs:
           python -m py_compile optimist_v3/owner_style_profile.py
           python -m py_compile optimist_bot_complete_final.py
           python -m py_compile optimist_entrypoint.py
+          python -m py_compile optimist_group_memory.py
 
       - name: Run Optimist v3 foundation tests only
         run: python -m pytest -q tests/test_optimist_v3_foundation.py
