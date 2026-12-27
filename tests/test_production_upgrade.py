@@ -584,7 +584,7 @@ def test_gemini_image_request_uses_stable_model_and_key_header(monkeypatch):
     async def translated(prompt):
         return "translated prompt"
 
-    monkeypatch.setattr(app, "GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr(app, "GEMINI_IMAGE_API_KEY", "test-gemini-image-key")
     monkeypatch.setattr(app, "GEMINI_IMAGE_MODEL", "gemini-nano-banana-3")
     monkeypatch.setattr(app, "GEMINI_IMAGE_SIZE", "2K")
     monkeypatch.setattr(app, "GEMINI_IMAGE_ASPECT_RATIO", "16:9")
@@ -648,7 +648,7 @@ def test_gemini_interactions_parser_handles_image_steps_without_output_image_sho
     async def translated(prompt):
         return "translated prompt"
 
-    monkeypatch.setattr(app, "GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr(app, "GEMINI_IMAGE_API_KEY", "test-gemini-image-key")
     monkeypatch.setattr(app, "GEMINI_IMAGE_MODEL", "gemini-nano-banana-3")
     monkeypatch.setattr(app, "translate_to_english_for_image", translated)
     monkeypatch.setattr(app.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
@@ -681,3 +681,28 @@ def test_vps_health_server_uses_loopback_and_configurable_port(monkeypatch):
     app.start_http_server()
 
     assert captured == [(("127.0.0.1", 8091), app.HealthHandler)]
+
+
+
+def test_gemini_text_key_alone_never_enables_paid_image_generation(monkeypatch):
+    captured = []
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        def post(self, *args, **kwargs):
+            captured.append((args, kwargs))
+            raise AssertionError("image API must not be called without its own key")
+
+    monkeypatch.setattr(app, "GEMINI_API_KEY", "text-only-key")
+    monkeypatch.setattr(app, "GEMINI_IMAGE_API_KEY", None)
+    monkeypatch.setattr(app.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
+
+    image_bytes = asyncio.run(app.gemini_generate_image_bytes("city skyline"))
+
+    assert image_bytes is None
+    assert captured == []
