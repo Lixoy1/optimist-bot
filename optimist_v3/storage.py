@@ -53,7 +53,11 @@ class StateRepository:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path).expanduser().resolve()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        try:
+            os.chmod(self.path.parent, 0o700)
+        except OSError as exc:
+            raise RuntimeError("Optimist SQLite directory permissions could not be restricted") from exc
         self._lock = threading.RLock()
         self.connection = sqlite3.connect(
             str(self.path),
@@ -147,7 +151,8 @@ class StateRepository:
     def backup(self, backup_dir: str | Path, *, keep: int = 14) -> Path:
         """Create a consistent SQLite online backup and prune old snapshots."""
         directory = Path(backup_dir).expanduser().resolve()
-        directory.mkdir(parents=True, exist_ok=True)
+        directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(directory, 0o700)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         destination = directory / f"optimist-state-{stamp}.sqlite3"
         if destination.exists():
@@ -239,11 +244,19 @@ def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository | N
 
     root = Path(data_dir).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
-    database_path = Path(
-        os.getenv("OPTIMIST_V3_DB_PATH", str(root / "optimist_v3.sqlite3"))
-    ).expanduser()
+    configured_database_path = os.getenv("OPTIMIST_V3_DB_PATH", "").strip()
+    database_path = (
+        Path(configured_database_path).expanduser()
+        if configured_database_path
+        else root / "optimist_v3.sqlite3"
+    )
     if not database_path.is_absolute():
         database_path = root / database_path
+    database_path = database_path.resolve()
+    try:
+        database_path.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("OPTIMIST_V3_DB_PATH must stay inside DATA_DIR") from exc
 
     try:
         repository = StateRepository(database_path)
