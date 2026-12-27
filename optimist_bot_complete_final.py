@@ -1294,7 +1294,9 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     profanity = "вкл" if s.get("allow_profanity", False) else "выкл"
     reactions = "вкл" if s.get("context_reactions", True) else "выкл"
     stickers = "вкл" if s.get("stickers_enabled", True) else "выкл"
-    sticker_chance = int(s.get("sticker_chance", 5))
+    sticker_chance = get_sticker_chance_name(
+        float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE))
+    )
     morning = "вкл" if s.get("morning_enabled", True) else "выкл"
     summary = "вкл" if s.get("summary_schedule_enabled", False) else "выкл"
     weekly = "вкл" if s.get("weekly_awards_enabled", False) else "выкл"
@@ -1305,7 +1307,7 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"💬 Общение: <b>{length_name}</b>, активность <b>{activity_name}</b>, текст <b>{bot_replies}</b>, только по запросу <b>{request_only}</b>\n"
         f"🌙 Сон: <b>{sleep_mode}</b>\n"
         f"🎨 Стиль: игривость <b>{playfulness}</b>, мат <b>{profanity}</b>\n"
-        f"✨ Реакции <b>{reactions}</b>, стикеры <b>{stickers}</b> ({sticker_chance}%)\n"
+        f"✨ Реакции <b>{reactions}</b>, стикеры <b>{stickers}</b> ({sticker_chance})\n"
         f"🕒 Автофункции: утро <b>{morning}</b>, summary <b>{summary}</b>, награды <b>{weekly}</b>\n\n"
         "Выберите раздел. Каждая настройка действует отдельно для этой группы или личного чата."
     )
