@@ -2060,3 +2060,67 @@ def test_runtime_storage_path_does_not_fall_back_to_current_directory(tmp_path):
         pass
     else:
         raise AssertionError("Non-directory DATA_DIR must stop startup")
+
+
+
+def test_sqlite_export_creates_atomic_legacy_rollback_snapshot(tmp_path):
+    store = SQLiteStore(tmp_path / "optimist.sqlite3")
+    store.save_chat_settings(
+        -100,
+        {"mood": "optimist", "unknown_future_setting": {"keep": True}},
+    )
+    store.save_chat_stats(
+        -100,
+        {
+            "total_messages": 2,
+            "participants": [7, 8],
+            "daily_messages": {"2026-12-27": 2},
+            "weekly_messages": {},
+            "legacy_unknown": "preserve-me",
+            "messages": [],
+        },
+    )
+    store.append_message(
+        -100,
+        {"ts": 1700000001, "user_id": 7, "user": "A", "text": "first"},
+    )
+    store.append_message(
+        -100,
+        {"ts": 1700000002, "user_id": 8, "user": "B", "text": "second"},
+    )
+    store.replace_stickers(
+        -100,
+        [{"file_id": "sticker-1", "emoji": "😎", "set_name": "optimist"}],
+    )
+
+    destination = tmp_path / "exports" / "rollback.json"
+    exported = store.export_legacy_json(destination)
+    payload = json.loads(exported.read_text(encoding="utf-8"))
+
+    assert payload["chat_settings"]["-100"]["unknown_future_setting"] == {"keep": True}
+    assert payload["chat_stats"]["-100"]["legacy_unknown"] == "preserve-me"
+    assert [item["text"] for item in payload["chat_stats"]["-100"]["messages"]] == [
+        "first",
+        "second",
+    ]
+    assert payload["chat_stickers"]["-100"][0]["file_id"] == "sticker-1"
+    import os
+    import stat
+    assert stat.S_IMODE(os.stat(destination).st_mode) == 0o600
+    assert not list(destination.parent.glob(".optimist-export-*.tmp"))
+    store.close()
+
+
+def test_sqlite_export_does_not_replace_live_database(tmp_path):
+    database = tmp_path / "optimist.sqlite3"
+    store = SQLiteStore(database)
+    store.save_chat_settings(7, {"mood": "optimist"})
+    before = database.read_bytes()
+    try:
+        store.export_legacy_json(database)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Export must not overwrite the live SQLite database")
+    assert database.read_bytes() == before
+    store.close()
