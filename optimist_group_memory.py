@@ -70,7 +70,7 @@ def automatic_text_reply_chance(activity_level: float) -> float:
     activity = max(0.0, min(1.0, float(activity_level)))
     if activity <= 0.0:
         return 0.0
-    return min(0.45, max(0.15, activity * 0.75))
+    return round(min(0.45, max(0.15, activity * 0.75)), 4)
 
 
 def is_no_reply_response(response: Optional[str]) -> bool:
@@ -215,7 +215,11 @@ def is_reply_to_optimist(from_user: Any, bot_id: Optional[int], bot_username: Op
     """Identify a reply to the bot by stable Telegram ID, with username fallback."""
     if from_user is None:
         return False
-    if bot_id is not None and getattr(from_user, "id", None) == bot_id:
+    if (
+        getattr(from_user, "is_bot", False)
+        and bot_id is not None
+        and getattr(from_user, "id", None) == bot_id
+    ):
         return True
     username = (getattr(from_user, "username", None) or "").lstrip("@").casefold()
     expected = (bot_username or "").lstrip("@").casefold()
