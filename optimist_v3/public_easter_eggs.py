@@ -6,7 +6,7 @@ import re
 # Russian case forms plus common Latin spelling. Keep this explicit to avoid
 # accidentally triggering on unrelated words that merely share a prefix.
 _POLINA_PATTERN = re.compile(
-    r"(?<![\w])(?:полина|полины|полине|полину|полиной|полинeю|"
+    r"(?<![\w])(?:полина|полины|полине|полину|полиной|полинею|"
     r"полинка|полинки|полинке|полинку|полинкой|полинкою|polina)(?![\w])",
     flags=re.IGNORECASE,
 )
