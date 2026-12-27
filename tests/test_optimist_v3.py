@@ -195,6 +195,16 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
     runtime = OptimistV3Runtime(config, fake_provider)
     runtime.install(fake_app, fake_group_memory)
 
+    direct_prompt = fake_group_memory._legacy_system_prompt(
+        fake_app,
+        "optimist",
+        "Алекс",
+        "Лена: обсуждаем идею",
+        autonomous=False,
+    )
+    assert "Начинай ответ строго с @Алекс" not in direct_prompt
+    assert "обязательного @mention" in direct_prompt
+
     autonomous_prompt = fake_group_memory._legacy_system_prompt(
         fake_app,
         "optimist",
