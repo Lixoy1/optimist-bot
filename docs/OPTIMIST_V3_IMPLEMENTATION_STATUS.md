@@ -53,7 +53,7 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 
 Есть отдельный workflow `.github/workflows/optimist-v3-tests.yml`, который запускает только `tests/test_optimist_v3_foundation.py` на feature-ветке. Он не запускает NOCTURNE tests и не обращается к Railway или VPS.
 
-Последний подтверждённый изолированный CI run #62: **86 passed**. Workflow компилирует все новые v3-модули и `optimist_entrypoint.py`, затем запускает только `tests/test_optimist_v3_foundation.py`.
+Последний подтверждённый изолированный CI run #84: **97 passed** (GitHub Actions run ID `52103664360`). Workflow компилирует v3-модули, включая social policy, public lore и expertise playbooks, затем запускает `tests/test_optimist_v3_foundation.py`. Оценка ответов модели по golden corpus пока не запускалась: CI проверяет структуру и покрытие сценариев.
 
 ## Что пока НЕ подключено и НЕ выполнено
 
