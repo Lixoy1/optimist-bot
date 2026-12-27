@@ -17,6 +17,7 @@ and resolves the topic itself, like the original implementation did.
 
 import asyncio
 import os
+import re
 import time
 from typing import Any, Dict, List, Optional
 
