@@ -28,21 +28,23 @@ Clone the audited feature branch, not `main`:
 sudo git clone --single-branch --branch feature/optimist-v3-conversation-edges https://github.com/Lixoy1/optimist-bot.git /opt/optimist/app
 sudo chown -R root:optimist /opt/optimist/app
 sudo chmod -R g+rX /opt/optimist/app
+sudo chmod -R o-rwx /opt/optimist/app
 ```
 
 The service account must not be able to modify application code or dependencies. It writes runtime state only under `/opt/optimist/data`. Optimist fails startup if the configured data directory is unavailable; it does not silently switch to the current working directory.
 
 ## 2. Python environment
 
-Use Python 3.12, which is pinned in \`.python-version\` and used by CI. Install the project-specific dependency set, not the repository-wide legacy \`requirements.txt\`:
+Use Python 3.12, which is pinned in `.python-version` and used by CI. Install the project-specific dependency set, not the repository-wide legacy `requirements.txt`:
 
-\`\`\`bash
+```bash
 sudo python3.12 -m venv /opt/optimist/venv
 sudo /opt/optimist/venv/bin/python -m pip install --upgrade pip
 sudo /opt/optimist/venv/bin/pip install -r /opt/optimist/app/requirements-optimist-v3.txt
 sudo chown -R root:optimist /opt/optimist/venv
 sudo chmod -R g+rX /opt/optimist/venv
-\`\`\`
+sudo chmod -R o-rwx /opt/optimist/venv
+```
 
 The Optimist v3 dependency file pins aiogram separately from the legacy project requirements. Keep this explicit during migration.
 
@@ -82,20 +84,20 @@ sudo /opt/optimist/venv/bin/python -m pytest -q tests/test_optimist_v3.py tests/
 
 The hosted CI currently runs the targeted Optimist v3 compatibility suite. Before a live move, the complete test suite should also be run in the target environment.
 
-Check that the Telegram token belongs to the intended bot, the DeepSeek key is valid, any optional fallback/image keys are valid, the service account can write to \`DATA_DIR\`, and the health endpoint can bind to \`PORT\`. No Groq key is expected. Only one process should poll updates for the token.
+Check that the Telegram token belongs to the intended bot, the DeepSeek key is valid, any optional fallback/image keys are valid, the service account can write to `DATA_DIR`, and the health endpoint can bind to `PORT`. No Groq key is expected. Only one process should poll updates for the token.
 
 ## 5. Transfer state safely
 
 The durable state is SQLite; the JSON file is a compatibility mirror. Passive group history is flushed periodically (30 seconds by default, configurable with `OPTIMIST_STATE_FLUSH_SECONDS`) even when Optimist does not answer. Preserve both during handover:
 
-- \`optimist_v3.sqlite3\`
-- \`bot_settings_complete_final.json\`
-- \`optimist_state_recovery.json\` (if present after a storage interruption)
-- the latest verified SQLite backup from \`backups/\`
+- `optimist_v3.sqlite3`
+- `bot_settings_complete_final.json`
+- `optimist_state_recovery.json` (if present after a storage interruption)
+- the latest verified SQLite backup from `backups/`
 
 For a consistent snapshot, stop the old polling process cleanly before copying the live files, or use SQLite's online backup API while the process is running. Do not copy only the main SQLite file while writes are active and assume the WAL sidecar is irrelevant. Keep an untouched source backup until the new instance has passed its smoke checks.
 
-Copy the snapshot into \`/opt/optimist/data\` and preserve ownership and restrictive permissions. On first startup, Optimist compares SQLite with the recovery journal and replays a newer journal before refreshing the JSON mirror. Keep this journal during a recovery or migration incident; remove it only after confirming the state is present in SQLite.
+Copy the snapshot into `/opt/optimist/data` and preserve ownership and restrictive permissions. On first startup, Optimist compares SQLite with the recovery journal and replays a newer journal before refreshing the JSON mirror. Keep this journal during a recovery or migration incident; remove it only after confirming the state is present in SQLite.
 
 ## 6. systemd service example
 
@@ -127,12 +129,12 @@ journalctl -u optimist -n 100 --no-pager
 
 After startup:
 
-1. Verify the service stays active, \`/healthz\` returns HTTP 200 for process liveness, and \`/readyz\` returns HTTP 200 only after storage and AI startup checks have passed.
+1. Verify the service stays active, `/healthz` returns HTTP 200 for process liveness, and `/readyz` returns HTTP 200 only after storage and AI startup checks have passed.
 2. Check startup logs for a successful SQLite initialization/restore and a working AI inference provider.
-3. In a private chat, verify \`/menu\`, settings, direct replies, image requests.
+3. In a private chat, verify `/menu`, settings, direct replies, image requests.
 4. In a test group, verify menu sections, per-group isolation, reactions, stickers, replies to bot messages, welcome opt-in, rules, moderation permissions, and the admin-panel status/AI diagnostics buttons.
 5. Verify the first scheduled tasks only after checking timezone and chat-level switches.
 
 Rollback: stop the new service, restore the untouched data snapshot if any migration altered it, then start the old instance. Never run both polling processes for the same token.
 
-The repository's Railway deploy workflow targets \`main\` and the Railway production service. This runbook does not invoke it, modify \`main\`, or deploy anything.
+The repository's Railway deploy workflow targets `main` and the Railway production service. This runbook does not invoke it, modify `main`, or deploy anything.
