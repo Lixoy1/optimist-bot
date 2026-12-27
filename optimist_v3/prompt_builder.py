@@ -19,6 +19,7 @@ from .expertise_profiles import get_expertise_contract
 from .knowledge_loader import load_persona_knowledge
 from .public_easter_eggs import POLINA_EASTER_EGG_CONTEXT, mentions_polina
 from .owner_style_profile import NOIR_AUTHOR_STYLE_PROFILE
+from .interaction_style import OPTIMIST_INTERACTION_STYLE
 
 
 SHARED_CONTRACT: Final[str] = """
@@ -311,6 +312,7 @@ def build_system_prompt(
     interaction = "\n".join(f"- {rule}" for rule in persona.interaction_rules)
     sections = [
         SHARED_CONTRACT,
+        OPTIMIST_INTERACTION_STYLE,
         (
             f"АКТИВНАЯ ЛИЧНОСТЬ: {persona.label}\n"
             f"{persona.system_identity}\n"
