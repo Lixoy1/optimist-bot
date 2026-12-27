@@ -2,7 +2,7 @@
 """Extra production features for Optimist Bot.
 
 Features are deliberately isolated from the original bot module:
-- /awards, /awards_on, /awards_off
+- /awards
 - /social
 - /alert, /alerts, /delalert
 - background weekly awards and crypto alert loops
@@ -35,8 +35,6 @@ MAX_ALERTS_PER_USER = max(1, int(os.getenv("MAX_ALERTS_PER_USER", "8")))
 
 FEATURE_COMMANDS = [
     BotCommand(command="awards", description="Награды группы за неделю"),
-    BotCommand(command="awards_on", description="Включить еженедельные награды"),
-    BotCommand(command="awards_off", description="Выключить еженедельные награды"),
     BotCommand(command="social", description="Кто с кем чаще общается"),
     BotCommand(command="alert", description="Алерт BTC/USDT по цене"),
     BotCommand(command="alerts", description="Мои активные алерты"),
@@ -143,30 +141,6 @@ async def cmd_awards(message: types.Message):
     await message.reply(build_awards(
         message.chat.id, hours, thread_id=message.message_thread_id
     ))
-
-
-@feature_router.message(Command("awards_on"))
-async def cmd_awards_on(message: types.Message):
-    if not await app.is_admin(message.chat.id, message.from_user.id):
-        await message.reply("⚠️ Включать еженедельные награды может только администратор.")
-        return
-    s = app.chat_settings[str(message.chat.id)]
-    s["weekly_awards_enabled"] = True
-    s.setdefault("last_weekly_awards_date", "")
-    app.save_settings()
-    await message.reply(
-        f"🏆 Еженедельные награды включены: воскресенье около {AWARDS_HOUR:02d}:00 ({html.escape(AWARDS_TZ)})."
-    )
-
-
-@feature_router.message(Command("awards_off"))
-async def cmd_awards_off(message: types.Message):
-    if not await app.is_admin(message.chat.id, message.from_user.id):
-        await message.reply("⚠️ Выключать еженедельные награды может только администратор.")
-        return
-    app.chat_settings[str(message.chat.id)]["weekly_awards_enabled"] = False
-    app.save_settings()
-    await message.reply("🏆 Автоматические еженедельные награды выключены.")
 
 
 def build_social_graph(
