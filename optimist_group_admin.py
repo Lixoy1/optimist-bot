@@ -4,9 +4,7 @@
 from __future__ import annotations
 
 import datetime as dt
-import html
-import re
-import time
+import htmlimport time
 from typing import Any, Optional
 
 from aiogram import F, Router, types
@@ -33,7 +31,6 @@ WELCOME_HISTORY_LIMIT = 3000
 WARNING_HISTORY_LIMIT = 30
 ADMIN_CALL_COOLDOWN_SECONDS = 90
 MAX_ADMIN_MENTIONS = 15
-MAX_MUTE_SECONDS = 365 * 24 * 60 * 60
 PENDING_INPUT_TTL_SECONDS = 600
 
 # No extra slash commands. The admin interface is opened from the existing /menu.
@@ -540,23 +537,6 @@ def _warn_store(chat_id: int) -> dict[str, list[dict[str, Any]]]:
     return store
 
 
-def parse_mute_duration(token: str) -> Optional[int]:
-    match = re.fullmatch(r"(\d+)(s|m|h|d|с|м|ч|д)", (token or "").strip().lower())
-    if not match:
-        return None
-    amount = int(match.group(1))
-    multiplier = {
-        "s": 1, "с": 1,
-        "m": 60, "м": 60,
-        "h": 3600, "ч": 3600,
-        "d": 86400, "д": 86400,
-    }[match.group(2)]
-    seconds = amount * multiplier
-    if seconds < 60 or seconds > MAX_MUTE_SECONDS:
-        return None
-    return seconds
-
-
 def _mute_permissions(value: bool) -> ChatPermissions:
     return ChatPermissions(
         can_send_messages=value,
@@ -708,6 +688,5 @@ __all__ = [
     "ADMIN_COMMANDS",
     "DEFAULT_WELCOME_TEMPLATE",
     "render_welcome_template",
-    "parse_mute_duration",
     "greet_new_members",
 ]
