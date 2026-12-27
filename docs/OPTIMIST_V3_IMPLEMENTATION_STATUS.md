@@ -1,6 +1,6 @@
 # Optimist v3 — текущий статус реализации
 
-Дата фиксации: 26 декабря 2026 года.  
+Дата фиксации: 27 декабря 2026 года.  
 Рабочая ветка: `feature/optimist-v3-foundation`.
 
 ## Главный продуктовый принцип
@@ -22,6 +22,7 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - `optimist_v3/social_policy.py` — детерминированное разрешение личного/группового флирта, opt-out участника, взаимности и серьёзного контекста.
 - `optimist_v3/public_lore.py` — публичный вымышленный канон Optimist, включая «Девочку Фантазий» как персонажа собственной легенды; не содержит private owner facts.
 - `optimist_v3/expertise_profiles.py` — отдельные методики и критерии качества для шести личностей и специализированных задач.
+- `tests/fixtures/optimist_persona_eval_cases.json` — 18 эталонных сценариев по шести личностям для будущей модельной оценки; текущий CI проверяет структуру и покрытие сценариев, но не оценивает ответы DeepSeek.
 - `optimist_v3/personas.py` — шесть versioned-профилей с legacy aliases `mafioso` и `investor_genius`.
 - `optimist_v3/memory_scopes.py` — разделение conversation, group, private user и owner creative memory.
 - `optimist_v3/prompt_builder.py` — единый порядок сборки system/persona/task/context prompt.
