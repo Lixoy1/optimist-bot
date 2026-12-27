@@ -198,7 +198,8 @@ def test_may_prompt_contract_is_preserved_without_classifier_bureaucracy():
     app = _fake_app("optimist")
     prompt = gm._legacy_system_prompt(app, "optimist", "Алекс", "Лена: привет")
     assert app.MOODS["optimist"]["prompt"] in prompt
-    assert "Ты общаешься в Telegram. Начинай ответ строго с @Алекс" in prompt
+    assert "Начинай ответ строго с @Алекс" not in prompt
+    assert "не начинай каждый ответ с обязательного @упоминания" in prompt
     assert "НЕ повторяй фразу пользователя" in prompt
     assert "Отвечай сразу по существу, учитывая контекст" in prompt
     assert "Контекст последних сообщений" in prompt
