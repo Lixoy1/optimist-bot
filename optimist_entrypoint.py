@@ -166,7 +166,7 @@ async def _build_status_text(chat_id: int) -> str:
         "🤖 <b>OPTIMIST STATUS</b>\n\n"
         f"{telegram_state} Telegram API\n"
         f"{'🟢' if getattr(app, 'OPTIMIST_V3_CONFIG', {}).get('configured') else '⚪'} DeepSeek\n"
-        f"{_provider_state('GEMINI_API_KEY')} Gemini\n"
+        f"{_provider_state('GEMINI_API_KEY')} Gemini Text\n"
         f"{_provider_state('OPENROUTER_API_KEY')} OpenRouter\n"
 
         "🧠 Dialogue brain: <b>LEGACY BROAD CONTEXT</b>\n"
@@ -177,7 +177,7 @@ async def _build_status_text(chat_id: int) -> str:
         f"{_model_lines()}\n\n"
         "🎨 <b>Image providers</b>\n"
         f"{_provider_state('PIXAZO_API_KEY')} Pixazo\n"
-        f"{_provider_state('GEMINI_API_KEY')} Gemini Image\n"
+        f"{_provider_state('GEMINI_IMAGE_API_KEY')} Gemini Image (paid)\n"
         f"{_provider_state('HF_TOKEN') if os.getenv('HF_TOKEN') else _provider_state('HUGGINGFACE_API_KEY')} Hugging Face\n"
         f"{_provider_state('POLLINATIONS_API_KEY')} Pollinations\n"
         f"🧪 Последняя попытка: <code>{last_image}</code>\n\n"
