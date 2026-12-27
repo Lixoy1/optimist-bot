@@ -214,6 +214,36 @@ def test_autonomous_group_prompt_encourages_useful_participation_without_forcing
     assert gm.AUTONOMOUS_NO_REPLY_TOKEN in captured["system"]
     assert "Начинай ответ строго с @Алекс" not in captured["system"]
 
+ 
+ 
+def test_morning_message_uses_real_context_without_stock_quotes_or_market_rates(monkeypatch):
+    app = _fake_app("optimist")
+    captured = {}
+
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+        captured["system"] = system_prompt
+        captured["user"] = user_text
+        return "Доброе утро! Вчера у нас был занятный разговор про проект, продолжим без спешки."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    result = asyncio.run(gm.generate_morning_message(app, -100))
+
+    assert result.startswith("Доброе утро!")
+    assert "Там обещают 3 процента в день" in captured["system"]
+    assert "не используй шаблонные мотивационные лозунги" in captured["system"]
+    assert "курсы валют" in captured["system"]
+    assert "Начинай ответ строго с @" not in captured["system"]
+    assert "Подготовь сегодняшнее утреннее" in captured["user"]
+
+
+def test_scheduled_legacy_prompt_does_not_force_a_person_mention():
+    app = _fake_app("optimist")
+    prompt = gm._legacy_system_prompt(
+        app, "optimist", "", "Лена: всем доброе утро", scheduled=True
+    )
+    assert "для всей группы" in prompt
+    assert "Начинай ответ строго с @" not in prompt
+
 
 def test_all_personality_temperatures_keep_logic_and_humor_headroom():
     assert 0.65 <= gm.MODE_TEMPERATURES["optimist"] <= 0.80
