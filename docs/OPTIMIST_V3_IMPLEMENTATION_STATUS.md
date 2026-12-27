@@ -23,6 +23,8 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - `optimist_v3/knowledge_loader.py` и `optimist_v3/knowledge/*.json` — шесть source-attributed reference packs для всех личностей: продуктовая работа, критическое мышление, юмор, онлайн-мафия, финансовые модели и songwriting.
 - `optimist_v3/public_easter_eggs.py` — публичный триггер имени «Полина» для всех пользователей и групп; не привязан к owner identity и не содержит приватного лора.
 - `optimist_v3/owner_style_profile.py` — приватный стилевой fingerprint Optimist Noir без оригинальных текстов; добавляется только в подтверждённый owner-private контекст Optimist Noir.
+- `optimist_v3/interaction_style.py` — общий разговорный почерк без биографии/личных фактов, применяемый ко всем шести личностям.
+- `optimist_v3/social_policy.py` — дополнительный serious-context detector; отключает флирт, лор и именные пасхалки в тяжёлых сообщениях.
 - `optimist_v3/public_lore.py` — публичный вымышленный канон Optimist, включая «Девочку Фантазий» как персонажа собственной легенды; не содержит private owner facts.
 - `optimist_v3/expertise_profiles.py` — отдельные методики и критерии качества для шести личностей и специализированных задач.
 - `tests/fixtures/optimist_persona_eval_cases.json` — 18 эталонных сценариев по шести личностям для будущей модельной оценки; текущий CI проверяет структуру и покрытие сценариев, но не оценивает ответы DeepSeek.
@@ -56,20 +58,20 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 
 Есть отдельный workflow `.github/workflows/optimist-v3-tests.yml`, который запускает только `tests/test_optimist_v3_foundation.py` на feature-ветке. Он не запускает NOCTURNE tests и не обращается к Railway или VPS.
 
-Последний подтверждённый изолированный CI run #97: **104 passed** (GitHub Actions run ID `52105411581`). Workflow компилирует v3-модули, knowledge loader, Easter egg и owner-style profile, затем запускает `tests/test_optimist_v3_foundation.py`. CI проверяет архитектурные контракты и полноту golden corpus, но не оценивает ответы DeepSeek.
+Последний подтверждённый изолированный CI run #118: **110 passed** (GitHub Actions run ID `52107050977`). Workflow компилирует v3-модули, knowledge loader, public Easter egg, serious-context gate, owner-style profile, shared interaction style, legacy brain и core. CI проверяет архитектурные контракты, приватность, правила именованных callback и полноту golden corpus, но не оценивает качество реальных ответов DeepSeek.
 
 ## Что пока НЕ подключено и НЕ выполнено
 
-- Новые модули ещё не подключены к `optimist_entrypoint.py` как основной production runtime.
-- Legacy handlers пока используют текущие AI-маршруты; DeepSeek не обслуживает живой трафик.
+- Prompt Builder и новые knowledge packs уже используются feature-веткой legacy brain для Groq/fallback routes, включая отдельный specialist route. Они ещё не переключили production на новый DeepSeek AI service.
+- `optimist_entrypoint.py` пока не делает новый v3 AI service основным runtime.
 - StarIMG API не проверялся реальным ключом Optimist; актуальный баланс и доступная модель не подтверждены.
 - SQLite ещё не импортировал реальные production-настройки.
 - Feature Registry пока не генерирует текущие Telegram menus/commands автоматически.
 - Mini App backend endpoints не созданы; UI только визуальный прототип.
 - Полноценный stateful Mafia engine не реализован; текущий `/analyze` остаётся развлекательным анализом переписки.
 - Профили компетенций и шесть справочных пакетов подключены к v3 Prompt Builder. Это retrieval/prompt-based specialization, а не fine-tuning весов модели. Набор из 18 golden-сценариев проверяет структуру, но оценка реальных ответов DeepSeek ещё не запускалась.
-- Group lore, социальная политика и глобальная пасхалка на имя «Полина» поддерживаются новым Prompt Builder API; подключение реальных group settings, per-member opt-out и reciprocal-signal classifier к legacy Telegram handlers ещё не завершено.
-- Присланные владельцем оригинальные тексты песен не коммитятся в открытый GitHub-репозиторий. Стилевой профиль содержит только обобщённые приёмы; оригиналы должны храниться в owner-only creative scope и подключаться как приватный retrieval-корпус.
+- Group lore и глобальная пасхалка на имя «Полина» подключены к v3 Prompt Builder и legacy prompt paths (`optimist_group_memory.py` и specialist core route). Serious-context gate также работает в обоих legacy paths. Реальные group settings, per-member opt-out и reciprocal-signal classifier к Telegram handlers ещё не подключены.
+- Присланные владельцем оригинальные тексты песен не коммитятся в открытый GitHub-репозиторий. Стилевой профиль содержит только обобщённые приёмы; оригиналы должны храниться в owner-only creative scope и подключаться как приватный retrieval-корпус. Локально сформированы приватные рабочий корпус (25 записей), индекс и стилевой отчёт; в SQLite/runtime они ещё не импортированы.
 - DeepSeek API не выполняет обучение весов по этим текстам. Планируемый механизм — приватный архив оригиналов, метаданные, тематический/семантический retrieval и prompt context; fine-tuning возможен только при отдельной поддерживаемой платформе и отдельном согласовании.
 - VPS resources и отдельный deployment Optimist ещё не проверялись. Dedicated read-only preflight workflow создан, но SSH secrets/host fingerprint ещё не настроены и workflow не запускался.
 - Production Railway не менялся. Его фактический target: project `superb-serenity`, service `OptimistBot`; no Volume is attached. Последний deployment SHA `0032ed967bbf34d4ab6e3d8897e5cb12212303ee`.
