@@ -803,6 +803,31 @@ async def _record_assistant_turn(
 
 
 
+async def _discard_assistant_turn(
+    app,
+    chat_id: int,
+    source_message_id: int,
+    *,
+    thread_id: Optional[int] = None,
+) -> bool:
+    """Remove a generated assistant turn when Telegram failed to deliver it."""
+    memory = _assistant_memory(app, chat_id)
+    for index in range(len(memory) - 1, -1, -1):
+        item = memory[index]
+        if (
+            item.get("thread_id") == thread_id
+            and str(item.get("reply_to_message_id")) == str(source_message_id)
+            and item.get("message_id") is None
+        ):
+            del memory[index]
+            try:
+                await asyncio.to_thread(app.save_settings)
+            except Exception as exc:
+                app.logger.warning("assistant memory rollback save failed: %s", exc)
+            return True
+    return False
+
+
 async def _bind_assistant_message_id(
     app,
     chat_id: int,
@@ -982,6 +1007,18 @@ def install(app, hotfixes) -> None:
         )
 
     app.bind_optimist_assistant_message_id = bind_assistant_message_id
+
+    async def discard_assistant_message_id(
+        chat_id: int,
+        source_message_id: int,
+        *,
+        thread_id: Optional[int] = None,
+    ) -> bool:
+        return await _discard_assistant_turn(
+            app, chat_id, source_message_id, thread_id=thread_id
+        )
+
+    app.discard_optimist_assistant_turn = discard_assistant_message_id
     app.on_startup = _startup_with_ai_readiness
     app.logger.info(
         "🧠 Legacy brain installed: transcript=%s turns, dialogue=%s, fallback=%s, humor-temp=%.2f, Groq-ready=%s",
