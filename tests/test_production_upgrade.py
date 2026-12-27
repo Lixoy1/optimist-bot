@@ -598,7 +598,7 @@ def test_gemini_image_request_uses_stable_model_and_key_header(monkeypatch):
     request = captured[0]
     assert request["url"] == "https://generativelanguage.googleapis.com/v1beta/interactions"
     assert "key=" not in request["url"]
-    assert request["headers"]["x-goog-api-key"] == "test-gemini-key"
+    assert request["headers"]["x-goog-api-key"] == "test-gemini-image-key"
     assert request["payload"]["model"] == "gemini-nano-banana-3"
     assert request["payload"]["input"] == [{
         "type": "text",
