@@ -142,7 +142,7 @@ def _model_lines() -> str:
         f"✨ Gemini fallback: <code>{html.escape(models['gemini'])}</code>\n"
         f"🖼 Gemini Image: <code>{html.escape(models['gemini_image'])}</code>\n"
         f"🧩 OpenRouter reasoning fallback: <code>{html.escape(models['openrouter_reasoning'])}</code>\n"
-        f"🧩 OpenRouter fallback: <code>{html.escape(models['openrouter'])}</code>"
+        f"🧩 OpenRouter chat fallback: <code>{html.escape(models['openrouter'])}</code>"
     )
 
 
