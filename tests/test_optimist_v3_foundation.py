@@ -2748,3 +2748,39 @@ def test_loader_exposes_structured_mafia_variants_and_humor_license_caveats():
     humor = load_persona_knowledge("humor")
     assert "CleanComedy (license: CC-BY-4.0)" in humor
     assert "Do not copy the full joke corpus into production prompts" in humor
+
+
+def test_direct_flirt_signal_requires_explicit_playful_cue():
+    from optimist_v3.social_policy import detect_reciprocal_flirt_signal
+
+    assert detect_reciprocal_flirt_signal("Ну что, красавчик, опять всех очаровываешь?")
+    assert detect_reciprocal_flirt_signal("Ты такой милый, Оптимист")
+    assert detect_reciprocal_flirt_signal("Люблю тебя, ботик")
+    assert not detect_reciprocal_flirt_signal("Спасибо, ты хорошо объяснил")
+    assert not detect_reciprocal_flirt_signal("Полина опять выиграла мафию")
+
+
+def test_group_flirt_admin_disable_turns_off_public_lore_and_direct_flirt():
+    disabled = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Ну что, красавчик, опять всех очаровываешь?",
+            access=_access(),
+            group_flirt_mode="playful",
+            group_flirt_enabled=False,
+            reciprocal_flirt_signal=True,
+        )
+    )[0]["content"]
+    mode_off = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(),
+            group_flirt_mode="off",
+        )
+    )[0]["content"]
+    assert "Флирт отключён" in disabled
+    assert "ПУБЛИЧНЫЙ ЛОР OPTIMIST" not in disabled
+    assert "ПУБЛИЧНЫЙ ЛОР OPTIMIST" not in mode_off
