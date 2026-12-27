@@ -413,3 +413,42 @@ def test_admin_only_weekly_awards_switch_is_menu_driven_not_slash_commands():
     _, automation = app.settings_section_keyboard(-99100000000004, "automation")
     callbacks = {button.callback_data for row in automation.inline_keyboard for button in row}
     assert "toggle_weekly_awards" in callbacks
+
+
+
+@pytest.mark.parametrize(
+    ("text", "initial_sleep", "expected_sleep"),
+    [
+        ("Оптимист спи", False, False),
+        ("Оптимист проснись", True, True),
+    ],
+)
+def test_non_admin_cannot_change_group_sleep_mode(
+    monkeypatch, text, initial_sleep, expected_sleep
+):
+    chat_id = -100991234
+    settings = {"sleep_mode": initial_sleep}
+    monkeypatch.setitem(app.chat_settings, str(chat_id), settings)
+
+    async def deny_admin(chat_id, user_id):
+        return False
+
+    monkeypatch.setattr(app, "is_admin", deny_admin)
+    monkeypatch.setattr(app, "save_settings", lambda: None)
+    replies = []
+
+    class FakeMessage:
+        chat = SimpleNamespace(id=chat_id)
+        from_user = SimpleNamespace(id=1234, first_name="Участник", username="member")
+        text = text
+        message_id = 9001
+        message_thread_id = None
+        reply_to_message = None
+
+        async def reply(self, body, **kwargs):
+            replies.append(body)
+
+    asyncio.run(app.main_handler(FakeMessage()))
+
+    assert settings["sleep_mode"] is expected_sleep
+    assert replies and "администратор" in replies[0]
