@@ -61,6 +61,21 @@ def _fake_app(mood="optimist"):
     )
 
 
+
+def test_contextual_playfulness_setting_allows_only_context_led_flirt():
+    rule = gm.contextual_playfulness_instruction(True)
+    assert "только когда собеседник сам задаёт такой тон" in rule
+    assert "не делай это в каждом ответе" in rule
+    assert "не вмешивайся во флирт других участников" in rule
+    assert "сразу выбирай спокойную поддержку" in rule
+
+
+def test_contextual_playfulness_can_be_disabled_without_changing_personality():
+    rule = gm.contextual_playfulness_instruction(False)
+    assert "дружеский, живой и юмористический характер" in rule
+    assert "не используй флирт" in rule
+
+
 def test_legacy_brain_uses_one_broad_context_mode():
     for text in ["Как дела", "Живешь", "Что там?", "Ну чего", "Стендап любишь", "Привет", "Почему?"]:
         assert gm.group_context_mode(text) == "legacy"
