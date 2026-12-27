@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import datetime as dt
-import htmlimport time
+import html
+import time
 from typing import Any, Optional
 
 from aiogram import F, Router, types
