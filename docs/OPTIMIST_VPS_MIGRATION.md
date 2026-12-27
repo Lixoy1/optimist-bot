@@ -64,7 +64,8 @@ Set at least:
 - `TG_TOKEN`
 - `OPTIMIST_DEEPSEEK_API_KEY` (required primary dialogue key)
 - `DATA_DIR=/opt/optimist/data`
-- `PORT=8000`
+- `HEALTH_HOST=127.0.0.1`
+- `PORT=8091` (use a different free local port if 8091 is already occupied)
 - `OPTIMIST_REQUIRE_AI_READY=1`
 - `OPTIMIST_REQUIRE_SQLITE=1`
 - `OPTIMIST_ALLOW_LEGACY_MODELS=0`
@@ -84,7 +85,7 @@ sudo /opt/optimist/venv/bin/python -m pytest -q tests/test_optimist_v3.py tests/
 
 The hosted CI currently runs the targeted Optimist v3 compatibility suite. Before a live move, the complete test suite should also be run in the target environment.
 
-Check that the Telegram token belongs to the intended bot, the DeepSeek key is valid, any optional fallback/image keys are valid, the service account can write to `DATA_DIR`, and the health endpoint can bind to `PORT`. No Groq key is expected. Only one process should poll updates for the token.
+Check that the Telegram token belongs to the intended bot, the DeepSeek key is valid, any optional fallback/image keys are valid, and the service account can write to `DATA_DIR`. Before starting, run `sudo ss -ltnp` and confirm port 8091 (or your selected `PORT`) is free. The VPS template binds the health endpoint to `127.0.0.1`, so it is not exposed on the public network. No Groq key is expected. Only one process should poll updates for the token.
 
 ## 5. Transfer state safely
 
@@ -129,7 +130,7 @@ journalctl -u optimist -n 100 --no-pager
 
 After startup:
 
-1. Verify the service stays active, `/healthz` returns HTTP 200 for process liveness, and `/readyz` returns HTTP 200 only after storage and AI startup checks have passed.
+1. Verify the service stays active; from the VPS, `curl -fsS http://127.0.0.1:8091/healthz` must return HTTP 200 for process liveness, and `curl -fsS http://127.0.0.1:8091/readyz` must return HTTP 200 only after storage and DeepSeek startup checks have passed. Replace 8091 if you selected another port.
 2. Check startup logs for a successful SQLite initialization/restore and a working AI inference provider.
 3. In a private chat, verify `/menu`, settings, direct replies, image requests.
 4. In a test group, verify menu sections, per-group isolation, reactions, stickers, replies to bot messages, welcome opt-in, rules, moderation permissions, and the admin-panel status/AI diagnostics buttons.
