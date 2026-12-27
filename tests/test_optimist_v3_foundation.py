@@ -2588,3 +2588,22 @@ def test_knowledge_pack_files_are_valid_json_with_source_metadata():
         assert payload["prompt_context"].strip()
         assert payload["sources"]
         assert all(item["url"].startswith("https://") for item in payload["sources"])
+
+
+
+def test_legacy_live_brain_injects_polina_easter_egg_for_all_group_users():
+    import optimist_group_memory
+
+    prompt = optimist_group_memory._legacy_system_prompt(
+        legacy_app,
+        "optimist",
+        "Участник",
+        "Участник: Полина сегодня написала в чат",
+        user_id=88,
+        chat_id=-10088,
+        chat_type="supergroup",
+        current_text="Полина сегодня написала в чат",
+    )
+    assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" in prompt
+    assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in prompt
+    assert "ПРИВАТНАЯ ПАСХАЛКА" not in prompt
