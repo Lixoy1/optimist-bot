@@ -36,6 +36,7 @@ class OptimistV3Runtime:
             return
 
         original_groq_chat = group_memory.groq_chat
+        original_ask_llm = app.ask_llm
 
         # DeepSeek is the required primary provider. The legacy Groq adapter is
         # available only when OPTIMIST_GROQ_ENABLED=1 and a key is explicitly set.
@@ -118,6 +119,79 @@ class OptimistV3Runtime:
             )
 
         group_memory.groq_chat = routed_groq_chat
+
+        async def routed_ask_llm(
+            system_prompt: str,
+            user_text: str,
+            max_tokens: int,
+            temperature: float = 0.8,
+            reasoning: bool = False,
+        ) -> str | None:
+            """Use DeepSeek first for every text task, not only group replies."""
+            use_reasoning = reasoning or self._needs_reasoning(user_text)
+            if self.config.enabled:
+                selected_model = (
+                    self.config.reasoning_model if use_reasoning else self.config.chat_model
+                )
+                started = time.monotonic()
+                try:
+                    result = await self.provider.complete(
+                        system_prompt,
+                        user_text,
+                        max_tokens=max_tokens,
+                        temperature=temperature,
+                        reasoning=use_reasoning,
+                    )
+                    group_memory._set_ai_diag(
+                        "DeepSeek",
+                        result.model,
+                        200,
+                        result.latency_ms,
+                    )
+                    return result.text
+                except DeepSeekError as exc:
+                    latency = int((time.monotonic() - started) * 1000)
+                    group_memory._set_ai_diag(
+                        "DeepSeek",
+                        selected_model,
+                        exc.status,
+                        latency,
+                        str(exc),
+                    )
+                    app.logger.warning(
+                        "DeepSeek text task failed (%s); trying configured secondary providers (%s)",
+                        selected_model,
+                        str(exc),
+                    )
+                except Exception as exc:
+                    latency = int((time.monotonic() - started) * 1000)
+                    group_memory._set_ai_diag(
+                        "DeepSeek",
+                        selected_model,
+                        None,
+                        latency,
+                        type(exc).__name__,
+                    )
+                    app.logger.warning(
+                        "DeepSeek text task failed (%s); trying configured secondary providers (%s)",
+                        selected_model,
+                        type(exc).__name__,
+                    )
+
+            return await original_ask_llm(
+                system_prompt,
+                user_text,
+                max_tokens,
+                temperature=temperature,
+                reasoning=use_reasoning,
+            )
+
+        # Some legacy utility handlers call ask_llm directly (summary, ratings,
+        # horoscope, image-prompt enhancement). Route them through DeepSeek too.
+        # The group brain uses ask_secondary_llm after its own primary attempt to
+        # avoid sending the same failed prompt to DeepSeek a second time.
+        app.ask_secondary_llm = original_ask_llm
+        app.ask_llm = routed_ask_llm
 
         # Keep the canonical voice separate from mode overlays and chat context.
         def v3_system_prompt(
