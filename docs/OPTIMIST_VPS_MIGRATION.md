@@ -4,15 +4,33 @@ This is a preparation guide, not a deployment. Do not start a second bot process
 
 ## 1. Host layout
 
-Use a dedicated Linux account and keep application code separate from mutable state:
+Optimist must have its own Unix account, code tree, virtual environment, secrets, SQLite database and backups. Do not reuse NOCTURNE's service account, Python environment, directories, `.env`, Telegram token or database.
 
-- application: \`/opt/optimist/app\`
-- virtual environment: \`/opt/optimist/venv\`
-- secrets: \`/opt/optimist/app/.env\`
-- persistent data: \`/opt/optimist/data\`
-- backups: \`/opt/optimist/data/backups\`
+Use:
 
-Create the directories with owner \`optimist\` and restrictive permissions. The data directory must be writable by the service account. Optimist now fails startup when the configured data directory is unavailable; it will not silently switch to the current working directory.
+- application: `/opt/optimist/app` (owned by root, group-readable by `optimist`)
+- virtual environment: `/opt/optimist/venv` (owned by root, group-readable/executable)
+- secrets: `/opt/optimist/app/.env` (root-owned, readable only by the `optimist` group)
+- persistent data: `/opt/optimist/data` (owned by `optimist`, mode 0700)
+- backups: `/opt/optimist/data/backups` (owned by `optimist`, mode 0700)
+
+Create the dedicated service account and persistent data path:
+
+```bash
+id optimist >/dev/null 2>&1 || sudo useradd --system --home /opt/optimist --shell /usr/sbin/nologin optimist
+sudo install -d -o root -g optimist -m 0750 /opt/optimist
+sudo install -d -o optimist -g optimist -m 0700 /opt/optimist/data/backups
+```
+
+Clone the audited feature branch, not `main`:
+
+```bash
+sudo git clone --single-branch --branch feature/optimist-v3-conversation-edges https://github.com/Lixoy1/optimist-bot.git /opt/optimist/app
+sudo chown -R root:optimist /opt/optimist/app
+sudo chmod -R g+rX /opt/optimist/app
+```
+
+The service account must not be able to modify application code or dependencies. It writes runtime state only under `/opt/optimist/data`. Optimist fails startup if the configured data directory is unavailable; it does not silently switch to the current working directory.
 
 ## 2. Python environment
 
@@ -29,14 +47,14 @@ The Optimist v3 dependency file pins aiogram separately from the legacy project 
 
 ## 3. Environment file
 
-Start from the reviewed template:
+Install the reviewed template as a root-owned file that only the service group can read. Edit it locally on the server; do not put real API keys into GitHub or this chat.
 
-\`\`\`bash
-cd /opt/optimist/app
-cp .env.example .env
-nano .env
-chmod 600 .env
-\`\`\`
+```bash
+sudo install -o root -g optimist -m 0640 /opt/optimist/app/.env.example /opt/optimist/app/.env
+sudoedit /opt/optimist/app/.env
+sudo chown root:optimist /opt/optimist/app/.env
+sudo chmod 0640 /opt/optimist/app/.env
+```
 
 Set at least:
 
@@ -46,8 +64,9 @@ Set at least:
 - `PORT=8000`
 - `OPTIMIST_REQUIRE_AI_READY=1`
 - `OPTIMIST_REQUIRE_SQLITE=1`
+- `OPTIMIST_ALLOW_LEGACY_MODELS=0`
 
-Do not add `GROQ_API_KEY`: Groq has been removed from the runtime and is not part of this migration. Gemini and OpenRouter keys are optional secondary text fallbacks; image provider keys are optional and only affect image generation. GitHub Models was retired on July 30, 2026 and is not used. The template pins DeepSeek Flash for normal dialogue and V4 Pro for reasoning, plus configured model IDs for optional fallbacks and image providers. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real `.env` in the repository.
+Do not add `GROQ_API_KEY`: Groq has been removed from the runtime and is not part of this migration. Gemini and OpenRouter keys are optional secondary text fallbacks; image provider keys are optional and only affect image generation. GitHub Models was retired on July 30, 2026 and is not used. Nano Banana 3 image generation is a paid API route; its key remains optional, with a conservative 1K image-size default. The template pins DeepSeek Flash for normal dialogue and V4 Pro for reasoning. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real `.env` in the repository.
 
 ## 4. Preflight before switching traffic
 
@@ -82,16 +101,18 @@ Copy the snapshot into \`/opt/optimist/data\` and preserve ownership and restric
 Install the repository's reviewed unit example (kept in sync with this runbook):
 
 ```bash
-sudo install -o root -g root -m 0644 deploy/optimist.service.example /etc/systemd/system/optimist.service
-sudo chown -R optimist:optimist /opt/optimist/app /opt/optimist/data
+sudo install -o root -g root -m 0644 /opt/optimist/app/deploy/optimist.service.example /etc/systemd/system/optimist.service
+sudo chown -R root:optimist /opt/optimist/app /opt/optimist/venv
+sudo chmod -R g+rX /opt/optimist/app /opt/optimist/venv
+sudo chown -R optimist:optimist /opt/optimist/data
 sudo chmod 700 /opt/optimist/data
-sudo chown optimist:optimist /opt/optimist/app/.env
-sudo chmod 600 /opt/optimist/app/.env
+sudo chown root:optimist /opt/optimist/app/.env
+sudo chmod 640 /opt/optimist/app/.env
 sudo systemctl daemon-reload
 sudo systemctl enable optimist
 ```
 
-The unit runs as the dedicated `optimist` user, keeps the code tree read-only, allows writes only to `/opt/optimist/data`, and uses `UMask=0077`. Review the unit before installing it.
+The unit runs as the dedicated `optimist` user, keeps the root-owned code and virtual-environment trees read-only, allows writes only to `/opt/optimist/data`, disables Python bytecode writes, limits rapid restart loops, and uses `UMask=0077`. The `.env` file is root-owned and group-readable only by the service group. Review the unit before installing it.
 
 After reviewing file permissions and confirming that the old polling process is stopped:
 
