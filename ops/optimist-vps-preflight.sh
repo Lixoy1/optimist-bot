@@ -3,6 +3,7 @@
 # Intended to be forced from an SSH key belonging to optimist-audit.
 set -Eeuo pipefail
 export LC_ALL=C
+export GIT_OPTIONAL_LOCKS=0
 
 echo "=== HOST ==="
 hostname
@@ -28,9 +29,9 @@ for path in /opt/optimist /opt/optimist/repo /var/lib/optimist /etc/optimist; do
   fi
 done
 echo "=== OPTIMIST GIT METADATA ==="
-if [[ -d /opt/optimist/repo/.git ]] && git -C /opt/optimist/repo rev-parse --git-dir >/dev/null 2>&1; then
-  git -C /opt/optimist/repo rev-parse --short HEAD
-  git -C /opt/optimist/repo status --short --branch
+if [[ -d /opt/optimist/repo/.git ]] && git -c safe.directory=/opt/optimist/repo -C /opt/optimist/repo rev-parse --git-dir >/dev/null 2>&1; then
+  git -c safe.directory=/opt/optimist/repo -C /opt/optimist/repo rev-parse --short HEAD
+  git -c safe.directory=/opt/optimist/repo -C /opt/optimist/repo status --short --branch
 else
   echo "Git checkout absent or not readable by optimist-audit"
 fi
