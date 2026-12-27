@@ -145,6 +145,7 @@ class DeepSeekProvider:
         user_text: str,
         *,
         max_tokens: int = 550,
+        temperature: float = 0.8,
         reasoning: bool = False,
     ) -> DeepSeekResult:
         if not self.config.enabled:
@@ -164,6 +165,11 @@ class DeepSeekProvider:
             # explicitly enable deeper reasoning only on the reasoning route.
             "thinking": {"type": "enabled" if reasoning else "disabled"},
         }
+        if reasoning:
+            payload["reasoning_effort"] = "high"
+        else:
+            # Persona temperature controls creativity only on the non-thinking route.
+            payload["temperature"] = max(0.0, min(float(temperature), 2.0))
         # The NOCTURNE StarIMG integration already uses this OpenAI-compatible
         # payload shape. Do not send provider-specific extensions unless needed.
 
