@@ -13,7 +13,7 @@ from .memory_scopes import (
     select_authorized_memory,
 )
 from .personas import PersonaProfile, get_persona
-from .social_policy import resolve_flirt_policy
+from .social_policy import resolve_flirt_policy, detect_serious_context
 from .public_lore import PUBLIC_CHARACTER_LORE, PUBLIC_LORE_BEHAVIOR
 from .expertise_profiles import get_expertise_contract
 from .knowledge_loader import load_persona_knowledge
@@ -406,7 +406,9 @@ def build_messages(request: PromptRequest) -> list[dict[str, str]]:
                 group_flirt_enabled=request.group_flirt_enabled,
                 group_member_opted_out=request.group_member_opted_out,
                 reciprocal_flirt_signal=request.reciprocal_flirt_signal,
-                serious_context=request.serious_context,
+                serious_context=(
+                    request.serious_context or detect_serious_context(request.current_text)
+                ),
                 public_lore_enabled=request.public_lore_enabled,
                 polina_easter_egg_triggered=(
                     mentions_polina(request.current_text)
