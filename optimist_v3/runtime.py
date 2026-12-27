@@ -38,9 +38,10 @@ class OptimistV3Runtime:
         original_groq_chat = group_memory.groq_chat
         original_ask_llm = app.ask_llm
 
-        # DeepSeek is the required primary provider. The legacy Groq adapter is
-        # available only when OPTIMIST_GROQ_ENABLED=1 and a key is explicitly set.
-        groq_enabled = bool(getattr(app, "GROQ_API_KEY", None))
+        # Groq was deliberately removed from the Optimist deployment.
+        # Ignore stale environment values; only DeepSeek and explicit
+        # Gemini/OpenRouter secondaries are available in this runtime.
+        groq_enabled = False
         if self.config.enabled:
             dialogue_model = self.config.chat_model
         else:
@@ -217,9 +218,10 @@ class OptimistV3Runtime:
         async def probe_all(app_obj: Any) -> dict[str, dict[str, Any]]:
             probes: dict[str, dict[str, Any]] = {}
 
-            # Probe Groq first. DeepSeek runs last so its result is reflected in
-            # the user-facing "last AI" diagnostic when it is healthy.
-            if getattr(app_obj, "GROQ_API_KEY", None):
+            # Groq is no longer part of this deployment. Probe the required
+            # DeepSeek primary only; optional secondary keys are checked manually
+            # from the admin diagnostics screen without making them boot-critical.
+            if False:
                 seen: set[str] = set()
                 for model in (
                     getattr(app_obj, "GROQ_FAST_MODEL", ""),
