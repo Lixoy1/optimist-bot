@@ -70,9 +70,7 @@ def install(app) -> None:
         app.GITHUB_MODELS_MODEL = CURRENT_GITHUB_MODEL
 
     app.logger.info(
-        "🤖 Current AI routing: Groq=%s fast=%s | Gemini=%s image=%s | OpenRouter reasoning=%s | GitHub=%s",
-        getattr(app, "GROQ_MODEL", "none"),
-        getattr(app, "GROQ_FAST_MODEL", "none"),
+        "🤖 Optional fallback routing: Gemini=%s image=%s | OpenRouter reasoning=%s | GitHub=%s",
         getattr(app, "GEMINI_MODEL", "none"),
         getattr(app, "GEMINI_IMAGE_MODEL", "none"),
         getattr(app, "OPENROUTER_REASONING_MODEL", "none"),
@@ -120,18 +118,6 @@ async def probe_apis(app) -> Dict[str, Dict[str, Any]]:
     """Lightweight provider checks. Never returns or logs secret values."""
     result: Dict[str, Dict[str, Any]] = {}
     async with aiohttp.ClientSession() as session:
-        # Groq: authenticated model metadata endpoint; no completion tokens consumed.
-        if getattr(app, "GROQ_API_KEY", None):
-            model = urllib.parse.quote(str(app.GROQ_MODEL), safe="")
-            status, body = await _get(
-                session,
-                f"https://api.groq.com/openai/v1/models/{model}",
-                {"Authorization": f"Bearer {app.GROQ_API_KEY}"},
-            )
-            result["Groq"] = {"ok": status == 200, "status": status, "detail": str(app.GROQ_MODEL) if status == 200 else body[:120]}
-        else:
-            result["Groq"] = {"ok": False, "status": None, "detail": "key not configured"}
-
         # Gemini: list models using API-key header and verify both text + image IDs exist.
         if getattr(app, "GEMINI_API_KEY", None):
             status, body = await _get(
