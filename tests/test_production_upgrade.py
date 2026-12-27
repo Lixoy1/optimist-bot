@@ -83,6 +83,20 @@ def test_new_member_welcome_is_sent_once_and_records_member_id(monkeypatch):
     assert saved == [True]
 
 
+def test_warning_store_recovers_from_malformed_legacy_values(monkeypatch):
+    chat_id = -100123
+    settings = {
+        "moderation_warnings": {
+            "1": "not-a-list",
+            "2": [{"reason": "first"}, "invalid"],
+        }
+    }
+    monkeypatch.setitem(app.chat_settings, str(chat_id), settings)
+    store = group_admin._warn_store(chat_id)
+    assert store["1"] == []
+    assert store["2"] == [{"reason": "first"}]
+
+
 def test_mute_duration_parser_accepts_common_units_and_rejects_bad_ranges():
     assert group_admin.parse_mute_duration("30m") == 1800
     assert group_admin.parse_mute_duration("2h") == 7200
