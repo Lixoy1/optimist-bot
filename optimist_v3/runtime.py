@@ -127,14 +127,18 @@ class OptimistV3Runtime:
             context: str,
             *,
             autonomous: bool = False,
+            scheduled: bool = False,
         ) -> str:
             mood = app_obj.MOODS.get(mood_key, app_obj.MOODS["optimist"])
-            return build_system_prompt(
+            prompt = build_system_prompt(
                 mood_key=mood_key,
-                user_name=user_name,
+                user_name="" if autonomous or scheduled else user_name,
                 context=context,
                 legacy_mode_prompt=str(mood.get("prompt") or ""),
             )
+            if autonomous:
+                prompt += group_memory.autonomous_group_participation_instruction()
+            return prompt
 
         group_memory._legacy_system_prompt = v3_system_prompt
 
