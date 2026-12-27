@@ -133,6 +133,7 @@ DEFAULT_CHAT_SETTINGS = {
     "mood": "optimist",
     "bot_replies_enabled": True,
     "contextual_playfulness_enabled": True,
+    "auto_action_cooldown_seconds": 30,
     "response_length": "medium",
     "activity_level": 0.10,
     "request_only": False,
@@ -1204,6 +1205,41 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
     ])
 
 
+AUTO_ACTION_COOLDOWNS = {
+    0: "Без паузы (с лимитами)",
+    15: "15 секунд",
+    30: "30 секунд",
+    60: "1 минута",
+    120: "2 минуты",
+    300: "5 минут",
+}
+
+
+def get_auto_action_cooldown_name(value: int) -> str:
+    value = max(0, min(int(value), 300))
+    return AUTO_ACTION_COOLDOWNS.get(value, f"{value} секунд")
+
+
+def auto_action_cooldown_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text=AUTO_ACTION_COOLDOWNS[0], callback_data="set_auto_cooldown_0"),
+        ],
+        [
+            InlineKeyboardButton(text=AUTO_ACTION_COOLDOWNS[15], callback_data="set_auto_cooldown_15"),
+            InlineKeyboardButton(text=AUTO_ACTION_COOLDOWNS[30], callback_data="set_auto_cooldown_30"),
+        ],
+        [
+            InlineKeyboardButton(text=AUTO_ACTION_COOLDOWNS[60], callback_data="set_auto_cooldown_60"),
+            InlineKeyboardButton(text=AUTO_ACTION_COOLDOWNS[120], callback_data="set_auto_cooldown_120"),
+        ],
+        [
+            InlineKeyboardButton(text=AUTO_ACTION_COOLDOWNS[300], callback_data="set_auto_cooldown_300"),
+        ],
+        [InlineKeyboardButton(text="🔙 Настройки", callback_data="settings")],
+    ])
+
+
 def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     s = chat_settings[str(chat_id)]
     length_name = RESPONSE_LENGTHS.get(s.get("response_length"), RESPONSE_LENGTHS["medium"])["name"]
@@ -1211,6 +1247,7 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     request_only = "✅ Вкл" if s.get("request_only") else "❌ Выкл"
     bot_replies = "✅ Вкл" if s.get("bot_replies_enabled", True) else "❌ Выкл"
     playfulness = "✅ Вкл" if s.get("contextual_playfulness_enabled", True) else "❌ Выкл"
+    auto_cooldown = get_auto_action_cooldown_name(s.get("auto_action_cooldown_seconds", 30))
     sleep = "😴 Спит" if s.get("sleep_mode") else "✅ Бодрствует"
     reactions = "✅ Вкл" if s.get("context_reactions") else "❌ Выкл"
     stickers = "✅ Вкл" if s.get("stickers_enabled") else "❌ Выкл"
@@ -1227,6 +1264,7 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"🎯 Только по запросу: <b>{request_only}</b>\n"
         f"🤖 Текстовые ответы: <b>{bot_replies}</b>\n"
         f"✨ Контекстная игривость: <b>{playfulness}</b>\n"
+        f"⏳ Пауза авто-действий: <b>{auto_cooldown}</b>\n"
         f"💤 Состояние: <b>{sleep}</b>\n"
         f"💬 Реакции на сообщения: <b>{reactions}</b>\n"
         f"🎭 Стикеры из чата: <b>{stickers}</b> / шанс <b>{sticker_chance}</b>\n"
@@ -1240,6 +1278,7 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         [InlineKeyboardButton(text=f"🎯 Только по запросу: {request_only}", callback_data="toggle_request_only")],
         [InlineKeyboardButton(text=f"🤖 Текстовые ответы: {bot_replies}", callback_data="toggle_bot_replies")],
         [InlineKeyboardButton(text=f"✨ Контекстная игривость: {playfulness}", callback_data="toggle_contextual_playfulness")],
+        [InlineKeyboardButton(text=f"⏳ Пауза авто-действий: {auto_cooldown}", callback_data="auto_cooldown_menu")],
         [InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
         [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions")],
         [InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
@@ -1419,6 +1458,37 @@ async def toggle_contextual_playfulness(call: CallbackQuery):
         return
     s = chat_settings[str(call.message.chat.id)]
     s["contextual_playfulness_enabled"] = not s.get("contextual_playfulness_enabled", True)
+    save_settings()
+    await show_settings(call)
+
+
+@router.callback_query(F.data == "auto_cooldown_menu")
+async def auto_cooldown_menu(call: CallbackQuery):
+    if not await require_admin_callback(call):
+        return
+    await call.message.edit_text(
+        "⏳ <b>Пауза между автоматическими действиями</b>\n\n"
+        "Реакции, стикеры и самовольные текстовые ответы используют общий интервал. "
+        "Дополнительно действует общий предел 8 действий за 10 минут и не более 2 "
+        "автоматических текстовых ответов за 10 минут. Прямые обращения не задерживаются.",
+        reply_markup=auto_action_cooldown_keyboard(),
+    )
+    await call.answer()
+
+
+@router.callback_query(F.data.startswith("set_auto_cooldown_"))
+async def set_auto_cooldown(call: CallbackQuery):
+    if not await require_admin_callback(call):
+        return
+    try:
+        seconds = int(call.data.rsplit("_", 1)[1])
+    except (TypeError, ValueError):
+        await call.answer("Некорректное значение", show_alert=True)
+        return
+    if seconds not in AUTO_ACTION_COOLDOWNS:
+        await call.answer("Неизвестный интервал", show_alert=True)
+        return
+    chat_settings[str(call.message.chat.id)]["auto_action_cooldown_seconds"] = seconds
     save_settings()
     await show_settings(call)
 
@@ -2015,26 +2085,51 @@ async def main_handler(message: types.Message):
         activity = max(0.0, min(1.0, float(s.get("activity_level", 0.1))))
         sticker_chance = max(0.0, min(0.25, float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE))))
 
-        # 1) Стикер — отдельная редкая логика. По умолчанию 5%, если стикеры в чате уже запомнены.
-        if s.get("stickers_enabled", True) and random() < sticker_chance:
-            sent = await send_context_sticker(message, kind)
-            if sent:
-                return
+        cooldown_seconds = max(
+            0,
+            min(300, int(s.get("auto_action_cooldown_seconds", 30))),
+        )
 
-        # 2) Реакция — не текстовый ответ, поэтому можно чаще, но строго в рамках активности.
+        # Choose at most one automatic action for an incoming message. Reserve
+        # synchronously before awaiting Telegram so parallel updates cannot race.
+        stickers_available = bool(chat_stickers[cid])
+        if (
+            s.get("stickers_enabled", True)
+            and stickers_available
+            and random() < sticker_chance
+        ):
+            if not group_memory.reserve_automatic_action(
+                app, chat_id, message.message_thread_id, message.message_id,
+                "sticker", cooldown_seconds=cooldown_seconds,
+            ):
+                return
+            await send_context_sticker(message, kind)
+            return
+
         if s.get("context_reactions", True) and random() < activity:
-            reacted = await set_context_reaction(message, kind)
-            if reacted:
+            if not group_memory.reserve_automatic_action(
+                app, chat_id, message.message_thread_id, message.message_id,
+                "reaction", cooldown_seconds=cooldown_seconds,
+            ):
                 return
+            await set_context_reaction(message, kind)
+            return
 
-        # 3) Самовольный текстовый ответ — самый редкий, чтобы бот не флудил.
+        # Automatic text replies are rarer and have a tighter rolling cap.
         text_answer_chance = min(0.12, activity * 0.25)
         if random() >= text_answer_chance:
             return
+        if not s.get("bot_replies_enabled", True):
+            return
+        if not group_memory.reserve_automatic_action(
+            app, chat_id, message.message_thread_id, message.message_id,
+            "text", cooldown_seconds=cooldown_seconds,
+        ):
+            return
 
-    # Reactions and stickers have independent switches and may still work when
-    # ordinary conversational text replies are disabled.
-    if not s.get("bot_replies_enabled", True):
+    # Explicit mentions/replies bypass the automatic-action gate. The master
+    # text switch only suppresses unsolicited text, never a direct request.
+    if not s.get("bot_replies_enabled", True) and not direct:
         return
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
