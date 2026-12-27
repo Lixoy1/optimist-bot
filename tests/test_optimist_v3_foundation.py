@@ -2712,3 +2712,23 @@ def test_shared_interaction_style_is_injected_for_all_personas_without_owner_fac
         assert "аргументированно спорить" in prompt
         assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in prompt
         assert "ПРИВАТНЫЙ СТИЛЕВОЙ ПРОФИЛЬ OPTIMIST NOIR" not in prompt
+
+
+def test_polina_easter_egg_is_available_for_all_six_personalities():
+    for persona_id in (
+        "optimist",
+        "pessimist",
+        "humor",
+        "mafia_host",
+        "pyramid_specialist",
+        "optimist_noir",
+    ):
+        prompt = build_messages(
+            PromptRequest(
+                persona_id=persona_id,
+                task_id="chat",
+                current_text="Полина снова появилась в обсуждении",
+                access=_access(),
+            )
+        )[0]["content"]
+        assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" in prompt
