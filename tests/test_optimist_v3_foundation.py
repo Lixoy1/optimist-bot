@@ -2002,7 +2002,7 @@ def test_activity_ledger_prunes_out_of_order_timestamps():
         "text",
     )
     ledger.record(
-        _activity_event(update_id=2, timestamp=8000, user_id=8),
+        _activity_event(update_id=2, timestamp=5000, user_id=8),
         "reaction",
     )
     ledger.prune(10000)
