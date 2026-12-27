@@ -152,8 +152,7 @@ DEFAULT_CHAT_SETTINGS = {
     "summary_schedule_enabled": False,
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
-    # One contextual permission switch; the model decides whether flirting fits.
-    "contextual_flirt_enabled": True,
+    # Group-level permission switch; private default is resolved with legacy migration.
     "group_flirt_enabled": True,
     "group_flirt_mode": "playful",
 }
@@ -731,7 +730,7 @@ async def get_llm_response(
         ),
         polina_easter_egg_triggered=mentions_polina(user_text),
         serious_context=detect_serious_context(f"{context}\n{user_text}"),
-        group_flirt_mode=settings.get("group_flirt_mode", "playful"),
+        group_flirt_mode="playful" if bool(settings.get("group_flirt_enabled", True)) else "off",
         group_flirt_enabled=bool(settings.get("group_flirt_enabled", True)),
         public_lore_enabled=bool(settings.get("group_flirt_enabled", True)),
     )
