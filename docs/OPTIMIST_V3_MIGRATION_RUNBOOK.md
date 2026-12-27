@@ -154,3 +154,39 @@ Rollback:
 - [ ] Rollback проверен и описан.
 - [ ] NOCTURNE не затронут и продолжает работать.
 - [ ] Production cutover получил отдельное подтверждение владельца.
+
+
+## 9. Optimist-specific VPS preflight (added 27 Dec 2026)
+
+A dedicated manual workflow now exists:
+`.github/workflows/optimist-vps-readonly-preflight.yml`.
+
+It is deliberately separate from `nocturne-vps-diagnostics.yml`. Do not reuse the NOCTURNE forced-command account, private key, known_hosts secret or host variable.
+
+Required GitHub configuration:
+- Secret `OPTIMIST_VPS_SSH_PRIVATE_KEY`: dedicated key for Linux user `optimist`.
+- Secret `OPTIMIST_VPS_KNOWN_HOSTS`: verified host key entry.
+- Variable `OPTIMIST_VPS_HOST`: VPS hostname/IP.
+
+The workflow is manual-only and read-only. It reports CPU count, memory, filesystem and block device metadata, process memory/CPU summaries without process arguments, listening TCP ports, Optimist path metadata, Git HEAD/status, and selected systemd state properties. It does not read .env values, run sudo, install packages, create or modify files, or start/stop/restart services.
+
+Do not run until the three Optimist-specific GitHub settings have been configured and the host fingerprint independently verified.
+
+## 10. Runtime path and token safety
+
+The feature branch now prefers `OPTIMIST_TELEGRAM_BOT_TOKEN`; `TG_TOKEN` remains a compatibility fallback for existing Railway deployments. The VPS environment template must use only the Optimist-specific variable.
+
+The entrypoint now resolves `DATA_DIR` as an absolute directory and validates `DATA_FILE_NAME` as a plain filename. If the persistent directory is unavailable, the process exits instead of silently falling back to the source-code directory.
+
+Templates:
+- `ops/optimist.env.example`
+- `ops/systemd/optimist-bot.service.example`
+- `ops/OPTIMIST_DEPLOYMENT_ARCHITECTURE.md`
+
+These are templates only. They have not been installed on the VPS.
+
+## 11. Current migration gate
+
+The last confirmed isolated Optimist v3 test run completed with 84 passing tests. A later CI update now compiles all new v3 modules and `optimist_entrypoint.py`; its result must be checked before declaring the branch green.
+
+No VPS preflight has been executed yet. No SSH key or host fingerprint has been copied from NOCTURNE. No service, directory, environment file, database or process on the VPS has been changed. Railway remains the active production host.
