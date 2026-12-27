@@ -79,41 +79,27 @@ Copy the snapshot into \`/opt/optimist/data\` and preserve ownership and restric
 
 ## 6. systemd service example
 
-Create \`/etc/systemd/system/optimist.service\`:
+Install the repository's reviewed unit example (kept in sync with this runbook):
 
-\`\`\`ini
-[Unit]
-Description=Optimist Telegram Bot
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-Type=simple
-User=optimist
-Group=optimist
-WorkingDirectory=/opt/optimist/app
-EnvironmentFile=/opt/optimist/app/.env
-ExecStart=/opt/optimist/venv/bin/python /opt/optimist/app/optimist_entrypoint.py
-Restart=always
-RestartSec=5
-UMask=0077
-NoNewPrivileges=true
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-\`\`\`
-
-After reviewing the unit and file permissions:
-
-\`\`\`bash
+```bash
+sudo install -o root -g root -m 0644 deploy/optimist.service.example /etc/systemd/system/optimist.service
+sudo chown -R optimist:optimist /opt/optimist/app /opt/optimist/data
+sudo chmod 700 /opt/optimist/data
+sudo chown optimist:optimist /opt/optimist/app/.env
+sudo chmod 600 /opt/optimist/app/.env
 sudo systemctl daemon-reload
 sudo systemctl enable optimist
-# Start only after the old polling process has been stopped.
+```
+
+The unit runs as the dedicated `optimist` user, keeps the code tree read-only, allows writes only to `/opt/optimist/data`, and uses `UMask=0077`. Review the unit before installing it.
+
+After reviewing file permissions and confirming that the old polling process is stopped:
+
+```bash
 sudo systemctl start optimist
 sudo systemctl status optimist
 journalctl -u optimist -n 100 --no-pager
-\`\`\`
+```
 
 ## 7. Smoke checks and rollback
 
@@ -121,7 +107,7 @@ After startup:
 
 1. Verify the service stays active, \`/healthz\` returns HTTP 200 for process liveness, and \`/readyz\` returns HTTP 200 only after storage and AI startup checks have passed.
 2. Check startup logs for a successful SQLite initialization/restore and a working AI inference provider.
-3. In a private chat, verify \`/menu\`, settings, direct replies, image requests, .
+3. In a private chat, verify \`/menu\`, settings, direct replies, image requests.
 4. In a test group, verify menu sections, per-group isolation, reactions, stickers, replies to bot messages, welcome opt-in, rules, moderation permissions, and the admin-panel status/AI diagnostics buttons.
 5. Verify the first scheduled tasks only after checking timezone and chat-level switches.
 
