@@ -47,6 +47,41 @@ def test_welcome_is_opt_in_for_existing_and_new_groups():
     assert "setwelcome" in {command.command for command in group_admin.ADMIN_COMMANDS}
 
 
+def test_new_member_welcome_is_sent_once_and_records_member_id(monkeypatch):
+    chat_id = -100123
+    settings = {
+        "welcome_enabled": True,
+        "welcome_template": "Привет, {name}, в {chat}! Нас: {count}",
+        "welcomed_member_ids": [],
+        "rules_text": "",
+    }
+    monkeypatch.setitem(app.chat_settings, str(chat_id), settings)
+    monkeypatch.setattr(app, "BOT_ID", None)
+    sent = []
+    saved = []
+
+    async def fake_send_message(target_chat_id, text, **kwargs):
+        sent.append((target_chat_id, text, kwargs))
+
+    message = type("FakeMessage", (), {})()
+    message.chat = type("FakeChat", (), {"id": chat_id, "title": "Чат тест"})()
+    message.new_chat_members = [User(id=7654321, is_bot=False, first_name="Новичок")]
+    message.message_thread_id = 9
+    message.bot = type("FakeBot", (), {"send_message": staticmethod(fake_send_message)})()
+    monkeypatch.setattr(app, "save_settings", lambda: saved.append(True))
+
+    asyncio.run(group_admin.greet_new_members(message))
+    asyncio.run(group_admin.greet_new_members(message))
+
+    assert len(sent) == 1
+    assert sent[0][0] == chat_id
+    assert "Новичок" in sent[0][1]
+    assert "Чат тест" in sent[0][1]
+    assert sent[0][2]["message_thread_id"] == 9
+    assert settings["welcomed_member_ids"] == ["7654321"]
+    assert saved == [True]
+
+
 def test_mute_duration_parser_accepts_common_units_and_rejects_bad_ranges():
     assert group_admin.parse_mute_duration("30m") == 1800
     assert group_admin.parse_mute_duration("2h") == 7200
