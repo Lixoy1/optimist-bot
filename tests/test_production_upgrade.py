@@ -2,6 +2,7 @@ import asyncio
 import datetime
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 os.environ.setdefault("TG_TOKEN", "123456789:" + "A" * 35)
 os.environ.setdefault("DATA_DIR", "/tmp/optimist-test-data")
@@ -13,7 +14,7 @@ import optimist_features as features
 import optimist_hotfixes as hotfixes
 import optimist_group_memory as group_memory
 import optimist_group_admin as group_admin
-from aiogram.types import User
+from aiogram.types import User, ChatPermissions
 
 
 def test_entrypoint_uses_persistent_data_dir():
@@ -48,11 +49,18 @@ def test_group_admin_has_no_extra_slash_commands_and_uses_menu_buttons():
 
     main_callbacks = {
         button.callback_data
-        for row in app.main_menu_keyboard().inline_keyboard
+        for row in app.main_menu_keyboard("supergroup").inline_keyboard
+        for button in row
+    }
+    private_callbacks = {
+        button.callback_data
+        for row in app.main_menu_keyboard("private").inline_keyboard
         for button in row
     }
     assert "group_admin_open" in main_callbacks
     assert "group_admin_public_rules" in main_callbacks
+    assert "group_admin_open" not in private_callbacks
+    assert "group_admin_public_rules" not in private_callbacks
 
     panel_callbacks = {
         button.callback_data
@@ -76,6 +84,64 @@ def test_group_admin_has_no_extra_slash_commands_and_uses_menu_buttons():
     assert "group_admin_mod_mute_3600" in moderation_callbacks
     assert "group_admin_mod_kick" in moderation_callbacks
     assert "group_admin_mod_ban" in moderation_callbacks
+
+
+def test_chat_settings_nested_defaults_are_isolated_between_chats():
+    first = app.chat_settings["-99100000000001"]
+    second = app.chat_settings["-99100000000002"]
+    first["welcomed_member_ids"].append("111")
+    first["moderation_warnings"]["111"] = [{"reason": "test"}]
+    first["horoscope_cache"]["date"] = "2026-12-27"
+    assert second["welcomed_member_ids"] == []
+    assert second["moderation_warnings"] == {}
+    assert second["horoscope_cache"] == {}
+
+
+def test_settings_menu_is_split_into_four_clear_sections():
+    _, home = app.settings_keyboard(-99100000000003)
+    home_callbacks = {button.callback_data for row in home.inline_keyboard for button in row}
+    assert {
+        "settings_section_communication", "settings_section_style",
+        "settings_section_reactions", "settings_section_automation",
+    }.issubset(home_callbacks)
+    assert "toggle_length" not in home_callbacks
+    expected = {
+        "communication": {"toggle_length", "activity_menu", "toggle_request_only", "toggle_bot_replies", "toggle_sleep"},
+        "style": {"toggle_contextual_playfulness", "toggle_profanity"},
+        "reactions": {"toggle_reactions", "toggle_stickers", "sticker_chance_menu"},
+        "automation": {"toggle_morning", "toggle_summary_schedule", "summary_interval_menu"},
+    }
+    for section, required in expected.items():
+        _, keyboard = app.settings_section_keyboard(-99100000000003, section)
+        callbacks = {button.callback_data for row in keyboard.inline_keyboard for button in row}
+        assert required.issubset(callbacks)
+
+
+def test_unmute_restores_group_default_permissions_without_granting_extra_rights(monkeypatch):
+    permissions = ChatPermissions(can_send_messages=True, can_send_photos=False, can_send_documents=False)
+    calls = []
+    class FakeBot:
+        async def get_chat(self, chat_id):
+            return SimpleNamespace(permissions=permissions)
+        async def restrict_chat_member(self, chat_id, user_id, **kwargs):
+            calls.append((chat_id, user_id, kwargs))
+    monkeypatch.setattr(group_admin.app, "bot", FakeBot())
+    assert asyncio.run(group_admin._restore_default_permissions(-100123, 42)) is True
+    assert len(calls) == 1
+    assert calls[0][2]["permissions"] is permissions
+    assert calls[0][2]["use_independent_chat_permissions"] is True
+
+
+def test_unmute_refuses_to_guess_when_group_default_permissions_are_unavailable(monkeypatch):
+    calls = []
+    class FakeBot:
+        async def get_chat(self, chat_id):
+            return SimpleNamespace(permissions=None)
+        async def restrict_chat_member(self, *args, **kwargs):
+            calls.append((args, kwargs))
+    monkeypatch.setattr(group_admin.app, "bot", FakeBot())
+    assert asyncio.run(group_admin._restore_default_permissions(-100123, 42)) is False
+    assert calls == []
 
 
 def test_new_member_welcome_is_sent_once_and_records_member_id(monkeypatch):
@@ -245,6 +311,20 @@ def test_runtime_layers_are_installed_in_expected_modules():
     # Image generation remains owned by the existing image/API hotfix layer.
     assert app.generate_image.__module__ == "optimist_hotfixes"
     assert entry.group_memory is group_memory
+
+
+def test_env_example_has_no_secret_looking_values_and_gitignore_protects_local_state():
+    env_example = Path(".env.example").read_text(encoding="utf-8")
+    assert "TG_TOKEN=" in env_example
+    assert "GROQ_API_KEY=" in env_example
+    assert "OPTIMIST_DEEPSEEK_API_KEY=" in env_example
+    assert "реальный_" not in env_example
+    assert "gsk_" not in env_example
+    ignore = Path(".gitignore").read_text(encoding="utf-8")
+    assert ".env" in ignore
+    assert "!.env.example" in ignore
+    assert "*.sqlite3*" in ignore
+    assert "backups/" in ignore
 
 
 def test_railway_config_present_and_points_to_entrypoint():

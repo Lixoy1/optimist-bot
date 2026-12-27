@@ -18,6 +18,7 @@
 
 import os
 import json
+import copy
 import asyncio
 import logging
 import urllib.parse
@@ -158,7 +159,7 @@ DEFAULT_CHAT_SETTINGS = {
     "last_admin_call_ts": 0.0,
 }
 
-chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
+chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: copy.deepcopy(DEFAULT_CHAT_SETTINGS))
 chat_stats: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: {
     "total_messages": 0,
     "participants": set(),
@@ -176,7 +177,7 @@ def load_settings():
             data = json.load(f)
 
         for cid, s in data.get("chat_settings", {}).items():
-            merged = dict(DEFAULT_CHAT_SETTINGS)
+            merged = copy.deepcopy(DEFAULT_CHAT_SETTINGS)
             merged.update(s)
             chat_settings[cid].update(merged)
 
@@ -1209,8 +1210,10 @@ ABOUT_BOT_TEXT = (
 ABOUT_TRIGGERS = ["кто ты", "ты кто", "что ты умеешь", "твои возможности", "расскажи о себе", "что ты такое"]
 
 
-def main_menu_keyboard() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
+def main_menu_keyboard(chat_type: Any = "supergroup") -> InlineKeyboardMarkup:
+    """Build the same menu while hiding group-only controls in private chats."""
+    normalized_type = getattr(chat_type, "value", chat_type)
+    rows = [
         [InlineKeyboardButton(text="😊 Оптимист", callback_data="mood_optimist")],
         [InlineKeyboardButton(text="😔 Пессимист", callback_data="mood_pessimist")],
         [InlineKeyboardButton(text="🤣 Юморист", callback_data="mood_humor")],
@@ -1218,13 +1221,18 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
         [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
         [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu"), InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
-        [
-            InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings"),
-            InlineKeyboardButton(text="🛡 Админка", callback_data="group_admin_open"),
-        ],
-        [InlineKeyboardButton(text="📜 Правила группы", callback_data="group_admin_public_rules")],
-        [InlineKeyboardButton(text="❔ Help", callback_data="help_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+        [InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")],
+    ]
+    if normalized_type in {"group", "supergroup"}:
+        rows.extend([
+            [InlineKeyboardButton(text="🛡 Админка", callback_data="group_admin_open")],
+            [InlineKeyboardButton(text="📜 Правила группы", callback_data="group_admin_public_rules")],
+        ])
+    rows.append([
+        InlineKeyboardButton(text="❔ Help", callback_data="help_menu"),
+        InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu"),
     ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 AUTO_ACTION_COOLDOWNS = {
@@ -1258,7 +1266,7 @@ def auto_action_cooldown_keyboard() -> InlineKeyboardMarkup:
         [
             InlineKeyboardButton(text=AUTO_ACTION_COOLDOWNS[300], callback_data="set_auto_cooldown_300"),
         ],
-        [InlineKeyboardButton(text="🔙 Настройки", callback_data="settings")],
+        [InlineKeyboardButton(text="🔙 Общение", callback_data="settings_section_communication")],
     ])
 
 
@@ -1266,53 +1274,120 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     s = chat_settings[str(chat_id)]
     length_name = RESPONSE_LENGTHS.get(s.get("response_length"), RESPONSE_LENGTHS["medium"])["name"]
     activity_name = get_activity_name(float(s.get("activity_level", 0.1)))
-    request_only = "✅ Вкл" if s.get("request_only") else "❌ Выкл"
-    bot_replies = "✅ Вкл" if s.get("bot_replies_enabled", True) else "❌ Выкл"
-    playfulness = "✅ Вкл" if s.get("contextual_playfulness_enabled", True) else "❌ Выкл"
-    auto_cooldown = get_auto_action_cooldown_name(s.get("auto_action_cooldown_seconds", 30))
-    sleep = "😴 Спит" if s.get("sleep_mode") else "✅ Бодрствует"
-    reactions = "✅ Вкл" if s.get("context_reactions") else "❌ Выкл"
-    stickers = "✅ Вкл" if s.get("stickers_enabled") else "❌ Выкл"
-    sticker_chance = get_sticker_chance_name(float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE)))
-    prof = "✅ Вкл" if s.get("allow_profanity") else "❌ Выкл"
-    morning = "✅ Вкл" if s.get("morning_enabled") else "❌ Выкл"
-    auto_summary = "✅ Вкл" if s.get("summary_schedule_enabled") else "❌ Выкл"
-    summary_int = s.get("summary_interval_hours", 6)
-
+    bot_replies = "вкл" if s.get("bot_replies_enabled", True) else "выкл"
+    playfulness = "вкл" if s.get("contextual_playfulness_enabled", True) else "выкл"
+    reactions = "вкл" if s.get("context_reactions", True) else "выкл"
+    stickers = "вкл" if s.get("stickers_enabled", True) else "выкл"
+    morning = "вкл" if s.get("morning_enabled", True) else "выкл"
+    summary = "вкл" if s.get("summary_schedule_enabled", False) else "выкл"
     text = (
-        "⚙️ <b>Настройки чата</b>\n\n"
-        f"📝 Длина ответов: <b>{length_name}</b>\n"
-        f"📊 Активность без обращения: <b>{activity_name}</b>\n"
-        f"🎯 Только по запросу: <b>{request_only}</b>\n"
-        f"🤖 Текстовые ответы: <b>{bot_replies}</b>\n"
-        f"✨ Контекстная игривость: <b>{playfulness}</b>\n"
-        f"⏳ Пауза авто-действий: <b>{auto_cooldown}</b>\n"
-        f"💤 Состояние: <b>{sleep}</b>\n"
-        f"💬 Реакции на сообщения: <b>{reactions}</b>\n"
-        f"🎭 Стикеры из чата: <b>{stickers}</b> / шанс <b>{sticker_chance}</b>\n"
-        f"🤬 Мат: <b>{prof}</b>\n"
-        f"🌅 Утреннее AI-приветствие: <b>{morning}</b>\n"
-        f"📝 Авто-summary: <b>{auto_summary}</b> каждые {summary_int} ч"
+        "⚙️ <b>Настройки Оптимиста</b>\n\n"
+        f"💬 Общение: <b>{length_name}</b>, активность <b>{activity_name}</b>, текст <b>{bot_replies}</b>\n"
+        f"🎭 Стиль: игривость <b>{playfulness}</b>\n"
+        f"✨ Реакции и стикеры: <b>{reactions}/{stickers}</b>\n"
+        f"🕒 Автофункции: утро <b>{morning}</b>, summary <b>{summary}</b>\n\n"
+        "Выберите раздел. Каждая настройка действует отдельно для этой группы или личного чата."
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length")],
-        [InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
-        [InlineKeyboardButton(text=f"🎯 Только по запросу: {request_only}", callback_data="toggle_request_only")],
-        [InlineKeyboardButton(text=f"🤖 Текстовые ответы: {bot_replies}", callback_data="toggle_bot_replies")],
-        [InlineKeyboardButton(text=f"✨ Контекстная игривость: {playfulness}", callback_data="toggle_contextual_playfulness")],
-        [InlineKeyboardButton(text=f"⏳ Пауза авто-действий: {auto_cooldown}", callback_data="auto_cooldown_menu")],
-        [InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
-        [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions")],
-        [InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
-        [InlineKeyboardButton(text=f"🎲 Шанс стикера: {sticker_chance}", callback_data="sticker_chance_menu")],
-        [InlineKeyboardButton(text=f"🤬 Мат: {prof}", callback_data="toggle_profanity")],
-        [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning")],
-        [InlineKeyboardButton(text=f"📝 Авто-summary: {auto_summary}", callback_data="toggle_summary_schedule")],
-        [InlineKeyboardButton(text=f"⏱ Интервал summary: {summary_int}ч", callback_data="summary_interval_menu")],
-        [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+        [
+            InlineKeyboardButton(text="💬 Общение", callback_data="settings_section_communication"),
+            InlineKeyboardButton(text="🎭 Стиль", callback_data="settings_section_style"),
+        ],
+        [
+            InlineKeyboardButton(text="✨ Реакции и стикеры", callback_data="settings_section_reactions"),
+            InlineKeyboardButton(text="🕒 Автофункции", callback_data="settings_section_automation"),
+        ],
+        [
+            InlineKeyboardButton(text="🔙 В меню", callback_data="back_to_menu"),
+            InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu"),
+        ],
     ])
     return text, kb
 
+
+def settings_section_keyboard(chat_id: int, section: str) -> Tuple[str, InlineKeyboardMarkup]:
+    s = chat_settings[str(chat_id)]
+    on_off = lambda value: "✅ Вкл" if value else "❌ Выкл"
+    if section == "communication":
+        length_name = RESPONSE_LENGTHS.get(s.get("response_length"), RESPONSE_LENGTHS["medium"])["name"]
+        activity_name = get_activity_name(float(s.get("activity_level", 0.1)))
+        request_only = on_off(bool(s.get("request_only", False)))
+        bot_replies = on_off(bool(s.get("bot_replies_enabled", True)))
+        sleep = "😴 Спит" if s.get("sleep_mode") else "✅ Бодрствует"
+        cooldown = get_auto_action_cooldown_name(s.get("auto_action_cooldown_seconds", 30))
+        text = (
+            "💬 <b>Общение</b>\n\n"
+            f"Длина ответа: <b>{length_name}</b>\n"
+            f"Активность без обращения: <b>{activity_name}</b>\n"
+            f"Только по запросу: <b>{request_only}</b>\n"
+            f"Текстовые ответы: <b>{bot_replies}</b>\n"
+            f"Пауза авто-действий: <b>{cooldown}</b>\n"
+            f"Состояние: <b>{sleep}</b>\n\n"
+            "0% активности полностью отключает самовольные текстовые реплики. При ненулевой активности "
+            "Оптимист сам оценивает, есть ли что добавить; лимиты защищают чат от лишней болтовни."
+        )
+        rows = [
+            [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length")],
+            [InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
+            [
+                InlineKeyboardButton(text=f"🎯 Только по запросу: {request_only}", callback_data="toggle_request_only"),
+                InlineKeyboardButton(text=f"🤖 Текст: {bot_replies}", callback_data="toggle_bot_replies"),
+            ],
+            [InlineKeyboardButton(text=f"⏳ Пауза: {cooldown}", callback_data="auto_cooldown_menu")],
+            [InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
+        ]
+    elif section == "style":
+        playfulness = on_off(bool(s.get("contextual_playfulness_enabled", True)))
+        profanity = on_off(bool(s.get("allow_profanity", False)))
+        text = (
+            "🎭 <b>Стиль и характер</b>\n\n"
+            f"Контекстная игривость: <b>{playfulness}</b>\n"
+            f"Ненормативная лексика: <b>{profanity}</b>\n\n"
+            "Игривость не означает флирт по расписанию. Оптимист сам подбирает тон по контексту "
+            "и не кокетничает в серьёзных разговорах. Мат разрешён только при включённой настройке."
+        )
+        rows = [
+            [InlineKeyboardButton(text=f"✨ Контекстная игривость: {playfulness}", callback_data="toggle_contextual_playfulness")],
+            [InlineKeyboardButton(text=f"🤬 Мат: {profanity}", callback_data="toggle_profanity")],
+        ]
+    elif section == "reactions":
+        reactions = on_off(bool(s.get("context_reactions", True)))
+        stickers = on_off(bool(s.get("stickers_enabled", True)))
+        chance = get_sticker_chance_name(float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE)))
+        text = (
+            "✨ <b>Реакции и стикеры</b>\n\n"
+            f"Реакции на сообщения: <b>{reactions}</b>\n"
+            f"Стикеры из чата: <b>{stickers}</b>\n"
+            f"Шанс стикера: <b>{chance}</b>\n\n"
+            "Оптимист запоминает стикеры, которые отправляют участники, и может выбрать подходящий по ситуации. "
+            "Реакции и стикеры ограничены общей паузой и лимитом действий."
+        )
+        rows = [
+            [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions")],
+            [InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
+            [InlineKeyboardButton(text=f"🎲 Шанс стикера: {chance}", callback_data="sticker_chance_menu")],
+        ]
+    elif section == "automation":
+        morning = on_off(bool(s.get("morning_enabled", True)))
+        summary = on_off(bool(s.get("summary_schedule_enabled", False)))
+        interval = int(s.get("summary_interval_hours", 6))
+        text = (
+            "🕒 <b>Автоматические функции</b>\n\n"
+            f"AI-приветствие утром: <b>{morning}</b>\n"
+            f"Автоматическое summary: <b>{summary}</b>\n"
+            f"Интервал summary: <b>{interval} ч.</b>\n\n"
+            "Утреннее сообщение создаётся по контексту группы. Плановая сводка отправляется только при наличии "
+            "достаточного количества сообщений."
+        )
+        rows = [
+            [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning")],
+            [InlineKeyboardButton(text=f"📝 Авто-summary: {summary}", callback_data="toggle_summary_schedule")],
+            [InlineKeyboardButton(text=f"⏱ Интервал: {interval} ч.", callback_data="summary_interval_menu")],
+        ]
+    else:
+        return settings_keyboard(chat_id)
+    rows.append([InlineKeyboardButton(text="🔙 К настройкам", callback_data="settings")])
+    return text, InlineKeyboardMarkup(inline_keyboard=rows)
 
 def activity_keyboard() -> InlineKeyboardMarkup:
     rows = []
@@ -1324,7 +1399,7 @@ def activity_keyboard() -> InlineKeyboardMarkup:
             row = []
     if row:
         rows.append(row)
-    rows.append([InlineKeyboardButton(text="🔙 Настройки", callback_data="settings")])
+    rows.append([InlineKeyboardButton(text="🔙 Общение", callback_data="settings_section_communication")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -1333,7 +1408,7 @@ def sticker_chance_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="0%", callback_data="set_sticker_chance_0"), InlineKeyboardButton(text="1%", callback_data="set_sticker_chance_1")],
         [InlineKeyboardButton(text="3%", callback_data="set_sticker_chance_3"), InlineKeyboardButton(text="5%", callback_data="set_sticker_chance_5")],
         [InlineKeyboardButton(text="10%", callback_data="set_sticker_chance_10")],
-        [InlineKeyboardButton(text="🔙 Настройки", callback_data="settings")],
+        [InlineKeyboardButton(text="🔙 Реакции и стикеры", callback_data="settings_section_reactions")],
     ])
 
 
@@ -1349,7 +1424,7 @@ def summary_interval_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="1ч", callback_data="set_summary_interval_1"), InlineKeyboardButton(text="3ч", callback_data="set_summary_interval_3")],
         [InlineKeyboardButton(text="6ч", callback_data="set_summary_interval_6"), InlineKeyboardButton(text="24ч", callback_data="set_summary_interval_24")],
-        [InlineKeyboardButton(text="🔙 Настройки", callback_data="settings")],
+        [InlineKeyboardButton(text="🔙 Автофункции", callback_data="settings_section_automation")],
     ])
 
 HELP_TEXT = (
@@ -1383,11 +1458,11 @@ HELP_TEXT = (
 
 @router.message(Command("start"))
 async def cmd_start(message: types.Message):
-    await temporary_menu(message, START_TEXT, main_menu_keyboard())
+    await temporary_menu(message, START_TEXT, main_menu_keyboard(message.chat.type))
 
 @router.message(Command("menu"))
 async def cmd_menu(message: types.Message):
-    await temporary_menu(message, "🎭 <b>Меню Оптимиста</b>", main_menu_keyboard())
+    await temporary_menu(message, "🎭 <b>Меню Оптимиста</b>", main_menu_keyboard(message.chat.type))
 
 @router.callback_query(F.data == "close_menu")
 async def close_menu(call: CallbackQuery):
@@ -1419,13 +1494,31 @@ async def change_mood(call: CallbackQuery):
     if MENU_DELETE_SECONDS > 0:
         asyncio.create_task(delete_message_later(call.message.chat.id, call.message.message_id, MENU_DELETE_SECONDS))
 
+async def _render_settings_section(call: CallbackQuery, section: str = "home") -> None:
+    if section == "home":
+        text, kb = settings_keyboard(call.message.chat.id)
+    else:
+        text, kb = settings_section_keyboard(call.message.chat.id, section)
+    await call.message.edit_text(text, reply_markup=kb)
+    await call.answer()
+
+
+@router.callback_query(F.data.startswith("settings_section_"))
+async def show_settings_section(call: CallbackQuery):
+    if not await require_admin_callback(call):
+        return
+    section = call.data.removeprefix("settings_section_")
+    if section not in {"communication", "style", "reactions", "automation"}:
+        await call.answer("Неизвестный раздел", show_alert=True)
+        return
+    await _render_settings_section(call, section)
+
+
 @router.callback_query(F.data == "settings")
 async def show_settings(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    text, kb = settings_keyboard(call.message.chat.id)
-    await call.message.edit_text(text, reply_markup=kb)
-    await call.answer()
+    await _render_settings_section(call, "home")
 
 @router.callback_query(F.data == "activity_menu")
 async def show_activity_menu(call: CallbackQuery):
@@ -1444,7 +1537,7 @@ async def set_activity(call: CallbackQuery):
         return
     chat_settings[str(call.message.chat.id)]["activity_level"] = ACTIVITY_LEVELS[key]["value"]
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "communication")
 
 @router.callback_query(F.data == "toggle_length")
 async def toggle_length(call: CallbackQuery):
@@ -1455,7 +1548,7 @@ async def toggle_length(call: CallbackQuery):
     current = lengths.index(chat_settings[cid].get("response_length", "medium"))
     chat_settings[cid]["response_length"] = lengths[(current + 1) % len(lengths)]
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "communication")
 
 @router.callback_query(F.data == "toggle_request_only")
 async def toggle_request_only(call: CallbackQuery):
@@ -1464,7 +1557,7 @@ async def toggle_request_only(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["request_only"] = not s.get("request_only", False)
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "communication")
 
 @router.callback_query(F.data == "toggle_bot_replies")
 async def toggle_bot_replies(call: CallbackQuery):
@@ -1473,7 +1566,7 @@ async def toggle_bot_replies(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["bot_replies_enabled"] = not s.get("bot_replies_enabled", True)
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "communication")
 
 
 @router.callback_query(F.data == "toggle_contextual_playfulness")
@@ -1483,7 +1576,7 @@ async def toggle_contextual_playfulness(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["contextual_playfulness_enabled"] = not s.get("contextual_playfulness_enabled", True)
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "style")
 
 
 @router.callback_query(F.data == "auto_cooldown_menu")
@@ -1493,8 +1586,10 @@ async def auto_cooldown_menu(call: CallbackQuery):
     await call.message.edit_text(
         "⏳ <b>Пауза между автоматическими действиями</b>\n\n"
         "Реакции, стикеры и самовольные текстовые ответы используют общий интервал. "
-        "Дополнительно действует общий предел 8 действий за 10 минут и не более 2 "
-        "автоматических текстовых ответов за 10 минут. Прямые обращения не задерживаются.",
+        f"Дополнительно действует предел {max(1, int(os.getenv('OPTIMIST_AUTO_ACTION_MAX_PER_WINDOW', '8')))} действий "
+        f"и до {max(1, int(os.getenv('OPTIMIST_AUTO_TEXT_REPLY_MAX_PER_WINDOW', '3')))} самовольных текстовых ответов "
+        f"за {max(60, int(os.getenv('OPTIMIST_AUTO_ACTION_WINDOW_SECONDS', '600'))) // 60} минут. "
+        "Прямые обращения не задерживаются.",
         reply_markup=auto_action_cooldown_keyboard(),
     )
     await call.answer()
@@ -1514,7 +1609,7 @@ async def set_auto_cooldown(call: CallbackQuery):
         return
     chat_settings[str(call.message.chat.id)]["auto_action_cooldown_seconds"] = seconds
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "communication")
 
 
 @router.callback_query(F.data == "toggle_sleep")
@@ -1524,7 +1619,7 @@ async def toggle_sleep(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["sleep_mode"] = not s.get("sleep_mode", False)
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "communication")
 
 @router.callback_query(F.data == "toggle_reactions")
 async def toggle_reactions(call: CallbackQuery):
@@ -1533,7 +1628,7 @@ async def toggle_reactions(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["context_reactions"] = not s.get("context_reactions", True)
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "reactions")
 
 @router.callback_query(F.data == "toggle_stickers")
 async def toggle_stickers(call: CallbackQuery):
@@ -1542,7 +1637,7 @@ async def toggle_stickers(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["stickers_enabled"] = not s.get("stickers_enabled", True)
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "reactions")
 
 @router.callback_query(F.data == "sticker_chance_menu")
 async def show_sticker_chance_menu(call: CallbackQuery):
@@ -1568,7 +1663,7 @@ async def set_sticker_chance(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["sticker_chance"] = STICKER_CHANCES[key]["value"]
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "reactions")
 
 
 @router.callback_query(F.data == "toggle_profanity")
@@ -1578,7 +1673,7 @@ async def toggle_profanity(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["allow_profanity"] = not s.get("allow_profanity", False)
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "style")
 
 @router.callback_query(F.data == "toggle_morning")
 async def toggle_morning(call: CallbackQuery):
@@ -1587,7 +1682,7 @@ async def toggle_morning(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["morning_enabled"] = not s.get("morning_enabled", True)
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "automation")
 
 @router.callback_query(F.data == "toggle_summary_schedule")
 async def toggle_summary_schedule(call: CallbackQuery):
@@ -1597,7 +1692,7 @@ async def toggle_summary_schedule(call: CallbackQuery):
     s["summary_schedule_enabled"] = not s.get("summary_schedule_enabled", False)
     s["last_summary_sent_ts"] = datetime.datetime.now().timestamp()
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "automation")
 
 @router.callback_query(F.data == "summary_interval_menu")
 async def summary_interval_menu(call: CallbackQuery):
@@ -1610,14 +1705,21 @@ async def summary_interval_menu(call: CallbackQuery):
 async def set_summary_interval(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    hours = int(call.data.replace("set_summary_interval_", ""))
+    try:
+        hours = int(call.data.replace("set_summary_interval_", ""))
+    except (TypeError, ValueError):
+        await call.answer("Некорректный интервал", show_alert=True)
+        return
+    if hours not in {1, 3, 6, 24}:
+        await call.answer("Неизвестный интервал", show_alert=True)
+        return
     chat_settings[str(call.message.chat.id)]["summary_interval_hours"] = hours
     save_settings()
-    await show_settings(call)
+    await _render_settings_section(call, "automation")
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(call: CallbackQuery):
-    await call.message.edit_text("🎭 <b>Меню Оптимиста</b>", reply_markup=main_menu_keyboard())
+    await call.message.edit_text("🎭 <b>Меню Оптимиста</b>", reply_markup=main_menu_keyboard(call.message.chat.type))
     await call.answer()
 
 @router.callback_query(F.data == "summary_menu")
@@ -2129,7 +2231,11 @@ async def main_handler(message: types.Message):
                 "sticker", cooldown_seconds=cooldown_seconds,
             ):
                 return
-            await send_context_sticker(message, kind)
+            sent = await send_context_sticker(message, kind)
+            group_memory.settle_automatic_action(
+                app, chat_id, message.message_thread_id, message.message_id,
+                "sticker", succeeded=bool(sent),
+            )
             return
 
         if s.get("context_reactions", True) and random() < activity:
@@ -2138,7 +2244,11 @@ async def main_handler(message: types.Message):
                 "reaction", cooldown_seconds=cooldown_seconds,
             ):
                 return
-            await set_context_reaction(message, kind)
+            reacted = await set_context_reaction(message, kind)
+            group_memory.settle_automatic_action(
+                app, chat_id, message.message_thread_id, message.message_id,
+                "reaction", succeeded=bool(reacted),
+            )
             return
 
         # Short human-to-human exchanges are filtered; substantive discussion can be joined.

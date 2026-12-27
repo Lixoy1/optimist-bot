@@ -1,0 +1,127 @@
+# Optimist VPS migration runbook
+
+This is a preparation guide, not a deployment. Do not start a second bot process with the same Telegram token while the old instance is still polling.
+
+## 1. Host layout
+
+Use a dedicated Linux account and keep application code separate from mutable state:
+
+- application: \`/opt/optimist/app\`
+- virtual environment: \`/opt/optimist/venv\`
+- secrets: \`/opt/optimist/app/.env\`
+- persistent data: \`/opt/optimist/data\`
+- backups: \`/opt/optimist/data/backups\`
+
+Create the directories with owner \`optimist\` and restrictive permissions. The data directory must be writable by the service account. Optimist now fails startup when the configured data directory is unavailable; it will not silently switch to the current working directory.
+
+## 2. Python environment
+
+Use Python 3.12, which is pinned in \`.python-version\` and used by CI. Install the project-specific dependency set, not the repository-wide legacy \`requirements.txt\`:
+
+\`\`\`bash
+cd /opt/optimist/app
+python3.12 -m venv /opt/optimist/venv
+/opt/optimist/venv/bin/python -m pip install --upgrade pip
+/opt/optimist/venv/bin/pip install -r requirements-optimist-v3.txt
+\`\`\`
+
+The Optimist v3 dependency file pins aiogram separately from the legacy project requirements. Keep this explicit during migration.
+
+## 3. Environment file
+
+Start from the reviewed template:
+
+\`\`\`bash
+cd /opt/optimist/app
+cp .env.example .env
+nano .env
+chmod 600 .env
+\`\`\`
+
+Set at least:
+
+- \`TG_TOKEN\`
+- \`OPTIMIST_DEEPSEEK_API_KEY\` or \`GROQ_API_KEY\` (both are recommended for failover)
+- \`DATA_DIR=/opt/optimist/data\`
+- \`PORT=8000\`
+- \`OPTIMIST_REQUIRE_SQLITE=1\`
+
+Optional image and fallback providers can remain blank. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real \`.env\` in the repository.
+
+## 4. Preflight before switching traffic
+
+Run these checks from the application directory:
+
+\`\`\`bash
+/opt/optimist/venv/bin/python -m compileall -q optimist_v3
+/opt/optimist/venv/bin/python -m py_compile optimist_entrypoint.py optimist_bot_complete_final.py
+/opt/optimist/venv/bin/python -m pytest -q
+\`\`\`
+
+The hosted CI currently runs the targeted Optimist v3 compatibility suite. Before a live move, the complete test suite should also be run in the target environment.
+
+Check that the Telegram token belongs to the intended bot, the AI keys are valid, the service account can write to \`DATA_DIR\`, and the health endpoint can bind to \`PORT\`. Only one process should poll updates for the token.
+
+## 5. Transfer state safely
+
+The durable state is SQLite; the JSON file is a compatibility mirror. Preserve both during handover:
+
+- \`optimist_v3.sqlite3\`
+- \`bot_settings_complete_final.json\`
+- the latest verified SQLite backup from \`backups/\`
+
+For a consistent snapshot, stop the old polling process cleanly before copying the live files, or use SQLite's online backup API while the process is running. Do not copy only the main SQLite file while writes are active and assume the WAL sidecar is irrelevant. Keep an untouched source backup until the new instance has passed its smoke checks.
+
+Copy the snapshot into \`/opt/optimist/data\` and preserve ownership and restrictive permissions. On first startup, Optimist reads SQLite as the source of truth and refreshes the JSON mirror from it.
+
+## 6. systemd service example
+
+Create \`/etc/systemd/system/optimist.service\`:
+
+\`\`\`ini
+[Unit]
+Description=Optimist Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=optimist
+Group=optimist
+WorkingDirectory=/opt/optimist/app
+EnvironmentFile=/opt/optimist/app/.env
+ExecStart=/opt/optimist/venv/bin/python /opt/optimist/app/optimist_entrypoint.py
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+\`\`\`
+
+After reviewing the unit and file permissions:
+
+\`\`\`bash
+sudo systemctl daemon-reload
+sudo systemctl enable optimist
+# Start only after the old polling process has been stopped.
+sudo systemctl start optimist
+sudo systemctl status optimist
+journalctl -u optimist -n 100 --no-pager
+\`\`\`
+
+## 7. Smoke checks and rollback
+
+After startup:
+
+1. Verify the service stays active and \`/healthz\` returns the health JSON on the configured port.
+2. Check startup logs for a successful SQLite initialization/restore and a working AI inference provider.
+3. In a private chat, verify \`/menu\`, settings, direct replies, image requests, and \`/status\`.
+4. In a test group, verify menu sections, per-group isolation, reactions, stickers, replies to bot messages, welcome opt-in, rules and moderation permissions.
+5. Verify the first scheduled tasks only after checking timezone and chat-level switches.
+
+Rollback: stop the new service, restore the untouched data snapshot if any migration altered it, then start the old instance. Never run both polling processes for the same token.
+
+The repository's Railway deploy workflow targets \`main\` and the Railway production service. This runbook does not invoke it, modify \`main\`, or deploy anything.

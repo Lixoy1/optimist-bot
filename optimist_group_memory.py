@@ -211,6 +211,21 @@ def release_automatic_action(
     return gate.release(chat_id, thread_id, message_id, action_type)
 
 
+def settle_automatic_action(
+    app: Any,
+    chat_id: int,
+    thread_id: Optional[int],
+    message_id: Optional[int],
+    action_type: str,
+    *,
+    succeeded: bool,
+) -> bool:
+    """Keep successful actions charged and refund failed/no-op side effects."""
+    if succeeded:
+        return False
+    return release_automatic_action(app, chat_id, thread_id, message_id, action_type)
+
+
 def is_reply_to_optimist(from_user: Any, bot_id: Optional[int], bot_username: Optional[str]) -> bool:
     """Identify a reply to the bot by stable Telegram ID, with username fallback."""
     if from_user is None:

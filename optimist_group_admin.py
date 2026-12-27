@@ -272,7 +272,7 @@ async def group_admin_callback(call: CallbackQuery):
     if action in {"open", "back_menu"}:
         if action == "back_menu":
             from optimist_bot_complete_final import main_menu_keyboard
-            await _edit(call, "🎭 <b>Меню Оптимиста</b>", main_menu_keyboard())
+            await _edit(call, "🎭 <b>Меню Оптимиста</b>", main_menu_keyboard(call.message.chat.type))
         else:
             await _edit(call, _panel_text(chat_id), _panel_keyboard())
         return
@@ -557,6 +557,21 @@ def _mute_permissions(value: bool) -> ChatPermissions:
     )
 
 
+async def _restore_default_permissions(chat_id: int, user_id: int) -> bool:
+    """Restore the group's configured default permissions, never a broader set."""
+    chat = await app.bot.get_chat(chat_id)
+    permissions = getattr(chat, "permissions", None)
+    if permissions is None:
+        return False
+    await app.bot.restrict_chat_member(
+        chat_id,
+        user_id,
+        permissions=permissions,
+        use_independent_chat_permissions=True,
+    )
+    return True
+
+
 @group_admin_router.message(_has_pending_moderation_reply)
 async def consume_moderation_reply(message: types.Message):
     if not await _is_admin_message(message):
@@ -608,13 +623,13 @@ async def consume_moderation_reply(message: types.Message):
                 await app.bot.ban_chat_member(message.chat.id, target.id)
                 reply = f"⛔ {_mention_user(target)} заблокирован."
             elif action == "unmute":
-                await app.bot.restrict_chat_member(
-                    message.chat.id,
-                    target.id,
-                    permissions=_mute_permissions(True),
-                    use_independent_chat_permissions=True,
-                )
-                reply = f"🔊 Ограничения для {_mention_user(target)} сняты."
+                restored = await _restore_default_permissions(message.chat.id, target.id)
+                if not restored:
+                    await message.reply(
+                        "Не удалось получить стандартные разрешения группы. Мут не снят, чтобы случайно не выдать лишние права."
+                    )
+                    return
+                reply = f"🔊 Стандартные ограничения группы восстановлены для {_mention_user(target)}."
             else:
                 duration = int(state.get("duration") or 3600)
                 until_date = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=duration)

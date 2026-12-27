@@ -96,6 +96,22 @@ def test_automatic_action_gate_releases_capacity_after_window_expires():
     assert gate.reserve(-100, None, 3, "reaction", cooldown_seconds=0, now=61.1)
 
 
+def test_failed_automatic_side_effect_refunds_shared_action_budget_and_cooldown():
+    gate = gm.AutomaticActionGate(window_seconds=100, max_actions=1, max_text_replies=1)
+    app = SimpleNamespace(_optimist_auto_action_gate=gate)
+    assert gm.reserve_automatic_action(app, -100, 3, 10, "sticker", cooldown_seconds=30, now=1.0)
+    assert gm.settle_automatic_action(app, -100, 3, 10, "sticker", succeeded=False)
+    assert gm.reserve_automatic_action(app, -100, 3, 11, "reaction", cooldown_seconds=30, now=2.0)
+
+
+def test_successful_automatic_side_effect_keeps_its_reservation():
+    gate = gm.AutomaticActionGate(window_seconds=100, max_actions=1, max_text_replies=1)
+    app = SimpleNamespace(_optimist_auto_action_gate=gate)
+    assert gm.reserve_automatic_action(app, -100, 3, 10, "reaction", cooldown_seconds=30, now=1.0)
+    assert not gm.settle_automatic_action(app, -100, 3, 10, "reaction", succeeded=True)
+    assert not gm.reserve_automatic_action(app, -100, 3, 11, "sticker", cooldown_seconds=30, now=2.0)
+
+
 def test_automatic_action_reservation_is_attached_to_bot_instance():
     app = SimpleNamespace()
     assert gm.reserve_automatic_action(app, -100, 3, 10, "reaction", cooldown_seconds=0, now=1.0)

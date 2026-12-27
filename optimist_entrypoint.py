@@ -44,9 +44,16 @@ DATA_FILE_NAME = os.getenv("DATA_FILE_NAME", "bot_settings_complete_final.json")
 
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
+    if not os.access(DATA_DIR, os.W_OK | os.X_OK):
+        raise PermissionError(f"DATA_DIR is not writable: {DATA_DIR}")
 except OSError as exc:
-    app.logger.warning("Persistent DATA_DIR %s unavailable: %s; using current directory", DATA_DIR, exc)
-    DATA_DIR = "."
+    raise RuntimeError(
+        f"Persistent DATA_DIR is unavailable ({DATA_DIR}). Set DATA_DIR to a writable persistent directory."
+    ) from exc
+try:
+    os.chmod(DATA_DIR, 0o700)
+except OSError as exc:
+    app.logger.warning("Could not restrict DATA_DIR permissions: %s", type(exc).__name__)
 
 # The original module only loads settings during on_startup(), so replacing the
 # path here safely redirects all existing load/save calls without rewriting it.
@@ -316,6 +323,12 @@ async def main():
     global optimist_v3_runtime
     # Install persistence before app.on_startup() calls load_settings().
     state_repository = install_state_storage(app, DATA_DIR)
+    require_sqlite = os.getenv("OPTIMIST_REQUIRE_SQLITE", "1").strip().lower() not in {"0", "false", "no", "off"}
+    if state_repository is None and require_sqlite:
+        raise RuntimeError(
+            "Optimist SQLite storage is unavailable. Fix DATA_DIR / database permissions or set "
+            "OPTIMIST_REQUIRE_SQLITE=0 only for an intentional temporary JSON-only run."
+        )
     # Install after imports and before startup readiness checks.
     optimist_v3_runtime = install_v3(app, group_memory)
 
