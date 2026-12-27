@@ -22,10 +22,11 @@ sudo install -d -o root -g optimist -m 0750 /opt/optimist
 sudo install -d -o optimist -g optimist -m 0700 /opt/optimist/data/backups
 ```
 
-Clone the audited feature branch, not `main`:
+Clone the audited feature branch, not `main`. The app release is pinned to commit `24449a529e0f609a2a5cd2884e13eebbbef86647` (CI run 228, 120 tests passed):
 
 ```bash
 sudo git clone --single-branch --branch feature/optimist-v3-conversation-edges https://github.com/Lixoy1/optimist-bot.git /opt/optimist/app
+sudo git -C /opt/optimist/app checkout --detach 24449a529e0f609a2a5cd2884e13eebbbef86647
 sudo chown -R root:optimist /opt/optimist/app
 sudo chmod -R g+rX /opt/optimist/app
 sudo chmod -R o-rwx /opt/optimist/app
