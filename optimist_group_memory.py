@@ -279,6 +279,22 @@ def group_context_mode(text: str, current_item: Optional[Dict[str, Any]] = None)
 
 
 
+
+def is_automatic_text_candidate(
+    text: str,
+    *,
+    replying_to_another_participant: bool = False,
+) -> bool:
+    """Avoid unsolicited text that would interrupt a direct human-to-human exchange."""
+    if replying_to_another_participant:
+        return False
+    value = (text or "").strip()
+    if not value or value.startswith("/"):
+        return False
+    meaningful_chars = sum(1 for char in value if char.isalnum())
+    return meaningful_chars >= 4
+
+
 def contextual_playfulness_instruction(enabled: bool = True) -> str:
     """A single policy switch; the model still decides from the live context."""
     if enabled:
