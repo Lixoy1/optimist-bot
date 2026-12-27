@@ -98,6 +98,10 @@ def _panel_keyboard() -> InlineKeyboardMarkup:
             InlineKeyboardButton(text="🛡 Модерация", callback_data="group_admin_moderation"),
             InlineKeyboardButton(text="👥 Администраторы", callback_data="group_admin_admins"),
         ],
+        [
+            InlineKeyboardButton(text="📊 Состояние", callback_data="optimist_status"),
+            InlineKeyboardButton(text="🧪 Проверить AI", callback_data="optimist_diagnose"),
+        ],
         [InlineKeyboardButton(text="📣 Позвать администраторов", callback_data="group_admin_call")],
         [InlineKeyboardButton(text="🔙 В главное меню", callback_data="group_admin_back_menu")],
     ])
@@ -213,7 +217,7 @@ def _panel_text(chat_id: int) -> str:
         "🛡 <b>Управление группой</b>\n\n"
         f"👋 Приветствие новых участников: <b>{welcome}</b>\n"
         f"📜 Правила: <b>{rules}</b>\n\n"
-        "Выберите нужный раздел. Все настройки и действия собраны здесь."
+        "Выберите нужный раздел. Настройки группы, состояние бота и проверка AI собраны здесь."
     )
 
 
