@@ -58,6 +58,7 @@ except OSError as exc:
 # The original module only loads settings during on_startup(), so replacing the
 # path here safely redirects all existing load/save calls without rewriting it.
 app.SETTINGS_FILE = os.path.join(DATA_DIR, DATA_FILE_NAME)
+app.SERVICE_READY = False
 
 # Runtime-only patches keep the large original file unchanged and easy to roll back.
 ai_runtime.install(app)
@@ -212,10 +213,19 @@ async def cmd_diagnose(message: types.Message):
         await message.reply(final_text)
 
 
-def _recent_messages(chat_id: int, hours: int):
+def _recent_messages(
+    chat_id: int,
+    hours: int,
+    *,
+    thread_id: int | None = None,
+):
     cutoff = time.time() - hours * 3600
     messages = app.chat_stats[str(chat_id)].get("messages", [])
-    return [m for m in messages if float(m.get("ts", 0)) >= cutoff]
+    return [
+        item for item in messages
+        if float(item.get("ts", 0)) >= cutoff
+        and item.get("thread_id") == thread_id
+    ]
 
 
 def _fallback_missed(messages, hours: int) -> str:
@@ -247,7 +257,9 @@ async def cmd_missed(message: types.Message):
             return
     hours = max(1, min(hours, 168))
 
-    messages = _recent_messages(message.chat.id, hours)
+    messages = _recent_messages(
+        message.chat.id, hours, thread_id=message.message_thread_id
+    )
     if len(messages) < 3:
         await message.reply(_fallback_missed(messages, hours))
         return
@@ -342,6 +354,7 @@ async def main():
     backup_task = None
     try:
         await production_startup()
+        app.SERVICE_READY = True
 
         # Take a consistent first backup after loading/migrating legacy state,
         # then keep one daily snapshot without blocking Telegram updates.
@@ -360,8 +373,9 @@ async def main():
             app.logger.warning("SQLite unavailable; Optimist is using legacy JSON storage only")
 
         threading.Thread(target=app.start_http_server, daemon=True).start()
-        await app.dp.start_polling(app.bot, drop_pending_updates=True)
+        await app.dp.start_polling(app.bot, drop_pending_updates=False)
     finally:
+        app.SERVICE_READY = False
         if backup_task is not None:
             backup_task.cancel()
             await asyncio.gather(backup_task, return_exceptions=True)
