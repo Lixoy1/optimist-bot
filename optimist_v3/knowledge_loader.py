@@ -37,9 +37,60 @@ def load_persona_knowledge(persona_id: str) -> str:
             if isinstance(item, dict):
                 title = str(item.get("title") or "").strip()
                 url = str(item.get("url") or "").strip()
+                note = str(item.get("note") or "").strip()
                 if title and url.startswith("https://"):
-                    source_lines.append(f"- {title}: {url}")
+                    suffix = f" — {note}" if note else ""
+                    source_lines.append(f"- {title}: {url}{suffix}")
+
     result = ["КУРИРОВАННЫЕ СПРАВОЧНЫЕ ЗНАНИЯ ДЛЯ ЛИЧНОСТИ:", context.strip()]
+
+    # Structured ruleset variants and dataset provenance are part of the actual
+    # prompt context too; keeping them only in JSON metadata would make the model
+    # unaware of exact role tables, license caveats and per-platform differences.
+    variants = payload.get("variants", [])
+    variant_lines = []
+    if isinstance(variants, list):
+        for variant in variants:
+            if not isinstance(variant, dict):
+                continue
+            variant_id = str(variant.get("id") or "").strip()
+            label = str(variant.get("label") or variant_id).strip()
+            notes = str(variant.get("notes") or "").strip()
+            observed = variant.get("observed_rules")
+            line = f"- {label} [{variant_id}]"
+            if notes:
+                line += f": {notes}"
+            if isinstance(observed, dict):
+                serialized = json.dumps(observed, ensure_ascii=False, sort_keys=True)
+                line += f"\n  Параметры: {serialized}"
+            variant_lines.append(line)
+    if variant_lines:
+        result.append("СТРУКТУРИРОВАННЫЕ ВАРИАНТЫ И ПРАВИЛА:\n" + "\n".join(variant_lines))
+
+    dataset_notes = payload.get("dataset_notes", [])
+    dataset_lines = []
+    if isinstance(dataset_notes, list):
+        for item in dataset_notes:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or "").strip()
+            if not name:
+                continue
+            license_name = str(item.get("license") or "license not stated").strip()
+            use = str(item.get("use") or "").strip()
+            url = str(item.get("url") or "").strip()
+            line = f"- {name} (license: {license_name})"
+            if use:
+                line += f": {use}"
+            if url.startswith("https://"):
+                line += f" Source: {url}"
+            dataset_lines.append(line)
+    if dataset_lines:
+        result.append("КОРПУСЫ И ОГРАНИЧЕНИЯ ИХ ИСПОЛЬЗОВАНИЯ:\n" + "\n".join(dataset_lines))
+
     if source_lines:
-        result.append("ИСТОЧНИКИ ДЛЯ СПРАВКИ (не заявляй, что проверял их в реальном времени):\n" + "\n".join(source_lines))
+        result.append(
+            "ИСТОЧНИКИ ДЛЯ СПРАВКИ (это curated references, не заявление о проверке в реальном времени):\n"
+            + "\n".join(source_lines)
+        )
     return "\n\n".join(result)
