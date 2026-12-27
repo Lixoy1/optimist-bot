@@ -70,6 +70,7 @@ def _rolling_history(
     *,
     thread_id: Optional[int] = None,
     current_message_id: Optional[int] = None,
+    reply_to_message_id: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     """Merge turns from one chat/topic only, including Optimist's own replies."""
     try:
@@ -104,7 +105,38 @@ def _rolling_history(
     ]
     combined = [*humans, *assistants]
     combined.sort(key=lambda item: float(item.get("ts", 0.0)))
+
+    # Pin a reply target even when it has fallen outside the rolling window.
+    target = _find_reply_target(app, chat_id, thread_id, reply_to_message_id)
+    if target is not None and not any(
+        str(item.get("message_id")) == str(reply_to_message_id)
+        for item in combined
+    ):
+        combined = [target, *combined[-(GROUP_CONTEXT_MAX_MESSAGES - 1):]]
+        combined.sort(key=lambda item: float(item.get("ts", 0.0)))
+
     return combined[-GROUP_CONTEXT_MAX_MESSAGES:]
+
+
+
+def _find_reply_target(
+    app,
+    chat_id: int,
+    thread_id: Optional[int],
+    reply_to_message_id: Optional[int],
+) -> Optional[Dict[str, Any]]:
+    """Find the exact replied-to message in this chat topic, including bot turns."""
+    if reply_to_message_id is None:
+        return None
+    stats = getattr(app, "chat_stats", {})
+    state = stats.get(str(chat_id), {}) if hasattr(stats, "get") else {}
+    stored_messages = state.get("messages", []) if isinstance(state, dict) else []
+    candidates = [*stored_messages, *_assistant_memory(app, chat_id)]
+    expected_id = str(reply_to_message_id)
+    for item in reversed(candidates):
+        if str(item.get("message_id")) == expected_id and item.get("thread_id") == thread_id:
+            return item
+    return None
 
 
 def build_group_context(messages: List[Dict[str, Any]], max_chars: int = GROUP_CONTEXT_MAX_CHARS) -> str:
@@ -288,6 +320,7 @@ async def legacy_get_llm_response(
     *,
     thread_id: Optional[int] = None,
     message_id: Optional[int] = None,
+    reply_to_message_id: Optional[int] = None,
 ) -> str:
     """Restore the original broad-context, low-micromanagement reply contract."""
     cid = str(chat_id)
@@ -319,13 +352,35 @@ async def legacy_get_llm_response(
             chat_id,
             thread_id=thread_id,
             current_message_id=message_id,
+            reply_to_message_id=reply_to_message_id,
         )
     )
     cleaned = app.clean_user_text_for_llm(user_text)
+    reply_guidance = ""
+    if reply_to_message_id is not None:
+        target = _find_reply_target(app, chat_id, thread_id, reply_to_message_id)
+        if target is None:
+            reply_guidance = (
+                f"\\n\\nТекущая реплика является ответом на сообщение "
+                f"#{reply_to_message_id}, но его текст недоступен. Не угадывай, "
+                "кому или чему адресована реплика."
+            )
+        else:
+            target_author = (
+                "Optimist Bot" if target.get("is_bot")
+                else (target.get("user") or target.get("username") or "участник")
+            )
+            target_text = (target.get("text") or "").replace("\\n", " ").strip()[:1200]
+            reply_guidance = (
+                f"\\n\\nТЕКУЩАЯ РЕПЛИКА — ПРЯМОЙ ОТВЕТ НА СООБЩЕНИЕ "
+                f"#{reply_to_message_id}. Автор исходного сообщения: {target_author}. "
+                f"Его текст: «{target_text}». Отвечай с учётом именно этой связи."
+            )
     system_prompt = (
-        f"{_legacy_system_prompt(app, mood_key, user_name, context)}\n"
-        f"{length['rule']}\n"
+        f"{_legacy_system_prompt(app, mood_key, user_name, context)}\\n"
+        f"{length['rule']}\\n"
         f"{prof_rule}"
+        f"{reply_guidance}"
     )
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
 
@@ -385,6 +440,7 @@ async def _record_assistant_turn(
         "user_id": getattr(app, "BOT_ID", None) or 0,
         "reply_to_user": user_name[:80],
         "reply_to_user_id": None,
+        "message_id": None,
         "reply_to_message_id": reply_to_message_id,
         "thread_id": thread_id,
         "is_bot": True,
@@ -395,6 +451,31 @@ async def _record_assistant_turn(
         await asyncio.to_thread(app.save_settings)
     except Exception as exc:
         app.logger.warning("assistant memory save failed: %s", exc)
+
+
+
+async def _bind_assistant_message_id(
+    app,
+    chat_id: int,
+    source_message_id: int,
+    assistant_message_id: int,
+    *,
+    thread_id: Optional[int] = None,
+) -> bool:
+    """Attach the Telegram ID returned by sendMessage to its stored assistant turn."""
+    for item in reversed(_assistant_memory(app, chat_id)):
+        if (
+            item.get("thread_id") == thread_id
+            and str(item.get("reply_to_message_id")) == str(source_message_id)
+            and item.get("message_id") is None
+        ):
+            item["message_id"] = assistant_message_id
+            try:
+                await asyncio.to_thread(app.save_settings)
+            except Exception as exc:
+                app.logger.warning("assistant message id save failed: %s", exc)
+            return True
+    return False
 
 
 async def probe_groq_inference(app) -> Dict[str, Dict[str, Any]]:
@@ -482,6 +563,7 @@ def install(app, hotfixes) -> None:
         *,
         thread_id: Optional[int] = None,
         message_id: Optional[int] = None,
+        reply_to_message_id: Optional[int] = None,
     ) -> str:
         response = await legacy_get_llm_response(
             app,
@@ -491,6 +573,7 @@ def install(app, hotfixes) -> None:
             user_name,
             thread_id=thread_id,
             message_id=message_id,
+            reply_to_message_id=reply_to_message_id,
         )
         await _record_assistant_turn(
             app,
@@ -507,6 +590,23 @@ def install(app, hotfixes) -> None:
         await verify_startup_readiness(app)
 
     app.get_llm_response = _legacy_brain
+
+    async def bind_assistant_message_id(
+        chat_id: int,
+        source_message_id: int,
+        assistant_message_id: int,
+        *,
+        thread_id: Optional[int] = None,
+    ) -> bool:
+        return await _bind_assistant_message_id(
+            app,
+            chat_id,
+            source_message_id,
+            assistant_message_id,
+            thread_id=thread_id,
+        )
+
+    app.bind_optimist_assistant_message_id = bind_assistant_message_id
     app.on_startup = _startup_with_ai_readiness
     app.logger.info(
         "🧠 Legacy brain installed: transcript=%s turns, dialogue=%s, fallback=%s, humor-temp=%.2f, Groq-ready=%s",
