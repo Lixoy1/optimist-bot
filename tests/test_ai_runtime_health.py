@@ -217,7 +217,8 @@ def test_gemini_catalog_health_probe_finds_model_ids_beyond_the_first_500_charac
         GEMINI_IMAGE_MODEL="gemini-image-tail",
     )
     result = asyncio.run(runtime.probe_apis(app))
-    assert result["Gemini"]["ok"] is True
+    assert result["Gemini Text"]["ok"] is True
+    assert result["Gemini Image"]["ok"] is True
 
 def test_catalog_health_probes_do_not_accept_empty_model_names(monkeypatch):
     class FakeResponse:
@@ -250,4 +251,42 @@ def test_catalog_health_probes_do_not_accept_empty_model_names(monkeypatch):
         GEMINI_IMAGE_MODEL="",
     )
     result = asyncio.run(runtime.probe_apis(app))
-    assert result["Gemini"]["ok"] is False
+    assert result["Gemini Text"]["ok"] is False
+    assert result["Gemini Image"]["ok"] is False
+
+
+
+def test_gemini_text_health_is_not_failed_by_missing_paid_image_model(monkeypatch):
+    class FakeResponse:
+        status = 200
+
+        async def text(self):
+            return '{"models":[{"name":"models/gemini-text-only"}]}'
+
+    class FakeRequest:
+        async def __aenter__(self):
+            return FakeResponse()
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        def get(self, url, **kwargs):
+            return FakeRequest()
+
+    monkeypatch.setattr(runtime.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
+    app = SimpleNamespace(
+        GEMINI_API_KEY="gemini-secret",
+        GEMINI_MODEL="gemini-text-only",
+        GEMINI_IMAGE_MODEL="gemini-image-not-included",
+    )
+    result = asyncio.run(runtime.probe_apis(app))
+
+    assert result["Gemini Text"]["ok"] is True
+    assert result["Gemini Image"]["ok"] is False
