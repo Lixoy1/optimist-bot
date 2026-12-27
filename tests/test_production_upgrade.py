@@ -560,7 +560,7 @@ def test_gemini_image_request_uses_stable_model_and_key_header(monkeypatch):
         status = 200
 
         async def text(self):
-            return '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"aGVsbG8="}}]}}]}'
+            return '{"output_image":{"mime_type":"image/png","data":"aGVsbG8="}}'
 
     class FakeRequest:
         async def __aenter__(self):
@@ -599,7 +599,10 @@ def test_gemini_image_request_uses_stable_model_and_key_header(monkeypatch):
     assert "key=" not in request["url"]
     assert request["headers"]["x-goog-api-key"] == "test-gemini-key"
     assert request["payload"]["model"] == "gemini-nano-banana-3"
-    assert request["payload"]["input"] == "Create one image from this prompt: translated prompt. Style: high quality, detailed, square image. Square composition, high quality, no text unless explicitly requested."
+    assert request["payload"]["input"] == [{
+        "type": "text",
+        "text": "Create one image from this prompt: translated prompt. Style: high quality, detailed, square image. Square composition, high quality, no text unless explicitly requested.",
+    }]
     assert request["payload"]["response_format"] == {
         "type": "image",
         "mime_type": "image/png",
