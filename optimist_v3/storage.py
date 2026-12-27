@@ -1071,12 +1071,15 @@ class SQLiteStore:
                 ).fetchone()
                 used = int(used_row["used"])
                 reserved_total = int(reserved_row["reserved"])
+                # An active reservation means a request with this ID may
+                # already be in flight. Never let a retry send a second paid
+                # completion while the first outcome is ambiguous.
                 return BudgetReservationReport(
-                    True,
+                    False,
                     used,
                     reserved_total,
                     max(0, limit - used - reserved_total),
-                    "already_reserved",
+                    "request_in_progress",
                 )
 
             used_row = connection.execute(
