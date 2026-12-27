@@ -75,7 +75,11 @@ def build_awards(
     *,
     thread_id: Optional[int] = None,
 ) -> str:
-    messages = _recent(chat_id, hours, thread_id=thread_id)
+    messages = (
+        _recent(chat_id, hours)
+        if thread_id is None
+        else _recent(chat_id, hours, thread_id=thread_id)
+    )
     if len(messages) < 5:
         return f"🏆 За последние {hours} ч. пока мало сообщений для нормальных наград."
 
@@ -171,7 +175,11 @@ def build_social_graph(
     *,
     thread_id: Optional[int] = None,
 ) -> str:
-    messages = _recent(chat_id, hours, thread_id=thread_id)
+    messages = (
+        _recent(chat_id, hours)
+        if thread_id is None
+        else _recent(chat_id, hours, thread_id=thread_id)
+    )
     names: Dict[int, str] = {}
     directed: Counter[Tuple[int, int]] = Counter()
     undirected: Counter[Tuple[int, int]] = Counter()
