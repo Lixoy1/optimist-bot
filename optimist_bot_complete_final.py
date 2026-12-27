@@ -2319,7 +2319,15 @@ async def send_morning_greeting(chat_id: int) -> bool:
         if not greeting or not str(greeting).strip():
             logger.warning("Morning greeting skipped: AI returned no useful text")
             return False
-        await bot.send_message(chat_id, "🌅 " + html_escape(str(greeting).strip()))
+        sent = await bot.send_message(chat_id, "🌅 " + html_escape(str(greeting).strip()))
+        record_broadcast = globals().get("record_optimist_broadcast")
+        if callable(record_broadcast):
+            await record_broadcast(
+                chat_id,
+                str(greeting).strip(),
+                sent.message_id,
+                thread_id=None,
+            )
         return True
     except Exception as e:
         logger.error(f"AI morning greeting failed chat={chat_id}: {type(e).__name__}")
