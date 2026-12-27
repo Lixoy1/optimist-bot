@@ -2002,9 +2002,11 @@ async def build_summary(
     hours: int,
     *,
     thread_id: Optional[int] = None,
+    exact_thread: bool = True,
 ) -> str:
     messages = get_recent_messages(
-        chat_id, hours=hours, limit=400, thread_id=thread_id, exact_thread=True
+        chat_id, hours=hours, limit=400,
+        thread_id=thread_id, exact_thread=exact_thread,
     )
     if not messages:
         return f"📝 За последние {hours} ч сообщений для резюме нет."
@@ -2558,7 +2560,7 @@ async def summary_schedule_loop():
                     s["last_summary_sent_ts"] = now_ts
                     save_settings()
                     continue
-                summary = await build_summary(int(cid_str), interval)
+                summary = await build_summary(int(cid_str), interval, exact_thread=False)
                 await bot.send_message(int(cid_str), summary)
                 s["last_summary_sent_ts"] = now_ts
                 save_settings()
