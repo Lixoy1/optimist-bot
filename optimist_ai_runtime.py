@@ -108,30 +108,40 @@ async def probe_apis(app) -> Dict[str, Dict[str, Any]]:
     """Lightweight provider checks. Never returns or logs secret values."""
     result: Dict[str, Dict[str, Any]] = {}
     async with aiohttp.ClientSession() as session:
-        # Gemini: list models using API-key header and verify both text + image IDs exist.
-        if getattr(app, "GEMINI_API_KEY", None):
+        # Gemini catalog is fetched once, but text and image model IDs are
+        # evaluated independently. A missing paid image model must not mark
+        # the text fallback as unhealthy (or vice versa).
+        gemini_key = getattr(app, "GEMINI_API_KEY", None)
+        if gemini_key:
             status, body = await _get(
                 session,
                 "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
-                {"x-goog-api-key": str(app.GEMINI_API_KEY)},
+                {"x-goog-api-key": str(gemini_key)},
                 max_chars=1_000_000,
             )
-            text_model = str(getattr(app, "GEMINI_MODEL", ""))
-            image_model = str(getattr(app, "GEMINI_IMAGE_MODEL", ""))
-            models_ok = (
-                status == 200
-                and bool(text_model)
-                and bool(image_model)
-                and text_model in body
-                and image_model in body
-            )
-            result["Gemini"] = {
-                "ok": models_ok,
+            text_model = str(getattr(app, "GEMINI_MODEL", "")).strip()
+            image_model = str(getattr(app, "GEMINI_IMAGE_MODEL", "")).strip()
+            result["Gemini Text"] = {
+                "ok": status == 200 and bool(text_model) and text_model in body,
                 "status": status,
-                "detail": f"text={text_model}, image={image_model}" if models_ok else (body[:120] or "models unavailable"),
+                "detail": text_model if status == 200 and text_model in body else (body[:120] or "text model unavailable"),
+            }
+            result["Gemini Image"] = {
+                "ok": status == 200 and bool(image_model) and image_model in body,
+                "status": status,
+                "detail": image_model if status == 200 and image_model in body else (body[:120] or "image model unavailable"),
             }
         else:
-            result["Gemini"] = {"ok": False, "status": None, "detail": "key not configured"}
+            result["Gemini Text"] = {
+                "ok": False,
+                "status": None,
+                "detail": "key not configured",
+            }
+            result["Gemini Image"] = {
+                "ok": False,
+                "status": None,
+                "detail": "key not configured",
+            }
 
         # OpenRouter: current-key metadata validates a normal API key without a generation request.
         if getattr(app, "OPENROUTER_API_KEY", None):
