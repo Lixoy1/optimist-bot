@@ -158,17 +158,32 @@ class StateRepository:
         if destination.exists():
             raise FileExistsError("Refusing to overwrite an existing backup")
 
-        target = sqlite3.connect(str(destination))
+        fd, temporary_name = tempfile.mkstemp(
+            prefix=".optimist-state-backup-",
+            suffix=".tmp",
+            dir=str(directory),
+        )
+        os.close(fd)
+        temporary = Path(temporary_name)
+        target = None
         try:
+            target = sqlite3.connect(str(temporary))
             with self._lock:
                 self.connection.backup(target)
             integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
             if integrity != "ok":
                 raise RuntimeError("SQLite backup integrity_check failed")
-        finally:
             target.close()
-
-        os.chmod(destination, 0o600)
+            target = None
+            os.chmod(temporary, 0o600)
+            # Publish only a fully verified snapshot. A failed backup leaves
+            # no final-looking .sqlite3 file that could be picked on next boot.
+            os.replace(temporary, destination)
+        except Exception:
+            if target is not None:
+                target.close()
+            temporary.unlink(missing_ok=True)
+            raise
         backups = sorted(
             directory.glob("optimist-state-*.sqlite3"),
             key=lambda item: item.stat().st_mtime,
