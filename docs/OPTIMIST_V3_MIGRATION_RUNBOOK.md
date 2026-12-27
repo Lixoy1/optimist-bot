@@ -130,12 +130,18 @@ Production переключение — отдельное действие по
 8. Сохранять возможность быстрого возврата на Railway.
 
 Rollback:
-1. Остановить новый Optimist polling process.
-2. Проверить, что он больше не получает updates.
-3. Запустить прежний Railway deployment.
-4. Убедиться, что Telegram updates обрабатывает один экземпляр.
-5. Сохранить SQLite и логи неудачной попытки для анализа.
-6. Не удалять старые и новые данные, пока не решена стратегия синхронизации.
+1. Stop the new Optimist polling process.
+2. Check that it no longer receives updates.
+3. Create a fresh SQLite online backup.
+4. Export the legacy-compatible chat settings/statistics/messages/stickers to a new JSON file using `SQLiteStore.export_legacy_json()`.
+5. Validate the exported JSON and compare row counts / selected chat records.
+6. Transfer the export to the Railway persistent data location through a secure, verified path while Railway polling remains stopped. Never put the export or secrets in CI logs or Git.
+7. Only after the Railway data file is verified, start the previous Railway deployment.
+8. Ensure Telegram updates are handled by one instance.
+9. Preserve the SQLite backup and all v3-only tables (private memory, creative archive, scheduled jobs and usage ledger). Legacy JSON cannot represent those newer tables; they remain in the SQLite backup and must not be deleted.
+10. If data transfer or verification fails, do not silently restart Railway against a stale JSON snapshot. Keep the VPS database and backups intact and resolve the data path first.
+
+The compatibility export is a rollback bridge for legacy chat settings/statistics/messages/stickers, not a full export of all v3 data.
 
 Не отключать Railway до периода стабильной работы VPS и подтверждения backup/restore.
 
