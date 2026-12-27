@@ -432,6 +432,7 @@ def test_admin_only_weekly_awards_switch_is_menu_driven_not_slash_commands():
     [
         ("Оптимист спи", False, False),
         ("Оптимист проснись", True, True),
+        ("Привет, Оптимист", True, True),
     ],
 )
 def test_non_admin_cannot_change_group_sleep_mode(
