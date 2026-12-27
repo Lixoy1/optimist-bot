@@ -361,7 +361,7 @@ async def legacy_get_llm_response(
         target = _find_reply_target(app, chat_id, thread_id, reply_to_message_id)
         if target is None:
             reply_guidance = (
-                f"\\n\\nТекущая реплика является ответом на сообщение "
+                f"\n\nТекущая реплика является ответом на сообщение "
                 f"#{reply_to_message_id}, но его текст недоступен. Не угадывай, "
                 "кому или чему адресована реплика."
             )
@@ -370,15 +370,15 @@ async def legacy_get_llm_response(
                 "Optimist Bot" if target.get("is_bot")
                 else (target.get("user") or target.get("username") or "участник")
             )
-            target_text = (target.get("text") or "").replace("\\n", " ").strip()[:1200]
+            target_text = (target.get("text") or "").replace("\n", " ").strip()[:1200]
             reply_guidance = (
-                f"\\n\\nТЕКУЩАЯ РЕПЛИКА — ПРЯМОЙ ОТВЕТ НА СООБЩЕНИЕ "
+                f"\n\nТЕКУЩАЯ РЕПЛИКА — ПРЯМОЙ ОТВЕТ НА СООБЩЕНИЕ "
                 f"#{reply_to_message_id}. Автор исходного сообщения: {target_author}. "
                 f"Его текст: «{target_text}». Отвечай с учётом именно этой связи."
             )
     system_prompt = (
-        f"{_legacy_system_prompt(app, mood_key, user_name, context)}\\n"
-        f"{length['rule']}\\n"
+        f"{_legacy_system_prompt(app, mood_key, user_name, context)}\n"
+        f"{length['rule']}\n"
         f"{prof_rule}"
         f"{reply_guidance}"
     )
