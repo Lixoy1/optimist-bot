@@ -163,6 +163,11 @@ class DeepSeekProvider:
         if not system_prompt.strip() or not user_text.strip():
             raise ValueError("system_prompt and user_text must be non-empty")
 
+        self.last_status = None
+        self.last_error = ""
+        self.last_latency_ms = 0
+        self.last_usage = {}
+
         model = self.config.reasoning_model if reasoning else self.config.chat_model
         payload: dict[str, Any] = {
             "model": model,
