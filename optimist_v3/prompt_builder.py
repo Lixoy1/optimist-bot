@@ -16,6 +16,9 @@ from .personas import PersonaProfile, get_persona
 from .social_policy import resolve_flirt_policy
 from .public_lore import PUBLIC_CHARACTER_LORE, PUBLIC_LORE_BEHAVIOR
 from .expertise_profiles import get_expertise_contract
+from .knowledge_loader import load_persona_knowledge
+from .public_easter_eggs import POLINA_EASTER_EGG_CONTEXT, mentions_polina
+from .owner_style_profile import NOIR_AUTHOR_STYLE_PROFILE
 
 
 SHARED_CONTRACT: Final[str] = """
@@ -283,9 +286,11 @@ def build_system_prompt(
     reciprocal_flirt_signal: bool = False,
     serious_context: bool = False,
     public_lore_enabled: bool = True,
+    polina_easter_egg_triggered: bool = False,
 ) -> str:
     task_prompt = TASK_PROMPTS.get(task_id, TASK_PROMPTS["chat"])
     expertise_prompt = get_expertise_contract(persona.id, task_id)
+    knowledge_prompt = load_persona_knowledge(persona.id)
     length_prompt = _LENGTH_RULES.get(response_length, _LENGTH_RULES["medium"])
     profanity_prompt = (
         "Умеренная ненормативная лексика допустима только если она уместна."
@@ -336,6 +341,10 @@ def build_system_prompt(
         )
     if public_lore_enabled and not serious_context and (not private_chat or owner_private):
         sections.extend([PUBLIC_CHARACTER_LORE, PUBLIC_LORE_BEHAVIOR])
+    if knowledge_prompt:
+        sections.append(knowledge_prompt)
+    if polina_easter_egg_triggered and not serious_context:
+        sections.append(POLINA_EASTER_EGG_CONTEXT)
     if serious_context:
         sections.append(
             "СЕЙЧАС СЕРЬЁЗНЫЙ КОНТЕКСТ: полностью отключи флирт, стендап и сюжетные "
@@ -343,6 +352,8 @@ def build_system_prompt(
         )
     if owner_private and private_chat:
         sections.append(OWNER_PRIVATE_CONTEXT)
+        if persona.id == "optimist_noir":
+            sections.append(NOIR_AUTHOR_STYLE_PROFILE)
         if fantasy_easter_egg_triggered:
             sections.append(FANTASY_EASTER_EGG_CONTEXT)
     return "\n\n".join(sections)
@@ -397,6 +408,9 @@ def build_messages(request: PromptRequest) -> list[dict[str, str]]:
                 reciprocal_flirt_signal=request.reciprocal_flirt_signal,
                 serious_context=request.serious_context,
                 public_lore_enabled=request.public_lore_enabled,
+                polina_easter_egg_triggered=(
+                    mentions_polina(request.current_text)
+                ),
             ),
         },
         {"role": "user", "content": json.dumps(user_payload, ensure_ascii=False)},
