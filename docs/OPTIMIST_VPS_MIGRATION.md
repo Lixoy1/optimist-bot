@@ -40,13 +40,15 @@ chmod 600 .env
 
 Set at least:
 
-- \`TG_TOKEN\`
-- \`OPTIMIST_DEEPSEEK_API_KEY\` or \`GROQ_API_KEY\` (both are recommended for failover)
-- \`DATA_DIR=/opt/optimist/data\`
-- \`PORT=8000\`
-- \`OPTIMIST_REQUIRE_SQLITE=1\`
+- `TG_TOKEN`
+- `OPTIMIST_DEEPSEEK_API_KEY` (required primary dialogue key)
+- `DATA_DIR=/opt/optimist/data`
+- `PORT=8000`
+- `OPTIMIST_REQUIRE_AI_READY=1`
+- `OPTIMIST_REQUIRE_SQLITE=1`
+- `OPTIMIST_GROQ_ENABLED=0`
 
-Optional image and fallback providers can remain blank. The template pins Gemini 3.8 Flash for text, Gemini 3.1 Flash Image for images, and GPT-4.1 mini for the optional GitHub Models fallback. The installer migrates retired Gemini 2.5 Flash and old GPT-4o mini defaults. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real \`.env\` in the repository.
+Do not add `GROQ_API_KEY`: Groq is intentionally disabled and is not part of this migration. Gemini, OpenRouter and GitHub Models keys are optional secondary text fallbacks; image provider keys are optional and only affect image generation. The template pins DeepSeek Flash for normal dialogue and V4 Pro for reasoning, plus configured model IDs for optional fallbacks and image providers. Do not paste secrets into GitHub files, chat logs, deployment scripts, or this runbook. Do not create a real `.env` in the repository.
 
 ## 4. Preflight before switching traffic
 
@@ -60,7 +62,7 @@ Run these checks from the application directory:
 
 The hosted CI currently runs the targeted Optimist v3 compatibility suite. Before a live move, the complete test suite should also be run in the target environment.
 
-Check that the Telegram token belongs to the intended bot, the AI keys are valid, the service account can write to \`DATA_DIR\`, and the health endpoint can bind to \`PORT\`. Only one process should poll updates for the token.
+Check that the Telegram token belongs to the intended bot, the DeepSeek key is valid, any optional fallback/image keys are valid, the service account can write to \`DATA_DIR\`, and the health endpoint can bind to \`PORT\`. No Groq key is expected. Only one process should poll updates for the token.
 
 ## 5. Transfer state safely
 
