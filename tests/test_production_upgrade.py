@@ -42,10 +42,40 @@ def test_welcome_template_renders_safe_member_and_rules_variables():
     assert "{count}" not in rendered
 
 
-def test_welcome_is_opt_in_for_existing_and_new_groups():
+def test_group_admin_has_no_extra_slash_commands_and_uses_menu_buttons():
+    assert group_admin.ADMIN_COMMANDS == []
     assert app.DEFAULT_CHAT_SETTINGS["welcome_enabled"] is False
-    assert "welcome_on" in {command.command for command in group_admin.ADMIN_COMMANDS}
-    assert "setwelcome" in {command.command for command in group_admin.ADMIN_COMMANDS}
+
+    main_callbacks = {
+        button.callback_data
+        for row in app.main_menu_keyboard().inline_keyboard
+        for button in row
+    }
+    assert "group_admin_open" in main_callbacks
+    assert "group_admin_public_rules" in main_callbacks
+
+    panel_callbacks = {
+        button.callback_data
+        for row in group_admin._panel_keyboard().inline_keyboard
+        for button in row
+    }
+    assert {
+        "group_admin_welcome",
+        "group_admin_rules",
+        "group_admin_moderation",
+        "group_admin_admins",
+        "group_admin_call",
+    }.issubset(panel_callbacks)
+
+    moderation_callbacks = {
+        button.callback_data
+        for row in group_admin._moderation_keyboard().inline_keyboard
+        for button in row
+    }
+    assert "group_admin_mod_warn" in moderation_callbacks
+    assert "group_admin_mod_mute_3600" in moderation_callbacks
+    assert "group_admin_mod_kick" in moderation_callbacks
+    assert "group_admin_mod_ban" in moderation_callbacks
 
 
 def test_new_member_welcome_is_sent_once_and_records_member_id(monkeypatch):
