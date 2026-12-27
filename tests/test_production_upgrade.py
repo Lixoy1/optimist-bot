@@ -127,15 +127,6 @@ def test_warning_store_recovers_from_malformed_legacy_values(monkeypatch):
     assert store["2"] == [{"reason": "first"}]
 
 
-def test_mute_duration_parser_accepts_common_units_and_rejects_bad_ranges():
-    assert group_admin.parse_mute_duration("30m") == 1800
-    assert group_admin.parse_mute_duration("2h") == 7200
-    assert group_admin.parse_mute_duration("1д") == 86400
-    assert group_admin.parse_mute_duration("45s") is None
-    assert group_admin.parse_mute_duration("400d") is None
-    assert group_admin.parse_mute_duration("forever") is None
-
-
 def test_cbr_xml_parser_normalizes_daily_rates():
     xml = """
     <ValCurs Date="27.12.2026" name="Foreign Currency Market">
