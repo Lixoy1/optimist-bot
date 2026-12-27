@@ -551,3 +551,54 @@ def test_vps_systemd_unit_is_restricted_and_writes_only_persistent_data():
     assert "UMask=0077" in unit
     assert "ReadWritePaths=/opt/optimist/data" in unit
     assert "GROQ_API_KEY" not in unit
+
+
+
+def test_gemini_image_request_uses_stable_model_and_key_header(monkeypatch):
+    captured = []
+
+    class FakeResponse:
+        status = 200
+
+        async def text(self):
+            return '{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"aGVsbG8="}}]}}]}'
+
+    class FakeRequest:
+        async def __aenter__(self):
+            return FakeResponse()
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        def post(self, url, *, headers, json, timeout):
+            captured.append({"url": url, "headers": headers, "payload": json})
+            return FakeRequest()
+
+    async def translated(prompt):
+        return "translated prompt"
+
+    monkeypatch.setattr(app, "GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr(app, "GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
+    monkeypatch.setattr(app, "GEMINI_IMAGE_SIZE", "2K")
+    monkeypatch.setattr(app, "GEMINI_IMAGE_ASPECT_RATIO", "16:9")
+    monkeypatch.setattr(app, "translate_to_english_for_image", translated)
+    monkeypatch.setattr(app.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
+
+    image_bytes = asyncio.run(app.gemini_generate_image_bytes("city skyline"))
+
+    assert image_bytes == b"hello"
+    assert len(captured) == 1
+    request = captured[0]
+    assert request["url"].endswith("/models/gemini-3.1-flash-image:generateContent")
+    assert "key=" not in request["url"]
+    assert request["headers"]["x-goog-api-key"] == "test-gemini-key"
+    config = request["payload"]["generationConfig"]
+    assert config["responseModalities"] == ["IMAGE"]
+    assert config["imageConfig"] == {"imageSize": "2K", "aspectRatio": "16:9"}
