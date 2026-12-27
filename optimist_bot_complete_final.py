@@ -2385,14 +2385,6 @@ async def main_handler(message: types.Message):
         return
     try:
         sent_message = await message.reply(response)
-        bind_assistant_message_id = globals().get("bind_optimist_assistant_message_id")
-        if callable(bind_assistant_message_id):
-            await bind_assistant_message_id(
-                chat_id,
-                message.message_id,
-                sent_message.message_id,
-                thread_id=message.message_thread_id,
-            )
     except Exception as e:
         discard_assistant_turn = globals().get("discard_optimist_assistant_turn")
         if callable(discard_assistant_turn):
@@ -2405,6 +2397,19 @@ async def main_handler(message: types.Message):
             except Exception as rollback_error:
                 logger.warning("assistant memory rollback failed: %s", type(rollback_error).__name__)
         logger.error(f"reply error: {e}")
+        return
+
+    bind_assistant_message_id = globals().get("bind_optimist_assistant_message_id")
+    if callable(bind_assistant_message_id):
+        try:
+            await bind_assistant_message_id(
+                chat_id,
+                message.message_id,
+                sent_message.message_id,
+                thread_id=message.message_thread_id,
+            )
+        except Exception as bind_error:
+            logger.warning("assistant message id bind failed: %s", type(bind_error).__name__)
 
 # ==================== КУРСЫ И УТРЕННЕЕ ПРИВЕТСТВИЕ ====================
 async def fetch_json(session: aiohttp.ClientSession, url: str, timeout: int = 10) -> Optional[dict]:
