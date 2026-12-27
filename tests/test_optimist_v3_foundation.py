@@ -2286,3 +2286,44 @@ def test_task_router_activates_narrow_creative_and_mafia_contracts():
     assert resolve_task_id("mafioso", "Объяви начало ночи") == "mafia_narration"
     assert resolve_task_id("mafioso", "Что думаешь о погоде?") == "chat"
     assert resolve_task_id("investor_genius", "Привет") == "pyramid_analysis"
+
+
+
+def test_adaptive_flirt_is_private_only_and_requires_reciprocal_signal():
+    from optimist_v3.prompt_builder import FLIRT_MODE_PROMPTS, normalize_flirt_mode
+
+    assert normalize_flirt_mode("adaptive", private_chat=True) == "adaptive"
+    assert normalize_flirt_mode("adaptive", private_chat=False) == "off"
+    assert "явная" in FLIRT_MODE_PROMPTS["adaptive"]
+    assert "дискомфорт" in FLIRT_MODE_PROMPTS["adaptive"]
+    assert "не повышай интенсивность быстрее собеседника" in FLIRT_MODE_PROMPTS["adaptive"]
+
+
+def test_owner_profile_contains_creator_traits_without_public_leakage():
+    from optimist_v3.prompt_builder import OWNER_PRIVATE_CONTEXT
+
+    assert "инженерным подходом" in OWNER_PRIVATE_CONTEXT
+    assert "авторский голос" in OWNER_PRIVATE_CONTEXT
+    private_prompt = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(
+                chat_type="private",
+                chat_id=7,
+                user_id=7,
+                owner_user_id=7,
+            ),
+        )
+    )[0]["content"]
+    public_prompt = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(),
+        )
+    )[0]["content"]
+    assert "инженерным подходом" in private_prompt
+    assert "инженерным подходом" not in public_prompt
