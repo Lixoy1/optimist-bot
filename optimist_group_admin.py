@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Group onboarding, rules and lightweight moderator tools for Optimist."""
+"""Compact, menu-first group administration for Optimist."""
 
 from __future__ import annotations
 
@@ -10,9 +10,7 @@ import time
 from typing import Any, Optional
 
 from aiogram import F, Router, types
-from aiogram.filters import Command
 from aiogram.types import (
-    BotCommand,
     CallbackQuery,
     ChatPermissions,
     InlineKeyboardButton,
@@ -36,32 +34,15 @@ WARNING_HISTORY_LIMIT = 30
 ADMIN_CALL_COOLDOWN_SECONDS = 90
 MAX_ADMIN_MENTIONS = 15
 MAX_MUTE_SECONDS = 365 * 24 * 60 * 60
+PENDING_INPUT_TTL_SECONDS = 600
 
-ADMIN_COMMANDS = [
-    BotCommand(command="admin", description="Админ-панель группы"),
-    BotCommand(command="welcome", description="Настройки приветствия"),
-    BotCommand(command="welcome_on", description="Включить приветствия"),
-    BotCommand(command="welcome_off", description="Выключить приветствия"),
-    BotCommand(command="setwelcome", description="Изменить текст приветствия"),
-    BotCommand(command="rules", description="Правила группы"),
-    BotCommand(command="setrules", description="Установить правила (админ)"),
-    BotCommand(command="delrules", description="Удалить правила (админ)"),
-    BotCommand(command="admins", description="Список администраторов"),
-    BotCommand(command="callmods", description="Позвать модераторов"),
-    BotCommand(command="warn", description="Предупредить участника (reply)"),
-    BotCommand(command="warns", description="Предупреждения участника (reply)"),
-    BotCommand(command="unwarn", description="Снять последнее предупреждение (reply)"),
-    BotCommand(command="mute", description="Ограничить участника (reply)"),
-    BotCommand(command="unmute", description="Снять ограничение (reply)"),
-    BotCommand(command="kick", description="Исключить участника (reply)"),
-    BotCommand(command="ban", description="Заблокировать участника (reply)"),
-    BotCommand(command="unban", description="Разблокировать по ID"),
-    BotCommand(command="del", description="Удалить сообщение (reply)"),
-]
+# No extra slash commands. The admin interface is opened from the existing /menu.
+ADMIN_COMMANDS: list = []
+_PENDING_INPUTS: dict[tuple[int, int], dict[str, Any]] = {}
 
 
-def _is_group(message: types.Message) -> bool:
-    chat_type = getattr(message.chat.type, "value", message.chat.type)
+def _is_group_chat(chat: Any) -> bool:
+    chat_type = getattr(getattr(chat, "type", None), "value", getattr(chat, "type", None))
     return chat_type in {"group", "supergroup"}
 
 
@@ -69,24 +50,12 @@ def _settings(chat_id: int) -> dict[str, Any]:
     return app.chat_settings[str(chat_id)]
 
 
-def _plain_command_args(message: types.Message) -> str:
-    text = (message.text or "").strip()
-    parts = text.split(maxsplit=1)
-    return parts[1].strip() if len(parts) == 2 else ""
-
-
-async def _require_group_admin(message: types.Message) -> bool:
-    if not _is_group(message):
-        await message.reply("Эта команда работает внутри группы.")
-        return False
-    if not await app.is_admin(message.chat.id, message.from_user.id):
-        await message.reply("⚠️ Эта команда доступна только администраторам группы.")
-        return False
-    return True
-
-
 def _display_user(user: types.User) -> str:
     return html.escape(user.full_name or user.username or str(user.id))
+
+
+def _mention_user(user: types.User) -> str:
+    return f'<a href="tg://user?id={int(user.id)}">{_display_user(user)}</a>'
 
 
 def render_welcome_template(
@@ -95,7 +64,7 @@ def render_welcome_template(
     chat_title: str,
     rules_text: str = "",
 ) -> str:
-    """Render a plain-text admin template with safe Telegram HTML mentions."""
+    """Render a plain-text template with safe Telegram HTML mentions."""
     safe_members = members[:20]
     mentions = [
         f'<a href="tg://user?id={int(member.id)}">{_display_user(member)}</a>'
@@ -121,244 +90,392 @@ def render_welcome_template(
     return rendered[:4000]
 
 
-def build_admin_panel_text(chat_id: int) -> str:
-    settings = _settings(chat_id)
-    enabled = bool(settings.get("welcome_enabled", False))
-    template = settings.get("welcome_template") or DEFAULT_WELCOME_TEMPLATE
-    rules = settings.get("rules_text") or ""
-    return (
-        "🛡 <b>Администрирование группы</b>\n\n"
-        f"👋 Приветствие новых участников: <b>{'включено' if enabled else 'выключено'}</b>\n"
-        f"📝 Шаблон: <b>{'свой' if settings.get('welcome_template') else 'стандартный'}</b>\n"
-        f"📜 Правила: <b>{'заданы' if rules else 'не заданы'}</b>\n\n"
-        "<b>Приветствие</b>\n"
-        "/welcome_on · /welcome_off\n"
-        "/setwelcome текст приветствия\n"
-        "Переменные: {name}, {names}, {username}, {chat}, {count}, {rules}\n\n"
-        "<b>Правила</b>\n"
-        "/setrules текст или несколько строк\n"
-        "/rules · /delrules\n\n"
-        "<b>Модераторы</b>\n"
-        "/admins · /callmods\n\n"
-        "<b>Модерация</b>\n"
-        "Ответь на сообщение командой /warn, /mute 30m, /unmute, /kick, /ban или /del.\n"
-        "/warns и /unwarn тоже работают через Reply.\n"
-        "/unban ID — снять блокировку по Telegram ID."
-    )
-
-
-def admin_panel_keyboard(chat_id: int) -> InlineKeyboardMarkup:
-    enabled = bool(_settings(chat_id).get("welcome_enabled", False))
+def _panel_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(
-            text=("👋 Выключить приветствия" if enabled else "👋 Включить приветствия"),
-            callback_data="group_admin_toggle_welcome",
-        )],
         [
-            InlineKeyboardButton(text="📜 Показать правила", callback_data="group_admin_rules"),
-            InlineKeyboardButton(text="👀 Пример приветствия", callback_data="group_admin_preview"),
+            InlineKeyboardButton(text="👋 Приветствие", callback_data="group_admin_welcome"),
+            InlineKeyboardButton(text="📜 Правила", callback_data="group_admin_rules"),
         ],
+        [
+            InlineKeyboardButton(text="🛡 Модерация", callback_data="group_admin_moderation"),
+            InlineKeyboardButton(text="👥 Администраторы", callback_data="group_admin_admins"),
+        ],
+        [InlineKeyboardButton(text="📣 Позвать администраторов", callback_data="group_admin_call")],
+        [InlineKeyboardButton(text="🔙 В главное меню", callback_data="group_admin_back_menu")],
     ])
 
 
-@group_admin_router.message(Command("admin"))
-async def cmd_admin(message: types.Message):
-    if not await _require_group_admin(message):
-        return
-    await message.reply(
-        build_admin_panel_text(message.chat.id),
-        reply_markup=admin_panel_keyboard(message.chat.id),
+def _welcome_keyboard(chat_id: int) -> InlineKeyboardMarkup:
+    enabled = bool(_settings(chat_id).get("welcome_enabled", False))
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(
+            text=("🔕 Выключить приветствие" if enabled else "🔔 Включить приветствие"),
+            callback_data="group_admin_toggle_welcome",
+        )],
+        [InlineKeyboardButton(text="✏️ Изменить текст", callback_data="group_admin_edit_welcome")],
+        [InlineKeyboardButton(text="↩️ Вернуть стандартный текст", callback_data="group_admin_reset_welcome")],
+        [InlineKeyboardButton(text="👀 Предпросмотр", callback_data="group_admin_preview_welcome")],
+        [InlineKeyboardButton(text="🔙 Назад", callback_data="group_admin_open")],
+    ])
+
+
+def _rules_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="✏️ Изменить правила", callback_data="group_admin_edit_rules")],
+        [InlineKeyboardButton(text="🗑 Очистить правила", callback_data="group_admin_clear_rules")],
+        [InlineKeyboardButton(text="🔙 Назад", callback_data="group_admin_open")],
+    ])
+
+
+def _moderation_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(text="⚠️ Предупредить", callback_data="group_admin_mod_warn"),
+            InlineKeyboardButton(text="🔇 Мут 1 час", callback_data="group_admin_mod_mute_3600"),
+        ],
+        [
+            InlineKeyboardButton(text="🔇 Мут 1 день", callback_data="group_admin_mod_mute_86400"),
+            InlineKeyboardButton(text="🔊 Снять мут", callback_data="group_admin_mod_unmute"),
+        ],
+        [
+            InlineKeyboardButton(text="👢 Исключить", callback_data="group_admin_mod_kick"),
+            InlineKeyboardButton(text="⛔ Заблокировать", callback_data="group_admin_mod_ban"),
+        ],
+        [InlineKeyboardButton(text="🗑 Удалить сообщение", callback_data="group_admin_mod_delete")],
+        [InlineKeyboardButton(text="🔓 Снять блокировку", callback_data="group_admin_unban_input")],
+        [InlineKeyboardButton(text="🔙 Назад", callback_data="group_admin_open")],
+    ])
+
+
+def _set_pending(chat_id: int, user_id: int, **state: Any) -> None:
+    _PENDING_INPUTS[(int(chat_id), int(user_id))] = {
+        **state,
+        "expires_at": time.monotonic() + PENDING_INPUT_TTL_SECONDS,
+    }
+
+
+def _get_pending(chat_id: int, user_id: int) -> Optional[dict[str, Any]]:
+    key = (int(chat_id), int(user_id))
+    state = _PENDING_INPUTS.get(key)
+    if not state:
+        return None
+    if float(state.get("expires_at", 0)) <= time.monotonic():
+        _PENDING_INPUTS.pop(key, None)
+        return None
+    return state
+
+
+def _has_pending_text(message: types.Message) -> bool:
+    return bool(
+        message.from_user
+        and _is_group_chat(message.chat)
+        and (state := _get_pending(message.chat.id, message.from_user.id))
+        and state.get("kind") == "text"
+        and message.text
     )
+
+
+def _has_pending_moderation_reply(message: types.Message) -> bool:
+    return bool(
+        message.from_user
+        and message.reply_to_message
+        and _is_group_chat(message.chat)
+        and (state := _get_pending(message.chat.id, message.from_user.id))
+        and state.get("kind") == "moderation"
+    )
+
+
+async def _is_admin_callback(call: CallbackQuery) -> bool:
+    if not call.message or not _is_group_chat(call.message.chat):
+        await call.answer("Администрирование доступно в группе.", show_alert=True)
+        return False
+    if not await app.is_admin(call.message.chat.id, call.from_user.id):
+        await call.answer("Эти настройки доступны только администраторам.", show_alert=True)
+        return False
+    return True
+
+
+async def _is_admin_message(message: types.Message) -> bool:
+    if not _is_group_chat(message.chat) or not message.from_user:
+        return False
+    return await app.is_admin(message.chat.id, message.from_user.id)
+
+
+async def _edit(call: CallbackQuery, text: str, markup: Optional[InlineKeyboardMarkup] = None) -> None:
+    if call.message:
+        await call.message.edit_text(text, reply_markup=markup)
+    await call.answer()
+
+
+def _panel_text(chat_id: int) -> str:
+    settings = _settings(chat_id)
+    welcome = "включено" if settings.get("welcome_enabled", False) else "выключено"
+    rules = "заданы" if (settings.get("rules_text") or "").strip() else "не заданы"
+    return (
+        "🛡 <b>Управление группой</b>\n\n"
+        f"👋 Приветствие новых участников: <b>{welcome}</b>\n"
+        f"📜 Правила: <b>{rules}</b>\n\n"
+        "Выберите, что нужно настроить. Остальное спрятано внутри разделов, "
+        "чтобы панель не превращалась в пульт управления космическим кораблём."
+    )
+
+
+def _welcome_text(chat_id: int) -> str:
+    settings = _settings(chat_id)
+    enabled = bool(settings.get("welcome_enabled", False))
+    template = settings.get("welcome_template") or DEFAULT_WELCOME_TEMPLATE
+    preview = html.escape(template[:1400])
+    return (
+        "👋 <b>Приветствие новых участников</b>\n\n"
+        f"Состояние: <b>{'включено' if enabled else 'выключено'}</b>\n\n"
+        "<b>Текущий текст:</b>\n"
+        f"<i>{preview}</i>\n\n"
+        "Можно использовать: {name}, {names}, {username}, {chat}, {count}, {rules}."
+    )
+
+
+def _rules_text(chat_id: int) -> str:
+    rules = (_settings(chat_id).get("rules_text") or "").strip()
+    if not rules:
+        return "📜 <b>Правила группы</b>\n\nПока не заданы."
+    return "📜 <b>Правила группы</b>\n\n" + html.escape(rules[:3500])
+
+
+@group_admin_router.callback_query(F.data == "group_admin_public_rules")
+async def show_public_rules(call: CallbackQuery):
+    if not call.message or not _is_group_chat(call.message.chat):
+        await call.answer("Правила доступны в группах.", show_alert=True)
+        return
+    await call.message.answer(_rules_text(call.message.chat.id))
+    await call.answer()
 
 
 @group_admin_router.callback_query(F.data.startswith("group_admin_"))
 async def group_admin_callback(call: CallbackQuery):
-    if not call.message or not _is_group(call.message):
-        await call.answer("Панель доступна только в группе", show_alert=True)
+    if call.data == "group_admin_public_rules":
         return
-    if not await app.is_admin(call.message.chat.id, call.from_user.id):
-        await call.answer("⚠️ Только для администраторов группы", show_alert=True)
+    if call.data == "group_admin_cancel_pending":
+        if call.message:
+            _PENDING_INPUTS.pop((call.message.chat.id, call.from_user.id), None)
+            await call.message.edit_text(
+                _panel_text(call.message.chat.id),
+                reply_markup=_panel_keyboard(),
+            )
+        await call.answer("Отменено")
+        return
+    if not await _is_admin_callback(call):
         return
 
     chat_id = call.message.chat.id
-    settings = _settings(chat_id)
     action = call.data.removeprefix("group_admin_")
+    settings = _settings(chat_id)
+
+    if action in {"open", "back_menu"}:
+        if action == "back_menu":
+            from optimist_bot_complete_final import main_menu_keyboard
+            await _edit(call, "🎭 <b>Меню Оптимиста</b>", main_menu_keyboard())
+        else:
+            await _edit(call, _panel_text(chat_id), _panel_keyboard())
+        return
+
+    if action == "welcome":
+        await _edit(call, _welcome_text(chat_id), _welcome_keyboard(chat_id))
+        return
+
     if action == "toggle_welcome":
         settings["welcome_enabled"] = not bool(settings.get("welcome_enabled", False))
         app.save_settings()
-        await call.message.edit_text(
-            build_admin_panel_text(chat_id),
-            reply_markup=admin_panel_keyboard(chat_id),
-        )
-        await call.answer("Настройка сохранена")
+        await _edit(call, _welcome_text(chat_id), _welcome_keyboard(chat_id))
         return
-    if action == "rules":
-        rules = settings.get("rules_text") or ""
-        text = (
-            "📜 <b>Правила группы</b>\n\n" + html.escape(rules)
-            if rules else "📜 Правила ещё не заданы. Используй /setrules."
+
+    if action == "edit_welcome":
+        _set_pending(chat_id, call.from_user.id, kind="text", field="welcome_template")
+        await _edit(
+            call,
+            "✏️ <b>Новое приветствие</b>\n\n"
+            "Отправьте следующим сообщением текст приветствия. "
+            "Переменные: {name}, {names}, {username}, {chat}, {count}, {rules}.\n"
+            "Можно отменить кнопкой ниже.",
+            InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="✖️ Отмена", callback_data="group_admin_cancel_pending")
+            ]]),
         )
-        await call.message.answer(text)
-        await call.answer()
         return
-    if action == "preview":
-        user = call.from_user
+
+    if action == "reset_welcome":
+        settings["welcome_template"] = ""
+        app.save_settings()
+        await _edit(call, _welcome_text(chat_id), _welcome_keyboard(chat_id))
+        return
+
+    if action == "preview_welcome":
         template = settings.get("welcome_template") or DEFAULT_WELCOME_TEMPLATE
         preview = render_welcome_template(
-            template, [user], call.message.chat.title or "наш чат",
+            template, [call.from_user], call.message.chat.title or "наш чат",
             settings.get("rules_text", ""),
         )
-        await call.message.answer("👋 <b>Предварительный просмотр:</b>\n\n" + preview)
+        await call.message.answer("👀 <b>Предпросмотр:</b>\n\n" + preview)
         await call.answer()
         return
+
+    if action == "rules":
+        await _edit(call, _rules_text(chat_id), _rules_keyboard())
+        return
+
+    if action == "edit_rules":
+        _set_pending(chat_id, call.from_user.id, kind="text", field="rules_text")
+        await _edit(
+            call,
+            "✏️ <b>Новые правила группы</b>\n\n"
+            "Отправьте следующим сообщением текст правил. Это заменит текущий вариант.",
+            InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="✖️ Отмена", callback_data="group_admin_cancel_pending")
+            ]]),
+        )
+        return
+
+    if action == "clear_rules":
+        settings["rules_text"] = ""
+        app.save_settings()
+        await _edit(call, _rules_text(chat_id), _rules_keyboard())
+        return
+
+    if action == "moderation":
+        await _edit(
+            call,
+            "🛡 <b>Модерация</b>\n\n"
+            "Выберите действие. Затем ответьте на сообщение участника, к которому его применить.",
+            _moderation_keyboard(),
+        )
+        return
+
+    if action.startswith("mod_"):
+        mod_action = action.removeprefix("mod_")
+        state: dict[str, Any] = {"kind": "moderation", "action": mod_action}
+        if mod_action.startswith("mute_"):
+            state["duration"] = int(mod_action.removeprefix("mute_"))
+        _set_pending(chat_id, call.from_user.id, **state)
+        action_names = {
+            "warn": "предупреждение",
+            "mute_3600": "мут на 1 час",
+            "mute_86400": "мут на 1 день",
+            "unmute": "снятие мута",
+            "kick": "исключение из группы",
+            "ban": "блокировку",
+            "delete": "удаление сообщения",
+        }
+        await _edit(
+            call,
+            f"Выбрано: <b>{action_names.get(mod_action, 'действие')}</b>.\n\n"
+            "Теперь ответьте на сообщение участника. Действие будет применено к нему.",
+            InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="✖️ Отмена", callback_data="group_admin_cancel_pending")
+            ]]),
+        )
+        return
+
+    if action == "unban_input":
+        _set_pending(chat_id, call.from_user.id, kind="text", field="unban_id")
+        await _edit(
+            call,
+            "🔓 <b>Снять блокировку</b>\n\nОтправьте Telegram ID участника.",
+            InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="✖️ Отмена", callback_data="group_admin_cancel_pending")
+            ]]),
+        )
+        return
+
+    if action == "admins":
+        try:
+            admins = await _admin_list(chat_id)
+        except Exception as exc:
+            app.logger.warning("Get administrators failed: %s", type(exc).__name__)
+            await _edit(call, "Не удалось получить список администраторов. Проверьте права бота.", _panel_keyboard())
+            return
+        lines = ["👥 <b>Администраторы группы</b>"]
+        lines.extend(f"{i}. {_mention_user(user)}" for i, user in enumerate(admins[:40], 1))
+        if not admins:
+            lines.append("Список пуст.")
+        await _edit(
+            call,
+            "\n".join(lines),
+            InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(text="🔙 Назад", callback_data="group_admin_open")
+            ]]),
+        )
+        return
+
+    if action == "call":
+        now = time.time()
+        previous = float(settings.get("last_admin_call_ts", 0.0))
+        if now - previous < ADMIN_CALL_COOLDOWN_SECONDS:
+            remain = int(ADMIN_CALL_COOLDOWN_SECONDS - (now - previous))
+            await call.answer(f"Администраторов уже звали. Подождите {remain} сек.", show_alert=True)
+            return
+        try:
+            admins = (await _admin_list(chat_id))[:MAX_ADMIN_MENTIONS]
+        except Exception as exc:
+            app.logger.warning("Admin call list failed: %s", type(exc).__name__)
+            await call.answer("Не удалось получить список администраторов.", show_alert=True)
+            return
+        if not admins:
+            await call.answer("Не удалось найти администраторов.", show_alert=True)
+            return
+        settings["last_admin_call_ts"] = now
+        app.save_settings()
+        mentions = " ".join(_mention_user(user) for user in admins)
+        await call.message.answer("📣 <b>Администраторам нужна помощь!</b>\n" + mentions)
+        await call.answer("Администраторы уведомлены")
+        return
+
     await call.answer("Неизвестное действие", show_alert=True)
 
 
-@group_admin_router.message(Command("welcome"))
-async def cmd_welcome(message: types.Message):
-    if not _is_group(message):
-        await message.reply("Настройки приветствия доступны в группе через /admin.")
+@group_admin_router.message(_has_pending_text)
+async def consume_admin_text(message: types.Message):
+    if not await _is_admin_message(message):
         return
-    settings = _settings(message.chat.id)
-    enabled = bool(settings.get("welcome_enabled", False))
-    template = settings.get("welcome_template") or DEFAULT_WELCOME_TEMPLATE
-    preview = render_welcome_template(
-        template, [message.from_user], message.chat.title or "наш чат",
-        settings.get("rules_text", ""),
-    )
-    await message.reply(
-        "👋 <b>Приветствие новых участников</b>\n"
-        f"Состояние: <b>{'включено' if enabled else 'выключено'}</b>\n\n"
-        "<b>Текущий пример:</b>\n" + preview + "\n\n"
-        "Переменные: {name}, {names}, {username}, {chat}, {count}, {rules}.\n"
-        "Настроить: /admin"
-    )
-
-
-@group_admin_router.message(Command("welcome_on"))
-async def cmd_welcome_on(message: types.Message):
-    if not await _require_group_admin(message):
+    state = _get_pending(message.chat.id, message.from_user.id)
+    if not state or state.get("kind") != "text":
         return
-    _settings(message.chat.id)["welcome_enabled"] = True
+    action = state.get("field")
+    value = (message.text or "").strip()
+    if action == "unban_id":
+        _PENDING_INPUTS.pop((message.chat.id, message.from_user.id), None)
+        if not value.isdigit():
+            await message.reply("Нужен числовой Telegram ID. Откройте раздел модерации и повторите.")
+            return
+        if not await _require_restrict_rights(message):
+            return
+        user_id = int(value)
+        try:
+            member = await app.bot.get_chat_member(message.chat.id, user_id)
+            if member.status in {"creator", "administrator"}:
+                await message.reply("Нельзя менять статус владельца или администратора.")
+                return
+            await app.bot.unban_chat_member(message.chat.id, user_id, only_if_banned=True)
+        except Exception as exc:
+            app.logger.warning("Unban failed chat=%s target=%s: %s", message.chat.id, user_id, type(exc).__name__)
+            await message.reply("Не удалось снять блокировку. Проверьте ID и права Optimist.")
+            return
+        await message.reply("✅ Блокировка снята, если она была активна.")
+        return
+
+    limit = WELCOME_TEMPLATE_LIMIT if action == "welcome_template" else RULES_TEXT_LIMIT
+    if not value:
+        await message.reply("Пустой текст не сохранён. Откройте раздел и попробуйте ещё раз.")
+        _PENDING_INPUTS.pop((message.chat.id, message.from_user.id), None)
+        return
+    if len(value) > limit:
+        await message.reply(f"Текст слишком длинный. Максимум {limit} символов.")
+        return
+    if action not in {"welcome_template", "rules_text"}:
+        _PENDING_INPUTS.pop((message.chat.id, message.from_user.id), None)
+        return
+    _settings(message.chat.id)[action] = value
+    _PENDING_INPUTS.pop((message.chat.id, message.from_user.id), None)
     app.save_settings()
-    await message.reply("👋 Приветствие новых участников включено.")
-
-
-@group_admin_router.message(Command("welcome_off"))
-async def cmd_welcome_off(message: types.Message):
-    if not await _require_group_admin(message):
-        return
-    _settings(message.chat.id)["welcome_enabled"] = False
-    app.save_settings()
-    await message.reply("👋 Автоматические приветствия выключены.")
-
-
-@group_admin_router.message(Command("setwelcome"))
-async def cmd_setwelcome(message: types.Message):
-    if not await _require_group_admin(message):
-        return
-    template = _plain_command_args(message)
-    if not template:
-        await message.reply(
-            "Укажи текст после команды. Например:\n"
-            "<code>/setwelcome 👋 {names}, добро пожаловать в {chat}!</code>"
-        )
-        return
-    if len(template) > WELCOME_TEMPLATE_LIMIT:
-        await message.reply(f"Текст слишком длинный. Максимум {WELCOME_TEMPLATE_LIMIT} символов.")
-        return
-    _settings(message.chat.id)["welcome_template"] = template
-    app.save_settings()
-    await message.reply("✅ Шаблон сохранён. Проверь его через /welcome или /admin → пример приветствия.")
-
-
-@group_admin_router.message(Command("rules"))
-async def cmd_rules(message: types.Message):
-    rules = _settings(message.chat.id).get("rules_text") or ""
-    if not rules:
-        await message.reply("📜 Правила ещё не опубликованы.")
-        return
-    await message.reply("📜 <b>Правила группы</b>\n\n" + html.escape(rules))
-
-
-@group_admin_router.message(Command("setrules"))
-async def cmd_setrules(message: types.Message):
-    if not await _require_group_admin(message):
-        return
-    rules = _plain_command_args(message)
-    if not rules:
-        await message.reply("После /setrules добавь текст правил. Можно использовать несколько строк.")
-        return
-    if len(rules) > RULES_TEXT_LIMIT:
-        await message.reply(f"Правила слишком длинные. Максимум {RULES_TEXT_LIMIT} символов.")
-        return
-    _settings(message.chat.id)["rules_text"] = rules
-    app.save_settings()
-    await message.reply("✅ Правила сохранены. Участники могут открыть их командой /rules.")
-
-
-@group_admin_router.message(Command("delrules"))
-async def cmd_delrules(message: types.Message):
-    if not await _require_group_admin(message):
-        return
-    _settings(message.chat.id)["rules_text"] = ""
-    app.save_settings()
-    await message.reply("🗑 Правила удалены.")
-
-
-async def greet_new_members(message: types.Message) -> bool:
-    """Greet real human joins once per chat; never greet the bot itself."""
-    settings = _settings(message.chat.id)
-    new_members = list(message.new_chat_members or [])
-    bot_was_added = any(app.BOT_ID and member.id == app.BOT_ID for member in new_members)
-    if bot_was_added:
-        await message.reply(
-            "🤖 <b>Оптимист подключён!</b>\n"
-            "Для приветствий новых участников: /admin → включить приветствия.\n"
-            "Правила можно задать командой /setrules. Настройки меняют администраторы группы."
-        )
-
-    humans = [member for member in new_members if not member.is_bot]
-    if not humans or not settings.get("welcome_enabled", False):
-        return bot_was_added
-
-    welcomed = settings.get("welcomed_member_ids", [])
-    if not isinstance(welcomed, list):
-        welcomed = []
-    welcomed_ids = {int(uid) for uid in welcomed if str(uid).isdigit()}
-    fresh = [member for member in humans if member.id not in welcomed_ids]
-    if not fresh:
-        return bot_was_added
-
-    template = settings.get("welcome_template") or DEFAULT_WELCOME_TEMPLATE
-    text = render_welcome_template(
-        template,
-        fresh,
-        message.chat.title or "наш чат",
-        settings.get("rules_text", ""),
-    )
-    try:
-        await message.bot.send_message(
-            message.chat.id,
-            text,
-            disable_web_page_preview=True,
-            message_thread_id=message.message_thread_id,
-        )
-    except Exception as exc:
-        app.logger.warning("Welcome send failed chat=%s: %s", message.chat.id, type(exc).__name__)
-        return bot_was_added
-
-    welcomed.extend(str(member.id) for member in fresh)
-    settings["welcomed_member_ids"] = welcomed[-WELCOME_HISTORY_LIMIT:]
-    app.save_settings()
-    return True
-
-
-@group_admin_router.message(F.new_chat_members)
-async def on_new_chat_members(message: types.Message):
-    if not _is_group(message):
-        return
-    await greet_new_members(message)
+    await message.reply("✅ Сохранено.")
 
 
 async def _admin_list(chat_id: int) -> list[Any]:
@@ -370,69 +487,13 @@ async def _admin_list(chat_id: int) -> list[Any]:
     ]
 
 
-def _mention_user(user: types.User) -> str:
-    return f'<a href="tg://user?id={int(user.id)}">{_display_user(user)}</a>'
-
-
-@group_admin_router.message(Command("admins"))
-async def cmd_admins(message: types.Message):
-    if not _is_group(message):
-        await message.reply("Список администраторов доступен в группе.")
-        return
-    try:
-        admins = await _admin_list(message.chat.id)
-    except Exception as exc:
-        app.logger.warning("Get administrators failed: %s", type(exc).__name__)
-        await message.reply("Не удалось получить список администраторов. Проверь права бота.")
-        return
-    if not admins:
-        await message.reply("В этой группе не нашлось администраторов.")
-        return
-    lines = ["🛡 <b>Администраторы группы</b>"]
-    for index, user in enumerate(admins[:50], 1):
-        lines.append(f"{index}. {_mention_user(user)}")
-    if len(admins) > 50:
-        lines.append(f"…и ещё {len(admins) - 50}")
-    await message.reply("\n".join(lines))
-
-
-@group_admin_router.message(Command("callmods", "calladmins"))
-async def cmd_callmods(message: types.Message):
-    if not _is_group(message):
-        await message.reply("Созвать модераторов можно только в группе.")
-        return
-    settings = _settings(message.chat.id)
-    now = time.time()
-    previous = float(settings.get("last_admin_call_ts", 0.0))
-    if now - previous < ADMIN_CALL_COOLDOWN_SECONDS:
-        remain = int(ADMIN_CALL_COOLDOWN_SECONDS - (now - previous))
-        await message.reply(f"🔔 Модераторов уже звали недавно. Повтори через {remain} сек.")
-        return
-    try:
-        admins = (await _admin_list(message.chat.id))[:MAX_ADMIN_MENTIONS]
-    except Exception as exc:
-        app.logger.warning("Admin call list failed: %s", type(exc).__name__)
-        await message.reply("Не удалось получить список администраторов.")
-        return
-    if not admins:
-        await message.reply("Не удалось найти администраторов для уведомления.")
-        return
-    settings["last_admin_call_ts"] = now
-    app.save_settings()
-    mentions = " ".join(_mention_user(user) for user in admins)
-    await message.reply("🔔 <b>Нужна помощь модерации!</b>\n" + mentions)
-
-
 async def _target_from_reply(message: types.Message) -> Optional[types.User]:
-    if not message.reply_to_message or not message.reply_to_message.from_user:
-        await message.reply("Ответь командой на сообщение участника, которого нужно выбрать.")
+    target = message.reply_to_message.from_user if message.reply_to_message else None
+    if target is None:
+        await message.reply("Ответьте на сообщение конкретного участника.")
         return None
-    target = message.reply_to_message.from_user
-    if target.is_bot:
-        await message.reply("Команда предназначена для участников, а не для ботов.")
-        return None
-    if target.id == message.from_user.id:
-        await message.reply("Саму себя модерировать не получится.")
+    if target.is_bot or target.id == message.from_user.id:
+        await message.reply("Это действие нельзя применить к боту или к самому себе.")
         return None
     try:
         member = await app.bot.get_chat_member(message.chat.id, target.id)
@@ -440,35 +501,34 @@ async def _target_from_reply(message: types.Message) -> Optional[types.User]:
         await message.reply("Не удалось проверить статус участника. Действие отменено.")
         return None
     if member.status in {"creator", "administrator"}:
-        await message.reply("Нельзя применять эту команду к владельцу или администратору группы.")
+        await message.reply("Нельзя применять это действие к владельцу или администратору.")
         return None
     return target
 
 
 async def _require_restrict_rights(message: types.Message) -> bool:
-    if not await _require_group_admin(message):
+    if not await _is_admin_message(message):
+        await message.reply("Это действие доступно только администраторам группы.")
         return False
     try:
         bot_member = await app.bot.get_chat_member(message.chat.id, app.BOT_ID)
     except Exception:
-        await message.reply("Не могу проверить права Optimist. Назначь бота администратором группы.")
+        await message.reply("Не удалось проверить права Optimist.")
         return False
     if bot_member.status == "creator":
         return True
     if bot_member.status != "administrator" or not getattr(bot_member, "can_restrict_members", False):
-        await message.reply("У Optimist нет права «Блокировать участников». Выдай его в правах администратора.")
+        await message.reply("У Optimist нет права блокировать участников.")
         return False
     return True
 
 
 def _warn_store(chat_id: int) -> dict[str, list[dict[str, Any]]]:
-    settings = _settings(chat_id)
-    store = settings.setdefault("moderation_warnings", {})
+    store = _settings(chat_id).setdefault("moderation_warnings", {})
     if not isinstance(store, dict):
         store = {}
-        settings["moderation_warnings"] = store
+        _settings(chat_id)["moderation_warnings"] = store
     else:
-        # Old or manually edited JSON must never make /warn crash.
         for user_id, records in list(store.items()):
             if not isinstance(records, list):
                 store[user_id] = []
@@ -478,75 +538,6 @@ def _warn_store(chat_id: int) -> dict[str, list[dict[str, Any]]]:
                     if isinstance(item, dict)
                 ]
     return store
-
-
-@group_admin_router.message(Command("warn"))
-async def cmd_warn(message: types.Message):
-    if not await _require_group_admin(message):
-        return
-    target = await _target_from_reply(message)
-    if target is None:
-        return
-    reason = _plain_command_args(message) or "причина не указана"
-    store = _warn_store(message.chat.id)
-    items = store.setdefault(str(target.id), [])
-    items.append({
-        "name": target.full_name[:80],
-        "reason": reason[:300],
-        "admin": message.from_user.full_name[:80],
-        "ts": int(time.time()),
-    })
-    store[str(target.id)] = items[-WARNING_HISTORY_LIMIT:]
-    app.save_settings()
-    await message.reply(
-        f"⚠️ {_mention_user(target)}, предупреждение №{len(store[str(target.id)])}.\n"
-        f"Причина: {html.escape(reason[:300])}"
-    )
-
-
-@group_admin_router.message(Command("warns"))
-async def cmd_warns(message: types.Message):
-    if not await _require_group_admin(message):
-        return
-    if message.reply_to_message and message.reply_to_message.from_user:
-        target_id = str(message.reply_to_message.from_user.id)
-        target_name = _display_user(message.reply_to_message.from_user)
-    else:
-        target_id = str(message.from_user.id)
-        target_name = _display_user(message.from_user)
-    items = _warn_store(message.chat.id).get(target_id, [])
-    if not items:
-        await message.reply(f"✅ У {target_name} нет активных предупреждений.")
-        return
-    lines = [f"⚠️ <b>Предупреждения: {target_name}</b>"]
-    for index, item in enumerate(items[-10:], 1):
-        when = dt.datetime.fromtimestamp(int(item.get("ts", 0))).strftime("%d.%m %H:%M")
-        lines.append(
-            f"{index}. {html.escape(str(item.get('reason') or 'без причины'))} "
-            f"<i>({html.escape(str(item.get('admin') or 'админ'))}, {when})</i>"
-        )
-    lines.append(f"Всего: <b>{len(items)}</b>")
-    await message.reply("\n".join(lines))
-
-
-@group_admin_router.message(Command("unwarn"))
-async def cmd_unwarn(message: types.Message):
-    if not await _require_group_admin(message):
-        return
-    if not message.reply_to_message or not message.reply_to_message.from_user:
-        await message.reply("Ответь командой на сообщение участника.")
-        return
-    target = message.reply_to_message.from_user
-    store = _warn_store(message.chat.id)
-    items = store.get(str(target.id), [])
-    if not items:
-        await message.reply("У этого участника нет предупреждений.")
-        return
-    items.pop()
-    if not items:
-        store.pop(str(target.id), None)
-    app.save_settings()
-    await message.reply(f"✅ Последнее предупреждение для {_mention_user(target)} снято.")
 
 
 def parse_mute_duration(token: str) -> Optional[int]:
@@ -581,137 +572,135 @@ def _mute_permissions(value: bool) -> ChatPermissions:
     )
 
 
-@group_admin_router.message(Command("mute"))
-async def cmd_mute(message: types.Message):
-    if not await _require_restrict_rights(message):
+@group_admin_router.message(_has_pending_moderation_reply)
+async def consume_moderation_reply(message: types.Message):
+    if not await _is_admin_message(message):
         return
-    target = await _target_from_reply(message)
-    if target is None:
+    state = _get_pending(message.chat.id, message.from_user.id)
+    if not state or state.get("kind") != "moderation":
         return
-    args = _plain_command_args(message)
-    parts = args.split(maxsplit=1)
-    duration = parse_mute_duration(parts[0]) if parts else 3600
-    if duration is None:
-        await message.reply("Формат: <code>/mute 30m причина</code>. Допустимо от 1 минуты до 365 дней.")
-        return
-    reason = parts[1] if len(parts) > 1 else "причина не указана"
-    try:
-        until_date = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=duration)
-        await app.bot.restrict_chat_member(
-            message.chat.id,
-            target.id,
-            permissions=_mute_permissions(False),
-            until_date=until_date,
-            use_independent_chat_permissions=True,
-        )
-    except Exception as exc:
-        app.logger.warning("Mute failed chat=%s target=%s: %s", message.chat.id, target.id, type(exc).__name__)
-        await message.reply("Не удалось ограничить участника. Проверь права Optimist на блокировку пользователей.")
-        return
-    minutes = max(1, duration // 60)
-    await message.reply(
-        f"🔇 {_mention_user(target)} ограничен на {minutes} мин.\n"
-        f"Причина: {html.escape(reason[:300])}"
-    )
-
-
-@group_admin_router.message(Command("unmute"))
-async def cmd_unmute(message: types.Message):
-    if not await _require_restrict_rights(message):
-        return
-    target = await _target_from_reply(message)
-    if target is None:
-        return
-    try:
-        await app.bot.restrict_chat_member(
-            message.chat.id,
-            target.id,
-            permissions=_mute_permissions(True),
-            use_independent_chat_permissions=True,
-        )
-    except Exception as exc:
-        app.logger.warning("Unmute failed chat=%s target=%s: %s", message.chat.id, target.id, type(exc).__name__)
-        await message.reply("Не удалось снять ограничения. Проверь права Optimist.")
-        return
-    await message.reply(f"🔊 Ограничения для {_mention_user(target)} сняты.")
-
-
-@group_admin_router.message(Command("ban"))
-async def cmd_ban(message: types.Message):
-    if not await _require_restrict_rights(message):
-        return
-    target = await _target_from_reply(message)
-    if target is None:
-        return
-    reason = _plain_command_args(message) or "причина не указана"
-    try:
-        await app.bot.ban_chat_member(message.chat.id, target.id)
-    except Exception as exc:
-        app.logger.warning("Ban failed chat=%s target=%s: %s", message.chat.id, target.id, type(exc).__name__)
-        await message.reply("Не удалось заблокировать участника. Проверь права Optimist.")
-        return
-    await message.reply(f"⛔ {_mention_user(target)} заблокирован. Причина: {html.escape(reason[:300])}")
-
-
-@group_admin_router.message(Command("kick"))
-async def cmd_kick(message: types.Message):
-    if not await _require_restrict_rights(message):
-        return
-    target = await _target_from_reply(message)
-    if target is None:
-        return
-    try:
-        await app.bot.ban_chat_member(message.chat.id, target.id)
-        await app.bot.unban_chat_member(message.chat.id, target.id, only_if_banned=True)
-    except Exception as exc:
-        app.logger.warning("Kick failed chat=%s target=%s: %s", message.chat.id, target.id, type(exc).__name__)
-        await message.reply("Не удалось исключить участника. Проверь права Optimist.")
-        return
-    await message.reply(f"👢 {_mention_user(target)} исключён из группы.")
-
-
-@group_admin_router.message(Command("unban"))
-async def cmd_unban(message: types.Message):
-    if not await _require_restrict_rights(message):
-        return
-    arg = _plain_command_args(message).split(maxsplit=1)
-    if not arg or not arg[0].isdigit():
-        await message.reply("Формат: <code>/unban 123456789</code> (Telegram ID участника).")
-        return
-    user_id = int(arg[0])
-    try:
-        target_member = await app.bot.get_chat_member(message.chat.id, user_id)
-        if target_member.status in {"creator", "administrator"}:
-            await message.reply("Этот пользователь уже администратор группы.")
-            return
-        await app.bot.unban_chat_member(message.chat.id, user_id, only_if_banned=True)
-    except Exception as exc:
-        app.logger.warning("Unban failed chat=%s target=%s: %s", message.chat.id, user_id, type(exc).__name__)
-        await message.reply("Не удалось снять блокировку. Проверь ID и права Optimist.")
-        return
-    await message.reply(f"✅ Блокировка для ID <code>{user_id}</code> снята, если она была активна.")
-
-
-@group_admin_router.message(Command("del"))
-async def cmd_delete(message: types.Message):
-    if not await _require_group_admin(message):
-        return
-    if not message.reply_to_message:
-        await message.reply("Ответь на сообщение, которое нужно удалить: <code>/del</code>.")
-        return
-    try:
-        bot_member = await app.bot.get_chat_member(message.chat.id, app.BOT_ID)
-        if bot_member.status != "creator" and not getattr(bot_member, "can_delete_messages", False):
-            await message.reply("У Optimist нет права удалять сообщения.")
-            return
-        await app.bot.delete_message(message.chat.id, message.reply_to_message.message_id)
+    _PENDING_INPUTS.pop((message.chat.id, message.from_user.id), None)
+    action = str(state.get("action") or "")
+    if action == "delete":
         try:
-            await message.delete()
-        except Exception:
-            pass
+            bot_member = await app.bot.get_chat_member(message.chat.id, app.BOT_ID)
+            if bot_member.status != "creator" and not getattr(bot_member, "can_delete_messages", False):
+                await message.reply("У Optimist нет права удалять сообщения.")
+                return
+            await app.bot.delete_message(message.chat.id, message.reply_to_message.message_id)
+            await message.reply("🗑 Сообщение удалено.")
+        except Exception as exc:
+            app.logger.warning("Delete failed chat=%s: %s", message.chat.id, type(exc).__name__)
+            await message.reply("Не удалось удалить сообщение. Проверьте права Optimist.")
+        return
+
+    target = await _target_from_reply(message)
+    if target is None:
+        return
+
+    if action == "warn":
+        records = _warn_store(message.chat.id).setdefault(str(target.id), [])
+        records.append({
+            "name": target.full_name[:80],
+            "reason": "предупреждение администрации",
+            "admin": message.from_user.full_name[:80],
+            "ts": int(time.time()),
+        })
+        _warn_store(message.chat.id)[str(target.id)] = records[-WARNING_HISTORY_LIMIT:]
+        app.save_settings()
+        await message.reply(f"⚠️ {_mention_user(target)}, вы получили предупреждение.")
+        return
+
+    if action in {"kick", "ban", "mute_3600", "mute_86400", "unmute"}:
+        if not await _require_restrict_rights(message):
+            return
+        try:
+            if action == "kick":
+                await app.bot.ban_chat_member(message.chat.id, target.id)
+                await app.bot.unban_chat_member(message.chat.id, target.id, only_if_banned=True)
+                reply = f"👢 {_mention_user(target)} исключён из группы."
+            elif action == "ban":
+                await app.bot.ban_chat_member(message.chat.id, target.id)
+                reply = f"⛔ {_mention_user(target)} заблокирован."
+            elif action == "unmute":
+                await app.bot.restrict_chat_member(
+                    message.chat.id,
+                    target.id,
+                    permissions=_mute_permissions(True),
+                    use_independent_chat_permissions=True,
+                )
+                reply = f"🔊 Ограничения для {_mention_user(target)} сняты."
+            else:
+                duration = int(state.get("duration") or 3600)
+                until_date = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=duration)
+                await app.bot.restrict_chat_member(
+                    message.chat.id,
+                    target.id,
+                    permissions=_mute_permissions(False),
+                    until_date=until_date,
+                    use_independent_chat_permissions=True,
+                )
+                reply = f"🔇 {_mention_user(target)} ограничен на {duration // 3600} ч."
+        except Exception as exc:
+            app.logger.warning(
+                "Moderation action failed chat=%s target=%s action=%s: %s",
+                message.chat.id, target.id, action, type(exc).__name__,
+            )
+            await message.reply("Не удалось выполнить действие. Проверьте права Optimist.")
+            return
+        await message.reply(reply)
+        return
+
+
+async def greet_new_members(message: types.Message) -> bool:
+    """Greet real human joins once per chat; never greet the bot itself."""
+    settings = _settings(message.chat.id)
+    new_members = list(message.new_chat_members or [])
+    bot_was_added = any(app.BOT_ID and member.id == app.BOT_ID for member in new_members)
+    if bot_was_added:
+        await message.reply(
+            "🤖 <b>Оптимист подключён!</b>\n"
+            "Откройте /menu → ⚙️ Настройки → 🛡 Администрирование, "
+            "чтобы настроить приветствие и правила группы."
+        )
+
+    humans = [member for member in new_members if not member.is_bot]
+    if not humans or not settings.get("welcome_enabled", False):
+        return bot_was_added
+
+    welcomed = settings.get("welcomed_member_ids", [])
+    if not isinstance(welcomed, list):
+        welcomed = []
+    welcomed_ids = {int(uid) for uid in welcomed if str(uid).isdigit()}
+    fresh = [member for member in humans if member.id not in welcomed_ids]
+    if not fresh:
+        return bot_was_added
+
+    template = settings.get("welcome_template") or DEFAULT_WELCOME_TEMPLATE
+    text = render_welcome_template(
+        template, fresh, message.chat.title or "наш чат", settings.get("rules_text", "")
+    )
+    try:
+        await message.bot.send_message(
+            message.chat.id,
+            text,
+            disable_web_page_preview=True,
+            message_thread_id=message.message_thread_id,
+        )
     except Exception as exc:
-        app.logger.warning("Delete failed chat=%s: %s", message.chat.id, type(exc).__name__)
-        await message.reply("Не удалось удалить сообщение. Возможно, нет нужных прав или оно слишком старое.")
+        app.logger.warning("Welcome send failed chat=%s: %s", message.chat.id, type(exc).__name__)
+        return bot_was_added
+
+    welcomed.extend(str(member.id) for member in fresh)
+    settings["welcomed_member_ids"] = welcomed[-WELCOME_HISTORY_LIMIT:]
+    app.save_settings()
+    return True
+
+
+@group_admin_router.message(F.new_chat_members)
+async def on_new_chat_members(message: types.Message):
+    if _is_group_chat(message.chat):
+        await greet_new_members(message)
 
 
 __all__ = [
