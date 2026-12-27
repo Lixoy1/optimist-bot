@@ -27,7 +27,7 @@ class FeatureSpec:
 
 _SPECS = (
     FeatureSpec(
-        "chat.reply", "Общение", "Ответы на обращение и сообщения в контексте беседы.",
+        "chat.reply", "Общение", "Включаемые ответы на обращения и сообщения в контексте беседы.",
         "chat", scopes=("private", "group"), menu_visible=True,
     ),
     FeatureSpec(
