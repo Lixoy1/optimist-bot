@@ -212,7 +212,8 @@ def test_gemini_catalog_health_probe_finds_model_ids_beyond_the_first_500_charac
 
     monkeypatch.setattr(runtime.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
     app = SimpleNamespace(
-        GEMINI_API_KEY="gemini-secret",
+        GEMINI_API_KEY="gemini-text-secret",
+        GEMINI_IMAGE_API_KEY="gemini-image-secret",
         GEMINI_MODEL="gemini-text-tail",
         GEMINI_IMAGE_MODEL="gemini-image-tail",
     )
