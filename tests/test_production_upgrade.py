@@ -655,3 +655,33 @@ def test_gemini_interactions_parser_handles_image_steps_without_output_image_sho
 
     image_bytes = asyncio.run(app.gemini_generate_image_bytes("city skyline"))
     assert image_bytes == b"hello"
+
+
+
+def test_vps_health_server_uses_loopback_and_configurable_port(monkeypatch):
+    captured = []
+
+    class StopServer(Exception):
+        pass
+
+    class FakeHTTPServer:
+        def __init__(self, address, handler):
+            captured.append((address, handler))
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def serve_forever(self):
+            raise StopServer()
+
+    monkeypatch.setenv("HEALTH_HOST", "127.0.0.1")
+    monkeypatch.setenv("PORT", "8091")
+    monkeypatch.setattr(app.http.server, "ThreadingHTTPServer", FakeHTTPServer)
+
+    with pytest.raises(StopServer):
+        app.start_http_server()
+
+    assert captured == [(("127.0.0.1", 8091), app.HealthHandler)]
