@@ -1378,18 +1378,21 @@ def settings_section_keyboard(chat_id: int, section: str) -> Tuple[str, InlineKe
     elif section == "automation":
         morning = on_off(bool(s.get("morning_enabled", True)))
         summary = on_off(bool(s.get("summary_schedule_enabled", False)))
+        weekly = on_off(bool(s.get("weekly_awards_enabled", False)))
         interval = int(s.get("summary_interval_hours", 6))
         text = (
             "🕒 <b>Автоматические функции</b>\n\n"
             f"AI-приветствие утром: <b>{morning}</b>\n"
             f"Автоматическое summary: <b>{summary}</b>\n"
+            f"Еженедельные награды: <b>{weekly}</b>\n"
             f"Интервал summary: <b>{interval} ч.</b>\n\n"
             "Утреннее сообщение создаётся по контексту группы. Плановая сводка отправляется только при наличии "
-            "достаточного количества сообщений."
+            "достаточного количества сообщений. Награды публикуются по расписанию."
         )
         rows = [
             [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning")],
             [InlineKeyboardButton(text=f"📝 Авто-summary: {summary}", callback_data="toggle_summary_schedule")],
+            [InlineKeyboardButton(text=f"🏆 Еженедельные награды: {weekly}", callback_data="toggle_weekly_awards")],
             [InlineKeyboardButton(text=f"⏱ Интервал: {interval} ч.", callback_data="summary_interval_menu")],
         ]
     else:
@@ -1699,6 +1702,17 @@ async def toggle_summary_schedule(call: CallbackQuery):
     s = chat_settings[str(call.message.chat.id)]
     s["summary_schedule_enabled"] = not s.get("summary_schedule_enabled", False)
     s["last_summary_sent_ts"] = datetime.datetime.now().timestamp()
+    save_settings()
+    await _render_settings_section(call, "automation")
+
+
+@router.callback_query(F.data == "toggle_weekly_awards")
+async def toggle_weekly_awards(call: CallbackQuery):
+    if not await require_admin_callback(call):
+        return
+    s = chat_settings[str(call.message.chat.id)]
+    s["weekly_awards_enabled"] = not s.get("weekly_awards_enabled", False)
+    s.setdefault("last_weekly_awards_date", "")
     save_settings()
     await _render_settings_section(call, "automation")
 
