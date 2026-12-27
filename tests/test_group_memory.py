@@ -644,3 +644,26 @@ def test_investor_persona_uses_reasoning_route_by_default(monkeypatch):
 
     assert "денежный поток" in result
     assert captured and captured[0][1] is True
+
+
+
+def test_undelivered_assistant_turn_is_removed_from_memory():
+    app = _fake_app()
+    asyncio.run(gm._record_assistant_turn(
+        app,
+        -100,
+        "Алекс",
+        "Ответ, который Telegram не доставил.",
+        thread_id=7,
+        reply_to_message_id=12345,
+    ))
+
+    memory = app.chat_settings["-100"]["assistant_memory"]
+    assert any(item.get("reply_to_message_id") == 12345 for item in memory)
+
+    removed = asyncio.run(gm._discard_assistant_turn(
+        app, -100, 12345, thread_id=7
+    ))
+
+    assert removed is True
+    assert not any(item.get("reply_to_message_id") == 12345 for item in memory)
