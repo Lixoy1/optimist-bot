@@ -69,6 +69,7 @@ def _rolling_history(
     chat_id: int,
     *,
     thread_id: Optional[int] = None,
+    current_message_id: Optional[int] = None,
 ) -> List[Dict[str, Any]]:
     """Merge turns from one chat/topic only, including Optimist's own replies."""
     try:
@@ -86,8 +87,15 @@ def _rolling_history(
         )
         if thread_id is not None:
             humans = [item for item in humans if item.get("thread_id") == thread_id]
-    if humans:
-        # The current message is stored before inference and sent separately.
+    if current_message_id is not None:
+        # Exclude the exact triggering message, not merely the newest list item.
+        # This remains correct when multiple updates are being processed concurrently.
+        humans = [
+            item for item in humans
+            if item.get("message_id") != current_message_id
+        ]
+    elif humans:
+        # Backward compatibility for old callers and histories without message IDs.
         humans = humans[:-1]
 
     assistants = [
@@ -111,6 +119,12 @@ def build_group_context(messages: List[Dict[str, Any]], max_chars: int = GROUP_C
         author = "Optimist Bot" if is_bot else (item.get("user") or item.get("username") or "участник")
         reply_to = (item.get("reply_to_user") or "").strip()
         prefix = f"{author} → {reply_to}" if reply_to else str(author)
+        reply_to_message_id = item.get("reply_to_message_id")
+        message_id = item.get("message_id")
+        if reply_to_message_id is not None:
+            prefix += f" [ответ на сообщение #{reply_to_message_id}]"
+        if message_id is not None:
+            prefix = f"[сообщение #{message_id}] {prefix}"
         line = f"{prefix}: {text[:1200]}"
         cost = len(line) + 1
         if lines and used + cost > max_chars:
@@ -273,6 +287,7 @@ async def legacy_get_llm_response(
     user_name: str,
     *,
     thread_id: Optional[int] = None,
+    message_id: Optional[int] = None,
 ) -> str:
     """Restore the original broad-context, low-micromanagement reply contract."""
     cid = str(chat_id)
@@ -298,7 +313,14 @@ async def legacy_get_llm_response(
         else "Мат, грубость и оскорбления запрещены."
     )
 
-    context = build_group_context(_rolling_history(app, chat_id, thread_id=thread_id))
+    context = build_group_context(
+        _rolling_history(
+            app,
+            chat_id,
+            thread_id=thread_id,
+            current_message_id=message_id,
+        )
+    )
     cleaned = app.clean_user_text_for_llm(user_text)
     system_prompt = (
         f"{_legacy_system_prompt(app, mood_key, user_name, context)}\n"
@@ -347,6 +369,7 @@ async def _record_assistant_turn(
     response: str,
     *,
     thread_id: Optional[int] = None,
+    reply_to_message_id: Optional[int] = None,
 ) -> None:
     if not response:
         return
@@ -362,6 +385,7 @@ async def _record_assistant_turn(
         "user_id": getattr(app, "BOT_ID", None) or 0,
         "reply_to_user": user_name[:80],
         "reply_to_user_id": None,
+        "reply_to_message_id": reply_to_message_id,
         "thread_id": thread_id,
         "is_bot": True,
         "ts": time.time(),
@@ -457,6 +481,7 @@ def install(app, hotfixes) -> None:
         user_name: str,
         *,
         thread_id: Optional[int] = None,
+        message_id: Optional[int] = None,
     ) -> str:
         response = await legacy_get_llm_response(
             app,
@@ -465,6 +490,7 @@ def install(app, hotfixes) -> None:
             chat_id,
             user_name,
             thread_id=thread_id,
+            message_id=message_id,
         )
         await _record_assistant_turn(
             app,
@@ -472,6 +498,7 @@ def install(app, hotfixes) -> None:
             user_name,
             response,
             thread_id=thread_id,
+            reply_to_message_id=message_id,
         )
         return response
 
