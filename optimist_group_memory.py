@@ -686,7 +686,8 @@ async def legacy_get_llm_response(
 
     # Preserve Gemini/OpenRouter/GitHub Models and the old Groq chain as a final
     # resilience layer if both direct dialogue models fail transiently.
-    answer = await app.ask_llm(
+    secondary_ask_llm = getattr(app, "ask_secondary_llm", app.ask_llm)
+    answer = await secondary_ask_llm(
         system_prompt,
         cleaned,
         length["max_tokens"],
@@ -747,7 +748,8 @@ async def generate_morning_message(app, chat_id: int) -> Optional[str]:
 
     if not answer:
         try:
-            answer = await app.ask_llm(
+            secondary_ask_llm = getattr(app, "ask_secondary_llm", app.ask_llm)
+            answer = await secondary_ask_llm(
                 system_prompt,
                 user_text,
                 260,
