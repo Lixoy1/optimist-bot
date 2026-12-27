@@ -89,14 +89,22 @@ def _rolling_history(
         if thread_id is not None:
             humans = [item for item in humans if item.get("thread_id") == thread_id]
     if current_message_id is not None:
-        # Exclude the exact triggering message, not merely the newest list item.
-        # This remains correct when multiple updates are being processed concurrently.
-        humans = [
-            item for item in humans
-            if item.get("message_id") != current_message_id
-        ]
+        # Prefer exact IDs so concurrent updates cannot remove one another.
+        has_exact_id = any(
+            str(item.get("message_id")) == str(current_message_id)
+            for item in humans
+        )
+        if has_exact_id:
+            humans = [
+                item for item in humans
+                if str(item.get("message_id")) != str(current_message_id)
+            ]
+        elif humans:
+            # Legacy history predates message IDs; its just-recorded current turn
+            # is still the newest item, so retain the old safe fallback.
+            humans = humans[:-1]
     elif humans:
-        # Backward compatibility for old callers and histories without message IDs.
+        # Backward compatibility for callers that do not identify their turn.
         humans = humans[:-1]
 
     assistants = [
