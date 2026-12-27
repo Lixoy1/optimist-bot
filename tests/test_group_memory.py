@@ -601,8 +601,8 @@ def test_startup_readiness_accepts_one_real_working_model(monkeypatch):
 
 def test_startup_readiness_fails_when_required_and_key_missing(monkeypatch):
     app = SimpleNamespace(GROQ_API_KEY=None, logger=_Logger())
-    monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", True)
-    with pytest.raises(RuntimeError, match="GROQ_API_KEY"):
+    monkeypatch.setattr(gm, "REQUIRE_AI_READY", True)
+    with pytest.raises(RuntimeError, match="OPTIMIST_DEEPSEEK_API_KEY"):
         asyncio.run(gm.verify_startup_readiness(app))
 
 
@@ -616,8 +616,8 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
         }
 
     monkeypatch.setattr(gm, "probe_groq_inference", fake_probe)
-    monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", True)
-    with pytest.raises(RuntimeError, match="Groq readiness failed"):
+    monkeypatch.setattr(gm, "REQUIRE_AI_READY", True)
+    with pytest.raises(RuntimeError, match="AI readiness failed"):
         asyncio.run(gm.verify_startup_readiness(app))
 
 
