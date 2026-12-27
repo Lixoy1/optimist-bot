@@ -2429,3 +2429,29 @@ def test_social_flirt_policy_state_matrix():
     assert serious.mode == "off" and serious.reason == "serious_context"
     assert private_adaptive.mode == "adaptive"
     assert private_opt_out.mode == "off"
+
+
+def test_persona_golden_evaluation_corpus_covers_all_roles_and_boundaries():
+    from pathlib import Path
+
+    fixture_path = Path(__file__).parent / "fixtures" / "optimist_persona_eval_cases.json"
+    payload = json.loads(fixture_path.read_text(encoding="utf-8"))
+    scenarios = payload["scenarios"]
+    assert payload["version"] == 1
+    assert len(scenarios) >= 18
+    assert len({case["id"] for case in scenarios}) == len(scenarios)
+    assert {
+        "optimist",
+        "pessimist",
+        "humor",
+        "mafia_host",
+        "pyramid_specialist",
+        "optimist_noir",
+    } == {case["persona_id"] for case in scenarios}
+    for case in scenarios:
+        assert case["task_id"]
+        assert case["prompt"].strip()
+        assert len(case["must_include"]) >= 2
+        assert len(case["must_not"]) >= 2
+    serious = next(case for case in scenarios if case["id"] == "humor-03")
+    assert "флирт" in " ".join(serious["must_not"]).lower()
