@@ -64,7 +64,7 @@ Check that the Telegram token belongs to the intended bot, the AI keys are valid
 
 ## 5. Transfer state safely
 
-The durable state is SQLite; the JSON file is a compatibility mirror. Preserve both during handover:
+The durable state is SQLite; the JSON file is a compatibility mirror. Passive group history is flushed periodically (30 seconds by default, configurable with `OPTIMIST_STATE_FLUSH_SECONDS`) even when Optimist does not answer. Preserve both during handover:
 
 - \`optimist_v3.sqlite3\`
 - \`bot_settings_complete_final.json\`
