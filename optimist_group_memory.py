@@ -24,7 +24,10 @@ import aiohttp
 
 from optimist_v3.personas import get_persona
 from optimist_v3.public_easter_eggs import mentions_polina
-from optimist_v3.social_policy import detect_serious_context
+from optimist_v3.social_policy import (
+    detect_reciprocal_flirt_signal,
+    detect_serious_context,
+)
 from optimist_v3.prompt_builder import (
     build_system_prompt,
     is_owner_private_context,
@@ -129,6 +132,11 @@ def _legacy_system_prompt(
     chat_id: int | None = None,
     chat_type: str | None = None,
     current_text: str = "",
+    group_flirt_mode: str = "lore",
+    group_flirt_enabled: bool = True,
+    group_member_opted_out: bool = False,
+    reciprocal_flirt_signal: bool = False,
+    public_lore_enabled: bool = True,
 ) -> str:
     """Build the live legacy-compatible prompt from the v3 persona registry."""
     private_chat = (
@@ -155,6 +163,11 @@ def _legacy_system_prompt(
         ),
         polina_easter_egg_triggered=mentions_polina(current_text),
         serious_context=detect_serious_context(current_text),
+        group_flirt_mode=group_flirt_mode,
+        group_flirt_enabled=group_flirt_enabled,
+        group_member_opted_out=group_member_opted_out,
+        reciprocal_flirt_signal=reciprocal_flirt_signal,
+        public_lore_enabled=public_lore_enabled,
     )
     extra = ""
     if get_persona(mood_key).id == "humor":
@@ -319,7 +332,15 @@ async def legacy_get_llm_response(
     )
     context = build_group_context(_rolling_history(app, chat_id))
     cleaned = app.clean_user_text_for_llm(user_text)
-    flirt_mode = settings.get("flirt_mode", "off") if chat_type == "private" else "off"
+    private_chat = chat_type == "private"
+    flirt_mode = settings.get("flirt_mode", "off") if private_chat else "off"
+    group_flirt_mode = settings.get("group_flirt_mode", "playful")
+    group_flirt_enabled = bool(settings.get("group_flirt_enabled", True))
+    opted_out = {
+        str(item) for item in settings.get("group_flirt_opt_out_users", [])
+    }
+    group_member_opted_out = user_id is not None and str(user_id) in opted_out
+    reciprocal_flirt_signal = detect_reciprocal_flirt_signal(user_text)
     system_prompt = _legacy_system_prompt(
         app,
         mood_key,
@@ -332,6 +353,11 @@ async def legacy_get_llm_response(
         chat_id=chat_id,
         chat_type=chat_type,
         current_text=user_text,
+        group_flirt_mode=group_flirt_mode,
+        group_flirt_enabled=group_flirt_enabled,
+        group_member_opted_out=group_member_opted_out,
+        reciprocal_flirt_signal=reciprocal_flirt_signal,
+        public_lore_enabled=group_flirt_enabled,
     )
     temperature = _clamp_temperature(
         MODE_TEMPERATURES.get(mood_key, get_persona(mood_key).temperature)
