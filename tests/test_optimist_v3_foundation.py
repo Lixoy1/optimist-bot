@@ -2662,3 +2662,29 @@ def test_polina_recognizer_covers_extended_cyrillic_case_forms():
     from optimist_v3.public_easter_eggs import mentions_polina
 
     assert mentions_polina("Полинею зовут Полина")
+
+
+def test_mafia_rules_knowledge_pack_distinguishes_online_rulesets():
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "optimist_v3" / "knowledge" / "mafia_online_rules.json"
+    pack = json.loads(path.read_text(encoding="utf-8"))
+    variants = {item["id"]: item for item in pack["variants"]}
+    assert {
+        "mafia_game_classic_6_15",
+        "mafiaonline_ru_browser",
+        "jawaker_group_2025",
+        "mafiadrive_live_room",
+        "mafiaonline_club_fairplay",
+    } <= set(variants)
+    assert variants["mafia_game_classic_6_15"]["observed_rules"]["tie_rule"]
+    assert variants["mafiaonline_ru_browser"]["observed_rules"]["opening_mafia_discussion_seconds"] == 120
+    jawaker_counts = variants["jawaker_group_2025"]["observed_rules"]["role_distribution"]
+    assert len(jawaker_counts) == 5
+    assert jawaker_counts[0]["players"] == 8
+    drive = variants["mafiadrive_live_room"]["observed_rules"]
+    assert "maniac" in drive["roles"]
+    assert drive["day_speech_seconds"] == 60
+    fairplay = variants["mafiaonline_club_fairplay"]["observed_rules"]
+    assert fairplay["dead_chat_separate"] is True
+    assert fairplay["ghost_role_and_night_knowledge_must_not_be_leaked_to_living"] is True
