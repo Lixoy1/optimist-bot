@@ -11,6 +11,8 @@ import optimist_entrypoint as entry
 import optimist_features as features
 import optimist_hotfixes as hotfixes
 import optimist_group_memory as group_memory
+import optimist_group_admin as group_admin
+from aiogram.types import User
 
 
 def test_entrypoint_uses_persistent_data_dir():
@@ -22,6 +24,64 @@ def test_human_uptime():
     assert entry._human_uptime(65) == "1м"
     assert entry._human_uptime(3665) == "1ч 1м"
     assert entry._human_uptime(90061) == "1д 1ч 1м"
+
+
+def test_welcome_template_renders_safe_member_and_rules_variables():
+    member = User(id=42, is_bot=False, first_name="<Вася>", username="vasya")
+    rendered = group_admin.render_welcome_template(
+        "Привет {name}! Вы в {chat}. Нас вошло: {count}. Правила: {rules}",
+        [member],
+        "<Тестовая группа>",
+        "Не спамить & не ругаться",
+    )
+    assert 'tg://user?id=42' in rendered
+    assert "&lt;Вася&gt;" in rendered
+    assert "&lt;Тестовая группа&gt;" in rendered
+    assert "Не спамить &amp; не ругаться" in rendered
+    assert "{count}" not in rendered
+
+
+def test_welcome_is_opt_in_for_existing_and_new_groups():
+    assert app.DEFAULT_CHAT_SETTINGS["welcome_enabled"] is False
+    assert "welcome_on" in {command.command for command in group_admin.ADMIN_COMMANDS}
+    assert "setwelcome" in {command.command for command in group_admin.ADMIN_COMMANDS}
+
+
+def test_mute_duration_parser_accepts_common_units_and_rejects_bad_ranges():
+    assert group_admin.parse_mute_duration("30m") == 1800
+    assert group_admin.parse_mute_duration("2h") == 7200
+    assert group_admin.parse_mute_duration("1д") == 86400
+    assert group_admin.parse_mute_duration("45s") is None
+    assert group_admin.parse_mute_duration("400d") is None
+    assert group_admin.parse_mute_duration("forever") is None
+
+
+def test_cbr_xml_parser_normalizes_daily_rates():
+    xml = """
+    <ValCurs Date="27.12.2026" name="Foreign Currency Market">
+      <Valute ID="R01235"><NumCode>840</NumCode><CharCode>USD</CharCode><Nominal>1</Nominal><Name>US Dollar</Name><Value>78,1234</Value></Valute>
+      <Valute ID="R01239"><NumCode>978</NumCode><CharCode>EUR</CharCode><Nominal>1</Nominal><Name>Euro</Name><Value>91,5678</Value></Valute>
+    </ValCurs>
+    """
+    rates, quote_date = app.parse_cbr_rates(xml)
+    assert rates["usd"] == 78.1234
+    assert rates["eur"] == 91.5678
+    assert quote_date == "27.12.2026"
+
+
+def test_rate_message_marks_estimated_usdt_as_approximate():
+    text = app.format_rates_message({
+        "btc": 5000000,
+        "usdt": 90,
+        "usdt_estimated": True,
+        "usd": 90,
+        "eur": 100,
+        "cbr_date": "27.12.2026",
+        "source": ["CoinGecko", "Банк России", "USDT≈USD"],
+    })
+    assert "USDT ≈" in text
+    assert "Банк России" in text
+    assert "27.12.2026" in text
 
 
 def test_missed_fallback_counts_authors_and_escapes_html():
