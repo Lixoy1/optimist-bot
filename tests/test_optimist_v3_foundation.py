@@ -2688,3 +2688,27 @@ def test_mafia_rules_knowledge_pack_distinguishes_online_rulesets():
     fairplay = variants["mafiaonline_club_fairplay"]["observed_rules"]
     assert fairplay["dead_chat_separate"] is True
     assert fairplay["ghost_role_and_night_knowledge_must_not_be_leaked_to_living"] is True
+
+
+
+def test_shared_interaction_style_is_injected_for_all_personas_without_owner_facts():
+    for persona_id in (
+        "optimist",
+        "pessimist",
+        "humor",
+        "mafia_host",
+        "pyramid_specialist",
+        "optimist_noir",
+    ):
+        prompt = build_messages(
+            PromptRequest(
+                persona_id=persona_id,
+                task_id="chat",
+                current_text="Привет",
+                access=_access(),
+            )
+        )[0]["content"]
+        assert "ОБЩИЙ РАЗГОВОРНЫЙ ПОЧЕРК OPTIMIST" in prompt
+        assert "аргументированно спорить" in prompt
+        assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in prompt
+        assert "ПРИВАТНЫЙ СТИЛЕВОЙ ПРОФИЛЬ OPTIMIST NOIR" not in prompt
