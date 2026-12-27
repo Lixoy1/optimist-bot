@@ -333,3 +333,67 @@ def test_railway_config_present_and_points_to_entrypoint():
     assert 'startCommand = "python optimist_entrypoint.py"' in cfg
     assert 'healthcheckPath = "/health"' in cfg
     assert 'restartPolicyType = "ALWAYS"' in cfg
+
+
+
+def test_summary_and_ratings_are_scoped_to_the_current_forum_topic(monkeypatch):
+    calls = []
+
+    def fake_recent(chat_id, hours=None, limit=25, *, thread_id=None, exact_thread=False):
+        calls.append((chat_id, hours, thread_id, exact_thread))
+        return []
+
+    monkeypatch.setattr(app, "get_recent_messages", fake_recent)
+
+    summary = asyncio.run(app.build_summary(-100123, 6, thread_id=77))
+    rating_raw, rating_count = app.relationship_raw_report(
+        -100123, target_user_id=None, thread_id=77
+    )
+
+    assert "сообщений для резюме нет" in summary
+    assert rating_count == 0
+    assert "Данных пока нет" in rating_raw
+    assert calls == [
+        (-100123, 6, 77, True),
+        (-100123, 168, 77, True),
+    ]
+
+
+def test_missed_summary_does_not_mix_forum_topics(monkeypatch):
+    chat_id = -100123
+    monkeypatch.setitem(app.chat_stats, str(chat_id), {
+        "messages": [
+            {"text": "из основной темы", "thread_id": None, "ts": 1000},
+            {"text": "из темы 77", "thread_id": 77, "ts": 1000},
+            {"text": "из темы 88", "thread_id": 88, "ts": 1000},
+        ]
+    })
+
+    selected = entry._recent_messages(chat_id, 24, thread_id=77)
+    assert [item["text"] for item in selected] == ["из темы 77"]
+
+
+def test_social_and_awards_commands_use_topic_scoped_history(monkeypatch):
+    calls = []
+
+    def fake_recent(chat_id, hours=None, limit=25, *, thread_id=None, exact_thread=False):
+        calls.append((thread_id, exact_thread))
+        return []
+
+    monkeypatch.setattr(app, "get_recent_messages", fake_recent)
+    features.build_awards(-100123, 168, thread_id=77)
+    features.build_social_graph(-100123, 168, thread_id=88)
+
+    assert calls == [(77, True), (88, True)]
+
+
+def test_entrypoint_preserves_pending_telegram_updates_and_has_readiness_probe():
+    source = entry.__file__
+    with open(source, "r", encoding="utf-8") as handle:
+        code = handle.read()
+    assert "drop_pending_updates=False" in code
+    assert "app.SERVICE_READY = True" in code
+    assert "app.SERVICE_READY = False" in code
+
+    health_source = app.HealthHandler.do_GET.__code__.co_consts
+    assert "/readyz" in health_source
