@@ -1249,6 +1249,41 @@ def test_feature_registry_preserves_old_commands_and_has_one_source():
     assert not {"flirton", "flirtoff", "groupflirton", "groupflirtoff"} & commands
 
 
+def test_legacy_chat_menu_keeps_independent_social_and_dialogue_switches():
+    legacy_app.chat_settings.clear()
+    group_text, group_keyboard = legacy_app.settings_keyboard(-100)
+    group_callbacks = {
+        button.callback_data
+        for row in group_keyboard.inline_keyboard
+        for button in row
+    }
+    assert {
+        "toggle_replies_enabled",
+        "toggle_request_only",
+        "toggle_sleep",
+        "toggle_reactions",
+        "toggle_stickers",
+        "sticker_chance_menu",
+        "activity_menu",
+        "toggle_contextual_flirt",
+    } <= group_callbacks
+    assert "Ответы в чате" in group_text
+    assert "Контекстная игривость" in group_text
+
+    private_text, private_keyboard = legacy_app.settings_keyboard(7)
+    private_callbacks = {
+        button.callback_data
+        for row in private_keyboard.inline_keyboard
+        for button in row
+    }
+    assert "toggle_contextual_flirt" in private_callbacks
+    assert "flirt_mode_menu" not in private_callbacks
+    assert legacy_app.DEFAULT_CHAT_SETTINGS["replies_enabled"] is True
+    assert legacy_app.DEFAULT_CHAT_SETTINGS["context_reactions"] is True
+    assert legacy_app.DEFAULT_CHAT_SETTINGS["stickers_enabled"] is True
+    legacy_app.chat_settings.clear()
+
+
 def test_owner_creative_features_are_never_visible_in_group_context():
     owner_group = FeatureAccess(
         chat_type="supergroup",
