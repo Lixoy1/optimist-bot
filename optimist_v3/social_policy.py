@@ -23,6 +23,24 @@ def detect_serious_context(text: str | None) -> bool:
     """Conservative safety gate for suppressing banter and Easter eggs."""
     return bool(_SERIOUS_CONTEXT_PATTERN.search((text or "").casefold()))
 
+_RECIPROCAL_FLIRT_PATTERN = re.compile(
+    r"(?<!\\w)(?:"
+    r"(?:оптимист(?:ик)?|ботик?|ты|красавчик|красотка|милый|милая|сладкий|"
+    r"очаровашка|сердцеед|обаяшка|симпатичн\\w*|прекрасн\\w*)"
+    r".{0,36}(?:красив\\w*|мил\\w*|очаров\\w*|обнима\\w*|целу\\w*|"
+    r"скуча\\w*|люблю|нравишься|сердцеед|флирт\\w*)"
+    r"|(?:люблю|обожаю|скучаю)\\s+(?:тебя|оптимист(?:ик)?|ботик?)"
+    r"|ну\\s+что[, ]+(?:красавчик|красотка|сердцеед)"
+    r")(?!\\w)",
+    flags=re.IGNORECASE,
+)
+
+
+def detect_reciprocal_flirt_signal(text: str | None) -> bool:
+    """Recognize explicit playful/romantic cues directed at the bot, not plain politeness."""
+    return bool(_RECIPROCAL_FLIRT_PATTERN.search((text or "").casefold()))
+
+
 ChatType = Literal["private", "group", "supergroup"]
 PRIVATE_MODES = frozenset({"off", "adaptive", "soft", "playful"})
 GROUP_MODES = frozenset({"off", "lore", "playful"})
@@ -48,7 +66,7 @@ def resolve_flirt_policy(
 ) -> FlirtDecision:
     """Resolve flirt behavior before prompt construction; fail closed on invalid input."""
     if serious_context:
-        return FlirtDecision("off", True, False, "serious_context")
+        return FlirtDecision("off", False, False, "serious_context")
 
     if chat_type == "private":
         mode = (private_mode or "off").strip().lower()
@@ -64,7 +82,7 @@ def resolve_flirt_policy(
         )
 
     if chat_type not in {"group", "supergroup"} or not group_enabled:
-        return FlirtDecision("off", True, False, "group_flirt_disabled")
+        return FlirtDecision("off", False, False, "group_flirt_disabled")
 
     mode = (group_mode or "lore").strip().lower()
     if mode not in GROUP_MODES:
@@ -73,7 +91,7 @@ def resolve_flirt_policy(
     # Group lore is character-facing and non-targeted. It remains available even
     # when one member opts out of direct flirtation.
     if mode == "off":
-        return FlirtDecision("off", True, False, "group_mode_off")
+        return FlirtDecision("off", False, False, "group_mode_off")
     if mode == "lore":
         return FlirtDecision("lore", True, False, "public_character_lore")
     if member_opted_out:
