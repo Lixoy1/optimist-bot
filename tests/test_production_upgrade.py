@@ -347,15 +347,20 @@ def test_summary_and_ratings_are_scoped_to_the_current_forum_topic(monkeypatch):
     monkeypatch.setattr(app, "get_recent_messages", fake_recent)
 
     summary = asyncio.run(app.build_summary(-100123, 6, thread_id=77))
+    group_summary = asyncio.run(
+        app.build_summary(-100123, 6, exact_thread=False)
+    )
     rating_raw, rating_count = app.relationship_raw_report(
         -100123, target_user_id=None, thread_id=77
     )
 
     assert "сообщений для резюме нет" in summary
+    assert "сообщений для резюме нет" in group_summary
     assert rating_count == 0
     assert "Данных пока нет" in rating_raw
     assert calls == [
         (-100123, 6, 77, True),
+        (-100123, 6, None, False),
         (-100123, 168, 77, True),
     ]
 
