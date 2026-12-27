@@ -807,7 +807,7 @@ async def gemini_generate_image_bytes(prompt: str, style: str = "") -> Optional[
     # default 1K is a predictable baseline; larger sizes are opt-in via .env.
     payload = {
         "model": GEMINI_IMAGE_MODEL,
-        "input": full_prompt,
+        "input": [{"type": "text", "text": full_prompt}],
         "response_format": {
             "type": "image",
             "mime_type": "image/png",
