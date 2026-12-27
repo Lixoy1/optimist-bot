@@ -2377,3 +2377,55 @@ def test_group_flirt_policy_fails_closed_for_opt_out_disabled_and_serious_contex
     assert "Флирт отключён" in serious[0]["content"]
     assert "СЕЙЧАС СЕРЬЁЗНЫЙ КОНТЕКСТ" in serious[0]["content"]
     assert "ПУБЛИЧНЫЙ ЛОР OPTIMIST" not in serious[0]["content"]
+
+
+
+def test_social_flirt_policy_state_matrix():
+    from optimist_v3.social_policy import resolve_flirt_policy
+
+    default_group = resolve_flirt_policy(chat_type="group")
+    waiting = resolve_flirt_policy(
+        chat_type="supergroup",
+        group_mode="playful",
+        reciprocal_signal=False,
+    )
+    reciprocal = resolve_flirt_policy(
+        chat_type="supergroup",
+        group_mode="playful",
+        reciprocal_signal=True,
+    )
+    opted_out = resolve_flirt_policy(
+        chat_type="group",
+        group_mode="playful",
+        reciprocal_signal=True,
+        member_opted_out=True,
+    )
+    disabled = resolve_flirt_policy(
+        chat_type="group",
+        group_mode="playful",
+        group_enabled=False,
+        reciprocal_signal=True,
+    )
+    serious = resolve_flirt_policy(
+        chat_type="group",
+        serious_context=True,
+    )
+    private_adaptive = resolve_flirt_policy(
+        chat_type="private",
+        private_mode="adaptive",
+    )
+    private_opt_out = resolve_flirt_policy(
+        chat_type="private",
+        private_mode="playful",
+        member_opted_out=True,
+    )
+
+    assert default_group.mode == "lore"
+    assert default_group.allow_public_lore and not default_group.allow_direct_flirt
+    assert waiting.mode == "lore" and not waiting.allow_direct_flirt
+    assert reciprocal.mode == "playful" and reciprocal.allow_direct_flirt
+    assert opted_out.mode == "lore" and not opted_out.allow_direct_flirt
+    assert disabled.mode == "off" and not disabled.allow_direct_flirt
+    assert serious.mode == "off" and serious.reason == "serious_context"
+    assert private_adaptive.mode == "adaptive"
+    assert private_opt_out.mode == "off"
