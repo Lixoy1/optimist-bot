@@ -37,7 +37,7 @@ def test_current_model_summary_is_explicit():
         GROQ_MODEL="openai/gpt-oss-120b",
         GROQ_FAST_MODEL="openai/gpt-oss-20b",
         GEMINI_MODEL="gemini-2.5-flash",
-        GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
+        GEMINI_IMAGE_MODEL="gemini-nano-banana-3",
         OPENROUTER_MODEL="deepseek/deepseek-r1:free",
         OPENROUTER_REASONING_MODEL="deepseek/deepseek-r1-0528:free",
     )
