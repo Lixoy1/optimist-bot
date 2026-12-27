@@ -441,7 +441,6 @@ def test_non_admin_cannot_change_group_sleep_mode(
     class FakeMessage:
         chat = SimpleNamespace(id=chat_id)
         from_user = SimpleNamespace(id=1234, first_name="Участник", username="member")
-        text = text
         message_id = 9001
         message_thread_id = None
         reply_to_message = None
@@ -449,7 +448,9 @@ def test_non_admin_cannot_change_group_sleep_mode(
         async def reply(self, body, **kwargs):
             replies.append(body)
 
-    asyncio.run(app.main_handler(FakeMessage()))
+    message = FakeMessage()
+    message.text = text
+    asyncio.run(app.main_handler(message))
 
     assert settings["sleep_mode"] is expected_sleep
     assert replies and "администратор" in replies[0]
