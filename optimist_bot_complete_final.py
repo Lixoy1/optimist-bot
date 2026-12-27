@@ -2115,6 +2115,20 @@ async def main_handler(message: types.Message):
             await set_context_reaction(message, kind)
             return
 
+        # Do not interrupt a human-to-human reply chain with unsolicited text.
+        replying_to_another_participant = bool(
+            message.reply_to_message
+            and (
+                not message.reply_to_message.from_user
+                or message.reply_to_message.from_user.id != BOT_ID
+            )
+        )
+        if not group_memory.is_automatic_text_candidate(
+            text,
+            replying_to_another_participant=replying_to_another_participant,
+        ):
+            return
+
         # Automatic text replies are rarer and have a tighter rolling cap.
         text_answer_chance = min(0.12, activity * 0.25)
         if random() >= text_answer_chance:
