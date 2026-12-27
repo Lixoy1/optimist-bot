@@ -361,6 +361,7 @@ def test_summary_and_ratings_are_scoped_to_the_current_forum_topic(monkeypatch):
 
 def test_missed_summary_does_not_mix_forum_topics(monkeypatch):
     chat_id = -100123
+    monkeypatch.setattr(entry.time, "time", lambda: 2000.0)
     monkeypatch.setitem(app.chat_stats, str(chat_id), {
         "messages": [
             {"text": "из основной темы", "thread_id": None, "ts": 1000},
