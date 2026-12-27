@@ -103,3 +103,112 @@ def test_save_settings_writes_sqlite_before_json_mirror(tmp_path):
         assert repository.load()["chat_settings"]["-100"]["mood"] == "optimist"
     finally:
         repository.close()
+
+
+
+def _storage_test_app(json_path: Path):
+    from collections import defaultdict
+    from types import SimpleNamespace
+
+    app = SimpleNamespace(
+        SETTINGS_FILE=str(json_path),
+        SUMMARY_MAX_MESSAGES=20,
+        STICKERS_MAX_PER_CHAT=10,
+        chat_settings=defaultdict(dict),
+        chat_stats=defaultdict(dict),
+        chat_stickers=defaultdict(list),
+    )
+
+    def load_settings():
+        if not json_path.is_file():
+            return
+        loaded = json.loads(json_path.read_text(encoding="utf-8"))
+        app.chat_settings.clear()
+        app.chat_settings.update(loaded.get("chat_settings", {}))
+        app.chat_stats.clear()
+        app.chat_stats.update(loaded.get("chat_stats", {}))
+        app.chat_stickers.clear()
+        app.chat_stickers.update(loaded.get("chat_stickers", {}))
+
+    app.load_settings = load_settings
+    return app
+
+
+def test_newer_recovery_journal_is_replayed_after_sqlite_write_failure(tmp_path, monkeypatch):
+    data_dir = tmp_path / "data"
+    json_path = data_dir / "bot_settings_complete_final.json"
+    data_dir.mkdir()
+
+    initial = {
+        "chat_settings": {"-100": {"mood": "optimist"}},
+        "chat_stats": {},
+        "chat_stickers": {},
+    }
+    old_repository = StateRepository(data_dir / "optimist_v3.sqlite3")
+    old_repository.save(initial)
+    old_repository.close()
+
+    first_app = _storage_test_app(json_path)
+    repository = install_state_storage(first_app, data_dir)
+    assert repository is not None
+    first_app.load_settings()
+
+    def failed_save(payload):
+        raise OSError("simulated temporary SQLite failure")
+
+    monkeypatch.setattr(repository, "save", failed_save)
+    first_app.chat_settings["-100"]["mood"] = "humor"
+    first_app.save_settings()
+
+    journal = data_dir / "optimist_state_recovery.json"
+    assert journal.is_file()
+    assert json.loads(journal.read_text(encoding="utf-8"))["payload"]["chat_settings"]["-100"]["mood"] == "humor"
+    repository.close()
+
+    second_app = _storage_test_app(json_path)
+    recovered_repository = install_state_storage(second_app, data_dir)
+    assert recovered_repository is not None
+    try:
+        second_app.load_settings()
+        assert second_app.chat_settings["-100"]["mood"] == "humor"
+        assert recovered_repository.load()["chat_settings"]["-100"]["mood"] == "humor"
+        assert not journal.exists()
+    finally:
+        recovered_repository.close()
+
+
+def test_older_recovery_journal_does_not_override_newer_sqlite_state(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    json_path = data_dir / "bot_settings_complete_final.json"
+    current = {
+        "chat_settings": {"-100": {"mood": "pessimist"}},
+        "chat_stats": {},
+        "chat_stickers": {},
+    }
+    repository = StateRepository(data_dir / "optimist_v3.sqlite3")
+    saved_at = repository.save(current)
+    journal_time = (datetime.fromisoformat(saved_at) - timedelta(days=1)).replace(tzinfo=timezone.utc)
+    journal = data_dir / "optimist_state_recovery.json"
+    journal.write_text(json.dumps({
+        "updated_at": journal_time.isoformat(),
+        "payload": {
+            "chat_settings": {"-100": {"mood": "optimist"}},
+            "chat_stats": {},
+            "chat_stickers": {},
+        },
+    }), encoding="utf-8")
+
+    app = _storage_test_app(json_path)
+    installed_repository = install_state_storage(app, data_dir)
+    assert installed_repository is not None
+    try:
+        app.load_settings()
+        assert app.chat_settings["-100"]["mood"] == "pessimist"
+        assert installed_repository.load()["chat_settings"]["-100"]["mood"] == "pessimist"
+        assert not journal.exists()
+    finally:
+        installed_repository.close()
+    repository.close()

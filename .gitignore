@@ -21,6 +21,7 @@ env/
 data/
 backups/
 bot_settings_complete_final.json
+optimist_state_recovery.json
 optimist_v3.sqlite3*
 *.sqlite3*
 *.sqlite3-wal

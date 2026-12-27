@@ -41,6 +41,26 @@ def test_optimist_deepseek_key_and_endpoint_are_independent():
     assert "optimist-own-secret" not in str(config.safe_summary())
 
 
+def test_deepseek_config_accepts_environment_template_timeout_and_retry_names():
+    config = DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "secret",
+        "OPTIMIST_DEEPSEEK_TIMEOUT_SECONDS": "17",
+        "OPTIMIST_DEEPSEEK_MAX_RETRIES": "2",
+    })
+    assert config.timeout_seconds == 17
+    assert config.retry_attempts == 2
+
+
+def test_deepseek_config_clamps_timeout_and_retries_to_safe_ranges():
+    config = DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "secret",
+        "OPTIMIST_DEEPSEEK_TIMEOUT": "1000",
+        "OPTIMIST_DEEPSEEK_RETRIES": "-9",
+    })
+    assert config.timeout_seconds == 90
+    assert config.retry_attempts == 0
+
+
 def test_deepseek_config_supports_direct_official_endpoint_defaults():
     config = DeepSeekConfig.from_env({
         "OPTIMIST_DEEPSEEK_API_KEY": "secret",

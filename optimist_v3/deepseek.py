@@ -65,11 +65,11 @@ class DeepSeekConfig:
         ).strip()
 
         try:
-            timeout = int(source.get("OPTIMIST_DEEPSEEK_TIMEOUT", "45"))
+            timeout = int(source.get("OPTIMIST_DEEPSEEK_TIMEOUT", source.get("OPTIMIST_DEEPSEEK_TIMEOUT_SECONDS", "45")))
         except (TypeError, ValueError):
             timeout = 45
         try:
-            retries = int(source.get("OPTIMIST_DEEPSEEK_RETRIES", "1"))
+            retries = int(source.get("OPTIMIST_DEEPSEEK_RETRIES", source.get("OPTIMIST_DEEPSEEK_MAX_RETRIES", "1")))
         except (TypeError, ValueError):
             retries = 1
 

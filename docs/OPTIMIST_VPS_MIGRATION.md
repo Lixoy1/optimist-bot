@@ -55,7 +55,7 @@ Run these checks from the application directory:
 \`\`\`bash
 /opt/optimist/venv/bin/python -m compileall -q optimist_v3
 /opt/optimist/venv/bin/python -m py_compile optimist_entrypoint.py optimist_bot_complete_final.py
-/opt/optimist/venv/bin/python -m pytest -q
+/opt/optimist/venv/bin/python -m pytest -q tests/test_optimist_v3.py tests/test_optimist_v3_storage.py tests/test_ai_runtime_health.py tests/test_group_memory.py tests/test_production_upgrade.py
 \`\`\`
 
 The hosted CI currently runs the targeted Optimist v3 compatibility suite. Before a live move, the complete test suite should also be run in the target environment.
@@ -68,11 +68,12 @@ The durable state is SQLite; the JSON file is a compatibility mirror. Preserve b
 
 - \`optimist_v3.sqlite3\`
 - \`bot_settings_complete_final.json\`
+- \`optimist_state_recovery.json\` (if present after a storage interruption)
 - the latest verified SQLite backup from \`backups/\`
 
 For a consistent snapshot, stop the old polling process cleanly before copying the live files, or use SQLite's online backup API while the process is running. Do not copy only the main SQLite file while writes are active and assume the WAL sidecar is irrelevant. Keep an untouched source backup until the new instance has passed its smoke checks.
 
-Copy the snapshot into \`/opt/optimist/data\` and preserve ownership and restrictive permissions. On first startup, Optimist reads SQLite as the source of truth and refreshes the JSON mirror from it.
+Copy the snapshot into \`/opt/optimist/data\` and preserve ownership and restrictive permissions. On first startup, Optimist compares SQLite with the recovery journal and replays a newer journal before refreshing the JSON mirror. Keep this journal during a recovery or migration incident; remove it only after confirming the state is present in SQLite.
 
 ## 6. systemd service example
 

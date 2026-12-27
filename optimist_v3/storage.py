@@ -98,25 +98,29 @@ class StateRepository:
         except OSError:
             log.warning("Could not tighten SQLite file permissions")
 
-    def load(self) -> dict[str, Any] | None:
+    def load_record(self) -> tuple[dict[str, Any] | None, str | None]:
+        """Load the payload and its commit timestamp from one SQLite snapshot."""
         with self._lock:
             row = self.connection.execute(
                 """
-                SELECT payload_json FROM optimist_runtime_state
+                SELECT payload_json, updated_at FROM optimist_runtime_state
                 WHERE state_key='legacy_settings'
                 """
             ).fetchone()
         if row is None:
-            return None
+            return None, None
         try:
             value = json.loads(row["payload_json"])
         except (json.JSONDecodeError, TypeError) as exc:
             raise RuntimeError("Stored Optimist state is invalid JSON") from exc
         if not isinstance(value, dict):
             raise RuntimeError("Stored Optimist state has an invalid root type")
-        return value
+        return value, str(row["updated_at"])
 
-    def save(self, payload: Mapping[str, Any]) -> None:
+    def load(self) -> dict[str, Any] | None:
+        return self.load_record()[0]
+
+    def save(self, payload: Mapping[str, Any]) -> str:
         serialized = json.dumps(
             dict(payload),
             ensure_ascii=False,
@@ -138,6 +142,7 @@ class StateRepository:
                     """,
                     (SCHEMA_VERSION, serialized, updated_at),
                 )
+        return updated_at
 
     def backup(self, backup_dir: str | Path, *, keep: int = 14) -> Path:
         """Create a consistent SQLite online backup and prune old snapshots."""
@@ -199,6 +204,30 @@ def _write_json_atomic(path: Path, payload: Mapping[str, Any]) -> None:
         raise
 
 
+
+def _timestamp_utc(value: str) -> datetime:
+    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _read_recovery_journal(path: Path) -> tuple[dict[str, Any], str] | None:
+    if not path.is_file():
+        return None
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            envelope = json.load(handle)
+        payload = envelope.get("payload")
+        updated_at = str(envelope.get("updated_at") or "")
+        if not isinstance(payload, dict) or not updated_at:
+            raise ValueError("invalid recovery journal shape")
+        _timestamp_utc(updated_at)
+        return payload, updated_at
+    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+        log.error("Optimist state recovery journal is invalid (%s)", type(exc).__name__)
+        return None
+
 def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository | None:
     """Patch legacy load/save calls to keep SQLite authoritative.
 
@@ -223,14 +252,51 @@ def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository | N
         return None
 
     json_path = Path(app.SETTINGS_FILE).expanduser()
+    recovery_path = root / "optimist_state_recovery.json"
     original_load = app.load_settings
+
+    def _remove_recovery_journal() -> None:
+        try:
+            recovery_path.unlink(missing_ok=True)
+        except OSError as exc:
+            log.warning("Could not remove stale Optimist recovery journal (%s)", type(exc).__name__)
 
     def load_settings_v3() -> None:
         try:
-            stored = repository.load()
+            stored, stored_at = repository.load_record()
         except Exception as exc:
-            log.error("Optimist SQLite state could not be read (%s); trying JSON mirror", type(exc).__name__)
-            stored = None
+            log.error("Optimist SQLite state could not be read (%s); checking recovery files", type(exc).__name__)
+            stored, stored_at = None, None
+
+        recovery = _read_recovery_journal(recovery_path)
+        if recovery is not None:
+            recovery_payload, recovery_at = recovery
+            database_is_older = (
+                stored is None
+                or stored_at is None
+                or _timestamp_utc(recovery_at) > _timestamp_utc(stored_at)
+            )
+            if database_is_older:
+                try:
+                    repository.save(recovery_payload)
+                    stored = recovery_payload
+                    _remove_recovery_journal()
+                    log.warning("Recovered newer Optimist state journal into SQLite")
+                except Exception as exc:
+                    log.critical(
+                        "Optimist SQLite recovery is still unavailable (%s); restoring the durable JSON mirror",
+                        type(exc).__name__,
+                    )
+                    try:
+                        _write_json_atomic(json_path, recovery_payload)
+                    except OSError:
+                        log.exception("Could not restore the Optimist JSON mirror from recovery journal")
+                    original_load()
+                    return
+            else:
+                # A later SQLite commit supersedes this old failed-write journal.
+                _remove_recovery_journal()
+
         if stored is not None:
             _write_json_atomic(json_path, stored)
             original_load()
@@ -248,20 +314,38 @@ def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository | N
                     _write_json_atomic(json_path, legacy)
                     log.info("Legacy Optimist JSON migrated into SQLite")
             else:
-                repository.save(serialize_legacy_state(app))
-                _write_json_atomic(json_path, serialize_legacy_state(app))
+                empty_state = serialize_legacy_state(app)
+                repository.save(empty_state)
+                _write_json_atomic(json_path, empty_state)
                 log.info("Initialized empty Optimist SQLite state")
-        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+        except (OSError, json.JSONDecodeError, TypeError, ValueError, sqlite3.Error):
             log.exception("Could not migrate legacy Optimist JSON into SQLite")
 
     def save_settings_v3() -> None:
         payload = serialize_legacy_state(app)
-        # SQLite is primary. Keep attempting the compatibility mirror if the
-        # database becomes unavailable so the currently running bot can recover.
         try:
             repository.save(payload)
         except Exception as exc:
-            log.error("Optimist SQLite save failed (%s); writing JSON mirror", type(exc).__name__)
+            # Write the journal before the compatibility mirror. It includes the
+            # payload itself, so a failed mirror write cannot destroy the only copy.
+            journal = {
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+                "payload": payload,
+            }
+            try:
+                _write_json_atomic(recovery_path, journal)
+            except OSError:
+                log.critical("Could not write Optimist state recovery journal", exc_info=True)
+            try:
+                _write_json_atomic(json_path, payload)
+            except OSError:
+                log.exception("Could not write Optimist JSON compatibility mirror")
+            log.error("Optimist SQLite save failed (%s); recovery journal retained", type(exc).__name__)
+            return
+
+        # A successful DB write includes the complete current state and therefore
+        # supersedes any previous journal left by a failed commit.
+        _remove_recovery_journal()
         try:
             _write_json_atomic(json_path, payload)
         except OSError:

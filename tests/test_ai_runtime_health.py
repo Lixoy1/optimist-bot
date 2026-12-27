@@ -174,3 +174,93 @@ def test_mode_contract_contains_all_five_modes():
     app, _ = _fake_chat_app("optimist")
     modes = runtime.mode_contract(app)
     assert set(modes) == {"optimist", "pessimist", "humor", "investor_genius", "mafioso"}
+
+
+
+def test_catalog_health_probes_find_model_ids_beyond_the_first_500_characters(monkeypatch):
+    class FakeResponse:
+        status = 200
+
+        def __init__(self, body):
+            self.body = body
+
+        async def text(self):
+            return self.body
+
+    class FakeRequest:
+        def __init__(self, body):
+            self.response = FakeResponse(body)
+
+        async def __aenter__(self):
+            return self.response
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        def get(self, url, **kwargs):
+            if "generativelanguage.googleapis.com" in url:
+                body = (
+                    '{"models":[{"description":"' + ("x" * 1600)
+                    + '","name":"models/gemini-text-tail"},'
+                    '{"name":"models/gemini-image-tail"}]}'
+                )
+                return FakeRequest(body)
+            if "models.github.ai/catalog/models" in url:
+                return FakeRequest("x" * 1600 + '{"id":"github-model-tail"}')
+            return FakeRequest("{}")
+
+    monkeypatch.setattr(runtime.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
+    app = SimpleNamespace(
+        GEMINI_API_KEY="gemini-secret",
+        GEMINI_MODEL="gemini-text-tail",
+        GEMINI_IMAGE_MODEL="gemini-image-tail",
+        GITHUB_MODELS_TOKEN="github-secret",
+        GITHUB_MODELS_MODEL="github-model-tail",
+    )
+    result = asyncio.run(runtime.probe_apis(app))
+    assert result["Gemini"]["ok"] is True
+    assert result["GitHub Models"]["ok"] is True
+
+
+def test_catalog_health_probes_do_not_accept_empty_model_names(monkeypatch):
+    class FakeResponse:
+        status = 200
+
+        async def text(self):
+            return '{"models":[]}' + (" " * 1200)
+
+    class FakeRequest:
+        async def __aenter__(self):
+            return FakeResponse()
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, exc_type, exc, tb):
+            return False
+
+        def get(self, url, **kwargs):
+            return FakeRequest()
+
+    monkeypatch.setattr(runtime.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
+    app = SimpleNamespace(
+        GEMINI_API_KEY="gemini-secret",
+        GEMINI_MODEL="",
+        GEMINI_IMAGE_MODEL="",
+        GITHUB_MODELS_TOKEN="github-secret",
+        GITHUB_MODELS_MODEL="",
+    )
+    result = asyncio.run(runtime.probe_apis(app))
+    assert result["Gemini"]["ok"] is False
+    assert result["GitHub Models"]["ok"] is False

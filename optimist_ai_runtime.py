@@ -81,11 +81,17 @@ def mode_contract(app) -> Dict[str, str]:
     return result
 
 
-async def _get(session: aiohttp.ClientSession, url: str, headers: Dict[str, str]) -> tuple[int, str]:
+async def _get(
+    session: aiohttp.ClientSession,
+    url: str,
+    headers: Dict[str, str],
+    *,
+    max_chars: int = 500,
+) -> tuple[int, str]:
     try:
         async with session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=12)) as resp:
             text = await resp.text()
-            return resp.status, text[:500]
+            return resp.status, text[:max(1, max_chars)]
     except Exception as exc:
         return 0, str(exc)[:240]
 
@@ -112,10 +118,17 @@ async def probe_apis(app) -> Dict[str, Dict[str, Any]]:
                 session,
                 "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
                 {"x-goog-api-key": str(app.GEMINI_API_KEY)},
+                max_chars=1_000_000,
             )
             text_model = str(getattr(app, "GEMINI_MODEL", ""))
             image_model = str(getattr(app, "GEMINI_IMAGE_MODEL", ""))
-            models_ok = status == 200 and text_model in body and image_model in body
+            models_ok = (
+                status == 200
+                and bool(text_model)
+                and bool(image_model)
+                and text_model in body
+                and image_model in body
+            )
             result["Gemini"] = {
                 "ok": models_ok,
                 "status": status,
@@ -150,9 +163,10 @@ async def probe_apis(app) -> Dict[str, Dict[str, Any]]:
                     "Accept": "application/vnd.github+json",
                     "X-GitHub-Api-Version": "2026-03-10",
                 },
+                max_chars=1_000_000,
             )
             model = str(getattr(app, "GITHUB_MODELS_MODEL", ""))
-            model_ok = status == 200 and model in body
+            model_ok = status == 200 and bool(model) and model in body
             result["GitHub Models"] = {
                 "ok": model_ok,
                 "status": status,
