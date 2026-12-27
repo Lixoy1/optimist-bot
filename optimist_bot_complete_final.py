@@ -71,12 +71,19 @@ OPENROUTER_REASONING_MODEL = os.getenv("OPENROUTER_REASONING_MODEL", "deepseek/d
 IMAGE_PROVIDER = os.getenv("IMAGE_PROVIDER", "pixazo,pollinations").lower().strip()
 IMAGE_FALLBACK_PROVIDER = os.getenv("IMAGE_FALLBACK_PROVIDER", "huggingface,horde,pollinations").lower().strip()
 POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux").lower().strip()
-GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
+GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-nano-banana-3")
 GEMINI_IMAGE_SIZE = os.getenv("GEMINI_IMAGE_SIZE", "1K").strip().upper()
-if GEMINI_IMAGE_SIZE not in {"0.5K", "1K", "2K", "4K"}:
+if GEMINI_IMAGE_SIZE not in {"1K", "2K", "4K", "8K"}:
     logger.warning("Unsupported GEMINI_IMAGE_SIZE; using 1K")
     GEMINI_IMAGE_SIZE = "1K"
 GEMINI_IMAGE_ASPECT_RATIO = os.getenv("GEMINI_IMAGE_ASPECT_RATIO", "1:1").strip()
+_ALLOWED_GEMINI_IMAGE_RATIOS = {
+    "1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1",
+    "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9",
+}
+if GEMINI_IMAGE_ASPECT_RATIO not in _ALLOWED_GEMINI_IMAGE_RATIOS:
+    logger.warning("Unsupported GEMINI_IMAGE_ASPECT_RATIO; using 1:1")
+    GEMINI_IMAGE_ASPECT_RATIO = "1:1"
 AI_HORDE_API_KEY = os.getenv("AI_HORDE_API_KEY", "0000000000")
 AI_HORDE_MODEL = os.getenv("AI_HORDE_MODEL", "stable_diffusion_xl")
 AI_HORDE_TIMEOUT_SECONDS = int(os.getenv("AI_HORDE_TIMEOUT_SECONDS", "120"))
@@ -796,49 +803,61 @@ async def gemini_generate_image_bytes(prompt: str, style: str = "") -> Optional[
         f"Style: {style_text}. Square composition, high quality, no text unless explicitly requested."
     )
 
-    # Use one maintained stable model ID. Deprecated preview/2.5 fallbacks
-    # only add latency and make failures noisier; the outer image router already
-    # has independent provider fallbacks.
-    model_candidates = [GEMINI_IMAGE_MODEL]
+    # Nano Banana 3 uses the Interactions API. Keep the output size explicit:
+    # default 1K is a predictable baseline; larger sizes are opt-in via .env.
     payload = {
-        "contents": [{"parts": [{"text": full_prompt}]}],
-        "generationConfig": {
-            "responseModalities": ["IMAGE"],
-            "imageConfig": {
-                "imageSize": GEMINI_IMAGE_SIZE,
-                "aspectRatio": GEMINI_IMAGE_ASPECT_RATIO,
-            },
+        "model": GEMINI_IMAGE_MODEL,
+        "input": full_prompt,
+        "response_format": {
+            "type": "image",
+            "mime_type": "image/png",
+            "aspect_ratio": GEMINI_IMAGE_ASPECT_RATIO,
+            "image_size": GEMINI_IMAGE_SIZE,
         },
     }
+    url = "https://generativelanguage.googleapis.com/v1beta/interactions"
+    headers = {
+        "x-goog-api-key": GEMINI_API_KEY,
+        "Content-Type": "application/json",
+        "Api-Revision": "2026-05-20",
+    }
 
-    async with aiohttp.ClientSession() as session:
-        for model in model_candidates:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-            try:
-                async with session.post(
-                    url,
-                    headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=90),
-                ) as resp:
-                    raw = await resp.text()
-                    if resp.status != 200:
-                        logger.warning("Gemini image %s returned HTTP %s", model, resp.status)
-                        continue
-                    data = json.loads(raw)
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                url,
+                headers=headers,
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=120),
+            ) as resp:
+                raw = await resp.text()
+                if resp.status != 200:
+                    logger.warning(
+                        "Gemini image model %s returned HTTP %s",
+                        GEMINI_IMAGE_MODEL,
+                        resp.status,
+                    )
+                    return None
+                data = json.loads(raw)
 
-                for cand in data.get("candidates", []):
-                    content = cand.get("content") or {}
-                    for part in content.get("parts", []):
-                        inline_data = part.get("inlineData") or part.get("inline_data")
-                        if not inline_data:
-                            continue
-                        image_b64 = inline_data.get("data")
-                        if image_b64:
-                            return base64.b64decode(image_b64)
-                logger.warning(f"Gemini image {model}: ответ без inlineData")
-            except Exception as e:
-                logger.warning(f"Gemini image {model} error: {e}")
+        output_image = data.get("output_image")
+        if isinstance(output_image, dict) and output_image.get("data"):
+            return base64.b64decode(output_image["data"])
+
+        # Keep compatibility with the REST response's explicit model_output steps.
+        for step in data.get("steps", []):
+            if not isinstance(step, dict):
+                continue
+            content = step.get("content") or []
+            if isinstance(content, dict):
+                content = [content]
+            for part in content:
+                if isinstance(part, dict) and part.get("type") == "image" and part.get("data"):
+                    return base64.b64decode(part["data"])
+
+        logger.warning("Gemini image model %s returned no image output", GEMINI_IMAGE_MODEL)
+    except Exception as e:
+        logger.warning("Gemini image request failed (%s)", type(e).__name__)
     return None
 
 
