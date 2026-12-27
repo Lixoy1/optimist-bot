@@ -102,6 +102,25 @@ def test_automatic_action_reservation_is_attached_to_bot_instance():
     assert not gm.reserve_automatic_action(app, -100, 3, 10, "sticker", cooldown_seconds=0, now=2.0)
 
 
+
+def test_unsolicited_text_requires_a_meaningful_message():
+    assert not gm.is_automatic_text_candidate("")
+    assert not gm.is_automatic_text_candidate("да")
+    assert not gm.is_automatic_text_candidate("ок")
+    assert not gm.is_automatic_text_candidate("😂😂😂")
+    assert not gm.is_automatic_text_candidate("/help")
+    assert gm.is_automatic_text_candidate("хаха, вот это поворот")
+    assert gm.is_automatic_text_candidate("Смотрите на эти цифры")
+
+
+def test_unsolicited_text_does_not_interrupt_a_human_reply_chain():
+    assert not gm.is_automatic_text_candidate(
+        "Смотрите на эти цифры",
+        replying_to_another_participant=True,
+    )
+    # Direct requests are handled by the explicit-request path, not this passive gate.
+
+
 def test_contextual_playfulness_setting_allows_only_context_led_flirt():
     rule = gm.contextual_playfulness_instruction(True)
     assert "только когда собеседник сам задаёт такой тон" in rule
