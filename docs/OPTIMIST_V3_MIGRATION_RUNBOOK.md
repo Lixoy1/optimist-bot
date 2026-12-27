@@ -193,7 +193,7 @@ These are templates only. They have not been installed on the VPS.
 
 ## 11. Current migration gate
 
-The last confirmed isolated Optimist v3 test run completed with 84 passing tests. A later CI update now compiles all new v3 modules and `optimist_entrypoint.py`; its result must be checked before declaring the branch green.
+The last confirmed isolated Optimist v3 test run completed with 86 passing tests (workflow run #62). The CI workflow now compiles all new v3 modules and `optimist_entrypoint.py`; workflow run #62 passed after that compile step was added.
 
 No VPS preflight has been executed yet. No SSH key or host fingerprint has been copied from NOCTURNE. No service, directory, environment file, database or process on the VPS has been changed. Railway remains the active production host.
 
