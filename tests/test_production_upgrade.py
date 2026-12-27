@@ -596,9 +596,15 @@ def test_gemini_image_request_uses_stable_model_and_key_header(monkeypatch):
     assert image_bytes == b"hello"
     assert len(captured) == 1
     request = captured[0]
-    assert request["url"].endswith("/models/gemini-3.1-flash-image:generateContent")
+    assert request["url"] == "https://generativelanguage.googleapis.com/v1beta/interactions"
     assert "key=" not in request["url"]
     assert request["headers"]["x-goog-api-key"] == "test-gemini-key"
-    config = request["payload"]["generationConfig"]
-    assert config["responseModalities"] == ["IMAGE"]
-    assert config["imageConfig"] == {"imageSize": "2K", "aspectRatio": "16:9"}
+    assert request["payload"]["model"] == "gemini-nano-banana-3"
+    assert request["payload"]["input"] == "Create one image from this prompt: translated prompt. Style: high quality, detailed, square composition, high quality, no text unless explicitly requested."
+    assert request["payload"]["response_format"] == {
+        "type": "image",
+        "mime_type": "image/png",
+        "aspect_ratio": "16:9",
+        "image_size": "2K",
+    }
+    assert request["headers"]["Api-Revision"] == "2026-05-20"
