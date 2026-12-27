@@ -135,6 +135,94 @@ def test_rolling_history_excludes_the_exact_triggering_message_only():
     assert [item["message_id"] for item in history] == [10, 12]
 
 
+
+def test_rolling_history_pins_old_replied_to_message():
+    settings = defaultdict(dict)
+    settings["-100"]["assistant_memory"] = []
+    messages = [
+        {"user": "Лена", "text": f"сообщение {i}", "message_id": i, "thread_id": 7, "ts": i}
+        for i in range(1, 41)
+    ]
+    app = SimpleNamespace(
+        chat_settings=settings,
+        chat_stats={"-100": {"messages": messages}},
+        get_recent_messages=lambda chat_id, limit=100, **kwargs: messages[-limit:],
+    )
+    history = gm._rolling_history(
+        app, -100, thread_id=7, current_message_id=40, reply_to_message_id=2
+    )
+    ids = [item["message_id"] for item in history]
+    assert 2 in ids
+    assert 40 not in ids
+    assert len(history) <= gm.GROUP_CONTEXT_MAX_MESSAGES
+
+
+def test_reply_target_is_injected_into_prompt_even_for_old_messages(monkeypatch):
+    app = _fake_app("optimist")
+    app.chat_stats = {
+        "-100": {"messages": [{
+            "user": "Лена",
+            "text": "Я говорила про старую идею с домиком у моря",
+            "message_id": 77,
+            "thread_id": None,
+            "ts": 1,
+        }]}
+    }
+    captured = {}
+
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+        captured["system"] = system_prompt
+        return "Да, помню, ты про домик у моря."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+    result = asyncio.run(gm.legacy_get_llm_response(
+        app, hotfixes, "Вот именно!", -100, "Алекс",
+        message_id=99, reply_to_message_id=77,
+    ))
+    assert "домик у моря" in result
+    assert "ТЕКУЩАЯ РЕПЛИКА — ПРЯМОЙ ОТВЕТ НА СООБЩЕНИЕ #77" in captured["system"]
+    assert "Лена" in captured["system"]
+    assert "[сообщение #77]" in captured["system"]
+
+
+def test_assistant_message_id_is_bound_for_future_replies():
+    settings = defaultdict(dict)
+    settings["-100"]["assistant_memory"] = [{
+        "text": "Ответ Optimist",
+        "is_bot": True,
+        "thread_id": 7,
+        "message_id": None,
+        "reply_to_message_id": 55,
+    }]
+    calls = []
+    app = SimpleNamespace(
+        chat_settings=settings,
+        save_settings=lambda: calls.append("saved"),
+        logger=_Logger(),
+    )
+    bound = asyncio.run(gm._bind_assistant_message_id(app, -100, 55, 56, thread_id=7))
+    assert bound is True
+    assert settings["-100"]["assistant_memory"][0]["message_id"] == 56
+    assert calls == ["saved"]
+
+
+def test_reply_target_can_resolve_an_optimist_message():
+    settings = defaultdict(dict)
+    settings["-100"]["assistant_memory"] = [{
+        "text": "Предыдущий ответ Optimist",
+        "is_bot": True,
+        "thread_id": 7,
+        "message_id": 56,
+        "reply_to_message_id": 55,
+        "ts": 2,
+    }]
+    app = SimpleNamespace(chat_settings=settings, chat_stats={})
+    target = gm._find_reply_target(app, -100, 7, 56)
+    assert target is not None
+    assert target["text"] == "Предыдущий ответ Optimist"
+
+
 def test_context_contains_people_reply_edges_and_bot_turns():
     text = gm.build_group_context([
         {"user": "Лена", "text": "Этот проект обещает 3 процента в день", "ts": 1},
