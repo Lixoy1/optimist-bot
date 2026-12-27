@@ -123,7 +123,7 @@ def test_personality_has_optimist_voice_and_keeps_context_without_owner_biograph
     assert "Начинай ответ строго с @" not in prompt
 
 
-def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
+def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
     class FakeLogger:
         def __init__(self):
             self.messages = []
@@ -178,7 +178,7 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
     )
 
     fake_app = SimpleNamespace(
-        GROQ_API_KEY="groq-key",
+        GROQ_API_KEY=None,
         GROQ_FAST_MODEL="openai/gpt-oss-20b",
         GROQ_MODEL="openai/gpt-oss-120b",
         logger=FakeLogger(),
@@ -240,6 +240,7 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
     assert groq_calls == []
     assert fake_group_memory.LEGACY_DIALOGUE_MODEL == "deepseek-flash"
     assert fake_app.OPTIMIST_V3_CONFIG["configured"] is True
+    assert fake_group_memory.GROUP_GROQ_FALLBACK_MODEL == ""
 
 
 def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
