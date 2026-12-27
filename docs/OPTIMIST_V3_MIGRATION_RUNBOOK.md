@@ -169,14 +169,20 @@ A dedicated manual workflow now exists:
 
 It is deliberately separate from `nocturne-vps-diagnostics.yml`. Do not reuse the NOCTURNE forced-command account, private key, known_hosts secret or host variable.
 
+Required one-time VPS setup:
+- Create a dedicated unprivileged `optimist-audit` account.
+- Install `ops/optimist-vps-preflight.sh` as root-owned `/usr/local/sbin/optimist-vps-preflight`, mode 0755.
+- Restrict its SSH public key in `authorized_keys` with `restrict,command="/usr/local/sbin/optimist-vps-preflight"`.
+- Do not give the audit account a shell, sudo access or access to service secrets.
+
 Required GitHub configuration:
-- Secret `OPTIMIST_VPS_SSH_PRIVATE_KEY`: dedicated key for Linux user `optimist`.
+- Secret `OPTIMIST_VPS_AUDIT_SSH_PRIVATE_KEY`: key matching the restricted audit public key.
 - Secret `OPTIMIST_VPS_KNOWN_HOSTS`: verified host key entry.
 - Variable `OPTIMIST_VPS_HOST`: VPS hostname/IP.
 
-The workflow is manual-only and read-only. It reports CPU count, memory, filesystem and block device metadata, process memory/CPU summaries without process arguments, listening TCP ports, Optimist path metadata, Git HEAD/status, and selected systemd state properties. It does not read .env values, run sudo, install packages, create or modify files, or start/stop/restart services.
+The workflow is manual-only and uses a forced command, not a remote shell. It reports CPU count, memory, filesystem and block device metadata, process memory/CPU summaries without process arguments, listening TCP ports, Optimist path metadata, Git HEAD/status when readable, and selected systemd state properties. It does not read .env values, run sudo, install packages, create or modify files, or start/stop/restart services.
 
-Do not run until the three Optimist-specific GitHub settings have been configured and the host fingerprint independently verified.
+Do not run until the dedicated audit account/script are installed and the host fingerprint independently verified. Do not reuse the Optimist runtime account's key or any NOCTURNE SSH credential.
 
 ## 10. Runtime path and token safety
 
@@ -195,7 +201,7 @@ These are templates only. They have not been installed on the VPS.
 
 The last confirmed isolated Optimist v3 test run completed with 86 passing tests (workflow run #62). The CI workflow now compiles all new v3 modules and `optimist_entrypoint.py`; workflow run #62 passed after that compile step was added.
 
-No VPS preflight has been executed yet. No SSH key or host fingerprint has been copied from NOCTURNE. No service, directory, environment file, database or process on the VPS has been changed. Railway remains the active production host.
+No VPS preflight has been executed yet. No dedicated audit account/script has been installed. No SSH key or host fingerprint has been copied from NOCTURNE. No service, directory, environment file, database or process on the VPS has been changed. Railway remains the active production host.
 
 
 ## 12. Release and rollback assets
