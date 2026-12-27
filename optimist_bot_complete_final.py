@@ -1288,12 +1288,15 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     stickers = "вкл" if s.get("stickers_enabled", True) else "выкл"
     morning = "вкл" if s.get("morning_enabled", True) else "выкл"
     summary = "вкл" if s.get("summary_schedule_enabled", False) else "выкл"
+    weekly = "вкл" if s.get("weekly_awards_enabled", False) else "выкл"
+    mood = MOODS.get(s.get("mood", "optimist"), MOODS["optimist"])["name"]
     text = (
         "⚙️ <b>Настройки Оптимиста</b>\n\n"
+        f"🎭 Режим: <b>{mood}</b>\n"
         f"💬 Общение: <b>{length_name}</b>, активность <b>{activity_name}</b>, текст <b>{bot_replies}</b>\n"
-        f"🎭 Стиль: игривость <b>{playfulness}</b>\n"
+        f"🎨 Стиль: игривость <b>{playfulness}</b>\n"
         f"✨ Реакции и стикеры: <b>{reactions}/{stickers}</b>\n"
-        f"🕒 Автофункции: утро <b>{morning}</b>, summary <b>{summary}</b>\n\n"
+        f"🕒 Автофункции: утро <b>{morning}</b>, summary <b>{summary}</b>, награды <b>{weekly}</b>\n\n"
         "Выберите раздел. Каждая настройка действует отдельно для этой группы или личного чата."
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
