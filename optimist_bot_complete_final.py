@@ -1218,7 +1218,11 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
         [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
         [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu"), InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
-        [InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")],
+        [
+            InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings"),
+            InlineKeyboardButton(text="🛡 Админка", callback_data="group_admin_open"),
+        ],
+        [InlineKeyboardButton(text="📜 Правила группы", callback_data="group_admin_public_rules")],
         [InlineKeyboardButton(text="❔ Help", callback_data="help_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ])
 
@@ -1360,11 +1364,8 @@ HELP_TEXT = (
     "/summary [1/3/6/24] — нейтральное резюме обсуждения\n"
     "/analyze или /анализ — игровая аналитика от ведущего Мафии\n"
     "/horoscope или /гороскоп [знак] — гороскоп\n"
-    "/admin — панель администратора группы\n"
-    "/rules — правила группы\n"
-    "/admins — список администраторов\n"
-    "/callmods — позвать модераторов\n"
-    "Модерация через Reply: /warn, /warns, /unwarn, /mute 30m, /unmute, /kick, /ban, /del. /unban ID снимает блокировку.\n\n"
+    "🛡 <b>Управление группой:</b>\n"
+    "В главном меню есть кнопки «Админка» и «Правила группы». Все настройки приветствий, правил и модерации собраны внутри меню.\n\n"
     "💬 <b>Текстовые команды:</b>\n"
     "курс / курсы / курс валют — показать курсы\n"
     "мой рейтинг / рейтинг отношений / рейтинг чата — рейтинг общения\n\n"
