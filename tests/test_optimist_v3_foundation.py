@@ -2141,7 +2141,7 @@ def test_owner_private_context_and_fantasy_easter_egg_are_private_only():
         )
     )
     assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" in owner[0]["content"]
-    assert "девочка фантазий" in owner[0]["content"]
+    assert "девочка фантазий" not in owner[0]["content"]
 
     other_user = build_messages(
         PromptRequest(
@@ -2223,8 +2223,53 @@ def test_v3_personality_prompt_replaces_legacy_mandatory_username_prefix():
         "optimist_noir",
         "Вася",
         "Участник: тестовое сообщение",
+        current_text="Обычный вопрос",
     )
     assert "Optimist Noir" in prompt
     assert "ударений" in prompt
     assert "Начинай ответ строго с @" not in prompt
     assert "КОНТЕКСТ ПЕРЕПИСКИ" in prompt
+
+
+def test_fantasy_easter_egg_is_injected_only_after_explicit_owner_mention():
+    owner_triggered = build_messages(
+        PromptRequest(
+            persona_id="optimist_noir",
+            task_id="chat",
+            current_text="Помнишь девочку фантазий?",
+            access=_access(
+                chat_type="private",
+                chat_id=7,
+                user_id=7,
+                owner_user_id=7,
+            ),
+        )
+    )
+    assert "ПРИВАТНАЯ ПАСХАЛКА" in owner_triggered[0]["content"]
+
+    another_phrase = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Мне сегодня приснился странный сон",
+            access=_access(
+                chat_type="private",
+                chat_id=7,
+                user_id=7,
+                owner_user_id=7,
+            ),
+        )
+    )
+    assert "ПРИВАТНАЯ ПАСХАЛКА" not in another_phrase[0]["content"]
+
+    group_triggered = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Девочка фантазий",
+            access=_access(),
+            flirt_mode="playful",
+        )
+    )
+    assert "ПРИВАТНАЯ ПАСХАЛКА" not in group_triggered[0]["content"]
+    assert "девочка фантазий" not in group_triggered[0]["content"]

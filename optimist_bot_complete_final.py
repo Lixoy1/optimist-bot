@@ -694,7 +694,11 @@ async def get_llm_response(
     context = format_messages_for_llm(recent[:-1]) if recent else "Контекста пока нет."
 
     from optimist_v3.personas import get_persona
-    from optimist_v3.prompt_builder import build_system_prompt, is_owner_private_context
+    from optimist_v3.prompt_builder import (
+        build_system_prompt,
+        is_owner_private_context,
+        mentions_fantasy_easter_egg,
+    )
 
     private_chat = (
         chat_type == "private"
@@ -712,6 +716,15 @@ async def get_llm_response(
             chat_id=chat_id,
             user_id=user_id,
             chat_type=chat_type,
+        ),
+        fantasy_easter_egg_triggered=(
+            private_chat
+            and is_owner_private_context(
+                chat_id=chat_id,
+                user_id=user_id,
+                chat_type=chat_type,
+            )
+            and mentions_fantasy_easter_egg(user_text)
         ),
     )
     system_prompt += (

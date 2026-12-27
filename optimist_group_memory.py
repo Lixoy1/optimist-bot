@@ -23,7 +23,11 @@ from typing import Any, Dict, List, Optional
 import aiohttp
 
 from optimist_v3.personas import get_persona
-from optimist_v3.prompt_builder import build_system_prompt, is_owner_private_context
+from optimist_v3.prompt_builder import (
+    build_system_prompt,
+    is_owner_private_context,
+    mentions_fantasy_easter_egg,
+)
 
 
 # The old code used CONTEXT_MAX_MESSAGES=25 human messages. This unified window
@@ -121,6 +125,7 @@ def _legacy_system_prompt(
     user_id: int | None = None,
     chat_id: int | None = None,
     chat_type: str | None = None,
+    current_text: str = "",
 ) -> str:
     """Build the live legacy-compatible prompt from the v3 persona registry."""
     private_chat = (
@@ -142,6 +147,9 @@ def _legacy_system_prompt(
         flirt_mode=flirt_mode,
         private_chat=private_chat,
         owner_private=owner_private,
+        fantasy_easter_egg_triggered=(
+            owner_private and mentions_fantasy_easter_egg(current_text)
+        ),
     )
     extra = ""
     if get_persona(mood_key).id == "humor":
@@ -318,6 +326,7 @@ async def legacy_get_llm_response(
         user_id=user_id,
         chat_id=chat_id,
         chat_type=chat_type,
+        current_text=user_text,
     )
     temperature = _clamp_temperature(
         MODE_TEMPERATURES.get(mood_key, get_persona(mood_key).temperature)
