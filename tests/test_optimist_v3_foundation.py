@@ -1246,6 +1246,7 @@ def test_feature_registry_preserves_old_commands_and_has_one_source():
     assert {"analyze", "status"} <= commands
     assert "works" not in commands
     assert "import_work" not in commands
+    assert not {"flirton", "flirtoff", "groupflirton", "groupflirtoff"} & commands
 
 
 def test_owner_creative_features_are_never_visible_in_group_context():
@@ -2158,25 +2159,16 @@ def test_owner_private_context_stays_private_while_public_lore_is_group_visible(
     assert "Девочка Фантазий" not in other_user[0]["content"]
 
 
-def test_flirt_modes_support_public_lore_and_reciprocal_group_banter():
-    private_soft = build_messages(
+def test_contextual_flirt_uses_full_context_and_respects_member_boundaries():
+    private_adaptive = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
             current_text="Привет",
             access=_access(chat_type="private", chat_id=7, user_id=7, owner_user_id=7),
-            flirt_mode="soft",
         )
     )
-    group_lore = build_messages(
-        PromptRequest(
-            persona_id="optimist",
-            task_id="chat",
-            current_text="Привет всем",
-            access=_access(),
-        )
-    )
-    group_waiting = build_messages(
+    group_without_keyword = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
@@ -2186,7 +2178,7 @@ def test_flirt_modes_support_public_lore_and_reciprocal_group_banter():
             reciprocal_flirt_signal=False,
         )
     )
-    group_reciprocal = build_messages(
+    group_with_keyword = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
@@ -2203,17 +2195,17 @@ def test_flirt_modes_support_public_lore_and_reciprocal_group_banter():
             current_text="Привет",
             access=_access(),
             group_flirt_mode="playful",
-            reciprocal_flirt_signal=True,
             group_member_opted_out=True,
         )
     )
-    assert "мягкий флирт" in private_soft[0]["content"].lower()
-    assert "ПУБЛИЧНЫЙ ЛОР OPTIMIST" in group_lore[0]["content"]
-    assert "групповой чат" in group_lore[0]["content"].lower()
-    assert "оставь флирт на уровне общей легенды" in group_waiting[0]["content"]
-    assert "взаимная игривая инициатива подтверждена" in group_reciprocal[0]["content"].lower()
-    assert "не флиртуй с ним лично" in group_opted_out[0]["content"]
-    assert "ПРИВАТНАЯ ПАСХАЛКА" not in group_lore[0]["content"]
+    assert "всю доступную историю" in private_adaptive[0]["content"].lower()
+    assert "не флиртуй по расписанию" in private_adaptive[0]["content"].lower()
+    assert "ПУБЛИЧНЫЙ ЛОР OPTIMIST" in group_without_keyword[0]["content"]
+    assert "Адресная игривость технически разрешена" in group_without_keyword[0]["content"]
+    assert "Адресная игривость технически разрешена" in group_with_keyword[0]["content"]
+    assert "не включай её автоматически" in group_without_keyword[0]["content"]
+    assert "только обычный дружеский тон" in group_opted_out[0]["content"]
+    assert "ПРИВАТНАЯ ПАСХАЛКА" not in group_without_keyword[0]["content"]
 
 
 def test_v3_personality_prompt_replaces_legacy_mandatory_username_prefix():
@@ -2287,14 +2279,26 @@ def test_task_router_activates_narrow_creative_and_mafia_contracts():
 
 
 
-def test_adaptive_flirt_is_private_only_and_requires_reciprocal_signal():
+def test_adaptive_flirt_is_contextual_not_keyword_gated_and_migrates_legacy_settings():
     from optimist_v3.prompt_builder import FLIRT_MODE_PROMPTS, normalize_flirt_mode
+    from optimist_v3.social_policy import private_flirt_mode_from_settings
 
     assert normalize_flirt_mode("adaptive", private_chat=True) == "adaptive"
     assert normalize_flirt_mode("adaptive", private_chat=False) == "off"
-    assert "явная" in FLIRT_MODE_PROMPTS["adaptive"]
-    assert "дискомфорт" in FLIRT_MODE_PROMPTS["adaptive"]
+    assert "всю доступную историю беседы" in FLIRT_MODE_PROMPTS["adaptive"]
+    assert "не вставляй их в каждый ответ" in FLIRT_MODE_PROMPTS["adaptive"]
     assert "не повышай интенсивность быстрее собеседника" in FLIRT_MODE_PROMPTS["adaptive"].lower()
+
+    assert private_flirt_mode_from_settings({}) == "adaptive"
+    assert private_flirt_mode_from_settings({"contextual_flirt_enabled": False}) == "off"
+    assert private_flirt_mode_from_settings({"contextual_flirt_enabled": "false"}) == "off"
+    assert private_flirt_mode_from_settings({"contextual_flirt_enabled": True}) == "adaptive"
+    assert private_flirt_mode_from_settings({"flirt_mode": "off"}) == "off"
+    assert private_flirt_mode_from_settings({"flirt_mode": "soft"}) == "adaptive"
+    assert private_flirt_mode_from_settings({
+        "flirt_mode": "soft",
+        "contextual_flirt_enabled": False,
+    }) == "off"
 
 
 def test_owner_profile_contains_creator_traits_without_public_leakage():
@@ -2420,14 +2424,14 @@ def test_social_flirt_policy_state_matrix():
         member_opted_out=True,
     )
 
-    assert default_group.mode == "lore"
-    assert default_group.allow_public_lore and not default_group.allow_direct_flirt
-    assert waiting.mode == "lore" and not waiting.allow_direct_flirt
+    assert default_group.mode == "playful"
+    assert default_group.allow_public_lore and default_group.allow_direct_flirt
+    assert waiting.mode == "playful" and waiting.allow_direct_flirt
     assert reciprocal.mode == "playful" and reciprocal.allow_direct_flirt
     assert opted_out.mode == "lore" and not opted_out.allow_direct_flirt
     assert disabled.mode == "off" and not disabled.allow_direct_flirt
     assert serious.mode == "off" and serious.reason == "serious_context"
-    assert private_adaptive.mode == "adaptive"
+    assert private_adaptive.mode == "adaptive" and private_adaptive.allow_direct_flirt
     assert private_opt_out.mode == "off"
 
 
