@@ -1283,9 +1283,13 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     length_name = RESPONSE_LENGTHS.get(s.get("response_length"), RESPONSE_LENGTHS["medium"])["name"]
     activity_name = get_activity_name(float(s.get("activity_level", 0.1)))
     bot_replies = "вкл" if s.get("bot_replies_enabled", True) else "выкл"
+    request_only = "вкл" if s.get("request_only", False) else "выкл"
+    sleep_mode = "вкл" if s.get("sleep_mode", False) else "выкл"
     playfulness = "вкл" if s.get("contextual_playfulness_enabled", True) else "выкл"
+    profanity = "вкл" if s.get("allow_profanity", False) else "выкл"
     reactions = "вкл" if s.get("context_reactions", True) else "выкл"
     stickers = "вкл" if s.get("stickers_enabled", True) else "выкл"
+    sticker_chance = int(s.get("sticker_chance", 5))
     morning = "вкл" if s.get("morning_enabled", True) else "выкл"
     summary = "вкл" if s.get("summary_schedule_enabled", False) else "выкл"
     weekly = "вкл" if s.get("weekly_awards_enabled", False) else "выкл"
@@ -1293,9 +1297,10 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     text = (
         "⚙️ <b>Настройки Оптимиста</b>\n\n"
         f"🎭 Режим: <b>{mood}</b>\n"
-        f"💬 Общение: <b>{length_name}</b>, активность <b>{activity_name}</b>, текст <b>{bot_replies}</b>\n"
-        f"🎨 Стиль: игривость <b>{playfulness}</b>\n"
-        f"✨ Реакции и стикеры: <b>{reactions}/{stickers}</b>\n"
+        f"💬 Общение: <b>{length_name}</b>, активность <b>{activity_name}</b>, текст <b>{bot_replies}</b>, только по запросу <b>{request_only}</b>\n"
+        f"🌙 Сон: <b>{sleep_mode}</b>\n"
+        f"🎨 Стиль: игривость <b>{playfulness}</b>, мат <b>{profanity}</b>\n"
+        f"✨ Реакции <b>{reactions}</b>, стикеры <b>{stickers}</b> ({sticker_chance}%)\n"
         f"🕒 Автофункции: утро <b>{morning}</b>, summary <b>{summary}</b>, награды <b>{weekly}</b>\n\n"
         "Выберите раздел. Каждая настройка действует отдельно для этой группы или личного чата."
     )
