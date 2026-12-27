@@ -2211,7 +2211,7 @@ def test_flirt_modes_support_public_lore_and_reciprocal_group_banter():
     assert "ПУБЛИЧНЫЙ ЛОР OPTIMIST" in group_lore[0]["content"]
     assert "групповой чат" in group_lore[0]["content"].lower()
     assert "оставь флирт на уровне общей легенды" in group_waiting[0]["content"]
-    assert "взаимная игривая инициатива подтверждена" in group_reciprocal[0]["content"]
+    assert "взаимная игривая инициатива подтверждена" in group_reciprocal[0]["content"].lower()
     assert "не флиртуй с ним лично" in group_opted_out[0]["content"]
     assert "ПРИВАТНАЯ ПАСХАЛКА" not in group_lore[0]["content"]
 
