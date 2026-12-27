@@ -138,8 +138,8 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
         def __init__(self):
             self.calls = []
 
-        async def complete(self, system, user, *, max_tokens, reasoning=False):
-            self.calls.append((user, reasoning))
+        async def complete(self, system, user, *, max_tokens, temperature=0.8, reasoning=False):
+            self.calls.append((user, reasoning, temperature))
             return SimpleNamespace(
                 text="DeepSeek answer",
                 model="deepseek-flash",
@@ -226,7 +226,7 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
         reasoning=False,
     ))
     assert answer == "DeepSeek answer"
-    assert fake_provider.calls == [("Поговорим?", False)]
+    assert fake_provider.calls == [("Поговорим?", False, 0.7)]
     assert groq_calls == []
     assert fake_group_memory.LEGACY_DIALOGUE_MODEL == "deepseek-flash"
     assert fake_app.OPTIMIST_V3_CONFIG["configured"] is True
@@ -323,12 +323,15 @@ def test_deepseek_client_explicitly_toggles_thinking_for_each_route(monkeypatch)
     provider = DeepSeekProvider(config)
 
     async def run():
-        await provider.complete("system", "hello", reasoning=False)
-        await provider.complete("system", "please analyze", reasoning=True)
+        await provider.complete("system", "hello", temperature=0.84, reasoning=False)
+        await provider.complete("system", "please analyze", temperature=0.84, reasoning=True)
 
     asyncio.run(run())
     assert captured[0]["url"] == "https://api.deepseek.com/chat/completions"
     assert captured[0]["payload"]["model"] == "deepseek-flash"
     assert captured[0]["payload"]["thinking"] == {"type": "disabled"}
+    assert captured[0]["payload"]["temperature"] == 0.84
     assert captured[1]["payload"]["model"] == "deepseek-v4-pro"
     assert captured[1]["payload"]["thinking"] == {"type": "enabled"}
+    assert captured[1]["payload"]["reasoning_effort"] == "high"
+    assert "temperature" not in captured[1]["payload"]
