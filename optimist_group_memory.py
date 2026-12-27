@@ -753,6 +753,7 @@ async def _record_assistant_turn(
     *,
     thread_id: Optional[int] = None,
     reply_to_message_id: Optional[int] = None,
+    assistant_message_id: Optional[int] = None,
 ) -> None:
     if not response:
         return
@@ -768,7 +769,7 @@ async def _record_assistant_turn(
         "user_id": getattr(app, "BOT_ID", None) or 0,
         "reply_to_user": user_name[:80],
         "reply_to_user_id": None,
-        "message_id": None,
+        "message_id": assistant_message_id,
         "reply_to_message_id": reply_to_message_id,
         "thread_id": thread_id,
         "is_bot": True,
@@ -926,6 +927,24 @@ def install(app, hotfixes) -> None:
         return await generate_morning_message(app, chat_id)
 
     app.generate_morning_greeting = _morning_greeting
+
+    async def record_optimist_broadcast(
+        chat_id: int,
+        text: str,
+        assistant_message_id: int,
+        *,
+        thread_id: Optional[int] = None,
+    ) -> None:
+        await _record_assistant_turn(
+            app,
+            chat_id,
+            "группе",
+            text,
+            thread_id=thread_id,
+            assistant_message_id=assistant_message_id,
+        )
+
+    app.record_optimist_broadcast = record_optimist_broadcast
 
     async def bind_assistant_message_id(
         chat_id: int,
