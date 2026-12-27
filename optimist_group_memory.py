@@ -334,8 +334,8 @@ async def legacy_get_llm_response(
     cleaned = app.clean_user_text_for_llm(user_text)
     private_chat = chat_type == "private"
     flirt_mode = private_flirt_mode_from_settings(settings) if private_chat else "off"
-    group_flirt_mode = settings.get("group_flirt_mode", "playful")
     group_flirt_enabled = bool(settings.get("group_flirt_enabled", True))
+    group_flirt_mode = "playful" if group_flirt_enabled else "off"
     system_prompt = _legacy_system_prompt(
         app,
         mood_key,
