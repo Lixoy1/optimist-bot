@@ -3,7 +3,7 @@
 Оптимист complete final — Telegram AI bot.
 
 Функции:
-- Groq + Gemini + OpenRouter + GitHub Models fallback для ответов.
+- DeepSeek primary + настроенные Gemini/OpenRouter fallbacks для ответов.
 - Pixazo / Hugging Face / Pollinations FLUX / AI Horde SD / Gemini для генерации изображений с авто-fallback и скрытым улучшением промпта.
 - Настройки через inline меню, менять могут только админы групп.
 - Режим «только по запросу» и режим сна «Оптимист спи/спать».
@@ -61,21 +61,17 @@ GROQ_ENABLED = os.getenv("OPTIMIST_GROQ_ENABLED", "0").strip().lower() in {"1", 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY") if GROQ_ENABLED else None
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-GITHUB_MODELS_TOKEN = os.getenv("GITHUB_MODELS_TOKEN") or os.getenv("GITHUB_TOKEN")
 
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 GROQ_FAST_MODEL = os.getenv("GROQ_FAST_MODEL", "llama-3.1-8b-instant")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "deepseek/deepseek-r1:free")
 OPENROUTER_REASONING_MODEL = os.getenv("OPENROUTER_REASONING_MODEL", "deepseek/deepseek-r1:free")
-GITHUB_MODELS_ENDPOINT = os.getenv("GITHUB_MODELS_ENDPOINT", "https://models.github.ai/inference/chat/completions")
-GITHUB_MODELS_MODEL = os.getenv("GITHUB_MODELS_MODEL", "openai/gpt-4.1-mini")
-GITHUB_REASONING_MODEL = os.getenv("GITHUB_REASONING_MODEL", "deepseek/DeepSeek-R1-0528")
 
 IMAGE_PROVIDER = os.getenv("IMAGE_PROVIDER", "pixazo,pollinations").lower().strip()
 IMAGE_FALLBACK_PROVIDER = os.getenv("IMAGE_FALLBACK_PROVIDER", "huggingface,horde,pollinations").lower().strip()
 POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux").lower().strip()
-GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
 AI_HORDE_API_KEY = os.getenv("AI_HORDE_API_KEY", "0000000000")
 AI_HORDE_MODEL = os.getenv("AI_HORDE_MODEL", "stable_diffusion_xl")
 AI_HORDE_TIMEOUT_SECONDS = int(os.getenv("AI_HORDE_TIMEOUT_SECONDS", "120"))
@@ -536,43 +532,6 @@ async def ask_openrouter_llm(system_prompt: str, user_text: str, max_tokens: int
     return None
 
 
-async def ask_github_models_llm(system_prompt: str, user_text: str, max_tokens: int, temperature: float = 0.8, reasoning: bool = False) -> Optional[str]:
-    """GitHub Models fallback. Нужен PAT с models:read."""
-    if not GITHUB_MODELS_TOKEN:
-        return None
-    model = GITHUB_REASONING_MODEL if reasoning else GITHUB_MODELS_MODEL
-    try:
-        async with aiohttp.ClientSession() as session:
-            async with session.post(
-                GITHUB_MODELS_ENDPOINT,
-                headers={
-                    "Authorization": f"Bearer {GITHUB_MODELS_TOKEN}",
-                    "Accept": "application/vnd.github+json",
-                    "X-GitHub-Api-Version": "2026-03-10",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "model": model,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_text},
-                    ],
-                    "temperature": max(0, min(1, temperature)),
-                    "max_tokens": max_tokens,
-                },
-                timeout=aiohttp.ClientTimeout(total=45),
-            ) as resp:
-                raw = await resp.text()
-                if resp.status == 200:
-                    content = await _extract_openai_chat_content(json.loads(raw))
-                    if content:
-                        return content
-                logger.warning(f"GitHub Models {model} вернул {resp.status}: {raw[:300]}")
-    except Exception as e:
-        logger.warning(f"GitHub Models ошибка: {e}")
-    return None
-
-
 async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperature: float = 0.8, reasoning: bool = False) -> Optional[str]:
     """Use optional fallback providers after the primary DeepSeek route; Groq is opt-in."""
     if GROQ_API_KEY:
@@ -604,7 +563,7 @@ async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperatu
 
     if GEMINI_API_KEY:
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
             payload = {
                 "contents": [
                     {"role": "user", "parts": [{"text": f"{system_prompt}\n\nСообщение пользователя:\n{user_text}"}]}
@@ -612,7 +571,12 @@ async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperatu
                 "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
             }
             async with aiohttp.ClientSession() as session:
-                async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=25)) as resp:
+                async with session.post(
+                url,
+                headers={"x-goog-api-key": GEMINI_API_KEY},
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=25),
+            ) as resp:
                     raw = await resp.text()
                     if resp.status == 200:
                         data = json.loads(raw)
@@ -627,11 +591,6 @@ async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperatu
 
     # Резерв 1: OpenRouter. Для /analyze можно включить reasoning=True, чтобы взять DeepSeek R1.
     answer = await ask_openrouter_llm(system_prompt, user_text, max_tokens, temperature, reasoning=reasoning)
-    if answer:
-        return answer
-
-    # Резерв 2: GitHub Models. Бесплатно/лимитировано, требует GitHub token models:read.
-    answer = await ask_github_models_llm(system_prompt, user_text, max_tokens, temperature, reasoning=reasoning)
     if answer:
         return answer
 
