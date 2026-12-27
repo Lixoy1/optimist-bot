@@ -220,6 +220,8 @@ def update_chat_stats(
     username: str = "",
     reply_to_user_id: Optional[int] = None,
     reply_to_user_name: str = "",
+    message_id: Optional[int] = None,
+    reply_to_message_id: Optional[int] = None,
     message_thread_id: Optional[int] = None,
 ):
     cid = str(chat_id)
@@ -237,6 +239,8 @@ def update_chat_stats(
         "user_id": user_id,
         "reply_to_user_id": reply_to_user_id,
         "reply_to_user": reply_to_user_name[:80],
+        "message_id": message_id,
+        "reply_to_message_id": reply_to_message_id,
         "thread_id": message_thread_id,
         "ts": datetime.datetime.now().timestamp(),
     })
@@ -1920,9 +1924,12 @@ async def main_handler(message: types.Message):
 
     reply_to_user_id = None
     reply_to_user_name = ""
-    if message.reply_to_message and message.reply_to_message.from_user:
-        reply_to_user_id = message.reply_to_message.from_user.id
-        reply_to_user_name = message.reply_to_message.from_user.first_name or "участник"
+    reply_to_message_id = None
+    if message.reply_to_message:
+        reply_to_message_id = message.reply_to_message.message_id
+        if message.reply_to_message.from_user:
+            reply_to_user_id = message.reply_to_message.from_user.id
+            reply_to_user_name = message.reply_to_message.from_user.first_name or "участник"
     update_chat_stats(
         chat_id,
         message.from_user.id,
@@ -1931,6 +1938,8 @@ async def main_handler(message: types.Message):
         username=message.from_user.username or "",
         reply_to_user_id=reply_to_user_id,
         reply_to_user_name=reply_to_user_name,
+        message_id=message.message_id,
+        reply_to_message_id=reply_to_message_id,
         message_thread_id=message.message_thread_id,
     )
 
@@ -1997,7 +2006,9 @@ async def main_handler(message: types.Message):
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
     response = await get_llm_response(
-        text, chat_id, user_name, thread_id=message.message_thread_id
+        text, chat_id, user_name,
+        thread_id=message.message_thread_id,
+        message_id=message.message_id,
     )
     try:
         await message.reply(response)
