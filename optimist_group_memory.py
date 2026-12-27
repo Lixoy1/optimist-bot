@@ -58,6 +58,103 @@ AI_DIAGNOSTICS: Dict[str, Any] = {
 _BASE_GET_LLM = None
 _BASE_STARTUP = None
 
+AUTO_ACTION_WINDOW_SECONDS = max(60, min(int(os.getenv("OPTIMIST_AUTO_ACTION_WINDOW_SECONDS", "600")), 3600))
+AUTO_ACTION_MAX_PER_WINDOW = max(1, min(int(os.getenv("OPTIMIST_AUTO_ACTION_MAX_PER_WINDOW", "8")), 100))
+AUTO_TEXT_REPLY_MAX_PER_WINDOW = max(1, min(int(os.getenv("OPTIMIST_AUTO_TEXT_REPLY_MAX_PER_WINDOW", "2")), 20))
+
+
+class AutomaticActionGate:
+    """Atomic in-process throttle for non-requested group activity."""
+
+    def __init__(
+        self,
+        *,
+        window_seconds: int = AUTO_ACTION_WINDOW_SECONDS,
+        max_actions: int = AUTO_ACTION_MAX_PER_WINDOW,
+        max_text_replies: int = AUTO_TEXT_REPLY_MAX_PER_WINDOW,
+        max_seen_messages: int = 256,
+    ) -> None:
+        self.window_seconds = max(1, int(window_seconds))
+        self.max_actions = max(1, int(max_actions))
+        self.max_text_replies = max(1, int(max_text_replies))
+        self.max_seen_messages = max(16, int(max_seen_messages))
+        self._buckets: Dict[tuple[int, Optional[int]], Dict[str, Any]] = {}
+
+    def reserve(
+        self,
+        chat_id: int,
+        thread_id: Optional[int],
+        message_id: Optional[int],
+        action_type: str,
+        *,
+        cooldown_seconds: int = 30,
+        now: Optional[float] = None,
+    ) -> bool:
+        """Reserve one action before awaiting Telegram, preventing parallel duplicates."""
+        if action_type not in {"sticker", "reaction", "text"}:
+            raise ValueError("Unsupported automatic action type")
+        current = time.monotonic() if now is None else float(now)
+        key = (int(chat_id), thread_id)
+        state = self._buckets.setdefault(
+            key,
+            {"events": [], "seen_message_ids": [], "last_action_at": None},
+        )
+
+        seen = state["seen_message_ids"]
+        if message_id is not None:
+            normalized_id = str(message_id)
+            if normalized_id in seen:
+                return False
+            seen.append(normalized_id)
+            if len(seen) > self.max_seen_messages:
+                del seen[:-self.max_seen_messages]
+
+        events = [
+            event for event in state["events"]
+            if current - float(event["ts"]) < self.window_seconds
+        ]
+        state["events"] = events
+
+        last_action_at = state.get("last_action_at")
+        cooldown = max(0, int(cooldown_seconds))
+        if last_action_at is not None and cooldown and current - float(last_action_at) < cooldown:
+            return False
+        if len(events) >= self.max_actions:
+            return False
+        if action_type == "text":
+            text_count = sum(1 for event in events if event["type"] == "text")
+            if text_count >= self.max_text_replies:
+                return False
+
+        events.append({"ts": current, "type": action_type})
+        state["last_action_at"] = current
+        return True
+
+
+def reserve_automatic_action(
+    app: Any,
+    chat_id: int,
+    thread_id: Optional[int],
+    message_id: Optional[int],
+    action_type: str,
+    *,
+    cooldown_seconds: int = 30,
+    now: Optional[float] = None,
+) -> bool:
+    """Use one gate attached to the running bot instance, isolated by chat/topic."""
+    gate = getattr(app, "_optimist_auto_action_gate", None)
+    if not isinstance(gate, AutomaticActionGate):
+        gate = AutomaticActionGate()
+        app._optimist_auto_action_gate = gate
+    return gate.reserve(
+        chat_id,
+        thread_id,
+        message_id,
+        action_type,
+        cooldown_seconds=cooldown_seconds,
+        now=now,
+    )
+
 
 def _assistant_memory(app, chat_id: int) -> List[Dict[str, Any]]:
     raw = app.chat_settings[str(chat_id)].get("assistant_memory", [])
