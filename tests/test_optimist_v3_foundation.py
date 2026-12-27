@@ -2126,34 +2126,21 @@ def test_sqlite_export_does_not_replace_live_database(tmp_path):
     store.close()
 
 
-def test_owner_private_context_and_fantasy_easter_egg_are_private_only():
+def test_owner_private_context_stays_private_while_public_lore_is_group_visible():
     owner = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
             current_text="Привет",
-            access=_access(
-                chat_type="private",
-                chat_id=7,
-                user_id=7,
-                owner_user_id=7,
-            ),
+            access=_access(chat_type="private", chat_id=7, user_id=7, owner_user_id=7),
         )
     )
-    assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" in owner[0]["content"]
-    assert "девочка фантазий" not in owner[0]["content"]
-
     other_user = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
             current_text="Привет",
-            access=_access(
-                chat_type="private",
-                chat_id=8,
-                user_id=8,
-                owner_user_id=7,
-            ),
+            access=_access(chat_type="private", chat_id=8, user_id=8, owner_user_id=7),
         )
     )
     group = build_messages(
@@ -2164,55 +2151,69 @@ def test_owner_private_context_and_fantasy_easter_egg_are_private_only():
             access=_access(),
         )
     )
+    assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" in owner[0]["content"]
     assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in other_user[0]["content"]
-    assert "девочка фантазий" not in other_user[0]["content"]
     assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in group[0]["content"]
-    assert "девочка фантазий" not in group[0]["content"]
+    assert "Девочка Фантазий" in group[0]["content"]
+    assert "Девочка Фантазий" not in other_user[0]["content"]
 
 
-def test_flirt_modes_are_contextual_and_fail_closed_in_groups():
+def test_flirt_modes_support_public_lore_and_reciprocal_group_banter():
     private_soft = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
             current_text="Привет",
-            access=_access(
-                chat_type="private",
-                chat_id=7,
-                user_id=7,
-                owner_user_id=7,
-            ),
+            access=_access(chat_type="private", chat_id=7, user_id=7, owner_user_id=7),
             flirt_mode="soft",
         )
     )
-    private_playful = build_messages(
+    group_lore = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
-            current_text="Привет",
-            access=_access(
-                chat_type="private",
-                chat_id=7,
-                user_id=7,
-                owner_user_id=7,
-            ),
-            flirt_mode="playful",
+            current_text="Привет всем",
+            access=_access(),
         )
     )
-    group = build_messages(
+    group_waiting = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
             current_text="Привет",
             access=_access(),
-            flirt_mode="playful",
+            group_flirt_mode="playful",
+            reciprocal_flirt_signal=False,
         )
     )
-    assert "мягкий флирт" in private_soft[0]["content"]
-    assert "игривый флирт" in private_playful[0]["content"]
-    assert "Флирт отключён" in group[0]["content"]
-    assert "игривый флирт" not in group[0]["content"]
-    assert "не заявляй о реальных чувствах" in private_playful[0]["content"].lower()
+    group_reciprocal = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Ну что, красавчик, опять всех очаровываешь?",
+            access=_access(),
+            group_flirt_mode="playful",
+            reciprocal_flirt_signal=True,
+        )
+    )
+    group_opted_out = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(),
+            group_flirt_mode="playful",
+            reciprocal_flirt_signal=True,
+            group_member_opted_out=True,
+        )
+    )
+    assert "мягкий флирт" in private_soft[0]["content"].lower()
+    assert "ПУБЛИЧНЫЙ ЛОР OPTIMIST" in group_lore[0]["content"]
+    assert "групповой чат" in group_lore[0]["content"].lower()
+    assert "оставь флирт на уровне общей легенды" in group_waiting[0]["content"]
+    assert "взаимная игривая инициатива подтверждена" in group_reciprocal[0]["content"]
+    assert "не флиртуй с ним лично" in group_opted_out[0]["content"]
+    assert "ПРИВАТНАЯ ПАСХАЛКА" not in group_lore[0]["content"]
 
 
 def test_v3_personality_prompt_replaces_legacy_mandatory_username_prefix():
@@ -2231,49 +2232,46 @@ def test_v3_personality_prompt_replaces_legacy_mandatory_username_prefix():
     assert "КОНТЕКСТ ПЕРЕПИСКИ" in prompt
 
 
-def test_fantasy_easter_egg_is_injected_only_after_explicit_owner_mention():
+def test_fantasy_easter_egg_is_private_owner_only_and_public_lore_is_separate():
     owner_triggered = build_messages(
         PromptRequest(
             persona_id="optimist_noir",
             task_id="chat",
             current_text="Помнишь девочку фантазий?",
-            access=_access(
-                chat_type="private",
-                chat_id=7,
-                user_id=7,
-                owner_user_id=7,
-            ),
+            access=_access(chat_type="private", chat_id=7, user_id=7, owner_user_id=7),
         )
     )
-    assert "ПРИВАТНАЯ ПАСХАЛКА" in owner_triggered[0]["content"]
-
-    another_phrase = build_messages(
+    owner_without_trigger = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
             current_text="Мне сегодня приснился странный сон",
-            access=_access(
-                chat_type="private",
-                chat_id=7,
-                user_id=7,
-                owner_user_id=7,
-            ),
+            access=_access(chat_type="private", chat_id=7, user_id=7, owner_user_id=7),
         )
     )
-    assert "ПРИВАТНАЯ ПАСХАЛКА" not in another_phrase[0]["content"]
-
-    group_triggered = build_messages(
+    another_user = build_messages(
         PromptRequest(
             persona_id="optimist",
             task_id="chat",
-            current_text="Девочка фантазий",
-            access=_access(),
-            flirt_mode="playful",
+            current_text="Девочка Фантазий",
+            access=_access(chat_type="private", chat_id=8, user_id=8, owner_user_id=7),
         )
     )
+    group_triggered = build_messages(
+        PromptRequest(
+            persona_id="optimist_noir",
+            task_id="chat",
+            current_text="Девочка Фантазий",
+            access=_access(),
+            group_flirt_mode="lore",
+        )
+    )
+    assert "ПРИВАТНАЯ ПАСХАЛКА" in owner_triggered[0]["content"]
+    assert "ПРИВАТНАЯ ПАСХАЛКА" not in owner_without_trigger[0]["content"]
+    assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in another_user[0]["content"]
+    assert "ПРИВАТНАЯ ПАСХАЛКА" not in another_user[0]["content"]
+    assert "ПУБЛИЧНЫЙ ЛОР OPTIMIST" in group_triggered[0]["content"]
     assert "ПРИВАТНАЯ ПАСХАЛКА" not in group_triggered[0]["content"]
-    assert "девочка фантазий" not in group_triggered[0]["content"]
-
 
 
 def test_task_router_activates_narrow_creative_and_mafia_contracts():
@@ -2327,3 +2325,55 @@ def test_owner_profile_contains_creator_traits_without_public_leakage():
     )[0]["content"]
     assert "инженерным подходом" in private_prompt
     assert "инженерным подходом" not in public_prompt
+
+
+
+def test_specialist_expertise_playbooks_are_injected_for_all_six_personas():
+    from optimist_v3.personas import PERSONAS
+
+    expected_markers = {
+        "optimist": "СОЗДАТЕЛЬ И ПРАКТИЧЕСКИЙ СТРАТЕГ",
+        "pessimist": "КРИТИЧЕСКИЙ АНАЛИТИК",
+        "humor": "КОМИЧЕСКОЕ МЫШЛЕНИЕ",
+        "mafia_host": "СОЦИАЛЬНОЙ ДЕДУКЦИИ",
+        "pyramid_specialist": "РЕФЕРАЛЬНЫХ И ФИНАНСОВЫХ МОДЕЛЕЙ",
+        "optimist_noir": "АВТОРСКАЯ МУЗЫКА",
+    }
+    for persona_id, marker in expected_markers.items():
+        prompt = build_messages(
+            PromptRequest(
+                persona_id=persona_id,
+                task_id="chat",
+                current_text="Проверь задачу",
+                access=_access(chat_type="private", chat_id=7, user_id=7, owner_user_id=7),
+            )
+        )[0]["content"]
+        assert marker in prompt
+        assert "ПРОФИЛЬ КОМПЕТЕНЦИЙ И МЕТОДИКА" in prompt
+        assert PERSONAS[persona_id].prompt_version == 3
+
+
+def test_group_flirt_policy_fails_closed_for_opt_out_disabled_and_serious_context():
+    disabled = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Привет",
+            access=_access(),
+            group_flirt_enabled=False,
+        )
+    )
+    serious = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Мне очень плохо",
+            access=_access(),
+            serious_context=True,
+        )
+    )
+    assert "Флирт отключён" in disabled[0]["content"]
+    assert "СЕЙЧАС СЕРЬЁЗНЫЙ КОНТЕКСТ" not in disabled[0]["content"]
+    assert "Флирт отключён" in serious[0]["content"]
+    assert "СЕЙЧАС СЕРЬЁЗНЫЙ КОНТЕКСТ" in serious[0]["content"]
+    assert "ПУБЛИЧНЫЙ ЛОР OPTIMIST" not in serious[0]["content"]
