@@ -418,6 +418,7 @@ def _legacy_system_prompt(
     context: str,
     *,
     autonomous: bool = False,
+    scheduled: bool = False,
 ) -> str:
     """Keep the May prompt contract intentionally short and model-led."""
     mood = app.MOODS.get(mood_key, app.MOODS["optimist"])
@@ -431,10 +432,14 @@ def _legacy_system_prompt(
         extra = "\nПодхватывай игровую тему как живой участник чата, а не как справочник по Мафии."
 
     address_rule = (
-        "Ты самостоятельно включаешься в общий групповой разговор. Не начинай с @mention "
-        "и не обращайся к автору по имени без необходимости.\n"
-        if autonomous
-        else f"Ты общаешься в Telegram. Начинай ответ строго с @{user_name}, затем продолжай.\n"
+        "Ты пишешь сообщение для всей группы. Не начинай с @mention и не обращайся к одному участнику.\n"
+        if scheduled
+        else (
+            "Ты самостоятельно включаешься в общий групповой разговор. Не начинай с @mention "
+            "и не обращайся к автору по имени без необходимости.\n"
+            if autonomous
+            else f"Ты общаешься в Telegram. Начинай ответ строго с @{user_name}, затем продолжай.\n"
+        )
     )
     return (
         f"{mood['prompt']}{extra}\n"
@@ -671,6 +676,71 @@ async def legacy_get_llm_response(
     return hotfixes._fallback_response(user_name, user_text, mood_key)
 
 
+async def generate_morning_message(app, chat_id: int) -> Optional[str]:
+    """Generate a short, context-aware morning greeting without stock quotes or market spam."""
+    cid = str(chat_id)
+    settings = app.chat_settings[cid]
+    mood_key = settings.get("mood", "optimist")
+    context = build_group_context(
+        _rolling_history(app, chat_id, thread_id=None)
+    )
+    system_prompt = (
+        f"{_legacy_system_prompt(app, mood_key, '', context, scheduled=True)}\n\n"
+        "Задача: написать короткое утреннее сообщение для всей группы, 1–3 предложения. "
+        "Это приветствие живого собеседника, а не цитата из календаря. "
+        "Опирайся на недавнюю тему разговора только если она действительно видна в контексте. "
+        "Не выдумывай события, не перечисляй участников и не приписывай им планы. "
+        "Не используй шаблонные мотивационные лозунги, случайные афоризмы, курсы валют, "
+        "рекламу, статистику или обязательный вопрос в конце. Не обращайся к одному человеку. "
+        "Если контекста мало, придумай естественное короткое приветствие без фальшивой близости. "
+        "Верни только текст сообщения, без заголовка, @упоминаний и кавычек."
+    )
+    user_text = "Составь сегодняшнее утреннее приветствие для группы по этим правилам."
+    length = app.RESPONSE_LENGTHS.get(
+        settings.get("response_length", "medium"),
+        app.RESPONSE_LENGTHS["medium"],
+    )
+    temperature = _clamp_temperature(max(0.78, MODE_TEMPERATURES.get(mood_key, 0.72)))
+    answer = None
+
+    for model in [LEGACY_DIALOGUE_MODEL, GROUP_GROQ_FALLBACK_MODEL]:
+        try:
+            answer = await groq_chat(
+                app,
+                model,
+                system_prompt,
+                user_text,
+                min(260, int(length.get("max_tokens", 260))),
+                temperature,
+                reasoning=False,
+            )
+        except Exception as exc:
+            app.logger.warning("Morning greeting model %s failed: %s", model, type(exc).__name__)
+            answer = None
+        if answer:
+            break
+
+    if not answer:
+        try:
+            answer = await app.ask_llm(
+                system_prompt,
+                user_text,
+                260,
+                temperature=temperature,
+                reasoning=False,
+            )
+        except Exception as exc:
+            app.logger.warning("Morning greeting fallback failed: %s", type(exc).__name__)
+            answer = None
+
+    result = (answer or "").strip().strip('"“”')
+    if not result or is_no_reply_response(result):
+        return None
+    if len(result) > 650:
+        result = result[:647].rsplit(" ", 1)[0].rstrip(" ,;:") + "…"
+    return result or None
+
+
 # Backward-compatible public name used by existing callers/tests.
 group_smart_get_llm_response = legacy_get_llm_response
 
@@ -851,6 +921,11 @@ def install(app, hotfixes) -> None:
         await verify_startup_readiness(app)
 
     app.get_llm_response = _legacy_brain
+
+    async def _morning_greeting(chat_id: int) -> Optional[str]:
+        return await generate_morning_message(app, chat_id)
+
+    app.generate_morning_greeting = _morning_greeting
 
     async def bind_assistant_message_id(
         chat_id: int,
