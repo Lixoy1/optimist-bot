@@ -473,6 +473,11 @@ def test_settings_overview_shows_mode_and_all_automation_switches():
     monkeypatch_settings = app.chat_settings[str(chat_id)]
     monkeypatch_settings.update({
         "mood": "humor",
+        "request_only": True,
+        "sleep_mode": True,
+        "allow_profanity": True,
+        "stickers_enabled": True,
+        "sticker_chance": 15,
         "morning_enabled": True,
         "summary_schedule_enabled": False,
         "weekly_awards_enabled": True,
@@ -482,6 +487,10 @@ def test_settings_overview_shows_mode_and_all_automation_switches():
     assert "Режим:" in text
     assert "Юморист" in text
     assert "награды <b>вкл</b>" in text
+    assert "только по запросу <b>вкл</b>" in text
+    assert "Сон: <b>вкл</b>" in text
+    assert "мат <b>вкл</b>" in text
+    assert "стикеры <b>вкл</b> (15%)" in text
     assert keyboard.inline_keyboard
 
 
