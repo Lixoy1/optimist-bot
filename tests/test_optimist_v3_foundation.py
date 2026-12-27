@@ -49,6 +49,7 @@ from optimist_v3.token_budget import (
     TokenBudgetGuard,
     utc_month_start_timestamp,
 )
+from optimist_v3.runtime_paths import RuntimePathError, resolve_settings_path
 from optimist_v3.storage import (
     LegacyImportError,
     SQLiteStore,
@@ -2025,3 +2026,37 @@ def test_activity_policy_invalid_random_value_never_triggers_proactive_action():
     )
     assert decision.action is None
     assert decision.reason == "random_gate_not_triggered"
+
+
+
+def test_runtime_storage_path_is_absolute_and_uses_plain_filename(tmp_path):
+    target = resolve_settings_path(str(tmp_path / "data"), "optimist.json")
+    assert target == (tmp_path / "data" / "optimist.json").resolve()
+    assert target.parent.is_dir()
+
+
+def test_runtime_storage_path_rejects_relative_directory_and_path_traversal(tmp_path):
+    invalid_cases = [
+        ("relative/data", "optimist.json"),
+        (str(tmp_path / "data"), "../outside.json"),
+        (str(tmp_path / "data"), "/tmp/outside.json"),
+        (str(tmp_path / "data"), ""),
+    ]
+    for directory, filename in invalid_cases:
+        try:
+            resolve_settings_path(directory, filename)
+        except RuntimePathError:
+            pass
+        else:
+            raise AssertionError("Unsafe runtime storage path must be rejected")
+
+
+def test_runtime_storage_path_does_not_fall_back_to_current_directory(tmp_path):
+    blocker = tmp_path / "not-a-directory"
+    blocker.write_text("file", encoding="utf-8")
+    try:
+        resolve_settings_path(str(blocker), "optimist.json")
+    except RuntimePathError:
+        pass
+    else:
+        raise AssertionError("Non-directory DATA_DIR must stop startup")
