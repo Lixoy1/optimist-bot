@@ -54,7 +54,9 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(
 logger = logging.getLogger("OPTIMIST_COMPLETE_FINAL")
 
 load_dotenv()
-TG_TOKEN = os.getenv("TG_TOKEN")
+# Optimist-specific token takes precedence; TG_TOKEN remains a legacy
+# compatibility fallback for existing Railway environments.
+TG_TOKEN = os.getenv("OPTIMIST_TELEGRAM_BOT_TOKEN") or os.getenv("TG_TOKEN")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
