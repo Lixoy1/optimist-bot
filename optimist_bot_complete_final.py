@@ -2009,9 +2009,18 @@ async def main_handler(message: types.Message):
         text, chat_id, user_name,
         thread_id=message.message_thread_id,
         message_id=message.message_id,
+        reply_to_message_id=reply_to_message_id,
     )
     try:
-        await message.reply(response)
+        sent_message = await message.reply(response)
+        bind_assistant_message_id = globals().get("bind_optimist_assistant_message_id")
+        if callable(bind_assistant_message_id):
+            await bind_assistant_message_id(
+                chat_id,
+                message.message_id,
+                sent_message.message_id,
+                thread_id=message.message_thread_id,
+            )
     except Exception as e:
         logger.error(f"reply error: {e}")
 
