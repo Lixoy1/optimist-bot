@@ -2,6 +2,8 @@ import asyncio
 import datetime
 import os
 import pytest
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -510,3 +512,28 @@ def test_admin_diagnostics_are_buttons_not_slash_commands():
     assert {"status", "diagnose"}.issubset(entry.DEPRECATED_ADMIN_COMMANDS)
     assert not hasattr(entry, "cmd_status")
     assert not hasattr(entry, "cmd_diagnose")
+
+
+
+def test_stale_groq_environment_key_is_ignored_without_explicit_opt_in():
+    env = os.environ.copy()
+    env["TG_TOKEN"] = "123456789:" + "A" * 35
+    env["GROQ_API_KEY"] = "stale-disabled-key"
+    env.pop("OPTIMIST_GROQ_ENABLED", None)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import optimist_bot_complete_final as app; "
+            "assert app.GROQ_ENABLED is False; "
+            "assert app.GROQ_API_KEY is None",
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr[-1000:]
