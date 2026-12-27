@@ -4,11 +4,11 @@
 The May version felt natural because it gave a capable chat model a broad,
 plain transcript and very few meta-rules. This module restores that contract
 while keeping the useful production upgrades added later:
-- current Groq models;
+- DeepSeek-first inference routing with optional Gemini/OpenRouter fallbacks;
 - persistent memory of Optimist Bot's own replies;
-- live provider diagnostics;
-- Railway startup readiness against real Groq inference;
-- safe external fallback chain.
+- provider diagnostics that never expose secrets;
+- startup readiness against a real DeepSeek completion;
+- safe fallback behavior when secondary providers are not configured.
 
 There is deliberately no reset/followup/ambient state machine deciding what
 history the model may see. The model receives one rolling Telegram transcript
@@ -30,12 +30,13 @@ GROUP_CONTEXT_MAX_MESSAGES = max(25, int(os.getenv("GROUP_CONTEXT_MAX_MESSAGES",
 GROUP_CONTEXT_MAX_CHARS = max(8000, int(os.getenv("GROUP_CONTEXT_MAX_CHARS", "18000")))
 ASSISTANT_MEMORY_MAX = max(30, int(os.getenv("ASSISTANT_MEMORY_MAX", "160")))
 
-# Current GPT-OSS models are the no-DeepSeek fallback; v3 routes to DeepSeek
-# when its dedicated Optimist key is configured.
+# Legacy model slots retained for source compatibility. The production v3
+# runtime replaces the dialogue slot with DeepSeek and leaves the old fallback
+# slot empty because Groq is no longer part of this deployment.
 LEGACY_DIALOGUE_MODEL = os.getenv("OPTIMIST_DIALOGUE_MODEL", "openai/gpt-oss-20b").strip() or "openai/gpt-oss-20b"
 GROUP_GROQ_FALLBACK_MODEL = os.getenv("GROUP_GROQ_FALLBACK_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b"
-# Kept under its legacy internal name; readiness now means at least one configured
-# inference provider (DeepSeek or Groq) completed a real request.
+# The alias below exists only for old imports; readiness now means the required
+# DeepSeek primary completed a real inference request.
 REQUIRE_AI_READY = os.getenv(
     "OPTIMIST_REQUIRE_AI_READY", "1"
 ).strip().lower() not in {"0", "false", "no", "off"}
@@ -669,8 +670,8 @@ async def legacy_get_llm_response(
     )
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
 
-    # Dialogue first. If the preview dialogue model is unavailable for the key,
-    # fall through to the large production GPT-OSS model.
+    # DeepSeek is the primary dialogue route. The model slot name is retained
+    # only for compatibility with the earlier group-memory module.
     for model in [LEGACY_DIALOGUE_MODEL, GROUP_GROQ_FALLBACK_MODEL]:
         answer = await groq_chat(
             app,
@@ -684,8 +685,8 @@ async def legacy_get_llm_response(
         if answer:
             return answer
 
-    # Preserve Gemini/OpenRouter/GitHub Models and the old Groq chain as a final
-    # resilience layer if both direct dialogue models fail transiently.
+    # If DeepSeek fails, use only explicitly configured secondary providers.
+    # No Groq or retired GitHub Models route is part of the production fallback.
     secondary_ask_llm = getattr(app, "ask_secondary_llm", app.ask_llm)
     answer = await secondary_ask_llm(
         system_prompt,
@@ -956,7 +957,7 @@ async def verify_startup_readiness(app) -> Dict[str, Dict[str, Any]]:
     if REQUIRE_AI_READY:
         raise RuntimeError(
             "AI readiness failed: OPTIMIST_DEEPSEEK_API_KEY is required. "
-            "Groq is disabled unless OPTIMIST_GROQ_ENABLED=1."
+            "Groq has been removed. Configure the Optimist-specific DeepSeek key."
         )
     return {
         "DeepSeek inference": {
@@ -968,7 +969,7 @@ async def verify_startup_readiness(app) -> Dict[str, Dict[str, Any]]:
 
 
 def install(app, hotfixes) -> None:
-    """Install one legacy-style brain and a real Groq startup readiness gate."""
+    """Install the broad-context conversation brain and DeepSeek readiness gate."""
     global _BASE_GET_LLM, _BASE_STARTUP
     if _BASE_GET_LLM is None:
         _BASE_GET_LLM = app.get_llm_response
