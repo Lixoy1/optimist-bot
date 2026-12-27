@@ -31,8 +31,13 @@ def test_sqlite_state_roundtrip_and_backup(tmp_path):
         }
         repository.save(payload)
         assert repository.load() == payload
-        backup = repository.backup(tmp_path / "backups")
+        backup_dir = tmp_path / "backups"
+        backup = repository.backup(backup_dir)
         assert backup.is_file()
+        import os
+        import stat
+        assert stat.S_IMODE(backup_dir.stat().st_mode) == 0o700
+        assert stat.S_IMODE(backup.stat().st_mode) == 0o600
         import sqlite3
         connection = sqlite3.connect(backup)
         try:
@@ -212,3 +217,29 @@ def test_older_recovery_journal_does_not_override_newer_sqlite_state(tmp_path):
     finally:
         installed_repository.close()
     repository.close()
+
+
+
+def test_database_path_cannot_escape_persistent_data_dir(tmp_path, monkeypatch):
+    data_dir = tmp_path / "data"
+    outside = tmp_path / "outside" / "escape.sqlite3"
+    monkeypatch.setenv("OPTIMIST_V3_DB_PATH", str(outside))
+    app = _storage_test_app(data_dir / "bot_settings_complete_final.json")
+
+    try:
+        install_state_storage(app, data_dir)
+    except ValueError as exc:
+        assert "inside DATA_DIR" in str(exc)
+    else:
+        raise AssertionError("database path outside DATA_DIR must be rejected")
+
+
+def test_storage_directory_is_private(tmp_path):
+    import stat
+
+    repository = StateRepository(tmp_path / "private" / "state.sqlite3")
+    try:
+        assert stat.S_IMODE(repository.path.parent.stat().st_mode) == 0o700
+        assert stat.S_IMODE(repository.path.stat().st_mode) == 0o600
+    finally:
+        repository.close()
