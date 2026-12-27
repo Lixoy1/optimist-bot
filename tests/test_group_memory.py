@@ -88,6 +88,53 @@ def test_all_personality_temperatures_keep_logic_and_humor_headroom():
     assert gm.MODE_TEMPERATURES["humor"] <= 0.90
 
 
+
+def test_transcript_preserves_exact_message_reply_edges():
+    context = gm.build_group_context([
+        {"user": "Лена", "text": "Я про второй вариант", "message_id": 100, "ts": 1},
+        {
+            "user": "Алекс",
+            "text": "Согласен, второй лучше",
+            "message_id": 101,
+            "reply_to_user": "Лена",
+            "reply_to_message_id": 100,
+            "ts": 2,
+        },
+        {
+            "user": "Optimist Bot",
+            "text": "Тогда фиксируем второй",
+            "is_bot": True,
+            "message_id": 102,
+            "reply_to_user": "Алекс",
+            "reply_to_message_id": 101,
+            "ts": 3,
+        },
+    ])
+    assert "[сообщение #101] Алекс → Лена [ответ на сообщение #100]" in context
+    assert "[сообщение #102] Optimist Bot → Алекс [ответ на сообщение #101]" in context
+
+
+def test_rolling_history_excludes_the_exact_triggering_message_only():
+    settings = defaultdict(dict)
+    settings["-100"]["assistant_memory"] = []
+    messages = [
+        {"user": "Лена", "text": "первое", "message_id": 10, "thread_id": 7, "ts": 1},
+        {"user": "Алекс", "text": "текущее", "message_id": 11, "thread_id": 7, "ts": 2},
+        {"user": "Ира", "text": "следующее", "message_id": 12, "thread_id": 7, "ts": 3},
+    ]
+    app = SimpleNamespace(
+        chat_settings=settings,
+        get_recent_messages=lambda chat_id, limit=100, **kwargs: messages,
+    )
+    history = gm._rolling_history(
+        app,
+        -100,
+        thread_id=7,
+        current_message_id=11,
+    )
+    assert [item["message_id"] for item in history] == [10, 12]
+
+
 def test_context_contains_people_reply_edges_and_bot_turns():
     text = gm.build_group_context([
         {"user": "Лена", "text": "Этот проект обещает 3 процента в день", "ts": 1},
@@ -134,7 +181,7 @@ def test_old_style_short_phrase_gets_full_group_transcript(monkeypatch):
 
     result = asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Живешь", -100, "Алекс"))
     assert "TikTok" in result
-    assert captured[0][0] == "qwen/qwen3.6-27b"
+    assert captured[0][0] == "openai/gpt-oss-20b"
     system = captured[0][1]
     assert "Контекст последних сообщений" in system
     assert "Лена: Там обещают 3 процента в день" in system
@@ -228,11 +275,18 @@ def test_assistant_reply_is_persisted_for_future_context():
         save_settings=lambda: calls.append("saved"),
         logger=_Logger(),
     )
-    asyncio.run(gm._record_assistant_turn(app, -100, "Алекс", "@Алекс Вот мой ответ"))
+    asyncio.run(gm._record_assistant_turn(
+        app,
+        -100,
+        "Алекс",
+        "@Алекс Вот мой ответ",
+        reply_to_message_id=42,
+    ))
     memory = settings["-100"]["assistant_memory"]
     assert len(memory) == 1
     assert memory[0]["is_bot"] is True
     assert memory[0]["reply_to_user"] == "Алекс"
+    assert memory[0]["reply_to_message_id"] == 42
     assert calls == ["saved"]
 
 
