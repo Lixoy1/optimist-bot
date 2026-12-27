@@ -467,6 +467,16 @@ def _warn_store(chat_id: int) -> dict[str, list[dict[str, Any]]]:
     if not isinstance(store, dict):
         store = {}
         settings["moderation_warnings"] = store
+    else:
+        # Old or manually edited JSON must never make /warn crash.
+        for user_id, records in list(store.items()):
+            if not isinstance(records, list):
+                store[user_id] = []
+            else:
+                store[user_id] = [
+                    item for item in records[-WARNING_HISTORY_LIMIT:]
+                    if isinstance(item, dict)
+                ]
     return store
 
 
