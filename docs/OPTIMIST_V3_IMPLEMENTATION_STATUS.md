@@ -24,13 +24,18 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - `optimist_v3/prompt_builder.py` — единый порядок сборки system/persona/task/context prompt.
 - `optimist_v3/deepseek_adapter.py` — отдельный StarIMG DeepSeek adapter; модель обязана быть подтверждена через `/models`.
 - `optimist_v3/token_budget.py` — месячный бюджет и предварительные резервы токенов.
-- `optimist_v3/storage.py` — SQLite с WAL, транзакциями, резервными копиями, миграцией legacy JSON по SHA-256, owner-only creative archive и usage ledger.
+- `optimist_v3/storage.py` — SQLite с WAL, транзакциями, резервными копиями, миграцией legacy JSON по SHA-256, owner-only creative archive, usage ledger и атомарным legacy JSON rollback export.
+- `optimist_v3/runtime_paths.py` — fail-closed validation persistent storage path; entrypoint не падает обратно в директорию кода при проблемах с диском.
 - `optimist_v3/activity_policy.py` — отдельные вероятности реакций, стикеров и текста, дедупликация, cooldown и hourly limits.
 - `optimist_v3/telegram_auth.py` — проверка Telegram Mini App `initData`; helper читает только `OPTIMIST_TELEGRAM_BOT_TOKEN`.
 - `optimist_v3/permissions.py` — проверка групповых admin rights через Telegram Bot API и private-only доступ к творческому архиву.
 - `optimist_v3/feature_registry.py` — единый каталог функций и команд для будущего меню/справки.
 - `optimist_v3/ai_service.py` — единый AI flow: prompt → model validation → budget reserve → completion → usage settlement.
 - `web/optimist-studio/` — интерактивный визуальный прототип Mini App, пока без backend persistence.
+- `.github/workflows/optimist-vps-readonly-preflight.yml` — отдельная ручная read-only инвентаризация VPS через Optimist-specific SSH credentials.
+- `ops/systemd/optimist-bot.service.example`, `ops/optimist.env.example` — шаблоны отдельного systemd-сервиса и env без секретов.
+- `ops/OPTIMIST_DEPLOYMENT_ARCHITECTURE.md` — структура релизов, изоляция и правила cutover.
+- `docs/OPTIMIST_RAILWAY_PRODUCTION_BASELINE_2026-12-27.md` — read-only baseline текущего Railway production.
 
 ### Исправления в legacy core, только в feature-ветке
 - Групповой сон/пробуждение и общая тишина требуют администратора.
@@ -44,7 +49,7 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 
 Есть отдельный workflow `.github/workflows/optimist-v3-tests.yml`, который запускает только `tests/test_optimist_v3_foundation.py` на feature-ветке. Он не запускает NOCTURNE tests и не обращается к Railway или VPS.
 
-Подтверждённый ранее результат: 72 теста прошли успешно до добавления последних AIService и бюджетных сценариев. Дополнительный CI-прогон для последних изменений должен быть проверен отдельно; не считать непроверенный прогон успешным.
+Последний подтверждённый изолированный CI run #62: **86 passed**. Workflow компилирует все новые v3-модули и `optimist_entrypoint.py`, затем запускает только `tests/test_optimist_v3_foundation.py`.
 
 ## Что пока НЕ подключено и НЕ выполнено
 
@@ -55,7 +60,11 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - Feature Registry пока не генерирует текущие Telegram menus/commands автоматически.
 - Mini App backend endpoints не созданы; UI только визуальный прототип.
 - Полноценный stateful Mafia engine не реализован; текущий `/analyze` остаётся развлекательным анализом переписки.
-- VPS resources и отдельный deployment Optimist ещё не проверялись.
+- VPS resources и отдельный deployment Optimist ещё не проверялись. Dedicated read-only preflight workflow создан, но SSH secrets/host fingerprint ещё не настроены и workflow не запускался.
+- Production Railway не менялся. Его фактический target: project `superb-serenity`, service `OptimistBot`; no Volume is attached. Последний deployment SHA `0032ed967bbf34d4ab6e3d8897e5cb12212303ee`.
+- Dashboard base config показывает старую команду запуска, но deployed `railway.toml` задаёт `python optimist_entrypoint.py`; Railway Config-as-Code overrides dashboard values for that deployment.
+- Railway service linked to `main`; current autodeploy toggle state не возвращается connector'ом и должен быть проверен в UI. Watch paths для Optimist-only изменений рекомендуются.
+- Исправленный manual-only Railway deployment workflow находится только в feature-ветке. Default branch пока содержит прежний target mismatch.
 - Railway не отключён и должен оставаться rollback до успешного параллельного запуска.
 
 ## Порядок следующего этапа
