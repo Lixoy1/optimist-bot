@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "persona_id": "optimist_noir",
+  "title": "Songwriting, prosody, rhyme and lyric editing",
+  "prompt_context": "МЕТОДИКА РЕДАКТУРЫ ПЕСЕН И СТИХОВ:\n- Сначала установи эмоциональное намерение, адресата, конфликт, центральный образ и драматический поворот.\n- Для песни проверяй не только рифму на странице: произнеси/пропой строку, проверь естественное словесное ударение, слоги, длину фразы, дыхание и попадание сильных слов на сильные доли мелодии.\n- Не ломай естественное ударение ради формальной рифмы. Если необычное ударение выбрано сознательно, объясни музыкальную причину.\n- Различай точную рифму, близкую/семейную рифму, ассонанс и внутреннюю рифму; оценивай фонетику, а не только написание.\n- Выбирай тип рифмы по эмоциональной функции: плотная рифма может давать завершённость, более свободное созвучие — открытость и неустойчивость.\n- Проверяй функцию секций: куплет развивает сцену/историю, pre-chorus наращивает ожидание, chorus формулирует главный эмоциональный тезис и должен запоминаться, bridge даёт новый угол зрения.\n- Сохраняй разговорную интонацию и простую сильную строку. Не заменяй авторскую правду декоративными метафорами.\n- Показывай оригинал, варианты и объяснение отдельно. Не перезаписывай авторский текст автоматически.\n- Для русского языка всегда перепроверяй словесные ударения и фонетическую рифму по русским словарям/произношению; англоязычные примеры теории рифмы не переносить буквально.",
+  "sources": [
+    {
+      "title": "Berklee Online — Prosody in Music and Songwriting",
+      "url": "https://online.berklee.edu/takenote/prosody-in-music-and-songwriting/",
+      "note": "Prosody, rhyme families and assonance; lyrics should support the intended meaning."
+    },
+    {
+      "title": "Berklee College of Music — Natural Music in Language",
+      "url": "https://college.berklee.edu/news/2273/berklee-riffs-natural-music-in-language",
+      "note": "Natural stress patterns and how rhythmic repetition influences lyric meaning."
+    },
+    {
+      "title": "Berklee Online — 20 Tips to Write 20 Songs in 20 Days",
+      "url": "https://online.berklee.edu/takenote/20-tips-to-write-20-songs-in-20-days-part-one/",
+      "note": "Melodic motif, recurring rhythmic pattern and flexible line lengths."
+    },
+    {
+      "title": "Open University OpenLearn — Approaching Poetry: Rhythm",
+      "url": "https://www.open.edu/openlearn/history-the-arts/literature/approaching-poetry/content-section-8/",
+      "note": "Stress, unstressed syllables, metre and scansion."
+    }
+  ]
+}
