@@ -2394,6 +2394,16 @@ async def main_handler(message: types.Message):
                 thread_id=message.message_thread_id,
             )
     except Exception as e:
+        discard_assistant_turn = globals().get("discard_optimist_assistant_turn")
+        if callable(discard_assistant_turn):
+            try:
+                await discard_assistant_turn(
+                    chat_id,
+                    message.message_id,
+                    thread_id=message.message_thread_id,
+                )
+            except Exception as rollback_error:
+                logger.warning("assistant memory rollback failed: %s", type(rollback_error).__name__)
         logger.error(f"reply error: {e}")
 
 # ==================== КУРСЫ И УТРЕННЕЕ ПРИВЕТСТВИЕ ====================
