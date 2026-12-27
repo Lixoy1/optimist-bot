@@ -111,6 +111,14 @@ class HealthHandler(http.server.BaseHTTPRequestHandler):
             self.send_header("Content-type", "application/json")
             self.end_headers()
             self.wfile.write(b'{"status": "ok"}')
+        elif self.path == "/readyz":
+            ready = bool(globals().get("SERVICE_READY", False))
+            self.send_response(200 if ready else 503)
+            self.send_header("Content-type", "application/json")
+            self.end_headers()
+            self.wfile.write(
+                b'{"status": "ready"}' if ready else b'{"status": "not_ready"}'
+            )
         else:
             self.send_response(404)
             self.end_headers()
@@ -1731,7 +1739,9 @@ async def show_summary_menu(call: CallbackQuery):
 async def summary_callback(call: CallbackQuery):
     hours = int(call.data.replace("summary_", ""))
     await call.answer("Составляю резюме...")
-    summary = await build_summary(call.message.chat.id, hours)
+    summary = await build_summary(
+        call.message.chat.id, hours, thread_id=call.message.message_thread_id
+    )
     await call.message.edit_text(summary, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔙 Периоды", callback_data="summary_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")]
     ]))
@@ -1749,7 +1759,10 @@ async def rates_menu_callback(call: CallbackQuery):
 @router.callback_query(F.data == "my_rating_menu")
 async def my_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг...")
-    text = await build_relationship_rating(call.message.chat.id, target_user_id=call.from_user.id)
+    text = await build_relationship_rating(
+        call.message.chat.id, target_user_id=call.from_user.id,
+        thread_id=call.message.message_thread_id,
+    )
     await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🌐 Рейтинг чата", callback_data="chat_rating_menu")],
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
@@ -1759,7 +1772,10 @@ async def my_rating_menu_callback(call: CallbackQuery):
 @router.callback_query(F.data == "chat_rating_menu")
 async def chat_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг чата...")
-    text = await build_relationship_rating(call.message.chat.id, target_user_id=None)
+    text = await build_relationship_rating(
+        call.message.chat.id, target_user_id=None,
+        thread_id=call.message.message_thread_id,
+    )
     await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
@@ -1832,8 +1848,16 @@ def message_sentiment_score(text: str) -> int:
     return len(words & POSITIVE_WORDS) - len(words & NEGATIVE_WORDS)
 
 
-def relationship_raw_report(chat_id: int, target_user_id: Optional[int] = None, hours: int = 168) -> Tuple[str, int]:
-    messages = get_recent_messages(chat_id, hours=hours, limit=900)
+def relationship_raw_report(
+    chat_id: int,
+    target_user_id: Optional[int] = None,
+    hours: int = 168,
+    *,
+    thread_id: Optional[int] = None,
+) -> Tuple[str, int]:
+    messages = get_recent_messages(
+        chat_id, hours=hours, limit=900, thread_id=thread_id, exact_thread=True
+    )
     if not messages:
         return "Данных пока нет: бот ещё не накопил историю общения.", 0
 
@@ -1903,8 +1927,15 @@ def relationship_raw_report(chat_id: int, target_user_id: Optional[int] = None, 
     return "\n".join(raw), len(messages)
 
 
-async def build_relationship_rating(chat_id: int, target_user_id: Optional[int] = None) -> str:
-    raw, count = relationship_raw_report(chat_id, target_user_id=target_user_id)
+async def build_relationship_rating(
+    chat_id: int,
+    target_user_id: Optional[int] = None,
+    *,
+    thread_id: Optional[int] = None,
+) -> str:
+    raw, count = relationship_raw_report(
+        chat_id, target_user_id=target_user_id, thread_id=thread_id
+    )
     if count == 0:
         return f"🤝 <b>Рейтинг отношений</b>\n\n{raw}"
     system = (
@@ -1922,7 +1953,9 @@ async def build_relationship_rating(chat_id: int, target_user_id: Optional[int] 
 async def cmd_my_rating(message: types.Message):
     first = (message.text or "").split()[0].lower()
     target = message.from_user.id if first.startswith("/myrating") else None
-    await message.reply(await build_relationship_rating(message.chat.id, target_user_id=target))
+    await message.reply(await build_relationship_rating(
+        message.chat.id, target_user_id=target, thread_id=message.message_thread_id
+    ))
 
 
 def is_rating_request_text(text: str) -> Optional[str]:
@@ -1944,8 +1977,15 @@ async def text_relationship_rating(message: types.Message):
     await message.reply(await build_relationship_rating(message.chat.id, target_user_id=target))
 
 # ==================== SUMMARY И ANALYZE ====================
-async def build_summary(chat_id: int, hours: int) -> str:
-    messages = get_recent_messages(chat_id, hours=hours, limit=400)
+async def build_summary(
+    chat_id: int,
+    hours: int,
+    *,
+    thread_id: Optional[int] = None,
+) -> str:
+    messages = get_recent_messages(
+        chat_id, hours=hours, limit=400, thread_id=thread_id, exact_thread=True
+    )
     if not messages:
         return f"📝 За последние {hours} ч сообщений для резюме нет."
 
@@ -1965,11 +2005,16 @@ async def build_summary(chat_id: int, hours: int) -> str:
 async def cmd_summary(message: types.Message):
     hours = parse_hours_arg(message.text, default=1)
     await message.reply("📝 Собираю резюме обсуждения...")
-    await message.reply(await build_summary(message.chat.id, hours))
+    await message.reply(await build_summary(
+        message.chat.id, hours, thread_id=message.message_thread_id
+    ))
 
 @router.message(Command("analyze", "анализ"))
 async def cmd_analyze(message: types.Message):
-    messages = get_recent_messages(message.chat.id, hours=24, limit=30)
+    messages = get_recent_messages(
+        message.chat.id, hours=24, limit=30,
+        thread_id=message.message_thread_id, exact_thread=True,
+    )
     if not messages:
         await message.reply("🔪 Сообщений мало. Ведущий пока не видит, кто мафия.")
         return
