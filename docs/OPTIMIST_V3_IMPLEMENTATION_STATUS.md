@@ -19,6 +19,9 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - `OPTIMIST_V3_MIGRATION_RUNBOOK.md` — порядок миграции, резервного копирования, запуска и отката.
 
 ### Изолированный кодовый фундамент
+- `optimist_v3/social_policy.py` — детерминированное разрешение личного/группового флирта, opt-out участника, взаимности и серьёзного контекста.
+- `optimist_v3/public_lore.py` — публичный вымышленный канон Optimist, включая «Девочку Фантазий» как персонажа собственной легенды; не содержит private owner facts.
+- `optimist_v3/expertise_profiles.py` — отдельные методики и критерии качества для шести личностей и специализированных задач.
 - `optimist_v3/personas.py` — шесть versioned-профилей с legacy aliases `mafioso` и `investor_genius`.
 - `optimist_v3/memory_scopes.py` — разделение conversation, group, private user и owner creative memory.
 - `optimist_v3/prompt_builder.py` — единый порядок сборки system/persona/task/context prompt.
@@ -60,6 +63,8 @@ NOCTURNE остаётся отдельным продуктом. В рамках
 - Feature Registry пока не генерирует текущие Telegram menus/commands автоматически.
 - Mini App backend endpoints не созданы; UI только визуальный прототип.
 - Полноценный stateful Mafia engine не реализован; текущий `/analyze` остаётся развлекательным анализом переписки.
+- Профили компетенций добавлены в Prompt Builder, но это prompt-based specialization, а не fine-tuning модели. Для проверки качества требуется golden conversation/evaluation suite.
+- Group lore и социальная политика поддерживаются новым Prompt Builder API; подключение реальных group settings, per-member opt-out и reciprocal-signal classifier к legacy Telegram handlers ещё не завершено.
 - VPS resources и отдельный deployment Optimist ещё не проверялись. Dedicated read-only preflight workflow создан, но SSH secrets/host fingerprint ещё не настроены и workflow не запускался.
 - Production Railway не менялся. Его фактический target: project `superb-serenity`, service `OptimistBot`; no Volume is attached. Последний deployment SHA `0032ed967bbf34d4ab6e3d8897e5cb12212303ee`.
 - Dashboard base config показывает старую команду запуска, но deployed `railway.toml` задаёт `python optimist_entrypoint.py`; Railway Config-as-Code overrides dashboard values for that deployment.
