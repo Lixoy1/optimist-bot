@@ -252,6 +252,8 @@ async def group_admin_callback(call: CallbackQuery):
     if call.data == "group_admin_public_rules":
         return
     if call.data == "group_admin_cancel_pending":
+        if not await _is_admin_callback(call):
+            return
         if call.message:
             _PENDING_INPUTS.pop((call.message.chat.id, call.from_user.id), None)
             await call.message.edit_text(
@@ -437,6 +439,9 @@ async def consume_admin_text(message: types.Message):
         return
     action = state.get("field")
     value = (message.text or "").strip()
+    if value.startswith("/"):
+        await message.reply("Отправьте обычный текст, без команды. Или отмените действие кнопкой.")
+        return
     if action == "unban_id":
         _PENDING_INPUTS.pop((message.chat.id, message.from_user.id), None)
         if not value.isdigit():
@@ -640,8 +645,7 @@ async def greet_new_members(message: types.Message) -> bool:
     if bot_was_added:
         await message.reply(
             "🤖 <b>Оптимист подключён!</b>\n"
-            "Откройте /menu → ⚙️ Настройки → 🛡 Администрирование, "
-            "чтобы настроить приветствие и правила группы."
+            "Откройте /menu → 🛡 Админка, чтобы настроить приветствие и правила группы."
         )
 
     humans = [member for member in new_members if not member.is_bot]
