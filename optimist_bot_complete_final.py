@@ -2292,7 +2292,7 @@ def parse_cbr_rates(xml_text: str) -> Tuple[Dict[str, Optional[float]], Optional
     rates: Dict[str, Optional[float]] = {"usd": None, "eur": None}
     for node in root.findall(".//Valute"):
         code = (node.findtext("CharCode") or "").upper()
-        if code not in rates:
+        if code not in {"USD", "EUR"}:
             continue
         nominal_text = (node.findtext("Nominal") or "1").replace(",", ".")
         value_text = (node.findtext("Value") or "").replace(",", ".")
