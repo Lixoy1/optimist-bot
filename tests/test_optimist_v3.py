@@ -159,6 +159,12 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
         groq_calls.append(args[1])
         return "Groq fallback"
 
+    secondary_calls = []
+
+    async def old_ask_llm(*args, **kwargs):
+        secondary_calls.append((args, kwargs))
+        return "Secondary fallback"
+
     fake_group_memory = SimpleNamespace(
         groq_chat=old_groq_chat,
         LEGACY_DIALOGUE_MODEL="qwen/qwen3.6-27b",
@@ -180,6 +186,7 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
 
     fake_app = SimpleNamespace(
         GROQ_API_KEY=None,
+        ask_llm=old_ask_llm,
         GROQ_FAST_MODEL="openai/gpt-oss-20b",
         GROQ_MODEL="openai/gpt-oss-120b",
         logger=FakeLogger(),
@@ -247,6 +254,14 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
     assert readiness["DeepSeek inference deepseek-flash"]["ok"] is True
     assert all(not name.startswith("Groq") for name in readiness)
 
+    # Utility routes calling app.ask_llm directly must use DeepSeek first too.
+    utility_answer = asyncio.run(fake_app.ask_llm(
+        "utility system", "Сделай резюме", 180, temperature=0.65
+    ))
+    assert utility_answer == "DeepSeek answer"
+    assert fake_provider.calls[-1] == ("Сделай резюме", False, 0.65)
+    assert secondary_calls == []
+
 
 def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
     class FakeLogger:
@@ -280,8 +295,15 @@ def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
         MOODS={"optimist": {"prompt": "prompt"}},
         _set_ai_diag=lambda *args: None,
     )
+    secondary_calls = []
+
+    async def secondary_ask_llm(*args, **kwargs):
+        secondary_calls.append((args, kwargs))
+        return "Gemini fallback"
+
     app = SimpleNamespace(
         GROQ_API_KEY="groq-key",
+        ask_llm=secondary_ask_llm,
         GROQ_FAST_MODEL="openai/gpt-oss-20b",
         GROQ_MODEL="openai/gpt-oss-120b",
         logger=FakeLogger(),
@@ -298,6 +320,12 @@ def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
         app, gm.LEGACY_DIALOGUE_MODEL, "system", "hello", 100, 0.7
     ))
     assert answer is None
+
+    fallback_answer = asyncio.run(app.ask_llm(
+        "utility system", "Сформируй резюме", 180, temperature=0.55
+    ))
+    assert fallback_answer == "Gemini fallback"
+    assert len(secondary_calls) == 1
 
 
 
