@@ -24,6 +24,7 @@ import aiohttp
 
 from optimist_v3.personas import get_persona
 from optimist_v3.public_easter_eggs import mentions_polina
+from optimist_v3.social_policy import detect_serious_context
 from optimist_v3.prompt_builder import (
     build_system_prompt,
     is_owner_private_context,
@@ -153,6 +154,7 @@ def _legacy_system_prompt(
             owner_private and mentions_fantasy_easter_egg(current_text)
         ),
         polina_easter_egg_triggered=mentions_polina(current_text),
+        serious_context=detect_serious_context(current_text),
     )
     extra = ""
     if get_persona(mood_key).id == "humor":
