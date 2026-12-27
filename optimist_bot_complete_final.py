@@ -131,6 +131,8 @@ SETTINGS_FILE = "bot_settings_complete_final.json"
 
 DEFAULT_CHAT_SETTINGS = {
     "mood": "optimist",
+    "bot_replies_enabled": True,
+    "contextual_playfulness_enabled": True,
     "response_length": "medium",
     "activity_level": 0.10,
     "request_only": False,
@@ -1207,6 +1209,8 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     length_name = RESPONSE_LENGTHS.get(s.get("response_length"), RESPONSE_LENGTHS["medium"])["name"]
     activity_name = get_activity_name(float(s.get("activity_level", 0.1)))
     request_only = "✅ Вкл" if s.get("request_only") else "❌ Выкл"
+    bot_replies = "✅ Вкл" if s.get("bot_replies_enabled", True) else "❌ Выкл"
+    playfulness = "✅ Вкл" if s.get("contextual_playfulness_enabled", True) else "❌ Выкл"
     sleep = "😴 Спит" if s.get("sleep_mode") else "✅ Бодрствует"
     reactions = "✅ Вкл" if s.get("context_reactions") else "❌ Выкл"
     stickers = "✅ Вкл" if s.get("stickers_enabled") else "❌ Выкл"
@@ -1221,6 +1225,8 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"📝 Длина ответов: <b>{length_name}</b>\n"
         f"📊 Активность без обращения: <b>{activity_name}</b>\n"
         f"🎯 Только по запросу: <b>{request_only}</b>\n"
+        f"🤖 Текстовые ответы: <b>{bot_replies}</b>\n"
+        f"✨ Контекстная игривость: <b>{playfulness}</b>\n"
         f"💤 Состояние: <b>{sleep}</b>\n"
         f"💬 Реакции на сообщения: <b>{reactions}</b>\n"
         f"🎭 Стикеры из чата: <b>{stickers}</b> / шанс <b>{sticker_chance}</b>\n"
@@ -1232,6 +1238,8 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length")],
         [InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
         [InlineKeyboardButton(text=f"🎯 Только по запросу: {request_only}", callback_data="toggle_request_only")],
+        [InlineKeyboardButton(text=f"🤖 Текстовые ответы: {bot_replies}", callback_data="toggle_bot_replies")],
+        [InlineKeyboardButton(text=f"✨ Контекстная игривость: {playfulness}", callback_data="toggle_contextual_playfulness")],
         [InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
         [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions")],
         [InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
@@ -1394,6 +1402,26 @@ async def toggle_request_only(call: CallbackQuery):
     s["request_only"] = not s.get("request_only", False)
     save_settings()
     await show_settings(call)
+
+@router.callback_query(F.data == "toggle_bot_replies")
+async def toggle_bot_replies(call: CallbackQuery):
+    if not await require_admin_callback(call):
+        return
+    s = chat_settings[str(call.message.chat.id)]
+    s["bot_replies_enabled"] = not s.get("bot_replies_enabled", True)
+    save_settings()
+    await show_settings(call)
+
+
+@router.callback_query(F.data == "toggle_contextual_playfulness")
+async def toggle_contextual_playfulness(call: CallbackQuery):
+    if not await require_admin_callback(call):
+        return
+    s = chat_settings[str(call.message.chat.id)]
+    s["contextual_playfulness_enabled"] = not s.get("contextual_playfulness_enabled", True)
+    save_settings()
+    await show_settings(call)
+
 
 @router.callback_query(F.data == "toggle_sleep")
 async def toggle_sleep(call: CallbackQuery):
@@ -2003,6 +2031,11 @@ async def main_handler(message: types.Message):
         text_answer_chance = min(0.12, activity * 0.25)
         if random() >= text_answer_chance:
             return
+
+    # Reactions and stickers have independent switches and may still work when
+    # ordinary conversational text replies are disabled.
+    if not s.get("bot_replies_enabled", True):
+        return
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
     response = await get_llm_response(
