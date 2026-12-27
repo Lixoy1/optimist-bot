@@ -114,16 +114,17 @@ def _rolling_history(
     combined = [*humans, *assistants]
     combined.sort(key=lambda item: float(item.get("ts", 0.0)))
 
-    # Pin a reply target even when it has fallen outside the rolling window.
+    # Pin a reply target even when it has fallen outside the final rolling window.
+    recent = combined[-GROUP_CONTEXT_MAX_MESSAGES:]
     target = _find_reply_target(app, chat_id, thread_id, reply_to_message_id)
     if target is not None and not any(
         str(item.get("message_id")) == str(reply_to_message_id)
-        for item in combined
+        for item in recent
     ):
-        combined = [target, *combined[-(GROUP_CONTEXT_MAX_MESSAGES - 1):]]
-        combined.sort(key=lambda item: float(item.get("ts", 0.0)))
+        recent = [target, *recent[-(GROUP_CONTEXT_MAX_MESSAGES - 1):]]
+        recent.sort(key=lambda item: float(item.get("ts", 0.0)))
 
-    return combined[-GROUP_CONTEXT_MAX_MESSAGES:]
+    return recent
 
 
 
