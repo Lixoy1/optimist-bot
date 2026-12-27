@@ -55,10 +55,10 @@ logger = logging.getLogger("OPTIMIST_COMPLETE_FINAL")
 
 load_dotenv()
 TG_TOKEN = os.getenv("TG_TOKEN")
-GROQ_ENABLED = os.getenv("OPTIMIST_GROQ_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
-# Groq is opt-in and disabled by default. A stale key in the host environment
-# must never reactivate a provider that is intentionally not being migrated.
-GROQ_API_KEY = os.getenv("GROQ_API_KEY") if GROQ_ENABLED else None
+# Groq has been retired from Optimist's runtime. Ignore both legacy keys
+# and old OPTIMIST_GROQ_ENABLED flags, even if they remain in a host environment.
+GROQ_ENABLED = False
+GROQ_API_KEY = None
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 
