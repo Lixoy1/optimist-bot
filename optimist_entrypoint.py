@@ -142,7 +142,7 @@ def _model_lines() -> str:
         f"✨ Gemini fallback: <code>{html.escape(models['gemini'])}</code>\n"
         f"🖼 Gemini Image: <code>{html.escape(models['gemini_image'])}</code>\n"
         f"🧩 OpenRouter reasoning fallback: <code>{html.escape(models['openrouter_reasoning'])}</code>\n"
-        f"🐙 GitHub Models fallback: <code>{html.escape(models['github'])}</code>"
+        f"🧩 OpenRouter fallback: <code>{html.escape(models['openrouter'])}</code>"
     )
 
 
@@ -168,7 +168,7 @@ async def _build_status_text(chat_id: int) -> str:
         f"{'🟢' if getattr(app, 'OPTIMIST_V3_CONFIG', {}).get('configured') else '⚪'} DeepSeek\n"
         f"{_provider_state('GEMINI_API_KEY')} Gemini\n"
         f"{_provider_state('OPENROUTER_API_KEY')} OpenRouter\n"
-        f"{_provider_state('GITHUB_MODELS_TOKEN') if os.getenv('GITHUB_MODELS_TOKEN') else _provider_state('GITHUB_TOKEN')} GitHub Models\n"
+
         "🧠 Dialogue brain: <b>LEGACY BROAD CONTEXT</b>\n"
         "🗣 Group memory: <b>humans + bot replies</b>\n"
         f"🧪 Последний AI: <code>{last_ai}</code>\n"
