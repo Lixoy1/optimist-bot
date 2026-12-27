@@ -60,7 +60,21 @@ _BASE_STARTUP = None
 
 AUTO_ACTION_WINDOW_SECONDS = max(60, min(int(os.getenv("OPTIMIST_AUTO_ACTION_WINDOW_SECONDS", "600")), 3600))
 AUTO_ACTION_MAX_PER_WINDOW = max(1, min(int(os.getenv("OPTIMIST_AUTO_ACTION_MAX_PER_WINDOW", "8")), 100))
-AUTO_TEXT_REPLY_MAX_PER_WINDOW = max(1, min(int(os.getenv("OPTIMIST_AUTO_TEXT_REPLY_MAX_PER_WINDOW", "2")), 20))
+AUTO_TEXT_REPLY_MAX_PER_WINDOW = max(1, min(int(os.getenv("OPTIMIST_AUTO_TEXT_REPLY_MAX_PER_WINDOW", "3")), 20))
+AUTONOMOUS_NO_REPLY_TOKEN = "[[OPTIMIST_NO_REPLY]]"
+
+
+def automatic_text_reply_chance(activity_level: float) -> float:
+    """Give passive conversation a real chance to engage without making it noisy."""
+    activity = max(0.0, min(1.0, float(activity_level)))
+    if activity <= 0.0:
+        return 0.0
+    return min(0.45, max(0.15, activity * 0.75))
+
+
+def is_no_reply_response(response: Optional[str]) -> bool:
+    """Recognize the private sentinel used only for optional group interjections."""
+    return (response or "").strip().casefold() == AUTONOMOUS_NO_REPLY_TOKEN.casefold()
 
 
 class AutomaticActionGate:
@@ -126,9 +140,35 @@ class AutomaticActionGate:
             if text_count >= self.max_text_replies:
                 return False
 
-        events.append({"ts": current, "type": action_type})
+        events.append({
+            "ts": current,
+            "type": action_type,
+            "message_id": None if message_id is None else str(message_id),
+        })
         state["last_action_at"] = current
         return True
+
+    def release(
+        self,
+        chat_id: int,
+        thread_id: Optional[int],
+        message_id: Optional[int],
+        action_type: str,
+    ) -> bool:
+        """Undo a reservation when the model decides an interjection adds no value."""
+        key = (int(chat_id), thread_id)
+        state = self._buckets.get(key)
+        if not state or message_id is None:
+            return False
+        normalized_id = str(message_id)
+        events = state["events"]
+        for index in range(len(events) - 1, -1, -1):
+            event = events[index]
+            if event.get("message_id") == normalized_id and event.get("type") == action_type:
+                del events[index]
+                state["last_action_at"] = events[-1]["ts"] if events else None
+                return True
+        return False
 
 
 def reserve_automatic_action(
@@ -154,6 +194,31 @@ def reserve_automatic_action(
         cooldown_seconds=cooldown_seconds,
         now=now,
     )
+
+
+def release_automatic_action(
+    app: Any,
+    chat_id: int,
+    thread_id: Optional[int],
+    message_id: Optional[int],
+    action_type: str,
+) -> bool:
+    """Release a reserved automatic action if the model intentionally stays quiet."""
+    gate = getattr(app, "_optimist_auto_action_gate", None)
+    if not isinstance(gate, AutomaticActionGate):
+        return False
+    return gate.release(chat_id, thread_id, message_id, action_type)
+
+
+def is_reply_to_optimist(from_user: Any, bot_id: Optional[int], bot_username: Optional[str]) -> bool:
+    """Identify a reply to the bot by stable Telegram ID, with username fallback."""
+    if from_user is None:
+        return False
+    if bot_id is not None and getattr(from_user, "id", None) == bot_id:
+        return True
+    username = (getattr(from_user, "username", None) or "").lstrip("@").casefold()
+    expected = (bot_username or "").lstrip("@").casefold()
+    return bool(expected and username == expected and getattr(from_user, "is_bot", False))
 
 
 def _assistant_memory(app, chat_id: int) -> List[Dict[str, Any]]:
@@ -285,14 +350,43 @@ def is_automatic_text_candidate(
     *,
     replying_to_another_participant: bool = False,
 ) -> bool:
-    """Avoid unsolicited text that would interrupt a direct human-to-human exchange."""
-    if replying_to_another_participant:
-        return False
+    """Filter noise but let the model join substantive discussions between people."""
     value = (text or "").strip()
     if not value or value.startswith("/"):
         return False
     meaningful_chars = sum(1 for char in value if char.isalnum())
-    return meaningful_chars >= 4
+    if meaningful_chars < 4:
+        return False
+    if replying_to_another_participant and len(value) < 48:
+        opportunity = re.search(
+            r"[?]|\b(помоги|помогите|кто знает|что думаете|как считаете|посоветуйте|"
+            r"подскажите|есть идея|предлагаю|ищу|нужен совет|интересно|обсудим)\b",
+            value,
+            flags=re.IGNORECASE,
+        )
+        if not opportunity:
+            return False
+    return True
+
+
+def autonomous_group_participation_instruction() -> str:
+    """Encourage useful, context-aware participation without forced chatter."""
+    return (
+        "\n\nТЫ САМ МОЖЕШЬ ВКЛЮЧАТЬСЯ В ОБЩЕЕ ОБСУЖДЕНИЕ. "
+        "Ты не молчаливый наблюдатель и не ждёшь только прямого вызова. "
+        "Подхватывай интересные темы по смыслу всей переписки, добавляй точную мысль, "
+        "удачную шутку, лёгкий подкол или короткий вопрос, который развивает разговор. "
+        "Если участник рассказывает о проблеме, сомнении или задаче, предложи конкретную "
+        "помощь или полезный следующий шаг, но не навязывайся. "
+        "Можешь подключиться к содержательному разговору даже если участник отвечает "
+        "другому человеку, когда твой вклад действительно дополняет тему. "
+        "Не перебивай личный конфликт, интимный разговор или короткий обмен репликами, "
+        "если тебе нечего добавить. Не повторяй уже сказанное и не пингуй людей через "
+        "@username без необходимости. В самовольной реплике пиши естественно, как участник "
+        "группы, без обязательного обращения по имени. "
+        f"Если сейчас нет полезного, интересного или уместного вклада, верни ровно "
+        f"{AUTONOMOUS_NO_REPLY_TOKEN} и больше ничего."
+    )
 
 
 def contextual_playfulness_instruction(enabled: bool = True) -> str:
@@ -312,7 +406,14 @@ def contextual_playfulness_instruction(enabled: bool = True) -> str:
     )
 
 
-def _legacy_system_prompt(app, mood_key: str, user_name: str, context: str) -> str:
+def _legacy_system_prompt(
+    app,
+    mood_key: str,
+    user_name: str,
+    context: str,
+    *,
+    autonomous: bool = False,
+) -> str:
     """Keep the May prompt contract intentionally short and model-led."""
     mood = app.MOODS.get(mood_key, app.MOODS["optimist"])
     extra = ""
@@ -324,9 +425,15 @@ def _legacy_system_prompt(app, mood_key: str, user_name: str, context: str) -> s
     elif mood_key == "mafioso":
         extra = "\nПодхватывай игровую тему как живой участник чата, а не как справочник по Мафии."
 
+    address_rule = (
+        "Ты самостоятельно включаешься в общий групповой разговор. Не начинай с @mention "
+        "и не обращайся к автору по имени без необходимости.\n"
+        if autonomous
+        else f"Ты общаешься в Telegram. Начинай ответ строго с @{user_name}, затем продолжай.\n"
+    )
     return (
         f"{mood['prompt']}{extra}\n"
-        f"Ты общаешься в Telegram. Начинай ответ строго с @{user_name}, затем продолжай.\n"
+        f"{address_rule}"
         "НЕ повторяй фразу пользователя. Не пиши 'ты спросил', 'по поводу', 'как я понял'.\n"
         "Отвечай сразу по существу, учитывая контекст, но не пересказывай его дословно.\n"
         "Это реальная переписка нескольких людей, включая твои предыдущие ответы. Сам пойми по смыслу, что относится к текущей реплике.\n\n"
@@ -461,6 +568,7 @@ async def legacy_get_llm_response(
     thread_id: Optional[int] = None,
     message_id: Optional[int] = None,
     reply_to_message_id: Optional[int] = None,
+    autonomous: bool = False,
 ) -> str:
     """Restore the original broad-context, low-micromanagement reply contract."""
     cid = str(chat_id)
@@ -470,6 +578,7 @@ async def legacy_get_llm_response(
     # The old investor mode already contains a purpose-built reasoning flow.
     if (
         mood_key == "investor_genius"
+        and not autonomous
         and _BASE_GET_LLM is not None
         and not getattr(app, "_optimist_v3_runtime", None)
     ):
@@ -517,11 +626,12 @@ async def legacy_get_llm_response(
                 f"Его текст: «{target_text}». Отвечай с учётом именно этой связи."
             )
     system_prompt = (
-        f"{_legacy_system_prompt(app, mood_key, user_name, context)}\n"
+        f"{_legacy_system_prompt(app, mood_key, user_name, context, autonomous=autonomous)}\n"
         f"{length['rule']}\n"
         f"{prof_rule}\n"
         f"{contextual_playfulness_instruction(settings.get('contextual_playfulness_enabled', True))}"
         f"{reply_guidance}"
+        f"{autonomous_group_participation_instruction() if autonomous else ''}"
     )
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
 
@@ -551,6 +661,8 @@ async def legacy_get_llm_response(
     if answer:
         _set_ai_diag("fallback-chain", "configured", 200, 0)
         return answer
+    if autonomous:
+        return AUTONOMOUS_NO_REPLY_TOKEN
     return hotfixes._fallback_response(user_name, user_text, mood_key)
 
 
@@ -705,6 +817,7 @@ def install(app, hotfixes) -> None:
         thread_id: Optional[int] = None,
         message_id: Optional[int] = None,
         reply_to_message_id: Optional[int] = None,
+        autonomous: bool = False,
     ) -> str:
         response = await legacy_get_llm_response(
             app,
@@ -715,15 +828,17 @@ def install(app, hotfixes) -> None:
             thread_id=thread_id,
             message_id=message_id,
             reply_to_message_id=reply_to_message_id,
+            autonomous=autonomous,
         )
-        await _record_assistant_turn(
-            app,
-            chat_id,
-            user_name,
-            response,
-            thread_id=thread_id,
-            reply_to_message_id=message_id,
-        )
+        if not is_no_reply_response(response):
+            await _record_assistant_turn(
+                app,
+                chat_id,
+                user_name,
+                response,
+                thread_id=thread_id,
+                reply_to_message_id=message_id,
+            )
         return response
 
     async def _startup_with_ai_readiness():
