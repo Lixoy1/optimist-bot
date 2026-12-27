@@ -102,6 +102,32 @@ def test_automatic_action_reservation_is_attached_to_bot_instance():
     assert not gm.reserve_automatic_action(app, -100, 3, 10, "sticker", cooldown_seconds=0, now=2.0)
 
 
+def test_unused_autonomous_reservation_is_released_without_consuming_the_cooldown():
+    gate = gm.AutomaticActionGate(window_seconds=100, max_actions=1, max_text_replies=1)
+    app = SimpleNamespace(_optimist_auto_action_gate=gate)
+    assert gm.reserve_automatic_action(app, -100, 3, 10, "text", cooldown_seconds=30, now=1.0)
+    assert gm.release_automatic_action(app, -100, 3, 10, "text")
+    assert gm.reserve_automatic_action(app, -100, 3, 11, "text", cooldown_seconds=30, now=2.0)
+
+
+def test_passive_text_chance_keeps_zero_silent_and_default_usefully_active():
+    assert gm.automatic_text_reply_chance(0.0) == 0.0
+    assert gm.automatic_text_reply_chance(0.1) == 0.15
+    assert gm.automatic_text_reply_chance(0.2) == 0.15
+    assert gm.automatic_text_reply_chance(0.5) == 0.375
+    assert gm.automatic_text_reply_chance(1.0) == 0.45
+
+
+def test_reply_to_optimist_is_detected_by_id_or_bot_username():
+    by_id = SimpleNamespace(id=999, username="old_name", is_bot=True)
+    by_username = SimpleNamespace(id=111, username="Optimist_Bot", is_bot=True)
+    another_bot = SimpleNamespace(id=222, username="other_bot", is_bot=True)
+    human = SimpleNamespace(id=999, username="optimist_bot", is_bot=False)
+    assert gm.is_reply_to_optimist(by_id, 999, "optimist_bot")
+    assert gm.is_reply_to_optimist(by_username, 999, "@optimist_bot")
+    assert not gm.is_reply_to_optimist(another_bot, 999, "optimist_bot")
+    assert not gm.is_reply_to_optimist(human, 999, "optimist_bot")
+
 
 def test_unsolicited_text_requires_a_meaningful_message():
     assert not gm.is_automatic_text_candidate("")
@@ -113,9 +139,21 @@ def test_unsolicited_text_requires_a_meaningful_message():
     assert gm.is_automatic_text_candidate("Смотрите на эти цифры")
 
 
-def test_unsolicited_text_does_not_interrupt_a_human_reply_chain():
+def test_unsolicited_text_can_join_substantive_human_reply_chains_without_interrupting_noise():
     assert not gm.is_automatic_text_candidate(
         "Смотрите на эти цифры",
+        replying_to_another_participant=True,
+    )
+    assert not gm.is_automatic_text_candidate(
+        "да, согласен",
+        replying_to_another_participant=True,
+    )
+    assert gm.is_automatic_text_candidate(
+        "Вот почему я считаю этот вариант лучше: он решает проблему с хранением и не ломает старые настройки.",
+        replying_to_another_participant=True,
+    )
+    assert gm.is_automatic_text_candidate(
+        "Как вы думаете?",
         replying_to_another_participant=True,
     )
     # Direct requests are handled by the explicit-request path, not this passive gate.
@@ -152,6 +190,29 @@ def test_may_prompt_contract_is_preserved_without_classifier_bureaucracy():
     assert "reset" not in prompt
     assert "ambient" not in prompt
     assert "followup" not in prompt
+
+
+def test_autonomous_group_prompt_encourages_useful_participation_without_forcing_a_reply(monkeypatch):
+    app = _fake_app("optimist")
+    captured = {}
+
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+        captured["system"] = system_prompt
+        return gm.AUTONOMOUS_NO_REPLY_TOKEN
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    result = asyncio.run(gm.legacy_get_llm_response(
+        app, hotfixes, "Обсудим новую идею", -100, "Алекс", autonomous=True
+    ))
+
+    assert gm.is_no_reply_response(result)
+    assert "не молчаливый наблюдатель" in captured["system"]
+    assert "Подхватывай интересные темы" in captured["system"]
+    assert "предложи конкретную" in captured["system"]
+    assert gm.AUTONOMOUS_NO_REPLY_TOKEN in captured["system"]
+    assert "Начинай ответ строго с @Алекс" not in captured["system"]
 
 
 def test_all_personality_temperatures_keep_logic_and_humor_headroom():
