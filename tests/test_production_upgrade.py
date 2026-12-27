@@ -402,6 +402,11 @@ def test_entrypoint_preserves_pending_telegram_updates_and_has_readiness_probe()
     assert "app.SERVICE_READY = True" in code
     assert "app.SERVICE_READY = False" in code
 
+    with open(app.__file__, "r", encoding="utf-8") as handle:
+        legacy_code = handle.read()
+    assert "drop_pending_updates=True" not in legacy_code
+    assert "drop_pending_updates=False" in legacy_code
+
     health_source = app.HealthHandler.do_GET.__code__.co_consts
     assert "/readyz" in health_source
 
