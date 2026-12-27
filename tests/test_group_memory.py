@@ -136,6 +136,21 @@ def test_rolling_history_excludes_the_exact_triggering_message_only():
 
 
 
+def test_rolling_history_falls_back_for_pre_id_history():
+    settings = defaultdict(dict)
+    settings["-100"]["assistant_memory"] = []
+    messages = [
+        {"user": "Лена", "text": "предыдущая реплика", "ts": 1},
+        {"user": "Алекс", "text": "текущая реплика", "ts": 2},
+    ]
+    app = SimpleNamespace(
+        chat_settings=settings,
+        get_recent_messages=lambda chat_id, limit=100, **kwargs: messages,
+    )
+    history = gm._rolling_history(app, -100, current_message_id=999)
+    assert [item["text"] for item in history] == ["предыдущая реплика"]
+
+
 def test_rolling_history_pins_old_replied_to_message():
     settings = defaultdict(dict)
     settings["-100"]["assistant_memory"] = []
