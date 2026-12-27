@@ -469,7 +469,7 @@ def test_non_admin_cannot_change_group_sleep_mode(
 
 
 def test_settings_overview_shows_mode_and_all_automation_switches():
-    chat_id = -100991234
+    chat_id = -100991235
     monkeypatch_settings = app.chat_settings[str(chat_id)]
     monkeypatch_settings.update({
         "mood": "humor",
