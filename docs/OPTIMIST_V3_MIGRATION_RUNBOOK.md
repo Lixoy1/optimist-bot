@@ -190,3 +190,15 @@ These are templates only. They have not been installed on the VPS.
 The last confirmed isolated Optimist v3 test run completed with 84 passing tests. A later CI update now compiles all new v3 modules and `optimist_entrypoint.py`; its result must be checked before declaring the branch green.
 
 No VPS preflight has been executed yet. No SSH key or host fingerprint has been copied from NOCTURNE. No service, directory, environment file, database or process on the VPS has been changed. Railway remains the active production host.
+
+
+## 12. Release and rollback assets
+
+- `ops/systemd/optimist-bot.service.example` is the hardened systemd unit template.
+- `ops/optimist.env.example` is a secret-free environment template. The real `/etc/optimist/optimist.env` must never be committed.
+- `ops/OPTIMIST_DEPLOYMENT_ARCHITECTURE.md` describes release directories, isolation and Telegram polling cutover.
+- `optimist_v3/runtime_paths.py` rejects relative paths, traversal filenames and unavailable data directories. The production entrypoint no longer falls back to the code directory if persistent storage cannot be created.
+- `SQLiteStore.export_legacy_json()` creates a protected atomic compatibility snapshot for controlled rollback. It does not replace the SQLite backup and does not serialize v3-only tables.
+- `.gitignore` now excludes local environment files, private keys, runtime databases, backups and logs.
+
+All assets remain in the feature branch. None have been installed on the VPS.
