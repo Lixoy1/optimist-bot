@@ -37,10 +37,11 @@ The service account must not be able to modify application code or dependencies.
 Use Python 3.12, which is pinned in \`.python-version\` and used by CI. Install the project-specific dependency set, not the repository-wide legacy \`requirements.txt\`:
 
 \`\`\`bash
-cd /opt/optimist/app
-python3.12 -m venv /opt/optimist/venv
-/opt/optimist/venv/bin/python -m pip install --upgrade pip
-/opt/optimist/venv/bin/pip install -r requirements-optimist-v3.txt
+sudo python3.12 -m venv /opt/optimist/venv
+sudo /opt/optimist/venv/bin/python -m pip install --upgrade pip
+sudo /opt/optimist/venv/bin/pip install -r /opt/optimist/app/requirements-optimist-v3.txt
+sudo chown -R root:optimist /opt/optimist/venv
+sudo chmod -R g+rX /opt/optimist/venv
 \`\`\`
 
 The Optimist v3 dependency file pins aiogram separately from the legacy project requirements. Keep this explicit during migration.
@@ -73,10 +74,10 @@ Do not add `GROQ_API_KEY`: Groq has been removed from the runtime and is not par
 Run these checks from the application directory. Pytest is needed only for this preflight; it is not a runtime dependency:
 
 ```bash
-/opt/optimist/venv/bin/pip install pytest
-/opt/optimist/venv/bin/python -m compileall -q optimist_v3
-/opt/optimist/venv/bin/python -m py_compile optimist_entrypoint.py optimist_bot_complete_final.py
-/opt/optimist/venv/bin/python -m pytest -q tests/test_optimist_v3.py tests/test_optimist_v3_storage.py tests/test_ai_runtime_health.py tests/test_group_memory.py tests/test_production_upgrade.py
+sudo /opt/optimist/venv/bin/pip install pytest
+sudo /opt/optimist/venv/bin/python -m compileall -q optimist_v3
+sudo /opt/optimist/venv/bin/python -m py_compile optimist_entrypoint.py optimist_bot_complete_final.py
+sudo /opt/optimist/venv/bin/python -m pytest -q tests/test_optimist_v3.py tests/test_optimist_v3_storage.py tests/test_ai_runtime_health.py tests/test_group_memory.py tests/test_production_upgrade.py
 ```
 
 The hosted CI currently runs the targeted Optimist v3 compatibility suite. Before a live move, the complete test suite should also be run in the target environment.
