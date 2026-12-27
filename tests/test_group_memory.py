@@ -86,8 +86,7 @@ def test_automatic_action_gate_limits_total_and_text_actions_per_window():
     assert gate.reserve(-100, None, 3, "text", cooldown_seconds=0, now=3.0)
     assert not gate.reserve(-100, None, 4, "text", cooldown_seconds=0, now=4.0)
     assert gate.reserve(-100, None, 5, "sticker", cooldown_seconds=0, now=5.0)
-    assert gate.reserve(-100, None, 6, "reaction", cooldown_seconds=0, now=6.0)
-    assert not gate.reserve(-100, None, 7, "sticker", cooldown_seconds=0, now=7.0)
+    assert not gate.reserve(-100, None, 6, "reaction", cooldown_seconds=0, now=6.0)
 
 
 def test_automatic_action_gate_releases_capacity_after_window_expires():
