@@ -97,13 +97,9 @@ _SPECS = (
         "social", scopes=("group",), permission="group_admin",
     ),
     FeatureSpec(
-        "social.flirt_lore", "Лор и флирт", "Публичная легенда Optimist и управление групповой игривой манерой.",
-        "social", commands=("groupflirton", "groupflirtoff"), scopes=("group",),
-        permission="group_admin", status="current",
-    ),
-    FeatureSpec(
-        "social.flirt_participation", "Мои границы флирта", "Личный opt-in/opt-out адресного флирта в группе и приватном чате.",
-        "social", commands=("flirton", "flirtoff"), scopes=("private", "group"),
+        "social.contextual_flirt", "Контекстная игривость",
+        "Один переключатель разрешает Optimist самому выбирать уместную манеру по полной истории беседы; выключение оставляет дружеский тон.",
+        "social", scopes=("private", "group"), permission="group_admin",
         status="current",
     ),
     FeatureSpec(
