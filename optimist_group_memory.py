@@ -660,7 +660,7 @@ async def legacy_get_llm_response(
         f"{prof_rule}\n"
         f"{contextual_playfulness_instruction(settings.get('contextual_playfulness_enabled', True))}"
         f"{reply_guidance}"
-        f"{autonomous_group_participation_instruction() if autonomous else ''}"
+        f"{autonomous_group_participation_instruction() if autonomous and not getattr(app, '_optimist_v3_runtime', None) else ''}"
     )
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
 
