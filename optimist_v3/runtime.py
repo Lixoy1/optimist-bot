@@ -35,7 +35,7 @@ class OptimistV3Runtime:
         if getattr(app, "_optimist_v3_runtime", None) is self:
             return
 
-        original_groq_chat = group_memory.groq_chat
+        legacy_chat_adapter = group_memory.groq_chat
         original_ask_llm = app.ask_llm
 
         # Groq was deliberately removed from the Optimist deployment.
@@ -109,7 +109,7 @@ class OptimistV3Runtime:
                     return None
             if not groq_enabled:
                 return None
-            return await original_groq_chat(
+            return await legacy_chat_adapter(
                 app_obj,
                 model,
                 system_prompt,
@@ -218,43 +218,8 @@ class OptimistV3Runtime:
         async def probe_all(app_obj: Any) -> dict[str, dict[str, Any]]:
             probes: dict[str, dict[str, Any]] = {}
 
-            # Groq is no longer part of this deployment. Probe the required
-            # DeepSeek primary only; optional secondary keys are checked manually
-            # from the admin diagnostics screen without making them boot-critical.
-            if False:
-                seen: set[str] = set()
-                for model in (
-                    getattr(app_obj, "GROQ_FAST_MODEL", ""),
-                    group_memory.GROUP_GROQ_FALLBACK_MODEL,
-                ):
-                    if not model or model in seen:
-                        continue
-                    seen.add(model)
-                    started = time.monotonic()
-                    try:
-                        answer = await original_groq_chat(
-                            app_obj,
-                            model,
-                            "Reply with exactly: OK",
-                            "ping",
-                            8,
-                            0.0,
-                            reasoning=False,
-                        )
-                        probes[f"Groq inference {model}"] = {
-                            "ok": bool(answer),
-                            "status": 200 if answer else group_memory.AI_DIAGNOSTICS.get("last_status"),
-                            "detail": f"{model}; {int((time.monotonic() - started) * 1000)}ms"
-                            if answer else str(group_memory.AI_DIAGNOSTICS.get("last_error") or "no completion")[:180],
-                        }
-                        if answer:
-                            break
-                    except Exception as exc:
-                        probes[f"Groq inference {model}"] = {
-                            "ok": False,
-                            "status": None,
-                            "detail": type(exc).__name__,
-                        }
+            # Probe the required DeepSeek primary. Optional secondary keys
+            # are checked manually from admin diagnostics, never at boot.
 
             if self.config.enabled:
                 try:
