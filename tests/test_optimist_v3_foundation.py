@@ -2455,3 +2455,136 @@ def test_persona_golden_evaluation_corpus_covers_all_roles_and_boundaries():
         assert len(case["must_not"]) >= 2
     serious = next(case for case in scenarios if case["id"] == "humor-03")
     assert "флирт" in " ".join(serious["must_not"]).lower()
+
+
+
+def test_polina_name_easter_egg_is_global_but_not_private_identity():
+    from optimist_v3.public_easter_eggs import mentions_polina
+
+    for phrase in ("Полина", "полины", "Полине", "Полину", "с Полиной", "Полинка", "Polina"):
+        assert mentions_polina(phrase), phrase
+    assert not mentions_polina("полином")
+    assert not mentions_polina("полиноз")
+
+
+def test_polina_easter_egg_works_for_every_user_and_group_without_leaking_owner_context():
+    group = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Полина сегодня снова в чате",
+            access=_access(),
+        )
+    )
+    another_user = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Я говорил с Полиной",
+            access=_access(chat_type="private", chat_id=8, user_id=8, owner_user_id=7),
+        )
+    )
+    owner = build_messages(
+        PromptRequest(
+            persona_id="optimist_noir",
+            task_id="chat",
+            current_text="Полина",
+            access=_access(chat_type="private", chat_id=7, user_id=7, owner_user_id=7),
+        )
+    )
+    assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" in group[0]["content"]
+    assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" in another_user[0]["content"]
+    assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" in owner[0]["content"]
+    assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in group[0]["content"]
+    assert "ПЕРСОНАЛЬНЫЙ КОНТЕКСТ ВЛАДЕЛЬЦА" not in another_user[0]["content"]
+    assert "Девочка Фантазий" not in another_user[0]["content"]
+
+
+def test_polina_easter_egg_is_suppressed_in_serious_context():
+    prompt = build_messages(
+        PromptRequest(
+            persona_id="optimist",
+            task_id="chat",
+            current_text="Полина, мне очень плохо",
+            access=_access(),
+            serious_context=True,
+        )
+    )[0]["content"]
+    assert "ПУБЛИЧНАЯ ПАСХАЛКА НА ИМЯ «ПОЛИНА»" not in prompt
+    assert "СЕЙЧАС СЕРЬЁЗНЫЙ КОНТЕКСТ" in prompt
+
+
+def test_every_persona_loads_its_curated_source_grounded_knowledge_pack():
+    from optimist_v3.knowledge_loader import load_persona_knowledge
+
+    expected = {
+        "optimist": "ПРАКТИЧЕСКАЯ МЕТОДИКА ПРОДУКТОВОЙ РАБОТЫ",
+        "pessimist": "МЕТОДИКА КРИТИЧЕСКОГО АНАЛИЗА",
+        "humor": "МЕХАНИКА КОМЕДИИ",
+        "mafia_host": "ЕДИНОГО УНИВЕРСАЛЬНОГО РЕГЛАМЕНТА НЕТ",
+        "pyramid_specialist": "МЕТОДИКА АНАЛИЗА MLM",
+        "optimist_noir": "МЕТОДИКА РЕДАКТУРЫ ПЕСЕН",
+    }
+    for persona_id, marker in expected.items():
+        content = load_persona_knowledge(persona_id)
+        assert marker in content
+        assert "https://" in content
+    assert load_persona_knowledge("unknown_persona") == ""
+
+
+def test_knowledge_pack_is_injected_into_the_matching_persona_prompt():
+    mafia_prompt = build_messages(
+        PromptRequest(
+            persona_id="mafia_host",
+            task_id="mafia_narration",
+            current_text="Объяви начало ночи",
+            access=_access(),
+        )
+    )[0]["content"]
+    noir_prompt = build_messages(
+        PromptRequest(
+            persona_id="optimist_noir",
+            task_id="song_edit",
+            current_text="Помоги доработать припев",
+            access=_access(chat_type="private", chat_id=7, user_id=7, owner_user_id=7),
+        )
+    )[0]["content"]
+    assert "ПРАВИЛА ОНЛАЙН-МАФИИ" in mafia_prompt
+    assert "Беркли" not in noir_prompt
+    assert "МЕТОДИКА РЕДАКТУРЫ ПЕСЕН И СТИХОВ" in noir_prompt
+
+
+def test_owner_noir_style_fingerprint_is_private_owner_only():
+    owner_noir = build_messages(
+        PromptRequest(
+            persona_id="optimist_noir",
+            task_id="song_edit",
+            current_text="Разбери припев",
+            access=_access(chat_type="private", chat_id=7, user_id=7, owner_user_id=7),
+        )
+    )[0]["content"]
+    other_user_noir = build_messages(
+        PromptRequest(
+            persona_id="optimist_noir",
+            task_id="song_edit",
+            current_text="Разбери припев",
+            access=_access(chat_type="private", chat_id=8, user_id=8, owner_user_id=7),
+        )
+    )[0]["content"]
+    assert "ПРИВАТНЫЙ СТИЛЕВОЙ ПРОФИЛЬ OPTIMIST NOIR" in owner_noir
+    assert "ПРИВАТНЫЙ СТИЛЕВОЙ ПРОФИЛЬ OPTIMIST NOIR" not in other_user_noir
+
+
+def test_knowledge_pack_files_are_valid_json_with_source_metadata():
+    import json
+    from pathlib import Path
+
+    knowledge_dir = Path(__file__).parents[1] / "optimist_v3" / "knowledge"
+    files = sorted(knowledge_dir.glob("*.json"))
+    assert len(files) == 6
+    for path in files:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        assert payload["version"] == 1
+        assert payload["prompt_context"].strip()
+        assert payload["sources"]
+        assert all(item["url"].startswith("https://") for item in payload["sources"])
