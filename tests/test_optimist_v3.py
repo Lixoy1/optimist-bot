@@ -125,24 +125,25 @@ def test_personality_modes_keep_distinct_voice_contracts():
     assert "приятель с хорошей головой" in MODE_NOTES["optimist"]
     assert "Будь скептичным, язвительным и наблюдательным" in MODE_NOTES["pessimist"]
     assert "сухой, точный" in MODE_NOTES["pessimist"]
-    assert "не генератор случайных анекдотов" in MODE_NOTES["humor"]
-    assert "короткую подводку и сильную" in MODE_NOTES["humor"]
+    assert "Optimist Noir" in MODE_NOTES["optimist_noir"]
+    assert "ночной город" in MODE_NOTES["optimist_noir"]
+    assert "короткая" in MODE_NOTES["optimist_noir"]
     assert "не выдумываешь состояние партии" in MODE_NOTES["mafioso"]
-    assert "откуда реально берутся деньги" in MODE_NOTES["investor_genius"]
-    assert "проверенные факты" in MODE_NOTES["investor_genius"]
+    assert "откуда реально берутся деньги" in MODE_NOTES["pyramid_expert"]
+    assert "проверенные факты" in MODE_NOTES["pyramid_expert"]
     assert len({value for value in MODE_NOTES.values()}) == 5
 
 
 def test_personality_has_optimist_voice_and_keeps_context_without_owner_biography():
     prompt = build_system_prompt(
-        mood_key="humor",
+        mood_key="optimist_noir",
         user_name="Алекс",
         context="Лена: привет\nOptimist Bot → Лена: живой, как всегда",
         legacy_mode_prompt="Ты — стендап-комик.",
     )
     assert "Ты — Оптимист" in prompt
     assert "не ходячая открытка" in prompt
-    assert "Текущий режим: humor" in prompt
+    assert "Текущий режим: optimist_noir" in prompt
     assert "Лена: привет" in prompt
     assert "собственные реплики" in prompt
     assert "Алекс" in prompt
