@@ -175,18 +175,21 @@ def test_unsolicited_text_can_join_substantive_human_reply_chains_without_interr
     # Direct requests are handled by the explicit-request path, not this passive gate.
 
 
-def test_contextual_playfulness_setting_allows_only_context_led_flirt():
+def test_contextual_playfulness_can_be_initiated_but_stays_contextual():
     rule = gm.contextual_playfulness_instruction(True)
-    assert "только когда собеседник сам задаёт такой тон" in rule
+    assert "отдельной команды для флирта нет" in rule
+    assert "могут исходить и от тебя" in rule
+    assert "не считай обычную вежливость" in rule
     assert "не делай это в каждом ответе" in rule
-    assert "не вмешивайся во флирт других участников" in rule
-    assert "сразу выбирай спокойную поддержку" in rule
+    assert "не вмешивайся в романтический диалог" in rule
+    assert "флирт полностью выключен" in rule
 
 
 def test_contextual_playfulness_can_be_disabled_without_changing_personality():
     rule = gm.contextual_playfulness_instruction(False)
     assert "дружеский, живой и юмористический характер" in rule
     assert "не используй флирт" in rule
+    assert "романтические намёки" in rule
 
 
 def test_legacy_brain_uses_one_broad_context_mode():
