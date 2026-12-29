@@ -754,7 +754,7 @@ async def legacy_get_llm_response(
         cleaned,
         length["max_tokens"],
         temperature=temperature,
-        reasoning=(mood_key == "investor_genius"),
+        reasoning=(mood_key == "pyramid_expert"),
     )
     if answer:
         _set_ai_diag("fallback-chain", "configured", 200, 0)
