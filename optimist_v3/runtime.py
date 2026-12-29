@@ -1,6 +1,7 @@
 """Install the additive Optimist v3 provider and personality layers."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import time
@@ -71,6 +72,8 @@ class OptimistV3Runtime:
             temperature: float,
             *,
             reasoning: bool = False,
+            on_delta: Any | None = None,
+            stop_event: asyncio.Event | None = None,
         ) -> str | None:
             if self.config.enabled and model == self.config.chat_model:
                 use_reasoning = reasoning or self._needs_reasoning(user_text)
@@ -79,12 +82,22 @@ class OptimistV3Runtime:
                 )
                 started = time.monotonic()
                 try:
-                    result = await self.provider.complete(
-                        system_prompt,
-                        user_text,
-                        max_tokens=max_tokens,
-                        reasoning=use_reasoning,
-                    )
+                    if on_delta is not None:
+                        result = await self.provider.complete_stream(
+                            system_prompt,
+                            user_text,
+                            max_tokens=max_tokens,
+                            reasoning=use_reasoning,
+                            on_delta=on_delta,
+                            stop_event=stop_event,
+                        )
+                    else:
+                        result = await self.provider.complete(
+                            system_prompt,
+                            user_text,
+                            max_tokens=max_tokens,
+                            reasoning=use_reasoning,
+                        )
                     group_memory._set_ai_diag(
                         "StarIMG / DeepSeek",
                         result.model,
@@ -106,7 +119,35 @@ class OptimistV3Runtime:
                         selected_model,
                         str(exc),
                     )
+                    # A stop request wins over every fallback path. If streaming
+                    # failed after a preview was shown, the existing draft is
+                    # replaced by the completed fallback response below.
+                    if stop_event is not None and stop_event.is_set():
+                        return None
+                    if on_delta is not None:
+                        try:
+                            fallback = await self.provider.complete(
+                                system_prompt,
+                                user_text,
+                                max_tokens=max_tokens,
+                                reasoning=use_reasoning,
+                            )
+                            group_memory._set_ai_diag(
+                                "StarIMG / DeepSeek",
+                                fallback.model,
+                                200,
+                                fallback.latency_ms,
+                            )
+                            return fallback.text
+                        except DeepSeekError as fallback_exc:
+                            app_obj.logger.warning(
+                                "DeepSeek completion fallback failed (%s): %s",
+                                selected_model,
+                                str(fallback_exc),
+                            )
                     return None
+            # Existing Groq/fallback calls remain non-streaming. Streaming is
+            # enabled only for the configured DeepSeek primary route.
             return await original_groq_chat(
                 app_obj,
                 model,
