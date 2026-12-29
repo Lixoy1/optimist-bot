@@ -583,6 +583,10 @@ async def legacy_get_llm_response(
     if creator_work_knowledge:
         system_prompt += "\n\n" + creator_work_knowledge
 
+    noir_style = optimist_knowledge.build_noir_style_prompt(mood_key)
+    if noir_style:
+        system_prompt += "\n\n" + noir_style
+
     game_knowledge = optimist_knowledge.build_game_knowledge_prompt(user_text, context)
     if game_knowledge:
         system_prompt += "\n\n" + game_knowledge
