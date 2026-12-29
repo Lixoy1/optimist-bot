@@ -282,44 +282,33 @@ def test_social_graph_uses_real_reply_edges(monkeypatch):
     assert "reply" in text
 
 
-def test_pixazo_payload_matches_current_flux_klein_contract():
-    payload = hotfixes._pixazo_payload("test prompt")
-    assert payload == {
-        "prompt": "test prompt",
-        "steps": 25,
-        "width": 1024,
-        "height": 1024,
-    }
-    assert "negative_prompt" not in payload
-    assert "guidance_scale" not in payload
-
-
-def test_pollinations_uses_current_gen_endpoint_and_enables_safety_checks():
+def test_pollinations_uses_free_classic_sana_endpoint_without_key():
     url = hotfixes._pollinations_url("cat in space")
-    assert url.startswith("https://gen.pollinations.ai/image/")
-    assert "model=flux" in url
-    assert "width=1024" in url
-    assert "height=1024" in url
-    assert "safe=nsfw" in url
-    assert "safe=false" not in url
+    assert url.startswith("https://image.pollinations.ai/prompt/")
+    assert "width=768" in url
+    assert "height=768" in url
+    assert "nologo=true" in url
+    assert "key=" not in url
+    assert "model=" not in url
 
 
-def test_image_provider_order_requires_the_separate_paid_gemini_image_key(monkeypatch):
-    monkeypatch.setattr(hotfixes, "POLLINATIONS_API_KEY", "pollinations-test-key")
+def test_image_provider_order_is_free_only_even_when_paid_keys_exist():
     app_config = SimpleNamespace(
-        PIXAZO_API_KEY="pixazo-test-key",
-        HF_TOKEN="hf-test-key",
+        PIXAZO_API_KEY="paid-pixazo-key",
+        HF_TOKEN="hf-token-without-free-inference-credit",
         GEMINI_API_KEY="text-only-key",
-        GEMINI_IMAGE_API_KEY=None,
+        GEMINI_IMAGE_API_KEY="paid-gemini-image-key",
     )
-    assert hotfixes._image_provider_order(app_config) == [
-        "pixazo", "huggingface", "pollinations", "horde"
-    ]
+    assert hotfixes._image_provider_order(app_config) == ["pollinations", "horde"]
 
-    app_config.GEMINI_IMAGE_API_KEY = "paid-image-key"
-    assert hotfixes._image_provider_order(app_config) == [
-        "pixazo", "huggingface", "gemini", "pollinations", "horde"
-    ]
+
+def test_ai_horde_fallback_uses_small_downgradeable_request():
+    payload = app._ai_horde_payload("test prompt", "clean illustration")
+    assert payload["params"]["width"] == 512
+    assert payload["params"]["height"] == 512
+    assert payload["params"]["steps"] == 20
+    assert payload["allow_downgrade"] is True
+    assert payload["models"] == []
 
 
 def test_smart_context_keeps_reply_relationships():
@@ -356,7 +345,13 @@ def test_env_example_has_no_secret_looking_values_and_gitignore_protects_local_s
     assert "OPTIMIST_DEEPSEEK_API_KEY=" in env_example
     assert "GROQ_API_KEY=" not in env_example
     assert "OPTIMIST_REQUIRE_AI_READY=1" in env_example
-    assert "POLLINATIONS_SAFE_CHECKS=nsfw" in env_example
+    assert "POLLINATIONS_BASE_URL=https://image.pollinations.ai" in env_example
+    assert "POLLINATIONS_IMAGE_MODEL=sana" in env_example
+    assert "AI_HORDE_MODEL=" in env_example
+    assert "POLLINATIONS_API_KEY=" not in env_example
+    assert "PIXAZO_API_KEY=" not in env_example
+    assert "GEMINI_IMAGE_API_KEY=" not in env_example
+    assert "HF_TOKEN=" not in env_example
     env_lines = set(env_example.splitlines())
     assert not any(line.startswith("IMAGE_PROVIDER=") for line in env_lines)
     assert not any(line.startswith("IMAGE_FALLBACK_PROVIDER=") for line in env_lines)
