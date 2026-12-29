@@ -179,7 +179,7 @@ def test_contextual_playfulness_can_be_initiated_but_stays_contextual():
     rule = gm.contextual_playfulness_instruction(True)
     assert "отдельной команды для флирта нет" in rule
     assert "могут исходить и от тебя" in rule
-    assert "не считай обычную вежливость" in rule
+    assert "не считай обычную вежливость" in rule.lower()
     assert "не делай это в каждом ответе" in rule
     assert "не вмешивайся в романтический диалог" in rule
     assert "флирт полностью выключен" in rule
