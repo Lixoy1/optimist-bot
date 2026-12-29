@@ -26,6 +26,20 @@ class OptimistV3Runtime:
     def __init__(self, config: DeepSeekConfig, provider: DeepSeekProvider) -> None:
         self.config = config
         self.provider = provider
+        self._primary_failures = 0
+        self._primary_cooldown_until = 0.0
+
+    def _mark_primary_failure(self, status: int | None) -> None:
+        self._primary_failures += 1
+        if status in {401, 403, 404}:
+            cooldown = 300.0
+        else:
+            cooldown = min(60.0, 10.0 * (2 ** min(self._primary_failures - 1, 2)))
+        self._primary_cooldown_until = time.monotonic() + cooldown
+
+    def _mark_primary_success(self) -> None:
+        self._primary_failures = 0
+        self._primary_cooldown_until = 0.0
 
     @staticmethod
     def _needs_reasoning(user_text: str) -> bool:
@@ -76,6 +90,13 @@ class OptimistV3Runtime:
             stop_event: asyncio.Event | None = None,
         ) -> str | None:
             if self.config.enabled and model == self.config.chat_model:
+                remaining = self._primary_cooldown_until - time.monotonic()
+                if remaining > 0:
+                    app_obj.logger.info(
+                        "DeepSeek primary temporarily skipped; fallback route active for %.1fs",
+                        remaining,
+                    )
+                    return None
                 use_reasoning = reasoning or self._needs_reasoning(user_text)
                 selected_model = (
                     self.config.reasoning_model if use_reasoning else self.config.chat_model
@@ -104,8 +125,10 @@ class OptimistV3Runtime:
                         200,
                         result.latency_ms,
                     )
+                    self._mark_primary_success()
                     return result.text
                 except DeepSeekError as exc:
+                    self._mark_primary_failure(exc.status)
                     latency = int((time.monotonic() - started) * 1000)
                     group_memory._set_ai_diag(
                         "StarIMG / DeepSeek",
@@ -119,32 +142,17 @@ class OptimistV3Runtime:
                         selected_model,
                         str(exc),
                     )
-                    # A stop request wins over every fallback path. If streaming
-                    # failed after a preview was shown, the existing draft is
-                    # replaced by the completed fallback response below.
+                    # A stop request wins over every fallback path. A failed
+                    # stream is never replayed as a second DeepSeek completion:
+                    # that used to double the wait and could duplicate a billable
+                    # request. The caller now proceeds to configured fallbacks.
                     if stop_event is not None and stop_event.is_set():
                         return None
                     if on_delta is not None:
-                        try:
-                            fallback = await self.provider.complete(
-                                system_prompt,
-                                user_text,
-                                max_tokens=max_tokens,
-                                reasoning=use_reasoning,
-                            )
-                            group_memory._set_ai_diag(
-                                "StarIMG / DeepSeek",
-                                fallback.model,
-                                200,
-                                fallback.latency_ms,
-                            )
-                            return fallback.text
-                        except DeepSeekError as fallback_exc:
-                            app_obj.logger.warning(
-                                "DeepSeek completion fallback failed (%s): %s",
-                                selected_model,
-                                str(fallback_exc),
-                            )
+                        app_obj.logger.info(
+                            "DeepSeek stream failed; handing off to configured fallback (%s)",
+                            selected_model,
+                        )
                     return None
             # Existing Groq/fallback calls remain non-streaming. Streaming is
             # enabled only for the configured DeepSeek primary route.
