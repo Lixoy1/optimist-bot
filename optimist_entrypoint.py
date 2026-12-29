@@ -355,7 +355,7 @@ async def cmd_create_private_topic(message: types.Message):
     if len(topic_name) > 128:
         await message.reply("Название темы слишком длинное. Максимум 128 символов.")
         return
-    if os.getenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "1").strip().lower() in {"0", "false", "no", "off"}:
+    if os.getenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "0").strip().lower() in {"0", "false", "no", "off"}:
         await message.reply("Личные темы отключены настройкой сервера.")
         return
     try:
@@ -807,16 +807,21 @@ async def cmd_missed(message: types.Message):
 async def production_startup():
     # The v3 readiness gate accepts a real DeepSeek or Groq completion.
     await app.on_startup()
-    if os.getenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}:
-        try:
-            await app.bot.set_my_settings(
-                has_topics_enabled=True,
-                allows_users_to_create_topics=True,
-                has_topic_sidebar=True,
-            )
-            app.logger.info("✅ Telegram private-chat topics enabled")
-        except Exception as exc:
-            app.logger.warning("Telegram private-chat topics unavailable (%s)", type(exc).__name__)
+    topics_enabled = os.getenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "0").strip().lower() not in {"0", "false", "no", "off"}
+    try:
+        # Telegram's private-chat topic mode is an account-level bot setting.
+        # Apply both states explicitly so a previous opt-in is also revoked.
+        await app.bot.set_my_settings(
+            has_topics_enabled=topics_enabled,
+            allows_users_to_create_topics=topics_enabled,
+            has_topic_sidebar=topics_enabled,
+        )
+        app.logger.info(
+            "🧵 Telegram private-chat topics %s",
+            "enabled" if topics_enabled else "disabled",
+        )
+    except Exception as exc:
+        app.logger.warning("Telegram private-chat topic settings unavailable (%s)", type(exc).__name__)
     current = await app.bot.get_my_commands()
     existing = {cmd.command for cmd in current}
     additions = []

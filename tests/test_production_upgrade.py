@@ -102,13 +102,63 @@ def test_private_topic_command_creates_topic_and_returns_deep_link(monkeypatch):
 
     monkeypatch.setattr(entry.app, "bot", FakeBot())
     monkeypatch.setattr(entry.app, "BOT_USERNAME", "optimist_test_bot", raising=False)
-    monkeypatch.delenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", raising=False)
+    monkeypatch.setenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "1")
 
     asyncio.run(entry.cmd_create_private_topic(FakeMessage()))
     assert calls == [{"chat_id": 12345, "name": "Творчество", "icon_color": 0x6FB9F0}]
     assert "https://t.me/optimist_test_bot/321" in replies[0]
     assert "Творчество" in replies[0]
 
+
+
+def test_private_topics_are_disabled_by_default(monkeypatch):
+    replies = []
+
+    class FakeBot:
+        async def create_forum_topic(self, **kwargs):
+            raise AssertionError("topic creation must not be attempted by default")
+
+    class FakeMessage:
+        chat = type("Chat", (), {"id": 12345, "type": "private"})()
+        text = "/topic Творчество"
+
+        async def reply(self, text):
+            replies.append(text)
+
+    monkeypatch.setattr(entry.app, "bot", FakeBot())
+    monkeypatch.delenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", raising=False)
+
+    asyncio.run(entry.cmd_create_private_topic(FakeMessage()))
+    assert replies and "отключены" in replies[0].lower()
+
+
+def test_startup_explicitly_disables_private_topics_by_default(monkeypatch):
+    calls = []
+
+    class FakeBot:
+        async def set_my_settings(self, **kwargs):
+            calls.append(kwargs)
+
+        async def get_my_commands(self):
+            return []
+
+        async def set_my_commands(self, commands):
+            return None
+
+    async def no_startup():
+        return None
+
+    monkeypatch.setattr(entry.app, "bot", FakeBot())
+    monkeypatch.setattr(entry.app, "on_startup", no_startup)
+    monkeypatch.setattr(features, "start_feature_tasks", lambda: None)
+    monkeypatch.delenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", raising=False)
+
+    asyncio.run(entry.production_startup())
+    assert calls == [{
+        "has_topics_enabled": False,
+        "allows_users_to_create_topics": False,
+        "has_topic_sidebar": False,
+    }]
 
 def test_entrypoint_uses_persistent_data_dir():
     assert entry.app.SETTINGS_FILE.startswith(os.environ["DATA_DIR"])
