@@ -1653,17 +1653,19 @@ def settings_section_keyboard(chat_id: int, section: str) -> Tuple[str, InlineKe
     elif section == "style":
         playfulness = on_off(bool(s.get("contextual_playfulness_enabled", True)))
         profanity = on_off(bool(s.get("allow_profanity", False)))
+        polina_lore = on_off(bool(s.get("polina_lore_enabled", True)))
         text = (
             "🎭 <b>Стиль и характер</b>\n\n"
             f"Флирт и игривость: <b>{playfulness}</b>\n"
-            f"Ненормативная лексика: <b>{profanity}</b>\n\n"
-            "Тон выбирается автоматически по динамике беседы. Иногда Оптимист может сам добавить лёгкий подкол "
-            "или ненавязчивый комплимент, если это уместно и есть тёплый контакт. В серьёзных разговорах флирт выключен. "
-            "Мат разрешён только при включённой настройке."
+            f"Ненормативная лексика: <b>{profanity}</b>\n"
+            f"Сюжетные пасхалки: <b>{polina_lore}</b>\n\n"
+            "Флирт определяется взаимностью и отключается в серьёзных разговорах. Мат включается отдельно. "
+            "Пасхалка Полины — редкая завуалированная отсылка к личной мифологии Optimist; она не вмешивается в обычный флирт."
         )
         rows = [
             [InlineKeyboardButton(text=f"✨ Флирт и игривость: {playfulness}", callback_data="toggle_contextual_playfulness")],
             [InlineKeyboardButton(text=f"🤬 Мат: {profanity}", callback_data="toggle_profanity")],
+            [InlineKeyboardButton(text=f"🌙 Пасхалки: {polina_lore}", callback_data="toggle_polina_lore")],
         ]
     elif section == "reactions":
         reactions = on_off(bool(s.get("context_reactions", True)))
@@ -2018,6 +2020,16 @@ async def set_sticker_chance(call: CallbackQuery):
     s["sticker_chance"] = STICKER_CHANCES[key]["value"]
     save_settings()
     await _render_settings_section(call, "reactions")
+
+
+@router.callback_query(F.data == "toggle_polina_lore")
+async def toggle_polina_lore(call: CallbackQuery):
+    if not await require_admin_callback(call):
+        return
+    settings = chat_settings[str(call.message.chat.id)]
+    settings["polina_lore_enabled"] = not settings.get("polina_lore_enabled", True)
+    save_settings()
+    await _render_settings_section(call, "style")
 
 
 @router.callback_query(F.data == "toggle_profanity")
