@@ -649,7 +649,7 @@ def test_relationship_report_uses_reciprocal_reply_edges_and_measured_response_t
     assert "взаимность 67%" in report
     assert "медианное время ответа около 2 мин." in report
     assert "индекс" not in report.lower()
-    assert "симпат" not in report.lower()
+    assert "не оценка симпатии" in report.lower()
 
 
 def test_summary_transcript_keeps_message_ids_and_reply_targets(monkeypatch):
@@ -1097,7 +1097,8 @@ def test_settings_overview_shows_mode_and_all_automation_switches():
 
     assert "Режим:" in text
     assert "Optimist Noir" in text
-    assert "награды <b>вкл</b>" in text
+    assert "день <b>вкл</b>" in text
+    assert "неделя <b>вкл</b>" in text
     assert "только по запросу <b>вкл</b>" in text
     assert "Сон: <b>вкл</b>" in text
     assert "мат <b>вкл</b>" in text
