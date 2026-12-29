@@ -1489,9 +1489,7 @@ def is_about_request(text: str) -> bool:
 
 
 def is_creator_request(text: str) -> bool:
-    value = _normalize_simple_intent(text)
-    return value in CREATOR_TRIGGERS
-
+    return _normalize_simple_intent(text) in CREATOR_TRIGGERS
 
 def creator_response() -> str:
     return "Меня придумал и собрал Вася, он же Оптимист. В Telegram — @optimist2408. 😎"
