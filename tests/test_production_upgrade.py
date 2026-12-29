@@ -51,6 +51,129 @@ def test_personal_horoscope_cache_is_scoped_per_user(monkeypatch):
     assert len(calls) == 2
 
 
+def test_help_text_explains_command_defaults_and_safety_boundaries():
+    assert "/summary [часы]" in app.HELP_TEXT
+    assert "по умолчанию 1 час" in app.HELP_TEXT
+    assert "/missed [часы]" in app.HELP_TEXT
+    assert "по умолчанию 8 часов" in app.HELP_TEXT
+    assert "/horoscope [знак]" in app.HELP_TEXT
+    assert "персональный для тебя" in app.HELP_TEXT
+    assert "/delalert N" in app.HELP_TEXT
+    assert "не реальные обвинения" in app.HELP_TEXT
+    assert "не оценка личности" in app.HELP_TEXT
+
+
+def test_summary_edits_waiting_message_instead_of_sending_duplicate(monkeypatch):
+    chat_id = -99100000000072
+    replies = []
+    edits = []
+
+    class FakeStatus:
+        async def edit_text(self, text):
+            edits.append(text)
+
+    class FakeMessage:
+        text = "/summary 3"
+        chat = SimpleNamespace(id=chat_id)
+        message_thread_id = 7
+
+        async def reply(self, text):
+            replies.append(text)
+            return FakeStatus()
+
+    async def fake_build_summary(chat_id, hours, *, thread_id):
+        assert chat_id == -99100000000072
+        assert hours == 3
+        assert thread_id == 7
+        return "📝 <b>Готовое резюме</b>"
+
+    monkeypatch.setattr(app, "build_summary", fake_build_summary)
+    asyncio.run(app.cmd_summary(FakeMessage()))
+
+    assert replies == ["📝 Собираю резюме за 3 ч..."]
+    assert edits == ["📝 <b>Готовое резюме</b>"]
+
+
+def test_horoscope_edits_waiting_message_and_passes_user_scope(monkeypatch):
+    replies = []
+    edits = []
+    calls = []
+
+    class FakeStatus:
+        async def edit_text(self, text):
+            edits.append(text)
+
+    class FakeMessage:
+        text = "/horoscope лев"
+        chat = SimpleNamespace(id=-99100000000073)
+        from_user = SimpleNamespace(id=12345, first_name="Аня")
+
+        async def reply(self, text):
+            replies.append(text)
+            return FakeStatus()
+
+    async def fake_generate(chat_id, user_name, sign, *, user_id):
+        calls.append((chat_id, user_name, sign, user_id))
+        return "Твой прогноз."
+
+    monkeypatch.setattr(app, "generate_horoscope", fake_generate)
+    asyncio.run(app.cmd_horoscope(FakeMessage()))
+
+    assert calls == [(-99100000000073, "Аня", "Лев", 12345)]
+    assert replies == ["🔮 Генерирую гороскоп..."]
+    assert edits == ["🔮 <b>Лев</b>\nТвой прогноз."]
+
+
+def test_invalid_horoscope_sign_returns_usage_without_generating(monkeypatch):
+    replies = []
+
+    class FakeMessage:
+        text = "/horoscope дракон"
+        chat = SimpleNamespace(id=-99100000000074)
+        from_user = SimpleNamespace(id=12345, first_name="Аня")
+
+        async def reply(self, text):
+            replies.append(text)
+
+    async def should_not_generate(*args, **kwargs):
+        raise AssertionError("invalid sign must not call horoscope generation")
+
+    monkeypatch.setattr(app, "generate_horoscope", should_not_generate)
+    asyncio.run(app.cmd_horoscope(FakeMessage()))
+
+    assert len(replies) == 1
+    assert "Не распознала знак" in replies[0]
+    assert "/horoscope лев" in replies[0]
+
+
+def test_analyze_provider_failure_does_not_invent_suspects(monkeypatch):
+    replies = []
+
+    class FakeMessage:
+        chat = SimpleNamespace(id=-99100000000075)
+        message_thread_id = None
+
+        async def reply(self, text):
+            replies.append(text)
+
+    monkeypatch.setattr(
+        app, "get_recent_messages",
+        lambda *args, **kwargs: [{"user": "Участник", "text": "Обсуждаем планы"}],
+    )
+    monkeypatch.setattr(app, "format_messages_for_llm", lambda messages: "Участник: Обсуждаем планы")
+
+    async def failed_ai(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr(app, "ask_llm", failed_ai)
+    asyncio.run(app.cmd_analyze(FakeMessage()))
+
+    assert len(replies) == 1
+    assert "AI-провайдер не ответил" in replies[0]
+    assert "спокойного" not in replies[0]
+    assert "Пахнет мафией" not in replies[0]
+
+
 def test_response_length_presets_allow_natural_short_replies():
     medium = app.RESPONSE_LENGTHS["medium"]["rule"]
     assert "1–2 предложения" in medium
