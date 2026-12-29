@@ -49,6 +49,7 @@ from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
 from optimist_persona import choose_ambient_action, effective_user_activity
+from optimist_ai_runtime import run_with_budget
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -567,66 +568,123 @@ async def ask_github_models_llm(system_prompt: str, user_text: str, max_tokens: 
 
 
 async def ask_llm(system_prompt: str, user_text: str, max_tokens: int, temperature: float = 0.8, reasoning: bool = False) -> Optional[str]:
-    """Groq → Gemini → OpenRouter → GitHub Models. Для сложной логики можно reasoning=True."""
+    """Bounded Groq → Gemini → OpenRouter → GitHub Models fallback chain."""
+    try:
+        fallback_budget = float(os.getenv("OPTIMIST_FALLBACK_TOTAL_TIMEOUT_SECONDS", "12"))
+    except (TypeError, ValueError):
+        fallback_budget = 12.0
+    fallback_budget = max(3.0, min(fallback_budget, 20.0))
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + fallback_budget
+
+    async def groq_request(model: str) -> Optional[str]:
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+                json={
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_text},
+                    ],
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                },
+                timeout=aiohttp.ClientTimeout(total=30),
+            ) as resp:
+                raw = await resp.text()
+                if resp.status == 200:
+                    content = await _extract_openai_chat_content(json.loads(raw))
+                    if content:
+                        return content
+                logger.warning("Groq %s returned HTTP %s: %s", model, resp.status, raw[:180])
+        return None
+
     if GROQ_API_KEY:
-        for model in [GROQ_MODEL, GROQ_FAST_MODEL]:
-            try:
-                async with aiohttp.ClientSession() as session:
-                    async with session.post(
-                        "https://api.groq.com/openai/v1/chat/completions",
-                        headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
-                        json={
-                            "model": model,
-                            "messages": [
-                                {"role": "system", "content": system_prompt},
-                                {"role": "user", "content": user_text},
-                            ],
-                            "temperature": temperature,
-                            "max_tokens": max_tokens,
-                        },
-                        timeout=aiohttp.ClientTimeout(total=30),
-                    ) as resp:
-                        raw = await resp.text()
-                        if resp.status == 200:
-                            content = await _extract_openai_chat_content(json.loads(raw))
-                            if content:
-                                return content
-                        logger.warning(f"Groq {model} вернул {resp.status}: {raw[:300]}")
-            except Exception as e:
-                logger.warning(f"Groq {model} ошибка: {e}")
+        seen_models = set()
+        for model in (GROQ_MODEL, GROQ_FAST_MODEL):
+            if not model or model in seen_models:
+                continue
+            seen_models.add(model)
+            answer = await run_with_budget(
+                f"Groq/{model}",
+                lambda model=model: groq_request(model),
+                deadline=deadline,
+                timeout_seconds=4,
+                logger=logger,
+            )
+            if answer:
+                return answer
+
+    async def gemini_request() -> Optional[str]:
+        endpoint = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{urllib.parse.quote(GEMINI_MODEL, safe='')}:generateContent"
+        )
+        payload = {
+            "contents": [
+                {"role": "user", "parts": [{"text": f"{system_prompt}\n\nСообщение пользователя:\n{user_text}"}]}
+            ],
+            "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
+        }
+        async with aiohttp.ClientSession() as session:
+            async with session.post(
+                endpoint,
+                headers={"x-goog-api-key": GEMINI_API_KEY},
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=25, connect=5),
+            ) as resp:
+                raw = await resp.text()
+                if resp.status == 200:
+                    data = json.loads(raw)
+                    candidates = data.get("candidates") or []
+                    if candidates:
+                        parts = candidates[0].get("content", {}).get("parts", [])
+                        if parts:
+                            text = "".join(str(part.get("text") or "") for part in parts if isinstance(part, dict))
+                            if text.strip():
+                                return text.strip()
+                logger.warning("Gemini returned HTTP %s: %s", resp.status, raw[:180])
+        return None
 
     if GEMINI_API_KEY:
-        try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
-            payload = {
-                "contents": [
-                    {"role": "user", "parts": [{"text": f"{system_prompt}\n\nСообщение пользователя:\n{user_text}"}]}
-                ],
-                "generationConfig": {"temperature": temperature, "maxOutputTokens": max_tokens},
-            }
-            async with aiohttp.ClientSession() as session:
-                async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=25)) as resp:
-                    raw = await resp.text()
-                    if resp.status == 200:
-                        data = json.loads(raw)
-                        candidates = data.get("candidates") or []
-                        if candidates:
-                            parts = candidates[0].get("content", {}).get("parts", [])
-                            if parts and "text" in parts[0]:
-                                return parts[0]["text"].strip()
-                    logger.warning(f"Gemini вернул {resp.status}: {raw[:300]}")
-        except Exception as e:
-            logger.warning(f"Gemini ошибка: {e}")
+        answer = await run_with_budget(
+            "Gemini",
+            gemini_request,
+            deadline=deadline,
+            timeout_seconds=6,
+            logger=logger,
+        )
+        if answer:
+            return answer
 
-    # Резерв 1: OpenRouter. Для /analyze можно включить reasoning=True, чтобы взять DeepSeek R1.
-    answer = await ask_openrouter_llm(system_prompt, user_text, max_tokens, temperature, reasoning=reasoning)
-    if answer:
-        return answer
+    # These providers are skipped entirely when their credentials are absent.
+    if OPENROUTER_API_KEY:
+        answer = await run_with_budget(
+            "OpenRouter",
+            lambda: ask_openrouter_llm(
+                system_prompt, user_text, max_tokens, temperature, reasoning=reasoning
+            ),
+            deadline=deadline,
+            timeout_seconds=4,
+            logger=logger,
+        )
+        if answer:
+            return answer
 
-    # Резерв 2: GitHub Models. Бесплатно/лимитировано, требует GitHub token models:read.
-    answer = await ask_github_models_llm(system_prompt, user_text, max_tokens, temperature, reasoning=reasoning)
-    if answer:
-        return answer
+    if GITHUB_MODELS_TOKEN:
+        answer = await run_with_budget(
+            "GitHub Models",
+            lambda: ask_github_models_llm(
+                system_prompt, user_text, max_tokens, temperature, reasoning=reasoning
+            ),
+            deadline=deadline,
+            timeout_seconds=4,
+            logger=logger,
+        )
+        if answer:
+            return answer
 
     return None
 
