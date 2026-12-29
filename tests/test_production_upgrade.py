@@ -83,6 +83,32 @@ def test_private_stream_is_disabled_for_groups(monkeypatch):
     assert asyncio.run(entry.prepare_private_stream(message)) is None
 
 
+def test_private_topic_command_creates_topic_and_returns_deep_link(monkeypatch):
+    calls = []
+    replies = []
+
+    class FakeBot:
+        async def create_forum_topic(self, **kwargs):
+            calls.append(kwargs)
+            return type("Topic", (), {"message_thread_id": 321})()
+
+    class FakeMessage:
+        chat = type("Chat", (), {"id": 12345, "type": "private"})()
+        text = "/topic Творчество"
+
+        async def reply(self, text):
+            replies.append(text)
+
+    monkeypatch.setattr(entry.app, "bot", FakeBot())
+    monkeypatch.setattr(entry.app, "BOT_USERNAME", "optimist_test_bot", raising=False)
+    monkeypatch.delenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", raising=False)
+
+    asyncio.run(entry.cmd_create_private_topic(FakeMessage()))
+    assert calls == [{"chat_id": 12345, "name": "Творчество", "icon_color": 0x6FB9F0}]
+    assert "https://t.me/optimist_test_bot/321" in replies[0]
+    assert "Творчество" in replies[0]
+
+
 def test_entrypoint_uses_persistent_data_dir():
     assert entry.app.SETTINGS_FILE.startswith(os.environ["DATA_DIR"])
     assert entry.app.SETTINGS_FILE.endswith("bot_settings_complete_final.json")
