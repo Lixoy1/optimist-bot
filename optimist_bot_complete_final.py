@@ -263,6 +263,7 @@ chat_stickers: defaultdict[str, List[Dict[str, str]]] = defaultdict(list)
 # Runtime message counters are per chat/topic. Delivery history itself is persisted
 # inside chat_settings so cooldowns and rotation survive a process restart.
 _STICKER_MESSAGE_COUNTS: defaultdict[str, int] = defaultdict(int)
+_STICKER_LAST_SENT_COUNTERS: Dict[str, int] = {}
 STICKER_RECENT_EXCLUSION = 5
 STICKER_MIN_MESSAGES_BETWEEN = 12
 STICKER_MIN_GAP_SECONDS = 240
@@ -293,7 +294,6 @@ def _sticker_usage_state(chat_id: int, thread_id: Optional[int]) -> Dict[str, An
     state.setdefault("recent_file_ids", [])
     state.setdefault("last_sent_ts", 0.0)
     state.setdefault("sent_timestamps", [])
-    state.setdefault("last_message_count", 0)
     state.setdefault("last_used_at", {})
     state.setdefault("sent_count", {})
     return state
@@ -885,7 +885,7 @@ async def send_context_sticker(message: types.Message, kind: Optional[str] = Non
     now = time.time()
     current_message_count = _STICKER_MESSAGE_COUNTS[scope_key]
     last_sent_at = float(state.get("last_sent_ts") or 0.0)
-    last_message_count = int(state.get("last_message_count") or 0)
+    last_message_count = int(_STICKER_LAST_SENT_COUNTERS.get(scope_key, 0))
 
     if last_sent_at and now - last_sent_at < STICKER_MIN_GAP_SECONDS:
         return False
@@ -956,7 +956,7 @@ async def send_context_sticker(message: types.Message, kind: Optional[str] = Non
         recent.append(file_id)
         state["recent_file_ids"] = recent[-STICKER_RECENT_EXCLUSION:]
         state["last_sent_ts"] = now
-        state["last_message_count"] = current_message_count
+        _STICKER_LAST_SENT_COUNTERS[scope_key] = current_message_count
         state["sent_timestamps"] = [*sent_timestamps, now]
         last_used_at[file_id] = now
         state["last_used_at"] = last_used_at
