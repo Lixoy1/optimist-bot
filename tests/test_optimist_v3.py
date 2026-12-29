@@ -119,6 +119,13 @@ def test_reasoning_router_recognizes_audit_and_deep_review_requests():
         assert not OptimistV3Runtime._needs_reasoning(text)
 
 
+def test_personality_modes_keep_consistent_character_voice():
+    from optimist_v3.personality import MODE_NOTES
+
+    assert "Будь скептичным, язвительным и наблюдательным" in MODE_NOTES["pessimist"]
+    assert "скептичной" not in MODE_NOTES["pessimist"]
+
+
 def test_personality_has_optimist_voice_and_keeps_context_without_owner_biography():
     prompt = build_system_prompt(
         mood_key="humor",
