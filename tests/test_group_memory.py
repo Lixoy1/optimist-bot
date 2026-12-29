@@ -134,6 +134,77 @@ def test_passive_text_chance_keeps_zero_silent_and_default_usefully_active():
     assert gm.automatic_text_reply_chance(1.0) == 0.45
 
 
+def test_automatic_action_gives_text_a_chance_before_reaction_at_high_activity():
+    rolls = iter([0.30])
+    action = gm.choose_automatic_action(
+        activity_level=1.0,
+        sticker_chance=0.0,
+        stickers_available=False,
+        stickers_enabled=True,
+        text_candidate=True,
+        text_enabled=True,
+        reactions_enabled=True,
+        roll=lambda: next(rolls),
+    )
+    assert action == "text"
+
+
+def test_automatic_action_falls_back_to_reaction_when_text_roll_misses():
+    rolls = iter([0.80, 0.20])
+    action = gm.choose_automatic_action(
+        activity_level=1.0,
+        sticker_chance=0.0,
+        stickers_available=False,
+        stickers_enabled=True,
+        text_candidate=True,
+        text_enabled=True,
+        reactions_enabled=True,
+        roll=lambda: next(rolls),
+    )
+    assert action == "reaction"
+
+
+def test_automatic_action_respects_disabled_text_and_zero_activity():
+    rolls = iter([0.01])
+    action = gm.choose_automatic_action(
+        activity_level=0.0,
+        sticker_chance=0.0,
+        stickers_available=False,
+        stickers_enabled=True,
+        text_candidate=True,
+        text_enabled=True,
+        reactions_enabled=True,
+        roll=lambda: next(rolls),
+    )
+    assert action is None
+
+    action = gm.choose_automatic_action(
+        activity_level=1.0,
+        sticker_chance=0.0,
+        stickers_available=False,
+        stickers_enabled=True,
+        text_candidate=True,
+        text_enabled=False,
+        reactions_enabled=True,
+        roll=lambda: 0.5,
+    )
+    assert action == "reaction"
+
+
+def test_automatic_action_keeps_stickers_as_first_independent_option():
+    action = gm.choose_automatic_action(
+        activity_level=1.0,
+        sticker_chance=0.05,
+        stickers_available=True,
+        stickers_enabled=True,
+        text_candidate=True,
+        text_enabled=True,
+        reactions_enabled=True,
+        roll=lambda: 0.01,
+    )
+    assert action == "sticker"
+
+
 def test_reply_to_optimist_is_detected_by_id_or_bot_username():
     by_id = SimpleNamespace(id=999, username="old_name", is_bot=True)
     by_username = SimpleNamespace(id=111, username="Optimist_Bot", is_bot=True)
