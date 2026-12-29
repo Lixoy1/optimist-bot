@@ -730,6 +730,7 @@ def test_entrypoint_binds_health_server_before_telegram_polling():
     assert bind_position < startup_position < ready_position < polling_position
     assert "health_server.shutdown()" in source
     assert "health_server.server_close()" in source
+    assert "threading.Thread(target=app.start_http_server" not in source
 
 
 
