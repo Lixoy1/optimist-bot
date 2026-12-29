@@ -128,18 +128,14 @@ def maybe_reply(
         return None
 
     scope = str(int(thread_id or 0))
-    lore = settings.setdefault("polina_lore", {})
-    if not isinstance(lore, dict):
-        lore = {}
-        settings["polina_lore"] = lore
-    state = lore.setdefault(scope, {})
+    lore = settings.get("polina_lore")
+    state = lore.get(scope, {}) if isinstance(lore, dict) else {}
     if not isinstance(state, dict):
         state = {}
-        lore[scope] = state
 
     current = time.time() if now is None else float(now)
     last_ts = float(state.get("last_ts") or 0.0)
-    if current - last_ts < COOLDOWN_SECONDS:
+    if last_ts and current - last_ts < COOLDOWN_SECONDS:
         return None
 
     # A direct question or direct mention raises the chance, but does not force
@@ -161,6 +157,13 @@ def maybe_reply(
     if not response:
         return None
 
+    if not isinstance(lore, dict):
+        lore = {}
+        settings["polina_lore"] = lore
+    state = lore.setdefault(scope, {})
+    if not isinstance(state, dict):
+        state = {}
+        lore[scope] = state
     state["last_ts"] = current
     state["recent_reply_ids"] = (recent + [reply_id])[-RECENT_REPLY_LIMIT:]
     state["last_family"] = family
