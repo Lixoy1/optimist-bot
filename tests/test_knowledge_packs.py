@@ -114,3 +114,16 @@ def test_runtime_game_router_loads_detailed_online_mafia_reference():
     assert "телохранитель" in prompt.casefold()
     assert "переголосование" in prompt.casefold()
     assert "не запускай игру" in prompt.casefold()
+
+
+def test_public_creator_work_is_recognized_only_in_a_music_conversation():
+    prompt = optimist_knowledge.build_creator_work_prompt(
+        "Омут 😁",
+        "Вася: Споём что-нибудь.",
+    )
+    assert "«Омут» — Optimist Noir" in prompt
+    assert "2026-09-12" in prompt
+    assert "не текст песни" in prompt
+    assert optimist_knowledge.build_creator_work_prompt(
+        "Вода затягивает в омут."
+    ) == ""
