@@ -4,16 +4,70 @@
     {
       "id": "optimist-noir-omut",
       "title": "Омут",
-      "aliases": ["омут"],
+      "aliases": [
+        "омут"
+      ],
       "artist": "Optimist Noir",
       "format": "single",
       "release_date": "2026-09-12",
-      "style": ["романтичная песня", "эмоциональный рэп", "нуарная лирика"],
+      "style": [
+        "романтичная песня",
+        "эмоциональный рэп",
+        "нуарная лирика"
+      ],
       "public_mood_notes": [
         "тёмная романтика",
         "глубина чувств",
         "риск эмоционального погружения"
       ],
+      "lyrics_stored": false,
+      "privacy": "public_metadata_only"
+    },
+    {
+      "id": "optimist-noir-pustota",
+      "title": "Пустота",
+      "aliases": [
+        "пустота"
+      ],
+      "artist": "Optimist Noir",
+      "format": "song",
+      "release_date": null,
+      "style": [
+        "эмоциональный рэп",
+        "alternative rap-rock",
+        "кинематографичная рок-баллада"
+      ],
+      "public_mood_notes": [
+        "эмоциональное выгорание",
+        "внутренний диалог",
+        "желание снова почувствовать жизнь",
+        "возвращение к дыханию"
+      ],
+      "lyrics_stored": false,
+      "privacy": "public_metadata_only"
+    },
+    {
+      "id": "optimist-noir-osobye-plany",
+      "title": "Особые планы",
+      "aliases": [
+        "особые планы"
+      ],
+      "artist": "Optimist Noir",
+      "format": "acoustic love ballad",
+      "release_date": null,
+      "style": [
+        "акустическая романтическая баллада",
+        "fingerstyle guitar",
+        "мягкое пиано",
+        "ambient strings"
+      ],
+      "public_mood_notes": [
+        "близость",
+        "забота",
+        "совместное будущее",
+        "тёплая надежда"
+      ],
+      "musical_arrangement": "intimate male vocal, slow build, whisper back vocals, 78 BPM",
       "lyrics_stored": false,
       "privacy": "public_metadata_only"
     }
