@@ -1281,12 +1281,50 @@ START_TEXT = (
 )
 
 ABOUT_BOT_TEXT = (
-    "🤖 <b>Я — Оптимист.</b>\n"
-    "Умею переключать 5 характеров, рисовать, делать /summary, /analyze, /horoscope и утренние сводки.\n"
-    "В группе упомяни меня или напиши «оптимист», чтобы я точно ответил."
+    "🤖 <b>Я — Optimist Bot.</b>\n"
+    "Я поддерживаю беседы, умею переключать пять характеров, рисовать, делать сводки, "
+    "гороскопы и игровые разборы. Команды и возможности собраны в /help."
 )
 
-ABOUT_TRIGGERS = ["кто ты", "ты кто", "что ты умеешь", "твои возможности", "расскажи о себе", "что ты такое"]
+# Вопрос о текущем персонаже и вопрос о возможностях — разные намерения.
+IDENTITY_TRIGGERS = {
+    "кто ты", "ты кто", "сегодня ты кто", "кто ты сегодня",
+    "какой ты сегодня", "что ты такое", "кто сегодня в эфире",
+}
+ABOUT_TRIGGERS = [
+    "что ты умеешь", "твои возможности", "расскажи о себе",
+    "какие у тебя функции", "что умеешь", "возможности бота",
+]
+
+IDENTITY_RESPONSES = {
+    "optimist": "Сегодня я — Оптимист. Ищу рабочий выход даже там, где остальные уже ищут виноватого. 🌟",
+    "pessimist": "Сегодня я — Пессимист. Подозреваю подвох заранее. Иногда это экономит время. 💀",
+    "humor": "Сегодня я — Юморист. Материал вокруг обычно сам себя пишет. 😂",
+    "mafioso": "Сегодня я — ведущий Мафии. Атмосфера готова, но партию не начинаю без игроков. 🕴️",
+    "investor_genius": "Сегодня я — специалист по схемам. Сначала проверяю, откуда деньги, потом слушаю обещания. 📉",
+}
+
+
+def _normalize_simple_intent(text: str) -> str:
+    value = (text or "").strip().lower()
+    value = re.sub(r"^@\\w+\\s*", "", value)
+    value = re.sub(r"^(?:оптимист|бот)[\\s,!:;\\-]+", "", value)
+    value = re.sub(r"[?!.,…]+$", "", value).strip()
+    return re.sub(r"\\s+", " ", value)
+
+
+def is_identity_request(text: str) -> bool:
+    return _normalize_simple_intent(text) in IDENTITY_TRIGGERS
+
+
+def is_about_request(text: str) -> bool:
+    value = _normalize_simple_intent(text)
+    return any(trigger in value for trigger in ABOUT_TRIGGERS)
+
+
+def identity_response_for_chat(chat_id: int) -> str:
+    mood_key = chat_settings[str(chat_id)].get("mood", "optimist")
+    return IDENTITY_RESPONSES.get(mood_key, IDENTITY_RESPONSES["optimist"])
 
 
 def main_menu_keyboard(chat_type: Any = "supergroup") -> InlineKeyboardMarkup:
@@ -1531,6 +1569,7 @@ HELP_TEXT = (
     "/summary [1/3/6/24] — нейтральное резюме обсуждения\n"
     "/analyze или /анализ — игровая аналитика от ведущего Мафии\n"
     "/horoscope или /гороскоп [знак] — гороскоп\n"
+    "/missed [часы] или /catchup [часы] — что пропустил за период\n"
     "/awards — еженедельные награды группы\n"
     "/social — карта общения по Reply-связям\n"
     "/alert btc &gt; 95000 usd — создать ценовой алерт\n"
@@ -2321,7 +2360,11 @@ async def main_handler(message: types.Message):
         message_thread_id=message.message_thread_id,
     )
 
-    if any(trigger in lower for trigger in ABOUT_TRIGGERS):
+    if is_identity_request(text):
+        await message.reply(identity_response_for_chat(chat_id))
+        return
+
+    if is_about_request(text):
         await message.reply(ABOUT_BOT_TEXT)
         return
 
