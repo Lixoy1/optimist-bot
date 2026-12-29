@@ -1304,17 +1304,16 @@ def should_send_about_card(text: str) -> bool:
 
 
 def main_menu_keyboard() -> InlineKeyboardMarkup:
+    """Compact, category-first navigation. Detailed actions live one level deeper."""
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="😊 Оптимист", callback_data="mood_optimist")],
-        [InlineKeyboardButton(text="😔 Пессимист", callback_data="mood_pessimist")],
-        [InlineKeyboardButton(text="🤣 Юморист", callback_data="mood_humor")],
-        [InlineKeyboardButton(text="🌒 Optimist Noir", callback_data="mood_optimist_noir")],
-        [InlineKeyboardButton(text="📉 Спец по схемам", callback_data="mood_investor_genius")],
-        [InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
-        [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
-        [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu"), InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
-        [InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")],
-        [InlineKeyboardButton(text="❔ Help", callback_data="help_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+        [InlineKeyboardButton(text="🎭 Личность", callback_data="personas_menu"),
+         InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")],
+        [InlineKeyboardButton(text="🧰 Возможности", callback_data="tools_menu"),
+         InlineKeyboardButton(text="📊 Статистика", callback_data="stats_menu")],
+        [InlineKeyboardButton(text="💰 Финансы", callback_data="finance_menu"),
+         InlineKeyboardButton(text="🧠 Память и темы", callback_data="memory_menu")],
+        [InlineKeyboardButton(text="❔ Справка", callback_data="help_menu"),
+         InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ])
 
 
@@ -1345,18 +1344,19 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"📝 Авто-summary: <b>{auto_summary}</b> каждые {summary_int} ч"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length")],
-        [InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
-        [InlineKeyboardButton(text=f"🎯 Только по запросу: {request_only}", callback_data="toggle_request_only")],
-        [InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
-        [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions")],
-        [InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
-        [InlineKeyboardButton(text=f"🎲 Шанс стикера: {sticker_chance}", callback_data="sticker_chance_menu")],
-        [InlineKeyboardButton(text=f"🤬 Мат: {prof}", callback_data="toggle_profanity")],
-        [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning")],
-        [InlineKeyboardButton(text=f"📝 Авто-summary: {auto_summary}", callback_data="toggle_summary_schedule")],
-        [InlineKeyboardButton(text=f"⏱ Интервал summary: {summary_int}ч", callback_data="summary_interval_menu")],
-        [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+        [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length"),
+         InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
+        [InlineKeyboardButton(text=f"🎯 По запросу: {request_only}", callback_data="toggle_request_only"),
+         InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
+        [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions"),
+         InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
+        [InlineKeyboardButton(text=f"🎲 Шанс стикера: {sticker_chance}", callback_data="sticker_chance_menu"),
+         InlineKeyboardButton(text=f"🤬 Мат: {prof}", callback_data="toggle_profanity")],
+        [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning"),
+         InlineKeyboardButton(text=f"📝 Авто-summary: {auto_summary}", callback_data="toggle_summary_schedule")],
+        [InlineKeyboardButton(text=f"⏱ Интервал: {summary_int}ч", callback_data="summary_interval_menu")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"),
+         InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ])
     return text, kb
 
@@ -1400,37 +1400,28 @@ def summary_interval_keyboard() -> InlineKeyboardMarkup:
     ])
 
 HELP_TEXT = (
-    "📋 <b>Команды Оптимиста</b>\n\n"
-    "/start — краткое приветствие и меню\n"
-    "/menu — меню режимов и настроек\n"
-    "/help — список команд\n"
-    "/stats — статистика чата\n"
-    "/rates или /rate — реальные курсы BTC/USDT/USD/EUR к ₽\n"
-    "/myrating — мой рейтинг отношений в чате\n"
-    "/rating — общий рейтинг отношений чата\n"
-    "/summary [1/3/6/24] — нейтральное резюме обсуждения\n"
-    "/analyze или /анализ — игровая аналитика от ведущего Мафии\n"
-    "/horoscope или /гороскоп [знак] — гороскоп\n"
-    "/genius — включить финансового аналитика\n"
-    "/noir — включить Optimist Noir\n"
-    "/optimist, /pessimist, /humor, /mafioso — переключить личность\n\n"
-    "💬 <b>Текстовые команды:</b>\n"
-    "курс / курсы / курс валют — показать курсы\n"
-    "мой рейтинг / рейтинг отношений / рейтинг чата — рейтинг общения\n\n"
-    "🎨 <b>Рисование:</b>\n"
-    "нарисуй кота в киберпанке\n"
-    "сгенерируй стикер грустный хомяк\n"
-    "сделай картинку город будущего в стиле неон\n\n"
-    "🤫 <b>Тишина:</b>\n"
-    "помолчи / тихо / молчи 15 — тишина на 15 минут\n"
-    "оптимист спи / оптимист спать — полный сон до обращения\n"
-    "оптимист проснись — разбудить\n"
-    "/quiet — личная тишина в группе\n"
-    "/chatty — повысить личную активность\n"
-    "/ambient auto — вернуть общий режим\n\n"
-    "🎭 Стикеры: запоминаю стикеры и выбираю их по контексту; дневной лимит 10.\n"
-    "📊 Активность: лимит самостоятельных ответов и частота реакций настраиваются отдельно; текст имеет приоритет над реакциями и стикерами.\n"
-    "💡 В группе я гарантированно отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
+    "📚 <b>Справка Optimist</b>\\n\\n"
+    "🎭 <b>Личности</b>\\n"
+    "/optimist · /pessimist · /humor · /noir · /genius · /mafioso\\n"
+    "Переключают стиль общения, не сбрасывая настройки чата.\\n\\n"
+    "💬 <b>Беседа и инструменты</b>\\n"
+    "/summary [часы] — резюме обсуждения; /missed [часы] — что пропущено.\\n"
+    "/horoscope [знак] — гороскоп. Рисунок можно запросить обычным сообщением: «нарисуй ...».\\n"
+    "/analyze — игровая аналитика динамики чата, не реальные роли.\\n\\n"
+    "📊 <b>Статистика и отношения</b>\\n"
+    "/stats — статистика; /myrating — мой рейтинг; /rating — общий рейтинг; /social — карта общения.\\n"
+    "/awards — недельные награды группы.\\n\\n"
+    "💰 <b>Финансы</b>\\n"
+    "/rates — курсы валют и криптовалют. /alert BTC &gt; 95000 USD — создать ценовой алерт.\\n"
+    "/alerts — мои алерты; /delalert N — удалить алерт.\\n\\n"
+    "⚙️ <b>Управление группой</b>\\n"
+    "/quiet — личная тишина; /chatty — повысить личную активность; /ambient auto — вернуть общий режим.\\n"
+    "Администраторы группы управляют общей активностью, реакциями, стикерами и расписанием через настройки.\\n\\n"
+    "🧠 <b>Личные функции владельца</b>\\n"
+    "/memory — творческая библиотека; /topic &lt;название&gt; — отдельная тема личного диалога.\\n\\n"
+    "🎨 <b>Примеры</b>\\n"
+    "«Нарисуй город будущего в неоне», «сделай резюме за 3 часа», «помоги разобрать эту схему».\\n\\n"
+    "Служебные /status и /diagnose предназначены для диагностики."
 )
 
 @router.message(Command("start"))
@@ -1440,6 +1431,92 @@ async def cmd_start(message: types.Message):
 @router.message(Command("menu"))
 async def cmd_menu(message: types.Message):
     await temporary_menu(message, "🎭 <b>Меню Оптимиста</b>", main_menu_keyboard())
+
+@router.callback_query(F.data == "personas_menu")
+async def personas_menu(call: CallbackQuery):
+    rows = [
+        [InlineKeyboardButton(text="😊 Оптимист", callback_data="mood_optimist"),
+         InlineKeyboardButton(text="😔 Пессимист", callback_data="mood_pessimist")],
+        [InlineKeyboardButton(text="🤣 Юморист", callback_data="mood_humor"),
+         InlineKeyboardButton(text="🌒 Optimist Noir", callback_data="mood_optimist_noir")],
+        [InlineKeyboardButton(text="📉 Спец по схемам", callback_data="mood_investor_genius"),
+         InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu")],
+    ]
+    await call.message.edit_text("🎭 <b>Выбери личность Optimist</b>\\nСтиль меняется без сброса остальных настроек чата.", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await call.answer()
+
+
+@router.callback_query(F.data == "tools_menu")
+async def tools_menu(call: CallbackQuery):
+    rows = [
+        [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
+        [InlineKeyboardButton(text="🌅 Гороскоп", callback_data="tool_horoscope")],
+        [InlineKeyboardButton(text="🎨 Генерация рисунков", callback_data="tool_draw_help")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu")],
+    ]
+    await call.message.edit_text("🧰 <b>Возможности</b>\\nВыбери инструмент или просто напиши запрос боту.", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await call.answer()
+
+
+@router.callback_query(F.data == "stats_menu")
+async def stats_menu(call: CallbackQuery):
+    rows = [
+        [InlineKeyboardButton(text="📊 Статистика чата", callback_data="tool_stats")],
+        [InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu"),
+         InlineKeyboardButton(text="🌐 Рейтинг чата", callback_data="chat_rating_menu")],
+        [InlineKeyboardButton(text="🏆 Награды", callback_data="tool_awards"),
+         InlineKeyboardButton(text="🫂 Карта общения", callback_data="tool_social")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu")],
+    ]
+    await call.message.edit_text("📊 <b>Статистика и активность сообщества</b>", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await call.answer()
+
+
+@router.callback_query(F.data == "finance_menu")
+async def finance_menu(call: CallbackQuery):
+    rows = [
+        [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu")],
+        [InlineKeyboardButton(text="🚨 Алерты", callback_data="tool_alert_help")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu")],
+    ]
+    await call.message.edit_text("💰 <b>Финансовые инструменты</b>\\nКурсы и уведомления о ценовых уровнях.", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await call.answer()
+
+
+@router.callback_query(F.data == "memory_menu")
+async def memory_menu(call: CallbackQuery):
+    rows = [
+        [InlineKeyboardButton(text="🧠 Творческая библиотека", callback_data="tool_memory_help")],
+        [InlineKeyboardButton(text="🧵 Темы личного диалога", callback_data="tool_topic_help")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu")],
+    ]
+    await call.message.edit_text("🧠 <b>Память и контекст</b>\\nПриватные функции владельца доступны только в личном чате.", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await call.answer()
+
+
+@router.callback_query(F.data.startswith("tool_"))
+async def tool_help_callback(call: CallbackQuery):
+    cards = {
+        "tool_horoscope": ("🌅 <b>Гороскоп</b>", "Отправь /horoscope или напиши «гороскоп на сегодня»."),
+        "tool_draw_help": ("🎨 <b>Рисование</b>", "Напиши, что нарисовать: например, «нарисуй ночной город в неоне»."),
+        "tool_stats": ("📊 <b>Статистика</b>", "Команда: /stats"),
+        "tool_awards": ("🏆 <b>Награды группы</b>", "Команда: /awards. Включение и выключение: /awards_on и /awards_off (для администраторов)."),
+        "tool_social": ("🫂 <b>Карта общения</b>", "Команда: /social"),
+        "tool_alert_help": ("🚨 <b>Ценовые алерты</b>", "Создать: /alert BTC &gt; 95000 USD. Посмотреть: /alerts. Удалить: /delalert N."),
+        "tool_memory_help": ("🧠 <b>Творческая библиотека</b>", "Команда: /memory. Доступна владельцу в личном чате."),
+        "tool_topic_help": ("🧵 <b>Темы</b>", "Команда: /topic Название. Создаёт отдельную тему в личном диалоге."),
+    }
+    item = cards.get(call.data)
+    if not item:
+        await call.answer("Раздел не найден", show_alert=True)
+        return
+    await call.message.edit_text(item[0] + "\\n\\n" + item[1], reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"),
+         InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")]
+    ]))
+    await call.answer()
+
 
 @router.callback_query(F.data == "close_menu")
 async def close_menu(call: CallbackQuery):
@@ -2382,9 +2459,7 @@ async def on_startup():
         BotCommand(command="help", description="Список команд"),
         BotCommand(command="stats", description="Статистика чата"),
         BotCommand(command="rates", description="Курсы валют"),
-        BotCommand(command="rate", description="Курсы валют"),
         BotCommand(command="myrating", description="Мой рейтинг отношений"),
-        BotCommand(command="rating", description="Общий рейтинг отношений"),
         BotCommand(command="summary", description="Резюме чата за N часов"),
         BotCommand(command="analyze", description="Мафиозный анализ чата"),
         BotCommand(command="horoscope", description="Гороскоп на сегодня"),
