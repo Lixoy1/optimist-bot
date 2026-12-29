@@ -23,7 +23,7 @@ from collections import Counter
 
 from aiogram import Router, types
 from aiogram.filters import Command
-from aiogram.types import BotCommand
+from aiogram.types import BotCommand, InputRichMessage
 
 import optimist_bot_complete_final as app
 import optimist_features as features
@@ -153,6 +153,26 @@ async def stop_private_generation(update: types.MessageGenerationStopped):
 # owner of message processing and history persistence.
 app.prepare_private_stream = prepare_private_stream
 app.finish_private_stream = finish_private_stream
+
+
+async def reply_rich_or_plain(message: types.Message, rich_html: str):
+    """Send a structured Rich Message, falling back to classic Telegram HTML."""
+    try:
+        return await message.answer_rich(
+            rich_message=InputRichMessage(html=rich_html)
+        )
+    except Exception as exc:
+        app.logger.info("Rich Message fallback (%s)", type(exc).__name__)
+        return await message.reply(rich_html)
+
+
+async def finish_report_message(status: types.Message, source: types.Message, rich_html: str):
+    """Replace a temporary status notice with a rich report or plain fallback."""
+    try:
+        await status.delete()
+    except Exception:
+        pass
+    return await reply_rich_or_plain(source, rich_html)
 
 
 async def _switch_chat_personality(message: types.Message, mood_key: str) -> None:
@@ -650,7 +670,7 @@ async def cmd_status(message: types.Message):
         f"🗄 SQLite state: <code>{html.escape(str(getattr(app, 'OPTIMIST_V3_DB_PATH', 'not installed')))}</code>\n"
         f"🕒 Сейчас: <b>{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</b>"
     )
-    await message.reply(text)
+    await reply_rich_or_plain(message, text)
 
 
 @extension_router.message(Command("diagnose"))
@@ -698,10 +718,7 @@ async def cmd_diagnose(message: types.Message):
 
     lines.extend(["", "<b>Активные модели</b>", _model_lines()])
     final_text = "\n".join(lines)
-    try:
-        await status.edit_text(final_text)
-    except Exception:
-        await message.reply(final_text)
+    await finish_report_message(status, message, final_text)
 
 
 def _recent_messages(chat_id: int, hours: int):
@@ -741,7 +758,7 @@ async def cmd_missed(message: types.Message):
 
     messages = _recent_messages(message.chat.id, hours)
     if len(messages) < 3:
-        await message.reply(_fallback_missed(messages, hours))
+        await reply_rich_or_plain(message, _fallback_missed(messages, hours))
         return
 
     selected = messages[-160:]
@@ -783,10 +800,7 @@ async def cmd_missed(message: types.Message):
         app.logger.warning("/missed LLM fallback: %s", exc)
         final_text = _fallback_missed(messages, hours)
 
-    try:
-        await status.edit_text(final_text)
-    except Exception:
-        await message.reply(final_text)
+    await finish_report_message(status, message, final_text)
 
 
 async def production_startup():
