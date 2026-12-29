@@ -6,6 +6,7 @@ API key, endpoint, model aliases or runtime configuration.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import time
@@ -290,7 +291,7 @@ class DeepSeekProvider:
                         if not data_text:
                             continue
                         try:
-                            data = __import__("json").loads(data_text)
+                            data = json.loads(data_text)
                         except (TypeError, ValueError):
                             continue
 
