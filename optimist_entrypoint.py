@@ -826,12 +826,9 @@ async def production_startup():
         )
     except Exception as exc:
         app.logger.warning("Telegram private-chat topic settings unavailable (%s)", type(exc).__name__)
+    # Publish one canonical command list instead of appending to stale Telegram commands.
     current = await app.bot.get_my_commands()
-    existing = {cmd.command for cmd in current}
-    additions = []
     local_commands = [
-        BotCommand(command="status", description="Состояние, AI и память бота"),
-        BotCommand(command="diagnose", description="Проверить AI API и Groq inference"),
         BotCommand(command="missed", description="Что пропустил за N часов"),
         BotCommand(command="genius", description="Включить анализ схем и пирамид"),
         BotCommand(command="noir", description="Включить личность Optimist Noir"),
@@ -842,16 +839,9 @@ async def production_startup():
         BotCommand(command="quiet", description="Личная тишина в этой группе"),
         BotCommand(command="chatty", description="Повысить свою активность в группе"),
         BotCommand(command="ambient", description="Проверить или сбросить свой режим активности"),
-        BotCommand(command="memory", description="Творческая библиотека владельца"),
-        BotCommand(command="topic", description="Создать отдельную тему диалога"),
         *features.FEATURE_COMMANDS,
     ]
-    for command in local_commands:
-        if command.command not in existing:
-            additions.append(command)
-            existing.add(command.command)
-    if additions:
-        await app.bot.set_my_commands([*current, *additions])
+    await app.bot.set_my_commands([*current, *local_commands])
     features.start_feature_tasks()
     app.logger.info("💾 Persistent storage: %s", app.SETTINGS_FILE)
 
