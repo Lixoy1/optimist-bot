@@ -2626,6 +2626,10 @@ async def main_handler(message: types.Message):
         await message.reply(ABOUT_BOT_TEXT)
         return
 
+    if is_creator_request(text):
+        await message.reply(creator_response())
+        return
+
     # Режим сна: включается командой и полностью молчит до обращения.
     if is_sleep_command(text):
         if chat_id < 0 and not await is_admin(chat_id, message.from_user.id):
