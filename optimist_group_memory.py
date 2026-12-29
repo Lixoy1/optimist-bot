@@ -112,6 +112,9 @@ def build_group_context(messages: List[Dict[str, Any]], max_chars: int = GROUP_C
         author = "Optimist Bot" if is_bot else (item.get("user") or item.get("username") or "участник")
         reply_to = (item.get("reply_to_user") or "").strip()
         prefix = f"{author} → {reply_to}" if reply_to else str(author)
+        if is_bot:
+            previous_mode = str(item.get("mood_key") or "").strip()
+            prefix += f" [режим: {previous_mode}]" if previous_mode else " [старый ответ; режим не записан]"
         line = f"{prefix}: {text[:1200]}"
         cost = len(line) + 1
         if lines and used + cost > max_chars:
@@ -332,6 +335,40 @@ async def groq_chat(
     return None
 
 
+_PERSONA_IDENTITY_LABELS = {
+    "optimist": ("Оптимист", "живой, находчивый и поддерживающий тон без сахарной мотивации"),
+    "pessimist": ("Пессимист", "скепсис, сухая ирония и внимание к рискам без токсичности"),
+    "humor": ("Юмор", "остроумие и точечные шутки по контексту, не стендап на каждую реплику"),
+    "mafioso": ("Ведущий Мафии", "спокойная игровая манера и атмосфера партии, когда речь об игре"),
+    "investor_genius": ("Genius", "аналитический режим для финансовых схем, крипты и оценки рисков"),
+    "optimist_noir": ("Optimist Noir", "сдержанная тёмная эстетика, эмоциональная точность и тонкая самоирония"),
+}
+
+_PERSONA_IDENTITY_QUESTIONS = {
+    "ты кто", "ты кто сейчас", "кто ты", "кто ты сейчас", "ты сейчас кто",
+    "ты сегодня какой", "ты сегодня какой характер", "ты сейчас какой",
+    "ты сейчас какой характер", "ты какой характер", "какой характер",
+    "какой у тебя характер", "какой у тебя сейчас характер", "какой сейчас характер",
+    "какой режим", "какой режим сейчас", "какой сейчас режим",
+    "ты в каком режиме", "ты сейчас в каком режиме", "в каком режиме ты",
+    "теперь какая", "а теперь какая", "теперь какой", "а теперь какой",
+    "теперь кто", "а теперь кто",
+}
+
+
+def _current_persona_identity_reply(mood_key: str, user_text: str) -> str | None:
+    """Answer short identity/mode questions from chat state, never from model guesswork."""
+    normalized = re.sub(r"[\s!?.,;:…]+", " ", (user_text or "").casefold()).strip()
+    normalized = re.sub(r"^(?:а|ну)\s+", "", normalized)
+    normalized = re.sub(r"^(?:оптимист|optimist)[,: ]+", "", normalized)
+    if normalized not in _PERSONA_IDENTITY_QUESTIONS:
+        return None
+    label, description = _PERSONA_IDENTITY_LABELS.get(
+        mood_key, _PERSONA_IDENTITY_LABELS["optimist"]
+    )
+    return f"Я Optimist, сейчас в режиме «{label}»: {description}."
+
+
 async def legacy_get_llm_response(
     app,
     hotfixes,
@@ -347,6 +384,9 @@ async def legacy_get_llm_response(
     cid = str(chat_id)
     settings = app.chat_settings[cid]
     mood_key = settings.get("mood", "optimist")
+    identity_reply = _current_persona_identity_reply(mood_key, user_text)
+    if identity_reply:
+        return identity_reply
 
     # The old investor mode already contains a purpose-built reasoning flow.
     if (
@@ -459,6 +499,7 @@ async def _record_assistant_turn(
         "reply_to_user": user_name[:80],
         "reply_to_user_id": None,
         "thread_id": thread_id,
+        "mood_key": str(app.chat_settings[cid].get("mood", "optimist")),
         "is_bot": True,
         "ts": time.time(),
     })
