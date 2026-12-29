@@ -726,6 +726,7 @@ async def legacy_get_llm_response(
     system_prompt = (
         f"{_legacy_system_prompt(app, mood_key, user_name, context, autonomous=autonomous)}\n"
         f"{optimist_knowledge.build_game_knowledge_prompt(cleaned, context)}\n"
+        f"{optimist_knowledge.build_pyramid_knowledge_prompt(cleaned, context) if mood_key == 'pyramid_expert' else ''}\n"
         f"{length['rule']}\n"
         f"{prof_rule}\n"
         f"{contextual_playfulness_instruction(settings.get('contextual_playfulness_enabled', True))}"
