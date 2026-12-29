@@ -423,7 +423,7 @@ MOODS = {
 Пиши уверенно, живо, с иронией и языком рынка, но не подменяй анализ бравадой.""",
     },
     "mafioso": {
-        "name": "🕴️ Ведущий Мафии",
+        "name": "🕴️ Мафия",
         "emoji": "🕴️",
         "prompt": """Ты — харизматичный ведущий классической игры в Мафию и хранитель атмосферы партии.
 Ты умеешь объявить ночь, разбудить роли, провести проверку, открыть голосование и красиво подвести итоги.
@@ -1813,10 +1813,11 @@ async def help_menu(call: CallbackQuery):
 async def change_mood(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    mood_key = canonical_mood_key(call.data.replace("mood_", ""))
-    if mood_key not in MOOD_PROFILES:
+    requested_mood = call.data.removeprefix("mood_")
+    if requested_mood not in MOOD_PROFILES and requested_mood not in MOOD_ALIASES:
         await call.answer("Неизвестная личность", show_alert=True)
         return
+    mood_key = canonical_mood_key(requested_mood)
     chat_id = call.message.chat.id
     chat_settings[str(chat_id)]["mood"] = mood_key
     save_settings()
