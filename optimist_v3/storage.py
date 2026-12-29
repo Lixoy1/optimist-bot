@@ -243,7 +243,8 @@ class StateRepository:
         if len(term) < 2:
             return []
         safe_limit = max(1, min(int(limit), 50))
-        pattern = f"%{term}%"
+        escaped_term = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped_term}%"
         with self._lock:
             rows = self.connection.execute(
                 """
