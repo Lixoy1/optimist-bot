@@ -237,3 +237,25 @@ def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
         app, gm.LEGACY_DIALOGUE_MODEL, "system", "hello", 100, 0.7
     ))
     assert answer is None
+
+def test_optimist_noir_is_distinct_and_not_a_poem_generator():
+    prompt = build_system_prompt(
+        mood_key="optimist_noir",
+        user_name="Алекс",
+        context="Лена: сегодня опять дождь.",
+    )
+    assert "Optimist Noir" in prompt
+    assert "тёмная лиричность" in prompt
+    assert "не превращай обычный разговор в стихотворение" in prompt
+    assert "Лена: сегодня опять дождь." in prompt
+
+
+def test_investor_genius_personality_keeps_financial_risk_analysis():
+    prompt = build_system_prompt(
+        mood_key="investor_genius",
+        user_name="Алекс",
+        context="Обсуждаем проект с ежедневными выплатами.",
+    )
+    assert "специалист по финансовым схемам и пирамидам" in prompt
+    assert "денежный поток" in prompt
+    assert "Не рекламируй схему" in prompt
