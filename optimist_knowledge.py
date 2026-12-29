@@ -148,7 +148,7 @@ def build_game_knowledge_prompt(text: str, context: str = "") -> str:
             detail = _markdown_sections("GAME_AWARENESS.md", r"^## (?:2\.|3\.)")
         sections.append(GAME_NOTES[game])
         if detail:
-            sections.append("Дополнительная локальная справка по онлайн-вариантам:\\n" + detail[:7600])
+            sections.append("Дополнительная локальная справка по онлайн-вариантам:\n" + detail[:7600])
 
     sections.append(
         "Ты только собеседник и объясняешь общие правила. Не запускай игру, не раздавай роли/карты/фишки, "
