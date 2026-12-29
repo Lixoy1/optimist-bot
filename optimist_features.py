@@ -30,6 +30,7 @@ feature_router = Router(name="optimist_extra_features")
 AWARDS_TZ = os.getenv("AWARDS_TZ", app.MORNING_TZ)
 AWARDS_WEEKDAY = int(os.getenv("AWARDS_WEEKDAY", "6"))  # Monday=0, Sunday=6
 AWARDS_HOUR = int(os.getenv("AWARDS_HOUR", "20"))
+AWARDS_CATCHUP_HOURS = max(1, min(168, int(os.getenv("AWARDS_CATCHUP_HOURS", "36"))))
 ALERT_CHECK_SECONDS = max(60, int(os.getenv("ALERT_CHECK_SECONDS", "300")))
 MAX_ALERTS_PER_USER = max(1, int(os.getenv("MAX_ALERTS_PER_USER", "8")))
 
@@ -408,7 +409,7 @@ def weekly_awards_due_date(
     *,
     weekday: int = AWARDS_WEEKDAY,
     hour: int = AWARDS_HOUR,
-    catchup_hours: int = 36,
+    catchup_hours: int = AWARDS_CATCHUP_HOURS,
 ) -> Optional[str]:
     """Return the most recent scheduled date while it is still within catch-up."""
     target_weekday = max(0, min(6, int(weekday)))
