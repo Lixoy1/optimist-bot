@@ -287,15 +287,26 @@ async def legacy_get_llm_response(
     ):
         return await _BASE_GET_LLM(user_text, chat_id, user_name)
 
-    length = app.RESPONSE_LENGTHS.get(
-        settings.get("response_length", "medium"),
-        app.RESPONSE_LENGTHS["medium"],
-    )
+    get_response_profile = getattr(app, "get_response_profile", None)
+    if callable(get_response_profile):
+        length = get_response_profile(user_text, settings)
+    else:
+        length = app.RESPONSE_LENGTHS.get(
+            settings.get("response_length", "medium"),
+            app.RESPONSE_LENGTHS["medium"],
+        )
+
     allow_prof = settings.get("allow_profanity", False)
     prof_rule = (
         "Мат можно использовать умеренно, если он уместен."
         if allow_prof
         else "Мат, грубость и оскорбления запрещены."
+    )
+    build_turn_rules = getattr(app, "build_persona_turn_rules", None)
+    style_rules = (
+        build_turn_rules(settings, is_group=(chat_id < 0))
+        if callable(build_turn_rules)
+        else prof_rule
     )
 
     context = build_group_context(_rolling_history(app, chat_id, thread_id=thread_id))
@@ -303,7 +314,7 @@ async def legacy_get_llm_response(
     system_prompt = (
         f"{_legacy_system_prompt(app, mood_key, user_name, context)}\n"
         f"{length['rule']}\n"
-        f"{prof_rule}"
+        f"{style_rules}"
     )
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
 
@@ -317,7 +328,9 @@ async def legacy_get_llm_response(
             cleaned,
             length["max_tokens"],
             temperature,
-            reasoning=False,
+            # The /genius persona requires analytical reasoning on both
+            # DeepSeek primary and the GPT-OSS fallback.
+            reasoning=(mood_key == "investor_genius"),
         )
         if answer:
             return answer

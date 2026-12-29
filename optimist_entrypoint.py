@@ -29,6 +29,7 @@ import optimist_features as features
 import optimist_hotfixes as hotfixes
 import optimist_ai_runtime as ai_runtime
 import optimist_group_memory as group_memory
+import optimist_persona as persona_settings
 from optimist_v3.runtime import install_v3
 from optimist_v3.storage import install_state_storage, run_backup_loop
 
@@ -55,8 +56,54 @@ app.SETTINGS_FILE = os.path.join(DATA_DIR, DATA_FILE_NAME)
 ai_runtime.install(app)
 hotfixes.install(app)
 group_memory.install(app, hotfixes)
+persona_settings.install(app, app.router)
 
 extension_router = Router(name="optimist_production_extensions")
+
+
+async def _switch_chat_personality(message: types.Message, mood_key: str) -> None:
+    """Switch only this chat's persona; group-wide changes require an admin."""
+    if mood_key not in app.MOODS:
+        await message.reply("Этот режим пока недоступен.")
+        return
+    if not message.from_user:
+        await message.reply("Не удалось определить пользователя.")
+        return
+    if message.chat.type != "private":
+        if not await app.is_admin(message.chat.id, message.from_user.id):
+            await message.reply("Менять личность бота в группе может только администратор.")
+            return
+
+    settings = app.chat_settings[str(message.chat.id)]
+    settings["mood"] = mood_key
+    await asyncio.to_thread(app.save_settings)
+    mood = app.MOODS[mood_key]
+    await message.reply(f"🎭 Режим этого чата изменён: <b>{html.escape(mood['name'])}</b>")
+
+
+@extension_router.message(Command("genius"))
+async def cmd_genius(message: types.Message):
+    await _switch_chat_personality(message, "investor_genius")
+
+
+@extension_router.message(Command("noir"))
+async def cmd_noir(message: types.Message):
+    await _switch_chat_personality(message, "optimist_noir")
+
+
+@extension_router.message(Command("optimist"))
+async def cmd_optimist(message: types.Message):
+    await _switch_chat_personality(message, "optimist")
+
+
+@extension_router.message(Command("pessimist"))
+async def cmd_pessimist(message: types.Message):
+    await _switch_chat_personality(message, "pessimist")
+
+
+@extension_router.message(Command("mafioso", "mafia"))
+async def cmd_mafioso(message: types.Message):
+    await _switch_chat_personality(message, "mafioso")
 
 
 def _human_uptime(seconds: float) -> str:
@@ -299,6 +346,11 @@ async def production_startup():
         BotCommand(command="status", description="Состояние, AI и память бота"),
         BotCommand(command="diagnose", description="Проверить AI API и Groq inference"),
         BotCommand(command="missed", description="Что пропустил за N часов"),
+        BotCommand(command="genius", description="Включить анализ схем и пирамид"),
+        BotCommand(command="noir", description="Включить личность Optimist Noir"),
+        BotCommand(command="optimist", description="Включить Оптимиста"),
+        BotCommand(command="pessimist", description="Включить Пессимиста"),
+        BotCommand(command="mafioso", description="Включить ведущего Мафии"),
         *features.FEATURE_COMMANDS,
     ]
     for command in local_commands:
@@ -345,7 +397,12 @@ async def main():
             app.logger.warning("SQLite unavailable; Optimist is using legacy JSON storage only")
 
         threading.Thread(target=app.start_http_server, daemon=True).start()
-        await app.dp.start_polling(app.bot, drop_pending_updates=True)
+        # Preserve messages received while the service was restarting. Dropping
+        # the update queue requires an explicit operator opt-in.
+        drop_pending_updates = os.getenv("OPTIMIST_DROP_PENDING_UPDATES", "0").strip().lower() in {
+            "1", "true", "yes", "on"
+        }
+        await app.dp.start_polling(app.bot, drop_pending_updates=drop_pending_updates)
     finally:
         if backup_task is not None:
             backup_task.cancel()

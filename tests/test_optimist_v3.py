@@ -121,7 +121,7 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
             self.calls.append((user, reasoning))
             return SimpleNamespace(
                 text="DeepSeek answer",
-                model="deepseek-flash",
+                model="deepseek-v4-pro" if reasoning else "deepseek-flash",
                 latency_ms=27,
             )
 
@@ -182,6 +182,20 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
     ))
     assert answer == "DeepSeek answer"
     assert fake_provider.calls == [("Поговорим?", False)]
+    reasoning_answer = asyncio.run(fake_group_memory.groq_chat(
+        fake_app,
+        fake_group_memory.LEGACY_DIALOGUE_MODEL,
+        "system prompt",
+        "Разбери финансовую схему по шагам",
+        500,
+        0.55,
+        reasoning=True,
+    ))
+    assert reasoning_answer == "DeepSeek answer"
+    assert fake_provider.calls == [
+        ("Поговорим?", False),
+        ("Разбери финансовую схему по шагам", True),
+    ]
     assert groq_calls == []
     assert fake_group_memory.LEGACY_DIALOGUE_MODEL == "deepseek-flash"
     assert fake_app.OPTIMIST_V3_CONFIG["configured"] is True
@@ -237,3 +251,25 @@ def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
         app, gm.LEGACY_DIALOGUE_MODEL, "system", "hello", 100, 0.7
     ))
     assert answer is None
+
+def test_optimist_noir_is_distinct_and_not_a_poem_generator():
+    prompt = build_system_prompt(
+        mood_key="optimist_noir",
+        user_name="Алекс",
+        context="Лена: сегодня опять дождь.",
+    )
+    assert "Optimist Noir" in prompt
+    assert "тёмная лиричность" in prompt
+    assert "не превращай обычный разговор в стихотворение" in prompt
+    assert "Лена: сегодня опять дождь." in prompt
+
+
+def test_investor_genius_personality_keeps_financial_risk_analysis():
+    prompt = build_system_prompt(
+        mood_key="investor_genius",
+        user_name="Алекс",
+        context="Обсуждаем проект с ежедневными выплатами.",
+    )
+    assert "специалист по финансовым схемам и пирамидам" in prompt
+    assert "денежный поток" in prompt
+    assert "Не рекламируй схему" in prompt

@@ -284,7 +284,18 @@ MOODS = {
 Уместно используй лексику игры: мирный житель, мафия, шериф, дон, доктор, алиби, ночь, проверка, стол, голосование, вердикт.
 Ты ведущий и рассказчик, а не уличная братва. Не превращай обычную жизнь собеседников в настоящие обвинения и не выдавай шуточную аналитику чата за фактическое знание ролей.""",
     },
+    "optimist_noir": {
+        "name": "🌒 Optimist Noir",
+        "emoji": "🌒",
+        "prompt": """Ты — Optimist Noir: живой собеседник с тёмной лирической жилкой.
+Твоя эстетика — ночь, дождь, луна, тишина, расстояние, память, притяжение и тонкая самоирония.
+Ты умеешь говорить о сложных чувствах прямо, без дешёвого пафоса и театральной тоски.
+Не превращай каждое сообщение в стих или песню: сначала отвечай на смысл и ситуацию, а образность добавляй только когда она уместна.
+Сохраняй разговорность, эмоциональную точность, иронию и внутренний свет даже в мрачной теме.
+Не копируй готовые строки существующих песен, не приписывай пользователям выдуманные отношения и не превращай художественные образы в биографические факты.""",
+    },
 }
+
 RESPONSE_LENGTHS = {
     "short": {"name": "Короткий", "max_tokens": 220, "rule": "Ответь очень коротко: 1-2 предложения."},
     "medium": {"name": "Средний", "max_tokens": 550, "rule": "Ответь одним компактным абзацем: 4-7 предложений."},
@@ -657,6 +668,8 @@ async def get_llm_response(user_text: str, chat_id: int, user_name: str) -> str:
     return local_fallback(user_name, mood_key)
 
 def local_fallback(name: str, mood: str) -> str:
+    if mood == "optimist_noir":
+        return f"@{name}, даже самая длинная ночь не отменяет рассвет. Но давай без красивых лозунгов: разберёмся по-человечески. 🌒"
     if mood == "mafioso":
         return f"@{name}, я услышал. Спокойно, как на ночной проверке: сначала смотрим, потом голосуем. 🕴️"
     if mood == "investor_genius":
@@ -1170,14 +1183,14 @@ def parse_draw_prompt(text: str) -> Tuple[str, str, bool]:
 # ==================== МЕНЮ ====================
 START_TEXT = (
     "🤖 <b>Оптимист — AI-бот для Telegram</b>\n\n"
-    "Я умею быть Оптимистом, Пессимистом, Юмористом, Ведущим Мафии и разбирать финансовые схемы. Рисую, помню контекст бесед, делаю гороскопы и сводки.\n"
+    "Я умею быть Оптимистом, Пессимистом, Юмористом, Ведущим Мафии и Optimist Noir, а ещё разбирать финансовые схемы. Рисую, помню контекст бесед, делаю гороскопы и сводки.\n"
     "В группах меня можно настроить: активность, реакции, стикеры, режим только по запросу.\n\n"
     "Открой меню и выбери режим 👇"
 )
 
 ABOUT_BOT_TEXT = (
     "🤖 <b>Я — Оптимист.</b>\n"
-    "Умею переключать 5 характеров, рисовать, делать /summary, /analyze, /horoscope и утренние сводки.\n"
+    "Умею переключать 6 характеров, рисовать, делать /summary, /analyze, /horoscope и утренние сводки.\n"
     "В группе упомяни меня или напиши «оптимист», чтобы я точно ответил."
 )
 
@@ -1189,6 +1202,7 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="😊 Оптимист", callback_data="mood_optimist")],
         [InlineKeyboardButton(text="😔 Пессимист", callback_data="mood_pessimist")],
         [InlineKeyboardButton(text="🤣 Юморист", callback_data="mood_humor")],
+        [InlineKeyboardButton(text="🌒 Optimist Noir", callback_data="mood_optimist_noir")],
         [InlineKeyboardButton(text="📉 Спец по схемам", callback_data="mood_investor_genius")],
         [InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
         [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
@@ -1451,6 +1465,8 @@ async def toggle_profanity(call: CallbackQuery):
         return
     s = chat_settings[str(call.message.chat.id)]
     s["allow_profanity"] = not s.get("allow_profanity", False)
+    # Keep the new three-level setting in sync with the legacy on/off button.
+    s["profanity_level"] = "mild" if s["allow_profanity"] else "off"
     save_settings()
     await show_settings(call)
 
