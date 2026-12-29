@@ -321,6 +321,50 @@ def _creator_memory_help() -> str:
     )
 
 
+@extension_router.message(Command("topic"))
+async def cmd_create_private_topic(message: types.Message):
+    if message.chat.type != "private":
+        await message.reply("Личные темы можно создавать только в диалоге с ботом.")
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    topic_name = parts[1].strip() if len(parts) > 1 else ""
+    if not topic_name:
+        await message.reply("Укажи название темы: /topic Творчество")
+        return
+    if len(topic_name) > 128:
+        await message.reply("Название темы слишком длинное. Максимум 128 символов.")
+        return
+    if os.getenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "1").strip().lower() in {"0", "false", "no", "off"}:
+        await message.reply("Личные темы отключены настройкой сервера.")
+        return
+    try:
+        topic = await app.bot.create_forum_topic(
+            chat_id=message.chat.id,
+            name=topic_name,
+            icon_color=0x6FB9F0,
+        )
+        thread_id = int(topic.message_thread_id)
+        username = getattr(app, "BOT_USERNAME", None)
+        if not username:
+            bot_info = await app.bot.get_me()
+            username = getattr(bot_info, "username", None)
+        if username:
+            link = f"https://t.me/{username}/{thread_id}"
+            await message.reply(
+                f"🧵 Создала тему <b>{html.escape(topic_name)}</b>.\n"
+                f"<a href=\"{html.escape(link, quote=True)}\">Открыть тему</a>"
+            )
+        else:
+            await message.reply(
+                f"🧵 Создала тему <b>{html.escape(topic_name)}</b> · ID <code>{thread_id}</code>."
+            )
+    except Exception as exc:
+        app.logger.warning("Private topic creation failed (%s)", type(exc).__name__)
+        await message.reply(
+            "Не получилось создать тему. Проверь, включены ли темы в настройках бота и поддерживает ли их текущий Bot API."
+        )
+
+
 @extension_router.message(Command("memory"))
 async def cmd_creator_memory(message: types.Message):
     owner_id = _creator_owner_access(message)
@@ -748,6 +792,16 @@ async def cmd_missed(message: types.Message):
 async def production_startup():
     # The v3 readiness gate accepts a real DeepSeek or Groq completion.
     await app.on_startup()
+    if os.getenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}:
+        try:
+            await app.bot.set_my_settings(
+                has_topics_enabled=True,
+                allows_users_to_create_topics=True,
+                has_topic_sidebar=True,
+            )
+            app.logger.info("✅ Telegram private-chat topics enabled")
+        except Exception as exc:
+            app.logger.warning("Telegram private-chat topics unavailable (%s)", type(exc).__name__)
     current = await app.bot.get_my_commands()
     existing = {cmd.command for cmd in current}
     additions = []
@@ -765,6 +819,7 @@ async def production_startup():
         BotCommand(command="chatty", description="Повысить свою активность в группе"),
         BotCommand(command="ambient", description="Проверить или сбросить свой режим активности"),
         BotCommand(command="memory", description="Творческая библиотека владельца"),
+        BotCommand(command="topic", description="Создать отдельную тему диалога"),
         *features.FEATURE_COMMANDS,
     ]
     for command in local_commands:
