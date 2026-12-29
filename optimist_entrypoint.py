@@ -431,8 +431,6 @@ async def main():
     app.dp.include_router(group_admin.group_admin_router)
     app.dp.include_router(app.router)
 
-    backup_task = None
-    flush_task = None
     health_server = None
     health_thread = None
     health_thread_started = False
@@ -453,7 +451,7 @@ async def main():
 
         # Take a consistent first backup after loading/migrating legacy state,
         # then keep one daily snapshot without blocking Telegram updates.
-        flush_task = asyncio.create_task(
+        app.create_background_task(
             state_flush_loop(),
             name="optimist_state_flush_loop",
         )
@@ -465,7 +463,7 @@ async def main():
                 app.logger.info("💾 Initial Optimist backup: %s", backup.name)
             except Exception as exc:
                 app.logger.error("Initial Optimist backup failed: %s", type(exc).__name__)
-            backup_task = asyncio.create_task(
+            app.create_background_task(
                 run_backup_loop(state_repository, backup_dir, app.logger),
                 name="optimist_v3_backup_loop",
             )
@@ -484,16 +482,13 @@ async def main():
                     health_thread.join(timeout=5)
             except Exception as exc:
                 app.logger.warning("Health server shutdown failed: %s", type(exc).__name__)
-        if flush_task is not None:
-            flush_task.cancel()
-            await asyncio.gather(flush_task, return_exceptions=True)
+        # Stop every scheduled and fire-and-forget task before touching
+        # persistent state or closing SQLite / HTTP sessions.
+        await app.cancel_background_tasks()
         try:
             app.save_settings()
         except Exception as exc:
             app.logger.error("Final Optimist state flush failed: %s", type(exc).__name__)
-        if backup_task is not None:
-            backup_task.cancel()
-            await asyncio.gather(backup_task, return_exceptions=True)
         if state_repository is not None:
             state_repository.close()
         if optimist_v3_runtime is not None:
