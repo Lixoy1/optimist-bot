@@ -337,6 +337,132 @@ def test_social_graph_uses_real_reply_edges(monkeypatch):
     assert "reply" in text
 
 
+def test_automatic_sticker_rotation_avoids_recent_repeats(monkeypatch):
+    chat_id = -99100000000061
+    thread_id = 17
+    stickers = [
+        {"file_id": f"sticker-{index}", "emoji": "😂", "set_name": "test"}
+        for index in range(8)
+    ]
+    monkeypatch.setitem(app.chat_stickers, str(chat_id), stickers)
+    monkeypatch.setitem(app.chat_settings, str(chat_id), {"sticker_usage": {}})
+    monkeypatch.setattr(app, "save_settings", lambda: None)
+
+    now = [50_000.0]
+    sent = []
+
+    async def fake_send_sticker(*, chat_id, sticker, reply_to_message_id):
+        sent.append(sticker)
+
+    monkeypatch.setattr(app.time, "time", lambda: now[0])
+    monkeypatch.setattr(app.bot, "send_sticker", fake_send_sticker)
+
+    for index in range(6):
+        for _ in range(app.STICKER_MIN_MESSAGES_BETWEEN):
+            app.record_sticker_message(chat_id, thread_id)
+        message = SimpleNamespace(
+            chat=SimpleNamespace(id=chat_id),
+            message_id=index + 1,
+            message_thread_id=thread_id,
+            text="😂",
+        )
+        assert asyncio.run(app.send_context_sticker(message, "positive")) is True
+        now[0] += app.STICKER_MIN_GAP_SECONDS + 1
+
+    assert len(sent) == 6
+    assert len(set(sent)) == 6
+
+
+def test_automatic_sticker_waits_for_message_gap_and_hourly_limit(monkeypatch):
+    chat_id = -99100000000062
+    thread_id = 18
+    stickers = [
+        {"file_id": f"hourly-{index}", "emoji": "😂", "set_name": "test"}
+        for index in range(8)
+    ]
+    monkeypatch.setitem(app.chat_stickers, str(chat_id), stickers)
+    monkeypatch.setitem(app.chat_settings, str(chat_id), {"sticker_usage": {}})
+    monkeypatch.setattr(app, "save_settings", lambda: None)
+
+    now = [80_000.0]
+    sent = []
+
+    async def fake_send_sticker(*, chat_id, sticker, reply_to_message_id):
+        sent.append(sticker)
+
+    monkeypatch.setattr(app.time, "time", lambda: now[0])
+    monkeypatch.setattr(app.bot, "send_sticker", fake_send_sticker)
+
+    message = SimpleNamespace(
+        chat=SimpleNamespace(id=chat_id),
+        message_id=1,
+        message_thread_id=thread_id,
+        text="😂",
+    )
+    for _ in range(app.STICKER_MIN_MESSAGES_BETWEEN):
+        app.record_sticker_message(chat_id, thread_id)
+    assert asyncio.run(app.send_context_sticker(message, "positive")) is True
+
+    # Time alone is not enough: too few new messages must suppress a repeat.
+    now[0] += app.STICKER_MIN_GAP_SECONDS + 1
+    assert asyncio.run(app.send_context_sticker(message, "positive")) is False
+
+    # Three deliveries in the rolling hour are enough; the fourth is suppressed.
+    for index in range(2, 4):
+        for _ in range(app.STICKER_MIN_MESSAGES_BETWEEN):
+            app.record_sticker_message(chat_id, thread_id)
+        message.message_id = index
+        assert asyncio.run(app.send_context_sticker(message, "positive")) is True
+        now[0] += app.STICKER_MIN_GAP_SECONDS + 1
+
+    for _ in range(app.STICKER_MIN_MESSAGES_BETWEEN):
+        app.record_sticker_message(chat_id, thread_id)
+    message.message_id = 4
+    assert asyncio.run(app.send_context_sticker(message, "positive")) is False
+    assert len(sent) == 3
+
+
+def test_single_sticker_is_not_reused_before_long_repeat_window(monkeypatch):
+    chat_id = -99100000000063
+    thread_id = 19
+    stickers = [{"file_id": "only-sticker", "emoji": "😂", "set_name": "test"}]
+    monkeypatch.setitem(app.chat_stickers, str(chat_id), stickers)
+    monkeypatch.setitem(app.chat_settings, str(chat_id), {"sticker_usage": {}})
+    monkeypatch.setattr(app, "save_settings", lambda: None)
+
+    now = [100_000.0]
+    sent = []
+
+    async def fake_send_sticker(*, chat_id, sticker, reply_to_message_id):
+        sent.append(sticker)
+
+    monkeypatch.setattr(app.time, "time", lambda: now[0])
+    monkeypatch.setattr(app.bot, "send_sticker", fake_send_sticker)
+
+    message = SimpleNamespace(
+        chat=SimpleNamespace(id=chat_id),
+        message_id=1,
+        message_thread_id=thread_id,
+        text="😂",
+    )
+    for _ in range(app.STICKER_MIN_MESSAGES_BETWEEN):
+        app.record_sticker_message(chat_id, thread_id)
+    assert asyncio.run(app.send_context_sticker(message, "positive")) is True
+
+    now[0] += app.STICKER_REPEAT_AFTER_SECONDS - 1
+    for _ in range(app.STICKER_MIN_MESSAGES_BETWEEN):
+        app.record_sticker_message(chat_id, thread_id)
+    message.message_id = 2
+    assert asyncio.run(app.send_context_sticker(message, "positive")) is False
+
+    now[0] += 2
+    for _ in range(app.STICKER_MIN_MESSAGES_BETWEEN):
+        app.record_sticker_message(chat_id, thread_id)
+    message.message_id = 3
+    assert asyncio.run(app.send_context_sticker(message, "positive")) is True
+    assert sent == ["only-sticker", "only-sticker"]
+
+
 def test_pollinations_uses_free_classic_sana_endpoint_without_key():
     url = hotfixes._pollinations_url("cat in space")
     assert url.startswith("https://image.pollinations.ai/prompt/")
