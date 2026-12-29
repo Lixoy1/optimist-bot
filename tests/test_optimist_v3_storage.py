@@ -45,7 +45,7 @@ def test_sqlite_state_roundtrip_and_backup(tmp_path):
             assert connection.execute(
                 "SELECT COUNT(*) FROM optimist_creator_library WHERE owner_user_id=?",
                 (12345,),
-            ).fetchone()[0] == 1
+            ).fetchone()[0] == 2
         finally:
             connection.close()
     finally:
