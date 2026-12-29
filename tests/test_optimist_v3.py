@@ -71,6 +71,86 @@ def test_deepseek_config_rejects_non_http_base_url():
         })
 
 
+def test_deepseek_stream_emits_only_answer_deltas_and_honours_stop(monkeypatch):
+    import json
+    from optimist_v3 import deepseek as deepseek_module
+
+    class FakeContent:
+        def __init__(self, lines):
+            self.lines = lines
+
+        def __aiter__(self):
+            async def iterator():
+                for line in self.lines:
+                    yield line.encode("utf-8")
+            return iterator()
+
+    class FakeResponse:
+        status = 200
+
+        def __init__(self, lines):
+            self.content = FakeContent(lines)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    class FakeSession:
+        def __init__(self, lines, **kwargs):
+            self.lines = lines
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def post(self, *args, **kwargs):
+            return FakeResponse(self.lines)
+
+    payloads = [
+        {"choices": [{"delta": {"content": "Привет"}}]},
+        {"choices": [{"delta": {"reasoning_content": "этот внутренний текст не показывать"}}]},
+        {"choices": [{"delta": {"content": "!"}}]},
+        {"choices": [{"delta": {}, "finish_reason": "stop"}]},
+    ]
+    lines = [f"data: {json.dumps(item, ensure_ascii=False)}\n" for item in payloads] + ["data: [DONE]\n"]
+    monkeypatch.setattr(
+        deepseek_module.aiohttp,
+        "ClientSession",
+        lambda **kwargs: FakeSession(lines, **kwargs),
+    )
+    config = DeepSeekConfig.from_env({"OPTIMIST_DEEPSEEK_API_KEY": "test-key"})
+    provider = DeepSeekProvider(config)
+    deltas = []
+
+    async def on_delta(piece):
+        deltas.append(piece)
+
+    result = asyncio.run(provider.complete_stream(
+        "system", "hello", on_delta=on_delta
+    ))
+    assert result.text == "Привет!"
+    assert deltas == ["Привет", "!"]
+    assert result.cancelled is False
+
+    stopped = asyncio.Event()
+    stopped_deltas = []
+
+    async def stop_after_first_delta(piece):
+        stopped_deltas.append(piece)
+        stopped.set()
+
+    result = asyncio.run(provider.complete_stream(
+        "system", "hello", on_delta=stop_after_first_delta, stop_event=stopped
+    ))
+    assert result.text == "Привет"
+    assert result.cancelled is True
+    assert stopped_deltas == ["Привет"]
+
+
 def test_deepseek_response_text_parser_handles_string_and_rich_content():
     assert DeepSeekProvider._extract_text({
         "choices": [{"message": {"content": "  hello  "}}]
