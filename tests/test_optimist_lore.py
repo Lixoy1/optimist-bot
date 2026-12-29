@@ -62,14 +62,38 @@ def test_polina_lore_avoids_repeating_recent_reply_variants():
     assert second != first
 
 
-def test_isolated_keywords_do_not_fire_the_lore_routinely():
-    assert lore.cue_strength("Сегодня яркая луна")[0] == 0
-    assert lore.cue_strength("Banshee появилась")[0] == 0
-    assert lore.cue_strength("Poison в обсуждении")[0] == 0
-    assert lore.maybe_reply(
-        _settings(), -10004, None, "Полина",
-        direct=False, now=4000, roll=lambda: 0.9,
-    ) is None
+def test_each_named_motif_is_a_rare_standalone_cue():
+    for index, phrase in enumerate(
+        ["Полина", "зелёные глаза", "Poison", "Banshee", "луна"],
+        start=1,
+    ):
+        probability, family = lore.cue_strength(phrase)
+        assert probability > 0
+        assert family
+
+
+def test_unrelated_words_do_not_trigger_the_personal_lore():
+    assert lore.cue_strength("Сегодня хорошая погода")[0] == 0
+    assert lore.cue_strength("Поговорим о музыке")[0] == 0
+
+
+def test_lore_is_shared_and_not_bound_to_a_creator_user_id():
+    import inspect
+
+    signature = inspect.signature(lore.maybe_reply)
+    assert "user_id" not in signature.parameters
+    settings = _settings()
+    first = lore.maybe_reply(
+        settings, -10004, 1, "Полина",
+        direct=True, now=4000, roll=lambda: 0.0,
+    )
+    second = lore.maybe_reply(
+        settings, -10004, 1, "зелёные глаза",
+        direct=True, now=4000 + lore.COOLDOWN_SECONDS + 1,
+        roll=lambda: 0.0,
+    )
+    assert first
+    assert second
 
 
 def test_game_context_blocks_poison_and_banshee_as_role_names():
