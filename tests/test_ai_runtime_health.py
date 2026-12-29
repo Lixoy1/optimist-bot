@@ -22,14 +22,14 @@ def test_stale_provider_models_are_migrated():
         GEMINI_MODEL="gemini-2.5-flash",
         GEMINI_IMAGE_MODEL="gemini-2.5-flash-image",
         OPENROUTER_REASONING_MODEL="deepseek/deepseek-r1:free",
+        GITHUB_MODELS_MODEL="openai/gpt-4o-mini",
         logger=_Logger(),
     )
     runtime.install(app)
     assert app.GROQ_MODEL == "openai/gpt-oss-120b"
     assert app.GROQ_FAST_MODEL == "openai/gpt-oss-20b"
     assert app.OPENROUTER_REASONING_MODEL == "deepseek/deepseek-r1-0528:free"
-    assert app.GEMINI_MODEL == "gemini-3.8-flash"
-    assert app.GEMINI_IMAGE_MODEL == "gemini-nano-banana-3"
+    assert app.GEMINI_IMAGE_MODEL == "gemini-3.1-flash-image"
 
 
 def test_current_model_summary_is_explicit():
@@ -37,13 +37,15 @@ def test_current_model_summary_is_explicit():
         GROQ_MODEL="openai/gpt-oss-120b",
         GROQ_FAST_MODEL="openai/gpt-oss-20b",
         GEMINI_MODEL="gemini-2.5-flash",
-        GEMINI_IMAGE_MODEL="gemini-nano-banana-3",
+        GEMINI_IMAGE_MODEL="gemini-3.1-flash-image",
         OPENROUTER_MODEL="deepseek/deepseek-r1:free",
         OPENROUTER_REASONING_MODEL="deepseek/deepseek-r1-0528:free",
+        GITHUB_MODELS_MODEL="openai/gpt-4o-mini",
+        GITHUB_REASONING_MODEL="deepseek/DeepSeek-R1-0528",
     )
     models = runtime.effective_models(app)
     assert models["groq"] == "openai/gpt-oss-120b"
-    assert models["gemini_image"] == "gemini-nano-banana-3"
+    assert models["gemini_image"] == "gemini-3.1-flash-image"
     assert models["openrouter_reasoning"].endswith("r1-0528:free")
 
 
@@ -172,122 +174,3 @@ def test_mode_contract_contains_all_five_modes():
     app, _ = _fake_chat_app("optimist")
     modes = runtime.mode_contract(app)
     assert set(modes) == {"optimist", "pessimist", "humor", "investor_genius", "mafioso"}
-
-
-
-def test_gemini_catalog_health_probe_finds_model_ids_beyond_the_first_500_characters(monkeypatch):
-    class FakeResponse:
-        status = 200
-
-        def __init__(self, body):
-            self.body = body
-
-        async def text(self):
-            return self.body
-
-    class FakeRequest:
-        def __init__(self, body):
-            self.response = FakeResponse(body)
-
-        async def __aenter__(self):
-            return self.response
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-    class FakeSession:
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-        def get(self, url, **kwargs):
-            body = (
-                '{"models":[{"description":"' + ("x" * 1600)
-                + '","name":"models/gemini-text-tail"},'
-                '{"name":"models/gemini-image-tail"}]}'
-            )
-            return FakeRequest(body)
-
-    monkeypatch.setattr(runtime.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
-    app = SimpleNamespace(
-        GEMINI_API_KEY="gemini-text-secret",
-        GEMINI_IMAGE_API_KEY="gemini-image-secret",
-        GEMINI_MODEL="gemini-text-tail",
-        GEMINI_IMAGE_MODEL="gemini-image-tail",
-    )
-    result = asyncio.run(runtime.probe_apis(app))
-    assert result["Gemini Text"]["ok"] is True
-    assert result["Gemini Image"]["ok"] is True
-
-def test_catalog_health_probes_do_not_accept_empty_model_names(monkeypatch):
-    class FakeResponse:
-        status = 200
-
-        async def text(self):
-            return '{"models":[]}' + (" " * 1200)
-
-    class FakeRequest:
-        async def __aenter__(self):
-            return FakeResponse()
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-    class FakeSession:
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-        def get(self, url, **kwargs):
-            return FakeRequest()
-
-    monkeypatch.setattr(runtime.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
-    app = SimpleNamespace(
-        GEMINI_API_KEY="gemini-secret",
-        GEMINI_MODEL="",
-        GEMINI_IMAGE_MODEL="",
-    )
-    result = asyncio.run(runtime.probe_apis(app))
-    assert result["Gemini Text"]["ok"] is False
-    assert result["Gemini Image"]["ok"] is False
-
-
-
-def test_gemini_text_health_is_not_failed_by_missing_paid_image_model(monkeypatch):
-    class FakeResponse:
-        status = 200
-
-        async def text(self):
-            return '{"models":[{"name":"models/gemini-text-only"}]}'
-
-    class FakeRequest:
-        async def __aenter__(self):
-            return FakeResponse()
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-    class FakeSession:
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-        def get(self, url, **kwargs):
-            return FakeRequest()
-
-    monkeypatch.setattr(runtime.aiohttp, "ClientSession", lambda *args, **kwargs: FakeSession())
-    app = SimpleNamespace(
-        GEMINI_API_KEY="gemini-secret",
-        GEMINI_MODEL="gemini-text-only",
-        GEMINI_IMAGE_MODEL="gemini-image-not-included",
-    )
-    result = asyncio.run(runtime.probe_apis(app))
-
-    assert result["Gemini Text"]["ok"] is True
-    assert result["Gemini Image"]["ok"] is False

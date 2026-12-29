@@ -2,7 +2,7 @@
 """Extra production features for Optimist Bot.
 
 Features are deliberately isolated from the original bot module:
-- /awards
+- /awards, /awards_on, /awards_off
 - /social
 - /alert, /alerts, /delalert
 - background weekly awards and crypto alert loops
@@ -30,14 +30,14 @@ feature_router = Router(name="optimist_extra_features")
 AWARDS_TZ = os.getenv("AWARDS_TZ", app.MORNING_TZ)
 AWARDS_WEEKDAY = int(os.getenv("AWARDS_WEEKDAY", "6"))  # Monday=0, Sunday=6
 AWARDS_HOUR = int(os.getenv("AWARDS_HOUR", "20"))
-DAILY_AWARDS_HOUR = max(0, min(23, int(os.getenv("DAILY_AWARDS_HOUR", "21"))))
+AWARDS_CATCHUP_HOURS = max(1, min(168, int(os.getenv("AWARDS_CATCHUP_HOURS", "36"))))
 ALERT_CHECK_SECONDS = max(60, int(os.getenv("ALERT_CHECK_SECONDS", "300")))
 MAX_ALERTS_PER_USER = max(1, int(os.getenv("MAX_ALERTS_PER_USER", "8")))
 
 FEATURE_COMMANDS = [
-    BotCommand(command="awards", description="Награды за период"),
-    BotCommand(command="topday", description="Рейтинг активности за день"),
-    BotCommand(command="topweek", description="Рейтинг активности за неделю"),
+    BotCommand(command="awards", description="Награды группы за неделю"),
+    BotCommand(command="awards_on", description="Включить еженедельные награды"),
+    BotCommand(command="awards_off", description="Выключить еженедельные награды"),
     BotCommand(command="social", description="Кто с кем чаще общается"),
     BotCommand(command="alert", description="Алерт BTC/USDT по цене"),
     BotCommand(command="alerts", description="Мои активные алерты"),
@@ -49,19 +49,8 @@ def _name(item: Dict[str, Any]) -> str:
     return (item.get("user") or item.get("username") or "Участник").strip()[:80]
 
 
-def _recent(
-    chat_id: int,
-    hours: int = 168,
-    *,
-    thread_id: Optional[int] = None,
-) -> List[Dict[str, Any]]:
-    return app.get_recent_messages(
-        chat_id,
-        hours=hours,
-        limit=app.SUMMARY_MAX_MESSAGES,
-        thread_id=thread_id,
-        exact_thread=thread_id is not None,
-    )
+def _recent(chat_id: int, hours: int = 168) -> List[Dict[str, Any]]:
+    return app.get_recent_messages(chat_id, hours=hours, limit=app.SUMMARY_MAX_MESSAGES)
 
 
 def _display_name(names: Dict[int, str], uid: Optional[int]) -> str:
@@ -70,22 +59,10 @@ def _display_name(names: Dict[int, str], uid: Optional[int]) -> str:
     return html.escape(names.get(int(uid), f"ID {uid}"))
 
 
-def build_awards(
-    chat_id: int,
-    hours: int = 168,
-    *,
-    thread_id: Optional[int] = None,
-    heading: str = "OPTIMIST WEEKLY AWARDS",
-    period_label: Optional[str] = None,
-) -> str:
-    messages = (
-        _recent(chat_id, hours)
-        if thread_id is None
-        else _recent(chat_id, hours, thread_id=thread_id)
-    )
-    period = period_label or f"последние {hours} ч."
+def build_awards(chat_id: int, hours: int = 168) -> str:
+    messages = _recent(chat_id, hours)
     if len(messages) < 5:
-        return f"🏆 За {period} пока мало сообщений для нормального рейтинга."
+        return f"🏆 За последние {hours} ч. пока мало сообщений для нормальных наград."
 
     msg_count: Counter[int] = Counter()
     replies_received: Counter[int] = Counter()
@@ -127,13 +104,13 @@ def build_awards(
 
     total = len(messages)
     lines = [
-        f"🏆 <b>{html.escape(heading)}</b>",
-        f"<i>Период: {html.escape(period)} · сообщений: {total}</i>",
+        "🏆 <b>OPTIMIST WEEKLY AWARDS</b>",
+        f"<i>Период: последние {hours} ч. · сообщений: {total}</i>",
         "",
         f"🗣 <b>Главный двигатель чата:</b> {_display_name(names, talker)} — {msg_count.get(talker, 0)} сообщений",
         f"🧲 <b>Магнит ответов:</b> {_display_name(names, magnet)} — {replies_received.get(magnet, 0)} ответов ему/ей",
         f"❓ <b>Главный интервьюер:</b> {_display_name(names, curious)} — {questions.get(curious, 0)} сообщений с вопросами",
-        f"✨ <b>Позитивные формулировки:</b> {_display_name(names, positive_uid)} — больше всего позитивных маркеров",
+        f"✨ <b>Позитивный заряд:</b> {_display_name(names, positive_uid)} — больше всего позитивных маркеров",
         f"🌙 <b>Ночной житель:</b> {_display_name(names, owl)} — {night.get(owl, 0)} сообщений с 00:00 до 04:59",
         "",
         "🎬 <i>Цифры сказал Оптимист. Обиды принимаются строго вместе с мемами.</i>",
@@ -144,40 +121,35 @@ def build_awards(
 @feature_router.message(Command("awards"))
 async def cmd_awards(message: types.Message):
     hours = app.parse_hours_arg(message.text or "", default=168)
-    heading = "OPTIMIST WEEKLY AWARDS" if hours == 168 else f"OPTIMIST AWARDS · {hours}H"
-    await message.reply(build_awards(
-        message.chat.id, hours, thread_id=message.message_thread_id,
-        heading=heading,
-    ))
+    await message.reply(build_awards(message.chat.id, hours))
 
 
-@feature_router.message(Command("topday"))
-async def cmd_topday(message: types.Message):
-    await message.reply(build_awards(
-        message.chat.id, 24, thread_id=message.message_thread_id,
-        heading="OPTIMIST DAILY RATING", period_label="последние 24 часа",
-    ))
-
-
-@feature_router.message(Command("topweek"))
-async def cmd_topweek(message: types.Message):
-    await message.reply(build_awards(
-        message.chat.id, 168, thread_id=message.message_thread_id,
-        heading="OPTIMIST WEEKLY RATING", period_label="последние 7 дней",
-    ))
-
-
-def build_social_graph(
-    chat_id: int,
-    hours: int = 168,
-    *,
-    thread_id: Optional[int] = None,
-) -> str:
-    messages = (
-        _recent(chat_id, hours)
-        if thread_id is None
-        else _recent(chat_id, hours, thread_id=thread_id)
+@feature_router.message(Command("awards_on"))
+async def cmd_awards_on(message: types.Message):
+    if not await app.is_admin(message.chat.id, message.from_user.id):
+        await message.reply("⚠️ Включать еженедельные награды может только администратор.")
+        return
+    s = app.chat_settings[str(message.chat.id)]
+    s["weekly_awards_enabled"] = True
+    s.setdefault("last_weekly_awards_date", "")
+    app.save_settings()
+    await message.reply(
+        f"🏆 Еженедельные награды включены: воскресенье около {AWARDS_HOUR:02d}:00 ({html.escape(AWARDS_TZ)})."
     )
+
+
+@feature_router.message(Command("awards_off"))
+async def cmd_awards_off(message: types.Message):
+    if not await app.is_admin(message.chat.id, message.from_user.id):
+        await message.reply("⚠️ Выключать еженедельные награды может только администратор.")
+        return
+    app.chat_settings[str(message.chat.id)]["weekly_awards_enabled"] = False
+    app.save_settings()
+    await message.reply("🏆 Автоматические еженедельные награды выключены.")
+
+
+def build_social_graph(chat_id: int, hours: int = 168) -> str:
+    messages = _recent(chat_id, hours)
     names: Dict[int, str] = {}
     directed: Counter[Tuple[int, int]] = Counter()
     undirected: Counter[Tuple[int, int]] = Counter()
@@ -236,9 +208,7 @@ def build_social_graph(
 @feature_router.message(Command("social", "connections"))
 async def cmd_social(message: types.Message):
     hours = app.parse_hours_arg(message.text or "", default=168)
-    await message.reply(build_social_graph(
-        message.chat.id, hours, thread_id=message.message_thread_id
-    ))
+    await message.reply(build_social_graph(message.chat.id, hours))
 
 
 def _parse_alert(text: str) -> Optional[Tuple[str, str, float, str]]:
@@ -433,33 +403,29 @@ async def crypto_alert_loop():
         await asyncio.sleep(ALERT_CHECK_SECONDS)
 
 
-async def daily_awards_loop():
-    tz = ZoneInfo(AWARDS_TZ)
-    while True:
-        try:
-            now = datetime.datetime.now(tz)
-            if now.hour == DAILY_AWARDS_HOUR:
-                today = now.date().isoformat()
-                for cid, settings in list(app.chat_settings.items()):
-                    if not settings.get("daily_awards_enabled", False):
-                        continue
-                    if settings.get("last_daily_awards_date") == today:
-                        continue
-                    try:
-                        report = build_awards(
-                            int(cid), 24,
-                            heading="OPTIMIST DAILY RATING",
-                            period_label="последние 24 часа",
-                        )
-                        if "пока мало сообщений" not in report:
-                            await app.bot.send_message(int(cid), report)
-                        settings["last_daily_awards_date"] = today
-                        app.save_settings()
-                    except Exception as exc:
-                        app.logger.warning("Daily awards send error chat=%s: %s", cid, exc)
-        except Exception as exc:
-            app.logger.error("Daily awards loop error: %s", exc)
-        await asyncio.sleep(300)
+def weekly_awards_due_date(
+    now: datetime.datetime,
+    last_sent: str = "",
+    *,
+    weekday: int = AWARDS_WEEKDAY,
+    hour: int = AWARDS_HOUR,
+    catchup_hours: int = AWARDS_CATCHUP_HOURS,
+) -> Optional[str]:
+    """Return the most recent scheduled date while it is still within catch-up."""
+    target_weekday = max(0, min(6, int(weekday)))
+    target_hour = max(0, min(23, int(hour)))
+    days_back = (now.weekday() - target_weekday) % 7
+    scheduled_date = now.date() - datetime.timedelta(days=days_back)
+    scheduled_at = datetime.datetime.combine(
+        scheduled_date,
+        datetime.time(hour=target_hour),
+        tzinfo=now.tzinfo,
+    )
+    window = max(1, min(168, int(catchup_hours)))
+    if not (scheduled_at <= now < scheduled_at + datetime.timedelta(hours=window)):
+        return None
+    date_key = scheduled_date.isoformat()
+    return None if last_sent == date_key else date_key
 
 
 async def weekly_awards_loop():
@@ -467,28 +433,26 @@ async def weekly_awards_loop():
     while True:
         try:
             now = datetime.datetime.now(tz)
-            if now.weekday() == AWARDS_WEEKDAY and now.hour == AWARDS_HOUR:
-                today = now.date().isoformat()
-                for cid, s in list(app.chat_settings.items()):
-                    if not s.get("weekly_awards_enabled", False):
-                        continue
-                    if s.get("last_weekly_awards_date") == today:
-                        continue
-                    try:
-                        await app.bot.send_message(int(cid), build_awards(
-                            int(cid), 168, heading="OPTIMIST WEEKLY AWARDS",
-                            period_label="последние 7 дней",
-                        ))
-                        s["last_weekly_awards_date"] = today
-                        app.save_settings()
-                    except Exception as exc:
-                        app.logger.warning("Weekly awards send error chat=%s: %s", cid, exc)
+            for cid, s in list(app.chat_settings.items()):
+                if not s.get("weekly_awards_enabled", False):
+                    continue
+                due_date = weekly_awards_due_date(
+                    now,
+                    str(s.get("last_weekly_awards_date") or ""),
+                )
+                if not due_date:
+                    continue
+                try:
+                    await app.bot.send_message(int(cid), build_awards(int(cid), 168))
+                    s["last_weekly_awards_date"] = due_date
+                    app.save_settings()
+                except Exception as exc:
+                    app.logger.warning("Weekly awards send error chat=%s: %s", cid, exc)
         except Exception as exc:
             app.logger.error("Weekly awards loop error: %s", exc)
         await asyncio.sleep(300)
 
 
 def start_feature_tasks() -> None:
-    app.create_background_task(crypto_alert_loop(), name="optimist_crypto_alert_loop")
-    app.create_background_task(daily_awards_loop(), name="optimist_daily_awards_loop")
-    app.create_background_task(weekly_awards_loop(), name="optimist_weekly_awards_loop")
+    asyncio.create_task(crypto_alert_loop())
+    asyncio.create_task(weekly_awards_loop())
