@@ -4,6 +4,7 @@
 
 - [Voice Bible](../docs/OPTIMIST_VOICE_BIBLE.md) — общая манера и различия пяти личностей, выведенные из авторских текстов.
 - [Humor](HUMOR_SOURCES.md) — русскоязычные корпуса и оригинальные seed-приёмы.
+- [Creator works](creator_works.json) — public metadata for Optimist releases; no lyrics are stored in this catalog.
 - [Mafia Online](MAFIA_ONLINE_REFERENCE.md) — фазы, роли, термины, онлайн-варианты и источники.
 - [Ludo and Durak](GAME_AWARENESS.md) — базовые правила и различия вариантов.
 - [Pyramid Schemes](PYRAMID_SCHEMES_REFERENCE.md) — чек-лист Investor.gov/FTC для финансового risk review.
