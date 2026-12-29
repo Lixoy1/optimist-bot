@@ -131,6 +131,12 @@ def test_creator_library_versions_search_and_owner_isolation(tmp_path):
         assert len(found) == 1
         assert found[0]["id"] == second["id"]
 
+        repository.creator_save(111, "Ставка 100%", "Буквальный символ процента.")
+        repository.creator_save(111, "Ставка 100x", "Без символа процента.")
+        literal_percent = repository.creator_search(111, "%")
+        assert len(literal_percent) == 1
+        assert literal_percent[0]["title"] == "Ставка 100%"
+
         # Every read and delete is scoped by owner ID, not merely by entry ID.
         assert repository.creator_get(222, second["id"]) is None
         assert repository.creator_search(222, "зелёные") == []
