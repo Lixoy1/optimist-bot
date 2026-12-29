@@ -337,6 +337,19 @@ def test_runtime_layers_are_installed_in_expected_modules():
     assert entry.group_memory is group_memory
 
 
+def test_admin_diagnostics_lists_real_secondary_fallbacks(monkeypatch):
+    monkeypatch.setattr(app, "GEMINI_API_KEY", None)
+    monkeypatch.setattr(app, "OPENROUTER_API_KEY", None)
+    assert entry._configured_text_fallbacks() == "не настроены"
+
+    monkeypatch.setattr(app, "OPENROUTER_API_KEY", "openrouter-test-key")
+    configured = entry._configured_text_fallbacks()
+    assert "OpenRouter chat" in configured
+    assert "OpenRouter reasoning" in configured
+    source = Path("optimist_entrypoint.py").read_text(encoding="utf-8")
+    assert "quality fallback:" not in source
+
+
 def test_env_example_has_no_secret_looking_values_and_gitignore_protects_local_state():
     env_example = Path(".env.example").read_text(encoding="utf-8")
     assert "TG_TOKEN=" in env_example
