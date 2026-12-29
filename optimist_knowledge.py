@@ -219,6 +219,21 @@ def build_creator_work_prompt(text: str, context: str = "") -> str:
     )
 
 
+def build_noir_style_prompt(mood_key: str) -> str:
+    """Load the creator-derived Noir voice profile only for the selected Noir mode."""
+    if mood_key != "optimist_noir":
+        return ""
+    profile = _read_pack("OPTIMIST_NOIR_STYLE_PROFILE.md")
+    if not profile:
+        return ""
+    return (
+        "АВТОРСКИЙ СТИЛЕВОЙ ПРОФИЛЬ OPTIMIST NOIR (используй как художественную манеру, не как биографию):\\n"
+        + profile[:9000]
+        + "\\nНе цитируй и не пересказывай исходные песни. Создавай новые формулировки; "
+        "не превращай каждый обычный ответ в лирику."
+    )
+
+
 _SERIOUS_TOPIC_RE = re.compile(
     r"\b(?:умер\w*|смерт\w*|похорон\w*|диагноз\w*|операци\w*|"
     r"болезн\w*|травм\w*|насили\w*|паническ\w*|суицид\w*|"
