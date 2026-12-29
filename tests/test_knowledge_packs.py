@@ -88,3 +88,29 @@ def test_pyramid_knowledge_does_not_activate_on_unrelated_money_word():
     assert not optimist_knowledge.is_pyramid_topic(
         "Я потратил деньги на ужин и пошёл домой."
     )
+
+
+def test_runtime_humor_router_uses_original_seed_bank_without_canned_replies():
+    prompt = optimist_knowledge.build_humor_knowledge_prompt(
+        "Подколись надо мной, но по-дружески 😂",
+        mood_key="optimist",
+        humor_level=1,
+    )
+    assert "ЛОКАЛЬНАЯ БАЗА ЮМОРА OPTIMIST" in prompt
+    assert "не копируй эти строки" in prompt
+    assert optimist_knowledge.build_humor_knowledge_prompt(
+        "Подколись надо мной 😂", mood_key="optimist", humor_level=0
+    ) == ""
+    assert optimist_knowledge.build_humor_knowledge_prompt(
+        "Умер близкий человек.", mood_key="humor", humor_level=3
+    ) == ""
+
+
+def test_runtime_game_router_loads_detailed_online_mafia_reference():
+    prompt = optimist_knowledge.build_game_knowledge_prompt(
+        "Мафия: шериф вскрылся и показал чек."
+    )
+    assert "Mafia online" in prompt or "онлайн-Мафия" in prompt
+    assert "телохранитель" in prompt.casefold()
+    assert "переголосование" in prompt.casefold()
+    assert "не запускай игру" in prompt.casefold()
