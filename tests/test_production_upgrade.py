@@ -367,7 +367,9 @@ def test_automatic_sticker_rotation_avoids_recent_repeats(monkeypatch):
             text="😂",
         )
         assert asyncio.run(app.send_context_sticker(message, "positive")) is True
-        now[0] += app.STICKER_MIN_GAP_SECONDS + 1
+        # Keep this scenario outside the three-per-hour cap; rate limiting
+        # is verified independently below.
+        now[0] += 3601
 
     assert len(sent) == 6
     assert len(set(sent)) == 6
