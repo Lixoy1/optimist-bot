@@ -1752,7 +1752,10 @@ HELP_TEXT = (
     "/start — приветствие и главное меню\n"
     "/menu — меню персонажей и настроек\n"
     "/help — эта справка\n"
-    "Важно: /start и /menu не переключают характер. Режим меняется только нажатием кнопки персонажа.\n\n"
+    "Важно: /start и /menu не переключают характер. Режим меняется только нажатием кнопки персонажа.\n"
+    "/creator — кто меня создал; /father — шуточный вариант вопроса «кто твой отец?»\n"
+    "/profanity on|off|toggle или /mat — включить/выключить мат\n"
+    "/silence [минуты] или /mute [минуты] — временно замолчать; /wake — снять тишину или сон\n\n"
     "💬 <b>Общение и сводки</b>\n"
     "/stats — статистика текущего чата\n"
     "/summary [часы] — нейтральное резюме за 1–168 часов (по умолчанию 1 час)\n"
@@ -2562,9 +2565,9 @@ def is_silence_request(message: types.Message, direct: bool = False) -> bool:
     chat_type = getattr(message.chat, "type", "private")
     if chat_type != "private" and not direct:
         return False
-    text = re.sub(r"^@\\w+\\s*", "", text)
-    text = re.sub(r"^(?:оптимист|бот|люк|luke)[,\\s:;!—-]+", "", text)
-    return bool(re.match(r"^(?:помолчи|молчи|тихо)(?:\\b|$)", text))
+    text = re.sub(r"^@\w+\s*", "", text)
+    text = re.sub(r"^(?:оптимист|бот|люк|luke)[,\s:;!—-]+, "", text)
+    return bool(re.match(r"^(?:помолчи|молчи|тихо)(?:\b|$), text))
 
 
 async def _can_change_chat_setting(chat_id: int, user_id: int) -> bool:
@@ -2652,6 +2655,18 @@ async def main_handler(message: types.Message):
     if command == "/help":
         await cmd_help(message)
         return
+    if command in {"/profanity", "/mat"}:
+        await cmd_profanity(message)
+        return
+    if command in {"/silence", "/mute"}:
+        await cmd_silence(message)
+        return
+    if command == "/wake":
+        await cmd_wake(message)
+        return
+    if command in {"/creator", "/father"}:
+        await cmd_creator(message)
+        return
     if command:
         return
     if is_rates_request_text(raw_text):
@@ -2721,8 +2736,9 @@ async def main_handler(message: types.Message):
             await message.reply("🌅 Разбудить Оптимиста в группе может администратор через /menu.")
             return
         s["sleep_mode"] = False
+        s["silence_until"] = 0.0
         save_settings()
-        await message.reply("🌅 Я проснулся. Оптимист, скептик, ведущий Мафии и спец по схемам снова на посту.")
+        await message.reply("🌅 Я проснулся. Оптимист, Пессимист, Мафия, Пирамидный эксперт и Optimist Noir снова на связи.")
         return
 
     direct = is_direct_request(message)
@@ -2740,11 +2756,13 @@ async def main_handler(message: types.Message):
     # Обычная временная тишина.
     if float(s.get("silence_until", 0.0)) > datetime.datetime.now().timestamp() and not direct:
         return
-    if any(word in lower for word in ["помолчи", "тихо", "молчи"]):
-        minutes = parse_silence_minutes(lower)
+    if is_silence_request(message, direct):
+        minutes = parse_silence_minutes(text)
         s["silence_until"] = datetime.datetime.now().timestamp() + minutes * 60
         save_settings()
-        await message.reply(f"🤫 Молчу {minutes} мин.")
+        await message.reply(
+            f"🤫 Молчу {minutes} минут. Позовёшь напрямую или ответишь на моё сообщение — отвечу."
+        )
         return
 
     # Группа: режим только по запросу полностью запрещает самовольную активность.
