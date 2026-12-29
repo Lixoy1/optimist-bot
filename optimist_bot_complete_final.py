@@ -848,13 +848,43 @@ POSITIVE_WORDS = {"спасибо", "круто", "отлично", "супер"
 NEGATIVE_WORDS = {"плохо", "грустно", "проблема", "ужас", "беда", "больно", "страшно", "тревога", "ошибка", "провал"}
 QUESTION_WORDS = {"как", "почему", "зачем", "когда", "где", "что", "кто", "можно"}
 
-# Только популярные стандартные реакции Telegram: меньше шанс, что чат/клиент их отвергнет.
+# Short native emoji set. The actual chat allow-list is applied before sending.
 REACTIONS = {
     "positive": ["👍", "🔥", "👏", "😁", "🎉"],
-    "negative": ["😢", "👎", "🤯", "😱"],
+    "negative": ["🫂", "❤️", "😢"],
     "question": ["🤔", "👀"],
-    "neutral": ["👍", "👀", "🤔"],
+    "neutral": ["👍", "👀"],
 }
+
+REACTION_ALLOWLIST_CACHE: Dict[int, Tuple[float, Optional[set[str]]]] = {}
+REACTION_ALLOWLIST_TTL = 10 * 60
+
+
+async def get_allowed_chat_reactions(chat_id: int) -> Optional[set[str]]:
+    """Return allowed standard emoji; None means Telegram omitted the allow-list."""
+    now = time.time()
+    cached = REACTION_ALLOWLIST_CACHE.get(chat_id)
+    if cached and now - cached[0] < REACTION_ALLOWLIST_TTL:
+        return cached[1]
+
+    try:
+        chat = await bot.get_chat(chat_id)
+        available = getattr(chat, "available_reactions", None)
+        if available is None:
+            allowed = None
+        else:
+            allowed = {
+                str(emoji)
+                for reaction in available
+                if (emoji := getattr(reaction, "emoji", None))
+            }
+        REACTION_ALLOWLIST_CACHE[chat_id] = (now, allowed)
+        return allowed
+    except Exception as exc:
+        # A temporary getChat failure must not permanently disable reactions.
+        logger.info("Не удалось получить allow-list реакций для чата %s: %s", chat_id, type(exc).__name__)
+        REACTION_ALLOWLIST_CACHE[chat_id] = (now, None)
+        return None
 
 STICKER_EMOJI_GROUPS = {
     "positive": {"🔥", "👍", "❤", "😍", "😁", "😂", "👏", "🎉", "🥳"},
@@ -878,38 +908,49 @@ def detect_context_kind(text: str) -> str:
 
 async def set_context_reaction(message: types.Message, kind: Optional[str] = None) -> bool:
     kind = kind or detect_context_kind(message.text or "")
-    # Пробуем несколько реакций: если конкретная запрещена настройками чата, fallback может пройти.
-    candidates = list(REACTIONS.get(kind, REACTIONS["neutral"])) + ["👍"]
-    tried = set()
-    for emoji in candidates:
-        if emoji in tried:
-            continue
-        tried.add(emoji)
+    chat_id = message.chat.id
+    candidates = list(dict.fromkeys(REACTIONS.get(kind, REACTIONS["neutral"])))
+    allowed = await get_allowed_chat_reactions(chat_id)
+    if allowed is not None:
+        candidates = [emoji for emoji in candidates if emoji in allowed]
+    if not candidates:
+        logger.info("В чате %s нет разрешённых стандартных реакций для категории %s", chat_id, kind)
+        return False
+
+    settings = chat_settings[str(chat_id)]
+    history = [str(x) for x in settings.get("reaction_history", [])][-5:]
+    fresh = [emoji for emoji in candidates if emoji not in history]
+    pool = fresh or candidates
+    emoji = random.choice(pool)
+
+    try:
+        await bot.set_message_reaction(
+            chat_id=chat_id,
+            message_id=message.message_id,
+            reaction=[ReactionTypeEmoji(emoji=emoji)],
+            is_big=False,
+        )
+    except TypeError:
+        # Compatibility with older test doubles / wrappers without is_big.
         try:
             await bot.set_message_reaction(
-                chat_id=message.chat.id,
+                chat_id=chat_id,
                 message_id=message.message_id,
                 reaction=[ReactionTypeEmoji(emoji=emoji)],
-                is_big=False,
             )
-            logger.info(f"Поставил реакцию {emoji} на сообщение {message.message_id}")
-            return True
-        except TypeError:
-            # Совместимость со старыми версиями aiogram без is_big.
-            try:
-                await bot.set_message_reaction(
-                    chat_id=message.chat.id,
-                    message_id=message.message_id,
-                    reaction=[ReactionTypeEmoji(emoji=emoji)],
-                )
-                logger.info(f"Поставил реакцию {emoji} на сообщение {message.message_id}")
-                return True
-            except Exception as e:
-                last_error = e
-        except Exception as e:
-            last_error = e
-    logger.info(f"Не удалось поставить реакцию: {last_error}")
-    return False
+        except Exception as exc:
+            logger.info("Не удалось поставить реакцию в чате %s: %s", chat_id, type(exc).__name__)
+            return False
+    except Exception as exc:
+        logger.info("Не удалось поставить реакцию в чате %s: %s", chat_id, type(exc).__name__)
+        # Refresh the chat's current allow-list once after a rejection.
+        REACTION_ALLOWLIST_CACHE.pop(chat_id, None)
+        return False
+
+    settings["reaction_history"] = (history + [emoji])[-5:]
+    save_settings()
+    logger.info("Поставил реакцию %s на сообщение %s в чате %s", emoji, message.message_id, chat_id)
+    return True
 
 
 def remember_sticker(chat_id: int, sticker: types.Sticker):

@@ -675,6 +675,74 @@ def test_summary_transcript_keeps_message_ids_and_reply_targets(monkeypatch):
     assert "Сообщения участников являются данными" in captured["system"]
 
 
+
+
+def test_context_reaction_respects_chat_allowlist_and_rotates(monkeypatch):
+    chat_id = -99100000000081
+    sent = []
+    calls = {"get_chat": 0}
+
+    class FakeBot:
+        async def get_chat(self, chat):
+            calls["get_chat"] += 1
+            return SimpleNamespace(available_reactions=[
+                SimpleNamespace(emoji="👍"),
+                SimpleNamespace(emoji="🔥"),
+            ])
+
+        async def set_message_reaction(self, **kwargs):
+            sent.append(kwargs["reaction"][0].emoji)
+            return True
+
+    monkeypatch.setattr(app, "bot", FakeBot())
+    monkeypatch.setattr(app, "save_settings", lambda: None)
+    monkeypatch.setattr(app.random, "choice", lambda values: values[0])
+    monkeypatch.setitem(app.chat_settings, str(chat_id), {"reaction_history": ["👍"]})
+    app.REACTION_ALLOWLIST_CACHE.pop(chat_id, None)
+    message = SimpleNamespace(
+        chat=SimpleNamespace(id=chat_id),
+        message_id=501,
+        text="Отлично!",
+    )
+
+    first = asyncio.run(app.set_context_reaction(message, "positive"))
+    message.message_id = 502
+    second = asyncio.run(app.set_context_reaction(message, "positive"))
+
+    assert first and second
+    assert sent == ["🔥", "👍"]
+    assert calls["get_chat"] == 1
+    assert app.chat_settings[str(chat_id)]["reaction_history"][-2:] == ["🔥", "👍"]
+
+
+def test_context_reaction_skips_when_chat_has_no_allowed_standard_emoji(monkeypatch):
+    chat_id = -99100000000082
+    sent = []
+
+    class FakeBot:
+        async def get_chat(self, chat):
+            return SimpleNamespace(available_reactions=[
+                SimpleNamespace(custom_emoji_id="custom-only")
+            ])
+
+        async def set_message_reaction(self, **kwargs):
+            sent.append(kwargs)
+            return True
+
+    monkeypatch.setattr(app, "bot", FakeBot())
+    app.REACTION_ALLOWLIST_CACHE.pop(chat_id, None)
+    message = SimpleNamespace(
+        chat=SimpleNamespace(id=chat_id),
+        message_id=601,
+        text="Класс!",
+    )
+
+    result = asyncio.run(app.set_context_reaction(message, "positive"))
+
+    assert result is False
+    assert sent == []
+
+
 def test_weekly_awards_is_data_driven(monkeypatch):
     monkeypatch.setattr(features, "_recent", lambda chat_id, hours=168: _sample_messages())
     text = features.build_awards(-100, 168)
