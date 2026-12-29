@@ -548,7 +548,10 @@ async def delete_message_later(chat_id: int, message_id: int, delay: int):
 async def temporary_menu(message: types.Message, text: str, reply_markup: InlineKeyboardMarkup):
     sent = await message.reply(text, reply_markup=reply_markup)
     if MENU_AUTO_TTL_SECONDS > 0:
-        create_background_task(\n            delete_message_later(sent.chat.id, sent.message_id, MENU_AUTO_TTL_SECONDS),\n            name="optimist_delete_temporary_menu",\n        )
+        create_background_task(
+            delete_message_later(sent.chat.id, sent.message_id, MENU_AUTO_TTL_SECONDS),
+            name="optimist_delete_temporary_menu",
+        )
     return sent
 
 # ==================== LLM ====================
@@ -1578,7 +1581,10 @@ async def change_mood(call: CallbackQuery):
     await call.message.edit_text(f"✅ Режим изменён на {MOODS[mood_key]['name']}", reply_markup=None)
     await call.answer()
     if MENU_DELETE_SECONDS > 0:
-        create_background_task(\n            delete_message_later(call.message.chat.id, call.message.message_id, MENU_DELETE_SECONDS),\n            name="optimist_delete_settings_menu",\n        )
+        create_background_task(
+            delete_message_later(call.message.chat.id, call.message.message_id, MENU_DELETE_SECONDS),
+            name="optimist_delete_settings_menu",
+        )
 
 async def _render_settings_section(call: CallbackQuery, section: str = "home") -> None:
     if section == "home":
