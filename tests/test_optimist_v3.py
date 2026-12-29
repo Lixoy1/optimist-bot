@@ -463,3 +463,25 @@ def test_investor_genius_personality_keeps_financial_risk_analysis():
     assert "специалист по финансовым схемам и пирамидам" in prompt
     assert "денежный поток" in prompt
     assert "Не рекламируй схему" in prompt
+
+
+
+def test_selected_personality_changes_delivery_not_conversation_topic():
+    humor = build_system_prompt(
+        mood_key="humor",
+        user_name="Вася",
+        context="Вася: Какой сегодня курс?",
+        legacy_mode_prompt="Ты — остроумный приятель.",
+    )
+    pessimist = build_system_prompt(
+        mood_key="pessimist",
+        user_name="Вася",
+        context="Вася: Какой сегодня курс?",
+    )
+    assert "способ подачи, а не тема разговора" in humor
+    assert "не превращай каждый ответ в стендап" in humor
+    assert "здоровый скепсис" in pessimist
+    assert "не ищи негатив там, где его нет" in pessimist
+    assert "Какой сегодня курс?" in humor
+    assert "Дополнительные поведенческие ориентиры" in humor
+    assert "не задают отдельную тему разговора" in humor

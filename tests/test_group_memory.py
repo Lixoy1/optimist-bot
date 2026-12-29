@@ -16,6 +16,7 @@ class _Logger:
 
 
 def _fake_app(mood="optimist"):
+    now = gm.time.time()
     settings = defaultdict(dict)
     settings["-100"] = {
         "mood": mood,
@@ -27,14 +28,15 @@ def _fake_app(mood="optimist"):
                 "user": "Optimist Bot",
                 "is_bot": True,
                 "reply_to_user": "Алекс",
-                "ts": 3,
+                "mood_key": mood,
+                "ts": now - 1,
             }
         ],
     }
     humans = [
-        {"user": "Лена", "text": "Там обещают 3 процента в день", "ts": 1},
-        {"user": "Алекс", "text": "Что думаешь про TikTok проект?", "ts": 2},
-        {"user": "Алекс", "text": "Живешь", "ts": 4},
+        {"user": "Лена", "text": "Там обещают 3 процента в день", "ts": now - 3},
+        {"user": "Алекс", "text": "Что думаешь про TikTok проект?", "ts": now - 2},
+        {"user": "Алекс", "text": "Живешь", "ts": now},
     ]
     moods = {
         "optimist": {"prompt": "Ты — жизнерадостный оптимист. Поддерживаешь, вдохновляешь, отвечаешь живо. Не повторяй вопрос пользователя."},
@@ -96,7 +98,7 @@ def test_context_contains_people_reply_edges_and_bot_turns():
     ])
     assert "Лена: Этот проект" in text
     assert "Алекс → Лена" in text
-    assert "Optimist Bot → Алекс [режим: optimist_noir]" in text
+    assert "Optimist Bot → Алекс [режим: optimist_noir; история, не образец стиля]" in text
     assert "красные флаги" in text
 
 
@@ -492,3 +494,37 @@ def test_polina_easter_egg_hint_is_injected_into_the_current_prompt_only(monkeyp
     assert "пасхалка Optimist" in prompts[0]
     assert "пасхалка Optimist" not in prompts[1]
 
+
+
+def test_rolling_history_excludes_other_personas_and_stale_bot_replies(monkeypatch):
+    app = _fake_app("humor")
+    now = 10_000.0
+    app.chat_settings["-100"]["assistant_memory"] = [
+        {"text": "old humor reply", "is_bot": True, "thread_id": None, "mood_key": "humor", "ts": now - 7200},
+        {"text": "pessimist reply", "is_bot": True, "thread_id": None, "mood_key": "pessimist", "ts": now - 10},
+        {"text": "first current humor reply", "is_bot": True, "thread_id": None, "mood_key": "humor", "ts": now - 20},
+        {"text": "latest current humor reply", "is_bot": True, "thread_id": None, "mood_key": "humor", "ts": now - 5},
+        {"text": "legacy reply without mode", "is_bot": True, "thread_id": None, "ts": now - 2},
+    ]
+    app.get_recent_messages = lambda chat_id, limit=100, **kwargs: [
+        {"user": "Вася", "text": "текущая реплика", "ts": now}
+    ]
+
+    history = gm._rolling_history(app, -100, mood_key="humor", now=now)
+    bot_texts = [item["text"] for item in history if item.get("is_bot")]
+
+    assert bot_texts == ["latest current humor reply"]
+
+
+def test_rolling_history_can_disable_assistant_context(monkeypatch):
+    app = _fake_app("optimist")
+    app.get_recent_messages = lambda chat_id, limit=100, **kwargs: [
+        {"user": "Вася", "text": "текущая реплика", "ts": 100}
+    ]
+    app.chat_settings["-100"]["assistant_memory"] = [
+        {"text": "не добавлять старые ответы", "is_bot": True, "thread_id": None, "mood_key": "optimist", "ts": 99}
+    ]
+    monkeypatch.setattr(gm, "ASSISTANT_CONTEXT_MAX_TURNS", 0)
+
+    history = gm._rolling_history(app, -100, mood_key="optimist", now=100)
+    assert not any(item.get("is_bot") for item in history)
