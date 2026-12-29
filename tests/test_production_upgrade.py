@@ -292,6 +292,30 @@ def test_pollinations_uses_free_classic_sana_endpoint_without_key():
     assert "model=" not in url
 
 
+def test_pollinations_cooldown_queues_instead_of_returning_none(monkeypatch):
+    waits = []
+
+    async def fake_sleep(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr(hotfixes.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(
+        hotfixes,
+        "_POLLINATIONS_NEXT_ALLOWED_AT",
+        hotfixes.time.monotonic() + 4,
+    )
+    monkeypatch.setattr(hotfixes, "_POLLINATIONS_LOCK", asyncio.Lock())
+
+    waited = asyncio.run(
+        hotfixes._reserve_pollinations_slot(SimpleNamespace(logger=None))
+    )
+
+    assert 0 < waited <= 4
+    assert len(waits) == 1
+    assert 0 < waits[0] <= 4
+    assert hotfixes._POLLINATIONS_NEXT_ALLOWED_AT > hotfixes.time.monotonic()
+
+
 def test_image_provider_order_is_free_only_even_when_paid_keys_exist():
     app_config = SimpleNamespace(
         PIXAZO_API_KEY="paid-pixazo-key",
