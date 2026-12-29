@@ -15,7 +15,7 @@ from typing import Any, Mapping
 
 
 log = logging.getLogger(__name__)
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def serialize_legacy_state(app: Any) -> dict[str, Any]:
@@ -53,11 +53,7 @@ class StateRepository:
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path).expanduser().resolve()
-        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        try:
-            os.chmod(self.path.parent, 0o700)
-        except OSError as exc:
-            raise RuntimeError("Optimist SQLite directory permissions could not be restricted") from exc
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self.connection = sqlite3.connect(
             str(self.path),
@@ -88,6 +84,34 @@ class StateRepository:
                 )
                 """
             )
+            # Owner-only creative materials are stored separately from chat
+            # snapshots. Every query is scoped by owner_user_id.
+            self.connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS optimist_creator_library (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    owner_user_id INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    title_key TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    version INTEGER NOT NULL,
+                    created_at TEXT NOT NULL,
+                    UNIQUE(owner_user_id, title_key, version)
+                )
+                """
+            )
+            self.connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_creator_library_owner_title
+                ON optimist_creator_library(owner_user_id, title_key, version DESC)
+                """
+            )
+            self.connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_creator_library_owner_id
+                ON optimist_creator_library(owner_user_id, id DESC)
+                """
+            )
             self.connection.execute(
                 """
                 INSERT INTO optimist_runtime_meta(meta_key, meta_value)
@@ -102,29 +126,25 @@ class StateRepository:
         except OSError:
             log.warning("Could not tighten SQLite file permissions")
 
-    def load_record(self) -> tuple[dict[str, Any] | None, str | None]:
-        """Load the payload and its commit timestamp from one SQLite snapshot."""
+    def load(self) -> dict[str, Any] | None:
         with self._lock:
             row = self.connection.execute(
                 """
-                SELECT payload_json, updated_at FROM optimist_runtime_state
+                SELECT payload_json FROM optimist_runtime_state
                 WHERE state_key='legacy_settings'
                 """
             ).fetchone()
         if row is None:
-            return None, None
+            return None
         try:
             value = json.loads(row["payload_json"])
         except (json.JSONDecodeError, TypeError) as exc:
             raise RuntimeError("Stored Optimist state is invalid JSON") from exc
         if not isinstance(value, dict):
             raise RuntimeError("Stored Optimist state has an invalid root type")
-        return value, str(row["updated_at"])
+        return value
 
-    def load(self) -> dict[str, Any] | None:
-        return self.load_record()[0]
-
-    def save(self, payload: Mapping[str, Any]) -> str:
+    def save(self, payload: Mapping[str, Any]) -> None:
         serialized = json.dumps(
             dict(payload),
             ensure_ascii=False,
@@ -146,44 +166,170 @@ class StateRepository:
                     """,
                     (SCHEMA_VERSION, serialized, updated_at),
                 )
-        return updated_at
+
+    def creator_save(self, owner_user_id: int, title: str, content: str) -> dict[str, Any]:
+        """Save a new immutable version of an owner-only creative item."""
+        owner = int(owner_user_id)
+        clean_title = " ".join(str(title or "").split()).strip()
+        stored_content = str(content or "")
+        if owner <= 0:
+            raise ValueError("A positive owner Telegram ID is required")
+        if not 2 <= len(clean_title) <= 120:
+            raise ValueError("Title must contain between 2 and 120 characters")
+        if not stored_content.strip() or len(stored_content) > 12000:
+            raise ValueError("Content must contain between 1 and 12000 characters")
+
+        title_key = clean_title.casefold()
+        created_at = datetime.now(timezone.utc).isoformat()
+        with self._lock:
+            with self.connection:
+                row = self.connection.execute(
+                    """
+                    SELECT COALESCE(MAX(version), 0) AS current_version
+                    FROM optimist_creator_library
+                    WHERE owner_user_id=? AND title_key=?
+                    """,
+                    (owner, title_key),
+                ).fetchone()
+                version = int(row["current_version"] or 0) + 1
+                cursor = self.connection.execute(
+                    """
+                    INSERT INTO optimist_creator_library(
+                        owner_user_id, title, title_key, content, version, created_at
+                    ) VALUES(?, ?, ?, ?, ?, ?)
+                    """,
+                    (owner, clean_title, title_key, stored_content, version, created_at),
+                )
+                entry_id = int(cursor.lastrowid)
+                saved = self.connection.execute(
+                    """
+                    SELECT id, owner_user_id, title, content, version, created_at
+                    FROM optimist_creator_library WHERE id=? AND owner_user_id=?
+                    """,
+                    (entry_id, owner),
+                ).fetchone()
+        return dict(saved)
+
+    def creator_list(self, owner_user_id: int, *, limit: int = 20) -> list[dict[str, Any]]:
+        """List only the latest version of each item owned by owner_user_id."""
+        owner = int(owner_user_id)
+        safe_limit = max(1, min(int(limit), 100))
+        with self._lock:
+            rows = self.connection.execute(
+                """
+                SELECT item.id, item.title, item.version, item.created_at,
+                       length(item.content) AS content_chars
+                FROM optimist_creator_library AS item
+                WHERE item.owner_user_id=?
+                  AND item.version=(
+                      SELECT MAX(latest.version)
+                      FROM optimist_creator_library AS latest
+                      WHERE latest.owner_user_id=item.owner_user_id
+                        AND latest.title_key=item.title_key
+                  )
+                ORDER BY item.id DESC
+                LIMIT ?
+                """,
+                (owner, safe_limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def creator_search(
+        self, owner_user_id: int, query: str, *, limit: int = 10
+    ) -> list[dict[str, Any]]:
+        """Search titles and content, never crossing the owner boundary."""
+        owner = int(owner_user_id)
+        term = " ".join(str(query or "").split()).strip()
+        if len(term) < 2:
+            return []
+        safe_limit = max(1, min(int(limit), 50))
+        escaped_term = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped_term}%"
+        with self._lock:
+            rows = self.connection.execute(
+                """
+                SELECT item.id, item.title, item.version, item.created_at,
+                       length(item.content) AS content_chars,
+                       substr(item.content, 1, 260) AS excerpt
+                FROM optimist_creator_library AS item
+                WHERE item.owner_user_id=?
+                  AND item.version=(
+                      SELECT MAX(latest.version)
+                      FROM optimist_creator_library AS latest
+                      WHERE latest.owner_user_id=item.owner_user_id
+                        AND latest.title_key=item.title_key
+                  )
+                  AND (item.title LIKE ? ESCAPE '\\'
+                       OR item.content LIKE ? ESCAPE '\\')
+                ORDER BY item.id DESC
+                LIMIT ?
+                """,
+                (owner, pattern, pattern, safe_limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def creator_get(self, owner_user_id: int, entry_id: int) -> dict[str, Any] | None:
+        """Fetch one exact version only when it belongs to the requesting owner."""
+        owner = int(owner_user_id)
+        item_id = int(entry_id)
+        with self._lock:
+            row = self.connection.execute(
+                """
+                SELECT id, owner_user_id, title, content, version, created_at
+                FROM optimist_creator_library
+                WHERE owner_user_id=? AND id=?
+                """,
+                (owner, item_id),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    def creator_versions(self, owner_user_id: int, title: str) -> list[dict[str, Any]]:
+        owner = int(owner_user_id)
+        title_key = " ".join(str(title or "").split()).casefold()
+        with self._lock:
+            rows = self.connection.execute(
+                """
+                SELECT id, title, version, created_at, length(content) AS content_chars
+                FROM optimist_creator_library
+                WHERE owner_user_id=? AND title_key=?
+                ORDER BY version DESC
+                """,
+                (owner, title_key),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def creator_delete(self, owner_user_id: int, entry_id: int) -> bool:
+        """Delete one version only when it belongs to owner_user_id."""
+        owner = int(owner_user_id)
+        item_id = int(entry_id)
+        with self._lock:
+            with self.connection:
+                cursor = self.connection.execute(
+                    "DELETE FROM optimist_creator_library WHERE owner_user_id=? AND id=?",
+                    (owner, item_id),
+                )
+        return cursor.rowcount > 0
 
     def backup(self, backup_dir: str | Path, *, keep: int = 14) -> Path:
         """Create a consistent SQLite online backup and prune old snapshots."""
         directory = Path(backup_dir).expanduser().resolve()
-        directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-        os.chmod(directory, 0o700)
+        directory.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         destination = directory / f"optimist-state-{stamp}.sqlite3"
         if destination.exists():
             raise FileExistsError("Refusing to overwrite an existing backup")
 
-        fd, temporary_name = tempfile.mkstemp(
-            prefix=".optimist-state-backup-",
-            suffix=".tmp",
-            dir=str(directory),
-        )
-        os.close(fd)
-        temporary = Path(temporary_name)
-        target = None
+        target = sqlite3.connect(str(destination))
         try:
-            target = sqlite3.connect(str(temporary))
             with self._lock:
                 self.connection.backup(target)
             integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
             if integrity != "ok":
                 raise RuntimeError("SQLite backup integrity_check failed")
+        finally:
             target.close()
-            target = None
-            os.chmod(temporary, 0o600)
-            # Publish only a fully verified snapshot. A failed backup leaves
-            # no final-looking .sqlite3 file that could be picked on next boot.
-            os.replace(temporary, destination)
-        except Exception:
-            if target is not None:
-                target.close()
-            temporary.unlink(missing_ok=True)
-            raise
+
+        os.chmod(destination, 0o600)
         backups = sorted(
             directory.glob("optimist-state-*.sqlite3"),
             key=lambda item: item.stat().st_mtime,
@@ -224,30 +370,6 @@ def _write_json_atomic(path: Path, payload: Mapping[str, Any]) -> None:
         raise
 
 
-
-def _timestamp_utc(value: str) -> datetime:
-    parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
-
-
-def _read_recovery_journal(path: Path) -> tuple[dict[str, Any], str] | None:
-    if not path.is_file():
-        return None
-    try:
-        with path.open("r", encoding="utf-8") as handle:
-            envelope = json.load(handle)
-        payload = envelope.get("payload")
-        updated_at = str(envelope.get("updated_at") or "")
-        if not isinstance(payload, dict) or not updated_at:
-            raise ValueError("invalid recovery journal shape")
-        _timestamp_utc(updated_at)
-        return payload, updated_at
-    except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
-        log.error("Optimist state recovery journal is invalid (%s)", type(exc).__name__)
-        return None
-
 def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository | None:
     """Patch legacy load/save calls to keep SQLite authoritative.
 
@@ -259,19 +381,11 @@ def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository | N
 
     root = Path(data_dir).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
-    configured_database_path = os.getenv("OPTIMIST_V3_DB_PATH", "").strip()
-    database_path = (
-        Path(configured_database_path).expanduser()
-        if configured_database_path
-        else root / "optimist_v3.sqlite3"
-    )
+    database_path = Path(
+        os.getenv("OPTIMIST_V3_DB_PATH", str(root / "optimist_v3.sqlite3"))
+    ).expanduser()
     if not database_path.is_absolute():
         database_path = root / database_path
-    database_path = database_path.resolve()
-    try:
-        database_path.relative_to(root)
-    except ValueError as exc:
-        raise ValueError("OPTIMIST_V3_DB_PATH must stay inside DATA_DIR") from exc
 
     try:
         repository = StateRepository(database_path)
@@ -280,51 +394,14 @@ def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository | N
         return None
 
     json_path = Path(app.SETTINGS_FILE).expanduser()
-    recovery_path = root / "optimist_state_recovery.json"
     original_load = app.load_settings
-
-    def _remove_recovery_journal() -> None:
-        try:
-            recovery_path.unlink(missing_ok=True)
-        except OSError as exc:
-            log.warning("Could not remove stale Optimist recovery journal (%s)", type(exc).__name__)
 
     def load_settings_v3() -> None:
         try:
-            stored, stored_at = repository.load_record()
+            stored = repository.load()
         except Exception as exc:
-            log.error("Optimist SQLite state could not be read (%s); checking recovery files", type(exc).__name__)
-            stored, stored_at = None, None
-
-        recovery = _read_recovery_journal(recovery_path)
-        if recovery is not None:
-            recovery_payload, recovery_at = recovery
-            database_is_older = (
-                stored is None
-                or stored_at is None
-                or _timestamp_utc(recovery_at) > _timestamp_utc(stored_at)
-            )
-            if database_is_older:
-                try:
-                    repository.save(recovery_payload)
-                    stored = recovery_payload
-                    _remove_recovery_journal()
-                    log.warning("Recovered newer Optimist state journal into SQLite")
-                except Exception as exc:
-                    log.critical(
-                        "Optimist SQLite recovery is still unavailable (%s); restoring the durable JSON mirror",
-                        type(exc).__name__,
-                    )
-                    try:
-                        _write_json_atomic(json_path, recovery_payload)
-                    except OSError:
-                        log.exception("Could not restore the Optimist JSON mirror from recovery journal")
-                    original_load()
-                    return
-            else:
-                # A later SQLite commit supersedes this old failed-write journal.
-                _remove_recovery_journal()
-
+            log.error("Optimist SQLite state could not be read (%s); trying JSON mirror", type(exc).__name__)
+            stored = None
         if stored is not None:
             _write_json_atomic(json_path, stored)
             original_load()
@@ -342,38 +419,20 @@ def install_state_storage(app: Any, data_dir: str | Path) -> StateRepository | N
                     _write_json_atomic(json_path, legacy)
                     log.info("Legacy Optimist JSON migrated into SQLite")
             else:
-                empty_state = serialize_legacy_state(app)
-                repository.save(empty_state)
-                _write_json_atomic(json_path, empty_state)
+                repository.save(serialize_legacy_state(app))
+                _write_json_atomic(json_path, serialize_legacy_state(app))
                 log.info("Initialized empty Optimist SQLite state")
-        except (OSError, json.JSONDecodeError, TypeError, ValueError, sqlite3.Error):
+        except (OSError, json.JSONDecodeError, TypeError, ValueError):
             log.exception("Could not migrate legacy Optimist JSON into SQLite")
 
     def save_settings_v3() -> None:
         payload = serialize_legacy_state(app)
+        # SQLite is primary. Keep attempting the compatibility mirror if the
+        # database becomes unavailable so the currently running bot can recover.
         try:
             repository.save(payload)
         except Exception as exc:
-            # Write the journal before the compatibility mirror. It includes the
-            # payload itself, so a failed mirror write cannot destroy the only copy.
-            journal = {
-                "updated_at": datetime.now(timezone.utc).isoformat(),
-                "payload": payload,
-            }
-            try:
-                _write_json_atomic(recovery_path, journal)
-            except OSError:
-                log.critical("Could not write Optimist state recovery journal", exc_info=True)
-            try:
-                _write_json_atomic(json_path, payload)
-            except OSError:
-                log.exception("Could not write Optimist JSON compatibility mirror")
-            log.error("Optimist SQLite save failed (%s); recovery journal retained", type(exc).__name__)
-            return
-
-        # A successful DB write includes the complete current state and therefore
-        # supersedes any previous journal left by a failed commit.
-        _remove_recovery_journal()
+            log.error("Optimist SQLite save failed (%s); writing JSON mirror", type(exc).__name__)
         try:
             _write_json_atomic(json_path, payload)
         except OSError:

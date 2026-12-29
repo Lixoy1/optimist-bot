@@ -4,11 +4,10 @@
 Keeps the original monolithic bot untouched while fixing production issues:
 - adaptive, context-aware normal chat replies without topic leakage;
 - natural-language image intents such as "Оптимист нарисуй ...";
-- free image generation through Pollinations Classic / Sana with AI Horde fallback;
+- current image generation fallbacks for Pixazo / Gemini / Pollinations;
 - cleaner /missed formatting.
 """
 
-import asyncio
 import html
 import json
 import os
@@ -27,18 +26,9 @@ from aiogram.types import BufferedInputFile
 SMART_CONTEXT_MAX_MESSAGES = max(10, int(os.getenv("SMART_CONTEXT_MAX_MESSAGES", "24")))
 SMART_CONTEXT_MAX_CHARS = max(4000, int(os.getenv("SMART_CONTEXT_MAX_CHARS", "12000")))
 AI_RESPONSE_TEMPERATURE = min(1.0, max(0.0, float(os.getenv("AI_RESPONSE_TEMPERATURE", "0.58"))))
-# Free classic endpoint: no API key, account, or paid balance. The service
-# currently serves Sana at up to 768x768 and rate-limits by source IP.
-POLLINATIONS_BASE_URL = os.getenv(
-    "POLLINATIONS_BASE_URL", "https://image.pollinations.ai"
-).rstrip("/")
-if POLLINATIONS_BASE_URL == "https://gen.pollinations.ai":
-    # Do not silently route this free-only bot to the authenticated/billable API.
-    POLLINATIONS_BASE_URL = "https://image.pollinations.ai"
-POLLINATIONS_IMAGE_MODEL = "sana"
-POLLINATIONS_FREE_INTERVAL_SECONDS = 46.0
-_POLLINATIONS_NEXT_ALLOWED_AT = 0.0
-_POLLINATIONS_LOCK = asyncio.Lock()
+POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
+POLLINATIONS_BASE_URL = os.getenv("POLLINATIONS_BASE_URL", "https://gen.pollinations.ai").rstrip("/")
+POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux").strip() or "flux"
 
 IMAGE_DIAGNOSTICS: Dict[str, Any] = {
     "last_provider": "none",
@@ -96,14 +86,12 @@ def _pixazo_payload(prompt: str) -> Dict[str, Any]:
 
 
 def _pollinations_url(prompt: str) -> str:
-    """Build the no-key Classic API URL (Sana, 768px maximum area)."""
     encoded = urllib.parse.quote(prompt, safe="")
-    query = urllib.parse.urlencode({
-        "width": 768,
-        "height": 768,
-        "nologo": "true",
-    })
-    return f"{POLLINATIONS_BASE_URL}/prompt/{encoded}?{query}"
+    return (
+        f"{POLLINATIONS_BASE_URL}/image/{encoded}"
+        f"?model={urllib.parse.quote(POLLINATIONS_IMAGE_MODEL, safe='')}"
+        "&width=1024&height=1024"
+    )
 
 
 def _clean_addressing(text: str) -> str:
@@ -303,83 +291,42 @@ async def pixazo_generate_image_bytes(app, prompt: str, style: str = "") -> Opti
     return None
 
 
-async def _reserve_pollinations_slot(app) -> float:
-    """Wait in a FIFO-style process queue until this VPS may call Pollinations."""
-    global _POLLINATIONS_NEXT_ALLOWED_AT
-
-    async with _POLLINATIONS_LOCK:
-        now = time.monotonic()
-        remaining = max(0.0, _POLLINATIONS_NEXT_ALLOWED_AT - now)
-        if remaining > 0:
-            logger = getattr(app, "logger", None)
-            if logger:
-                logger.info(
-                    "Pollinations Classic request queued for %.1fs (free IP rate limit)",
-                    remaining,
-                )
-            _set_image_diag("Pollinations Classic", f"queued ({int(remaining + 0.999)}s)")
-            # Keep the lock while waiting. Other image requests queue behind this
-            # one, so only one request can reserve each IP-wide rate-limit slot.
-            await asyncio.sleep(remaining)
-
-        # Start the next interval at request dispatch, not at response completion.
-        _POLLINATIONS_NEXT_ALLOWED_AT = time.monotonic() + POLLINATIONS_FREE_INTERVAL_SECONDS
-        return remaining
-
-
 async def pollinations_generate_image_bytes(app, prompt: str, style: str = "") -> Optional[bytes]:
-    """Generate via free Classic endpoint; requests wait their turn instead of failing."""
-    await _reserve_pollinations_slot(app)
-
+    if not POLLINATIONS_API_KEY:
+        return None
     full_prompt = f"{prompt}, {style or 'high quality, detailed'}"
     url = _pollinations_url(full_prompt)
+    headers = {"Authorization": f"Bearer {POLLINATIONS_API_KEY}"}
     try:
         async with aiohttp.ClientSession() as session:
-            async with session.get(
-                url,
-                timeout=aiohttp.ClientTimeout(total=120),
-            ) as resp:
+            async with session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=120)) as resp:
                 raw = await resp.read()
                 content_type = (resp.headers.get("Content-Type") or "").lower()
                 if resp.status == 200 and content_type.startswith("image/") and raw:
-                    _set_image_diag(f"Pollinations Classic/{POLLINATIONS_IMAGE_MODEL}")
+                    _set_image_diag(f"Pollinations/{POLLINATIONS_IMAGE_MODEL}")
                     return raw
                 body = raw[:220].decode("utf-8", errors="ignore")
-                retry_after = resp.headers.get("Retry-After", "")
-                if resp.status == 429:
-                    try:
-                        retry_seconds = max(POLLINATIONS_FREE_INTERVAL_SECONDS, float(retry_after))
-                    except (TypeError, ValueError):
-                        retry_seconds = POLLINATIONS_FREE_INTERVAL_SECONDS
-                    async with _POLLINATIONS_LOCK:
-                        _POLLINATIONS_NEXT_ALLOWED_AT = max(
-                            _POLLINATIONS_NEXT_ALLOWED_AT,
-                            time.monotonic() + retry_seconds,
-                        )
-                _set_image_diag("Pollinations Classic", f"HTTP {resp.status}: {body}")
-                logger = getattr(app, "logger", None)
-                if logger:
-                    logger.warning("Pollinations Classic image status %s: %r", resp.status, raw[:300])
+                _set_image_diag("Pollinations", f"HTTP {resp.status}: {body}")
+                app.logger.warning("Pollinations image status %s: %r", resp.status, raw[:300])
     except Exception as exc:
-        _set_image_diag("Pollinations Classic", type(exc).__name__)
-        logger = getattr(app, "logger", None)
-        if logger:
-            logger.warning("Pollinations Classic image error: %s", type(exc).__name__)
+        _set_image_diag("Pollinations", str(exc))
+        app.logger.warning("Pollinations image error: %s", exc)
     return None
-
-
-def _image_provider_order(app) -> List[str]:
-    """Free-only image chain. Paid Pixazo, HF credits, and Gemini are excluded."""
-    return ["pollinations", "horde"]
 
 
 async def generate_image(app, prompt: str, style: str = "", sticker_mode: bool = False) -> Tuple[Optional[bytes], Optional[str], str]:
     improved_prompt = await app.enhance_image_prompt(prompt, style, sticker_mode)
 
-    providers = _image_provider_order(app)
-    logger = getattr(app, "logger", None)
-    if logger:
-        logger.info("Optimist image provider order: %s", providers)
+    providers: List[str] = []
+    if app.PIXAZO_API_KEY:
+        providers.append("pixazo")
+    if app.GEMINI_API_KEY:
+        providers.append("gemini")
+    if app.HF_TOKEN:
+        providers.append("huggingface")
+    if POLLINATIONS_API_KEY:
+        providers.append("pollinations")
+    providers.append("horde")
 
     for provider in providers:
         if provider == "pixazo":
@@ -403,13 +350,8 @@ async def generate_image(app, prompt: str, style: str = "", sticker_mode: bool =
         elif provider == "horde":
             image = await app.ai_horde_generate_image_bytes(improved_prompt, style)
             if image:
-                model = getattr(app, "AI_HORDE_MODEL", "") or "any available worker model"
-                _set_image_diag(f"AI Horde/{model}")
-                return image, None, f"AI Horde/{model}"
-            _set_image_diag(
-                "AI Horde",
-                "no compatible free worker completed the request before timeout; see provider logs",
-            )
+                _set_image_diag(f"AI Horde/{app.AI_HORDE_MODEL}")
+                return image, None, f"AI Horde/{app.AI_HORDE_MODEL}"
 
     if not IMAGE_DIAGNOSTICS.get("last_error"):
         _set_image_diag("none", "no configured image provider returned an image")
@@ -541,7 +483,7 @@ def install(app) -> None:
         _RUNTIME_ROUTER_INSTALLED = True
 
     app.logger.info(
-        "🧠 AI hotfix installed: adaptive context temp=%.2f max=%s; natural draw intents ON; free image chain Pollinations Classic/Sana -> AI Horde",
+        "🧠 AI hotfix installed: adaptive context temp=%.2f max=%s; natural draw intents ON; image providers Pixazo/Gemini/HF/Pollinations/Horde",
         AI_RESPONSE_TEMPERATURE,
         SMART_CONTEXT_MAX_MESSAGES,
     )

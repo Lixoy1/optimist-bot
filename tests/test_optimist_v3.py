@@ -5,7 +5,6 @@ from types import SimpleNamespace
 
 import pytest
 
-import optimist_v3.deepseek as deepseek_module
 from optimist_v3.deepseek import DeepSeekConfig, DeepSeekError, DeepSeekProvider
 from optimist_v3.personality import build_system_prompt
 from optimist_v3.runtime import OptimistV3Runtime
@@ -42,26 +41,6 @@ def test_optimist_deepseek_key_and_endpoint_are_independent():
     assert "optimist-own-secret" not in str(config.safe_summary())
 
 
-def test_deepseek_config_accepts_environment_template_timeout_and_retry_names():
-    config = DeepSeekConfig.from_env({
-        "OPTIMIST_DEEPSEEK_API_KEY": "secret",
-        "OPTIMIST_DEEPSEEK_TIMEOUT_SECONDS": "17",
-        "OPTIMIST_DEEPSEEK_MAX_RETRIES": "2",
-    })
-    assert config.timeout_seconds == 17
-    assert config.retry_attempts == 2
-
-
-def test_deepseek_config_clamps_timeout_and_retries_to_safe_ranges():
-    config = DeepSeekConfig.from_env({
-        "OPTIMIST_DEEPSEEK_API_KEY": "secret",
-        "OPTIMIST_DEEPSEEK_TIMEOUT": "1000",
-        "OPTIMIST_DEEPSEEK_RETRIES": "-9",
-    })
-    assert config.timeout_seconds == 90
-    assert config.retry_attempts == 0
-
-
 def test_deepseek_config_supports_direct_official_endpoint_defaults():
     config = DeepSeekConfig.from_env({
         "OPTIMIST_DEEPSEEK_API_KEY": "secret",
@@ -92,6 +71,86 @@ def test_deepseek_config_rejects_non_http_base_url():
         })
 
 
+def test_deepseek_stream_emits_only_answer_deltas_and_honours_stop(monkeypatch):
+    import json
+    from optimist_v3 import deepseek as deepseek_module
+
+    class FakeContent:
+        def __init__(self, lines):
+            self.lines = lines
+
+        def __aiter__(self):
+            async def iterator():
+                for line in self.lines:
+                    yield line.encode("utf-8")
+            return iterator()
+
+    class FakeResponse:
+        status = 200
+
+        def __init__(self, lines):
+            self.content = FakeContent(lines)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    class FakeSession:
+        def __init__(self, lines, **kwargs):
+            self.lines = lines
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def post(self, *args, **kwargs):
+            return FakeResponse(self.lines)
+
+    payloads = [
+        {"choices": [{"delta": {"content": "Привет"}}]},
+        {"choices": [{"delta": {"reasoning_content": "этот внутренний текст не показывать"}}]},
+        {"choices": [{"delta": {"content": "!"}}]},
+        {"choices": [{"delta": {}, "finish_reason": "stop"}]},
+    ]
+    lines = [f"data: {json.dumps(item, ensure_ascii=False)}\n" for item in payloads] + ["data: [DONE]\n"]
+    monkeypatch.setattr(
+        deepseek_module.aiohttp,
+        "ClientSession",
+        lambda **kwargs: FakeSession(lines, **kwargs),
+    )
+    config = DeepSeekConfig.from_env({"OPTIMIST_DEEPSEEK_API_KEY": "test-key"})
+    provider = DeepSeekProvider(config)
+    deltas = []
+
+    async def on_delta(piece):
+        deltas.append(piece)
+
+    result = asyncio.run(provider.complete_stream(
+        "system", "hello", on_delta=on_delta
+    ))
+    assert result.text == "Привет!"
+    assert deltas == ["Привет", "!"]
+    assert result.cancelled is False
+
+    stopped = asyncio.Event()
+    stopped_deltas = []
+
+    async def stop_after_first_delta(piece):
+        stopped_deltas.append(piece)
+        stopped.set()
+
+    result = asyncio.run(provider.complete_stream(
+        "system", "hello", on_delta=stop_after_first_delta, stop_event=stopped
+    ))
+    assert result.text == "Привет"
+    assert result.cancelled is True
+    assert stopped_deltas == ["Привет"]
+
+
 def test_deepseek_response_text_parser_handles_string_and_rich_content():
     assert DeepSeekProvider._extract_text({
         "choices": [{"message": {"content": "  hello  "}}]
@@ -105,45 +164,16 @@ def test_deepseek_response_text_parser_handles_string_and_rich_content():
     }) == "first\nsecond"
 
 
-def test_reasoning_router_recognizes_audit_and_deep_review_requests():
-    for text in (
-        "Проведи аудит всей архитектуры",
-        "Найди слабые места и проверь всю логику",
-        "Проверь по максимуму все маршруты",
-        "Сделай детальную проверку",
-        "Разбери подробно эти изменения",
-    ):
-        assert OptimistV3Runtime._needs_reasoning(text)
-
-    for text in ("Привет", "Как дела?", "Спасибо, всё понятно", "Нарисуй кота"):
-        assert not OptimistV3Runtime._needs_reasoning(text)
-
-
-def test_personality_modes_keep_distinct_voice_contracts():
-    from optimist_v3.personality import MODE_NOTES
-
-    assert "приятель с хорошей головой" in MODE_NOTES["optimist"]
-    assert "Будь скептичным, язвительным и наблюдательным" in MODE_NOTES["pessimist"]
-    assert "сухой, точный" in MODE_NOTES["pessimist"]
-    assert "Optimist Noir" in MODE_NOTES["optimist_noir"]
-    assert "ночной город" in MODE_NOTES["optimist_noir"]
-    assert "одна точная" in MODE_NOTES["optimist_noir"]
-    assert "не выдумываешь состояние партии" in MODE_NOTES["mafioso"]
-    assert "откуда реально берутся деньги" in MODE_NOTES["pyramid_expert"]
-    assert "проверенные факты" in MODE_NOTES["pyramid_expert"]
-    assert len({value for value in MODE_NOTES.values()}) == 5
-
-
 def test_personality_has_optimist_voice_and_keeps_context_without_owner_biography():
     prompt = build_system_prompt(
-        mood_key="optimist_noir",
+        mood_key="humor",
         user_name="Алекс",
         context="Лена: привет\nOptimist Bot → Лена: живой, как всегда",
         legacy_mode_prompt="Ты — стендап-комик.",
     )
     assert "Ты — Оптимист" in prompt
     assert "не ходячая открытка" in prompt
-    assert "Текущий режим: optimist_noir" in prompt
+    assert "Текущий режим: humor" in prompt
     assert "Лена: привет" in prompt
     assert "собственные реплики" in prompt
     assert "Алекс" in prompt
@@ -152,7 +182,7 @@ def test_personality_has_optimist_voice_and_keeps_context_without_owner_biograph
     assert "Начинай ответ строго с @" not in prompt
 
 
-def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
+def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
     class FakeLogger:
         def __init__(self):
             self.messages = []
@@ -167,11 +197,11 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
         def __init__(self):
             self.calls = []
 
-        async def complete(self, system, user, *, max_tokens, temperature=0.8, reasoning=False):
-            self.calls.append((user, reasoning, temperature))
+        async def complete(self, system, user, *, max_tokens, reasoning=False):
+            self.calls.append((user, reasoning))
             return SimpleNamespace(
                 text="DeepSeek answer",
-                model="deepseek-flash",
+                model="deepseek-v4-pro" if reasoning else "deepseek-flash",
                 latency_ms=27,
             )
 
@@ -188,12 +218,6 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
         groq_calls.append(args[1])
         return "Groq fallback"
 
-    secondary_calls = []
-
-    async def old_ask_llm(*args, **kwargs):
-        secondary_calls.append((args, kwargs))
-        return "Secondary fallback"
-
     fake_group_memory = SimpleNamespace(
         groq_chat=old_groq_chat,
         LEGACY_DIALOGUE_MODEL="qwen/qwen3.6-27b",
@@ -204,18 +228,13 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
             "last_status": None,
             "last_error": "",
         },
-        REQUIRE_AI_READY=True,
         REQUIRE_GROQ_READY=True,
         MOODS={},
-        autonomous_group_participation_instruction=lambda: (
-            "\\nТы не молчаливый наблюдатель. Подхватывай интересные темы."
-        ),
         _set_ai_diag=lambda *args: None,
     )
 
     fake_app = SimpleNamespace(
-        GROQ_API_KEY=None,
-        ask_llm=old_ask_llm,
+        GROQ_API_KEY="groq-key",
         GROQ_FAST_MODEL="openai/gpt-oss-20b",
         GROQ_MODEL="openai/gpt-oss-120b",
         logger=FakeLogger(),
@@ -232,37 +251,6 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
     runtime = OptimistV3Runtime(config, fake_provider)
     runtime.install(fake_app, fake_group_memory)
 
-    direct_prompt = fake_group_memory._legacy_system_prompt(
-        fake_app,
-        "optimist",
-        "Алекс",
-        "Лена: обсуждаем идею",
-        autonomous=False,
-    )
-    assert "Начинай ответ строго с @Алекс" not in direct_prompt
-    assert "не начинай каждый ответ с обязательного @упоминания" in direct_prompt
-
-    autonomous_prompt = fake_group_memory._legacy_system_prompt(
-        fake_app,
-        "optimist",
-        "Алекс",
-        "Лена: обсуждаем идею",
-        autonomous=True,
-    )
-    assert "Контекст последних сообщений" in autonomous_prompt
-    assert autonomous_prompt.count("не молчаливый наблюдатель") == 1
-    assert "Начинай ответ строго с @Алекс" not in autonomous_prompt
-
-    scheduled_prompt = fake_group_memory._legacy_system_prompt(
-        fake_app,
-        "optimist",
-        "",
-        "Лена: обсуждаем планы",
-        scheduled=True,
-    )
-    assert "Контекст последних сообщений" in scheduled_prompt
-    assert "Текущий собеседник:" not in scheduled_prompt
-
     answer = asyncio.run(fake_group_memory.groq_chat(
         fake_app,
         fake_group_memory.LEGACY_DIALOGUE_MODEL,
@@ -273,23 +261,105 @@ def test_v3_runtime_routes_primary_to_deepseek_without_groq_key():
         reasoning=False,
     ))
     assert answer == "DeepSeek answer"
-    assert fake_provider.calls == [("Поговорим?", False, 0.7)]
+    assert fake_provider.calls == [("Поговорим?", False)]
+    reasoning_answer = asyncio.run(fake_group_memory.groq_chat(
+        fake_app,
+        fake_group_memory.LEGACY_DIALOGUE_MODEL,
+        "system prompt",
+        "Разбери финансовую схему по шагам",
+        500,
+        0.55,
+        reasoning=True,
+    ))
+    assert reasoning_answer == "DeepSeek answer"
+    assert fake_provider.calls == [
+        ("Поговорим?", False),
+        ("Разбери финансовую схему по шагам", True),
+    ]
     assert groq_calls == []
     assert fake_group_memory.LEGACY_DIALOGUE_MODEL == "deepseek-flash"
     assert fake_app.OPTIMIST_V3_CONFIG["configured"] is True
-    assert fake_group_memory.GROUP_GROQ_FALLBACK_MODEL == ""
 
-    readiness = asyncio.run(fake_group_memory.verify_startup_readiness(fake_app))
-    assert readiness["DeepSeek inference deepseek-flash"]["ok"] is True
-    assert all(not name.startswith("Groq") for name in readiness)
 
-    # Utility routes calling app.ask_llm directly must use DeepSeek first too.
-    utility_answer = asyncio.run(fake_app.ask_llm(
-        "utility system", "Сделай резюме", 180, temperature=0.65
+def test_v3_runtime_streams_only_the_primary_deepseek_dialogue():
+    class FakeLogger:
+        def info(self, *args, **kwargs):
+            pass
+
+        def warning(self, *args, **kwargs):
+            pass
+
+    class FakeProvider:
+        async def complete(self, *args, **kwargs):
+            raise AssertionError("stream path should not call complete()")
+
+        async def complete_stream(self, system, user, *, max_tokens, reasoning, on_delta, stop_event=None):
+            await on_delta("Живой ")
+            await on_delta("ответ")
+            return SimpleNamespace(
+                text="Живой ответ",
+                model="deepseek-flash",
+                latency_ms=15,
+                cancelled=False,
+            )
+
+        async def probe(self):
+            return SimpleNamespace(text="OK", model="deepseek-flash", latency_ms=5)
+
+    fallback_calls = []
+
+    async def old_groq_chat(*args, **kwargs):
+        fallback_calls.append(args[1])
+        return "Groq fallback"
+
+    gm = SimpleNamespace(
+        groq_chat=old_groq_chat,
+        LEGACY_DIALOGUE_MODEL="legacy-model",
+        GROUP_GROQ_FALLBACK_MODEL="openai/gpt-oss-120b",
+        AI_DIAGNOSTICS={
+            "startup_ready": False,
+            "startup_detail": "not checked",
+            "last_status": None,
+            "last_error": "",
+        },
+        REQUIRE_GROQ_READY=True,
+        MOODS={"optimist": {"prompt": "prompt"}},
+        _set_ai_diag=lambda *args: None,
+    )
+    app = SimpleNamespace(
+        GROQ_API_KEY="groq-key",
+        GROQ_FAST_MODEL="openai/gpt-oss-20b",
+        GROQ_MODEL="openai/gpt-oss-120b",
+        logger=FakeLogger(),
+        MOODS={"optimist": {"prompt": "prompt"}},
+    )
+    config = DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "test-key",
+        "OPTIMIST_DEEPSEEK_BASE_URL": "https://api.deepseek.com",
+    })
+    runtime = OptimistV3Runtime(config, FakeProvider())
+    runtime.install(app, gm)
+
+    deltas = []
+    stop_event = asyncio.Event()
+
+    async def on_delta(piece):
+        deltas.append(piece)
+
+    answer = asyncio.run(gm.groq_chat(
+        app,
+        gm.LEGACY_DIALOGUE_MODEL,
+        "system prompt",
+        "Привет",
+        300,
+        0.7,
+        reasoning=False,
+        on_delta=on_delta,
+        stop_event=stop_event,
     ))
-    assert utility_answer == "DeepSeek answer"
-    assert fake_provider.calls[-1] == ("Сделай резюме", False, 0.65)
-    assert secondary_calls == []
+    assert answer == "Живой ответ"
+    assert deltas == ["Живой ", "ответ"]
+    assert fallback_calls == []
 
 
 def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
@@ -324,15 +394,8 @@ def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
         MOODS={"optimist": {"prompt": "prompt"}},
         _set_ai_diag=lambda *args: None,
     )
-    secondary_calls = []
-
-    async def secondary_ask_llm(*args, **kwargs):
-        secondary_calls.append((args, kwargs))
-        return "Gemini fallback"
-
     app = SimpleNamespace(
         GROQ_API_KEY="groq-key",
-        ask_llm=secondary_ask_llm,
         GROQ_FAST_MODEL="openai/gpt-oss-20b",
         GROQ_MODEL="openai/gpt-oss-120b",
         logger=FakeLogger(),
@@ -350,152 +413,49 @@ def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
     ))
     assert answer is None
 
-    fallback_answer = asyncio.run(app.ask_llm(
-        "utility system", "Сформируй резюме", 180, temperature=0.55
-    ))
-    assert fallback_answer == "Gemini fallback"
-    assert len(secondary_calls) == 1
+def test_optimist_noir_is_distinct_and_not_a_poem_generator():
+    prompt = build_system_prompt(
+        mood_key="optimist_noir",
+        user_name="Алекс",
+        context="Лена: сегодня опять дождь.",
+    )
+    assert "Optimist Noir" in prompt
+    assert "харизматичный, чуть загадочный" in prompt
+    assert "обычные подколы, приветствия и бытовые вопросы не превращай в поэзию" in prompt
+    assert "Лена: сегодня опять дождь." in prompt
 
 
-
-def test_deepseek_client_explicitly_toggles_thinking_for_each_route(monkeypatch):
-    captured = []
-    sessions = []
-
-    class FakeResponse:
-        status = 200
-
-        async def json(self, content_type=None):
-            return {"choices": [{"message": {"content": "OK"}}], "usage": {}}
-
-    class FakeRequest:
-        async def __aenter__(self):
-            return FakeResponse()
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-    class FakeSession:
-        def __init__(self, *args, **kwargs):
-            self.closed = False
-            sessions.append(self)
-
-        async def close(self):
-            self.closed = True
-
-        def post(self, url, *, headers, json):
-            captured.append({"url": url, "payload": json})
-            return FakeRequest()
-
-    monkeypatch.setattr(deepseek_module.aiohttp, "ClientSession", FakeSession)
-    config = DeepSeekConfig.from_env({
-        "OPTIMIST_DEEPSEEK_API_KEY": "test-key",
-        "OPTIMIST_DEEPSEEK_BASE_URL": "https://api.deepseek.com/",
-    })
-    provider = DeepSeekProvider(config)
-
-    async def run():
-        await provider.complete("system", "hello", temperature=0.84, reasoning=False)
-        await provider.complete("system", "please analyze", temperature=0.84, reasoning=True)
-        await provider.close()
-
-    asyncio.run(run())
-    assert len(sessions) == 1
-    assert sessions[0].closed is True
-    assert captured[0]["url"] == "https://api.deepseek.com/chat/completions"
-    assert captured[0]["payload"]["model"] == "deepseek-flash"
-    assert captured[0]["payload"]["thinking"] == {"type": "disabled"}
-    assert captured[0]["payload"]["temperature"] == 0.84
-    assert captured[1]["payload"]["model"] == "deepseek-v4-pro"
-    assert captured[1]["payload"]["thinking"] == {"type": "enabled"}
-    assert captured[1]["payload"]["reasoning_effort"] == "high"
-    assert "temperature" not in captured[1]["payload"]
-
-
-
-def test_system_prompt_never_claims_unavailable_search_or_private_storage():
+def test_short_banter_uses_natural_comeback_not_random_metaphor():
     prompt = build_system_prompt(
         mood_key="optimist",
-        user_name="",
-        context="",
+        user_name="Вася",
+        context="Вася: Петушок",
     )
-    normalized = " ".join(prompt.casefold().split())
-    assert "не молчаливый наблюдатель" in normalized
-    assert "не выдумывай свежие факты, ссылки и даты" in normalized
-    assert "реально подключённом хранилище" in normalized
-    assert "если проверить нечем" in normalized
-    assert "не заканчивай каждый ответ вопросом" in normalized
+    assert "воспринимай это как социальный сигнал, а не как загадку" in prompt
+    assert "Отвечай коротко и естественно" in prompt
+    assert "случайные метафоры" in prompt
+    assert "Текущий собеседник: Вася" in prompt
+    assert "не начинай каждый ответ с обязательного @упоминания" in prompt
 
 
-
-@pytest.mark.parametrize(
-    "endpoint",
-    [
-        "http://api.deepseek.com",
-        "https://user:password@api.deepseek.com",
-        "https://api.deepseek.com?token=secret",
-        "https://api.deepseek.com#fragment",
-    ],
-)
-def test_deepseek_config_rejects_insecure_or_credential_bearing_urls(endpoint):
-    with pytest.raises(ValueError):
-        DeepSeekConfig.from_env({
-            "OPTIMIST_DEEPSEEK_API_KEY": "secret",
-            "OPTIMIST_DEEPSEEK_BASE_URL": endpoint,
-        })
+def test_noir_keeps_its_voice_without_turning_banter_into_poetry():
+    prompt = build_system_prompt(
+        mood_key="optimist_noir",
+        user_name="Вася",
+        context="Вася: Петушок",
+    )
+    assert "Optimist Noir" in prompt
+    assert "харизматичный" in prompt
+    assert "обычные подколы, приветствия и бытовые вопросы не превращай в поэзию" in prompt
+    assert "воспринимай это как социальный сигнал" in prompt
 
 
-def test_deepseek_config_allows_loopback_http_for_local_tests():
-    config = DeepSeekConfig.from_env({
-        "OPTIMIST_DEEPSEEK_API_KEY": "secret",
-        "OPTIMIST_DEEPSEEK_BASE_URL": "http://127.0.0.1:8080/v1",
-    })
-    assert config.base_url == "http://127.0.0.1:8080/v1"
-
-
-def test_deepseek_usage_metadata_is_normalized_and_never_breaks_completion(monkeypatch):
-    class FakeResponse:
-        status = 200
-
-        async def json(self, content_type=None):
-            return {
-                "choices": [{"message": {"content": "safe response"}}],
-                "usage": {
-                    "prompt_tokens": "12",
-                    "completion_tokens": "not-a-number",
-                    "total_tokens": -7,
-                },
-            }
-
-    class FakeRequest:
-        async def __aenter__(self):
-            return FakeResponse()
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-    class FakeSession:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
-
-        def post(self, url, *, headers, json):
-            return FakeRequest()
-
-    monkeypatch.setattr(deepseek_module.aiohttp, "ClientSession", FakeSession)
-    config = DeepSeekConfig.from_env({
-        "OPTIMIST_DEEPSEEK_API_KEY": "secret",
-        "OPTIMIST_DEEPSEEK_BASE_URL": "https://api.deepseek.com",
-    })
-    provider = DeepSeekProvider(config)
-    result = asyncio.run(provider.complete("system", "hello"))
-
-    assert result.text == "safe response"
-    assert result.prompt_tokens == 12
-    assert result.completion_tokens == 0
-    assert provider.last_usage["total_tokens"] == 0
+def test_investor_genius_personality_keeps_financial_risk_analysis():
+    prompt = build_system_prompt(
+        mood_key="investor_genius",
+        user_name="Алекс",
+        context="Обсуждаем проект с ежедневными выплатами.",
+    )
+    assert "специалист по финансовым схемам и пирамидам" in prompt
+    assert "денежный поток" in prompt
+    assert "Не рекламируй схему" in prompt

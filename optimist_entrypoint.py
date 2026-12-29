@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Production entrypoint for Optimist Bot on Railway.
+"""Production entrypoint for Optimist Bot.
 
 Keeps the original bot file untouched while adding:
 - persistent JSON storage through DATA_DIR (Railway Volume-friendly),
-- menu-based status and AI diagnostics,
+- /status and /diagnose diagnostics,
 - /missed [hours] rich catch-up summary,
 - weekly awards, social graph and crypto alerts,
 - legacy-style broad conversation memory with bot-turn persistence,
@@ -16,20 +16,22 @@ import asyncio
 import datetime
 import html
 import os
+import secrets
 import threading
 import time
 from collections import Counter
+from typing import Any
 
-from aiogram import Router, types, F
+from aiogram import Router, types
 from aiogram.filters import Command
-from aiogram.types import BotCommand, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import BotCommand, InputRichMessage
 
 import optimist_bot_complete_final as app
 import optimist_features as features
-import optimist_group_admin as group_admin
 import optimist_hotfixes as hotfixes
 import optimist_ai_runtime as ai_runtime
 import optimist_group_memory as group_memory
+import optimist_persona as persona_settings
 from optimist_v3.runtime import install_v3
 from optimist_v3.storage import install_state_storage, run_backup_loop
 
@@ -39,51 +41,537 @@ from optimist_v3.storage import install_state_storage, run_backup_loop
 optimist_v3_runtime = None
 
 BOOT_TS = time.time()
-DATA_DIR = os.getenv("DATA_DIR", "/opt/optimist/data").strip() or "/opt/optimist/data"
+DATA_DIR = os.getenv("DATA_DIR", "/data").strip() or "/data"
 DATA_FILE_NAME = os.getenv("DATA_FILE_NAME", "bot_settings_complete_final.json").strip()
-
-if not os.path.isabs(DATA_DIR):
-    raise RuntimeError("DATA_DIR must be an absolute persistent directory path")
-if (
-    not DATA_FILE_NAME
-    or DATA_FILE_NAME in {".", ".."}
-    or os.path.basename(DATA_FILE_NAME) != DATA_FILE_NAME
-):
-    raise RuntimeError("DATA_FILE_NAME must be a plain filename inside DATA_DIR")
-
-# Remove legacy admin slash commands from Telegram's command menu as well as
-# from the dispatcher. Telegram keeps previously registered commands until reset.
-DEPRECATED_ADMIN_COMMANDS = {
-    "admin", "welcome", "welcome_on", "welcome_off", "setwelcome",
-    "setrules", "delrules", "admins", "callmods", "warn", "warns",
-    "unwarn", "mute", "unmute", "kick", "ban", "unban", "del",
-    "awards_on", "awards_off", "status", "diagnose",
-}
 
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
-    if not os.access(DATA_DIR, os.W_OK | os.X_OK):
-        raise PermissionError(f"DATA_DIR is not writable: {DATA_DIR}")
 except OSError as exc:
-    raise RuntimeError(
-        f"Persistent DATA_DIR is unavailable ({DATA_DIR}). Set DATA_DIR to a writable persistent directory."
-    ) from exc
-try:
-    os.chmod(DATA_DIR, 0o700)
-except OSError as exc:
-    app.logger.warning("Could not restrict DATA_DIR permissions: %s", type(exc).__name__)
+    app.logger.warning("Persistent DATA_DIR %s unavailable: %s; using current directory", DATA_DIR, exc)
+    DATA_DIR = "."
 
 # The original module only loads settings during on_startup(), so replacing the
 # path here safely redirects all existing load/save calls without rewriting it.
 app.SETTINGS_FILE = os.path.join(DATA_DIR, DATA_FILE_NAME)
-app.SERVICE_READY = False
 
 # Runtime-only patches keep the large original file unchanged and easy to roll back.
 ai_runtime.install(app)
 hotfixes.install(app)
 group_memory.install(app, hotfixes)
+persona_settings.install(app, app.router)
 
 extension_router = Router(name="optimist_production_extensions")
+_ACTIVE_PRIVATE_STREAMS: dict[tuple[int, int], asyncio.Event] = {}
+
+
+async def prepare_private_stream(message: types.Message) -> dict[str, Any] | None:
+    """Open a stoppable Telegram draft for private DeepSeek dialogue only."""
+    if message.chat.type != "private":
+        return None
+    if os.getenv("OPTIMIST_PRIVATE_STREAMING", "1").strip().lower() in {"0", "false", "no", "off"}:
+        return None
+    config = getattr(app, "OPTIMIST_V3_CONFIG", {})
+    if not isinstance(config, dict) or not config.get("configured"):
+        return None
+
+    chat_id = message.chat.id
+    thread_id = message.message_thread_id
+    draft_id = secrets.randbelow(2_000_000_000) + 1
+    key = (chat_id, draft_id)
+    stop_event = asyncio.Event()
+    state = {
+        "text": "",
+        "last_sent": 0.0,
+        "last_chars": 0,
+        "preview_enabled": True,
+    }
+
+    try:
+        await app.bot.send_message_draft(
+            chat_id=chat_id,
+            draft_id=draft_id,
+            message_thread_id=thread_id,
+            text="",
+            parse_mode=None,
+            can_stop=True,
+            keep_on_stop=True,
+        )
+    except Exception as exc:
+        app.logger.info("Private streaming preview unavailable (%s)", type(exc).__name__)
+        return None
+
+    _ACTIVE_PRIVATE_STREAMS[key] = stop_event
+
+    async def on_delta(piece: str) -> None:
+        if stop_event.is_set() or not state["preview_enabled"]:
+            return
+        state["text"] += piece
+        now = time.monotonic()
+        new_length = len(state["text"])
+        elapsed = now - state["last_sent"]
+        new_chars = new_length - state["last_chars"]
+        if state["last_sent"] and elapsed < 0.65 and new_chars < 28:
+            return
+        preview = state["text"][:3990]
+        if len(state["text"]) > 3990:
+            preview += "…"
+        try:
+            await app.bot.send_message_draft(
+                chat_id=chat_id,
+                draft_id=draft_id,
+                message_thread_id=thread_id,
+                text=preview,
+                parse_mode=None,
+                can_stop=True,
+                keep_on_stop=True,
+            )
+            state["last_sent"] = now
+            state["last_chars"] = new_length
+        except Exception as exc:
+            state["preview_enabled"] = False
+            app.logger.info("Private streaming preview stopped (%s)", type(exc).__name__)
+
+    return {
+        "draft_id": draft_id,
+        "stop_event": stop_event,
+        "on_delta": on_delta,
+    }
+
+
+def finish_private_stream(chat_id: int, draft_id: int) -> None:
+    _ACTIVE_PRIVATE_STREAMS.pop((int(chat_id), int(draft_id)), None)
+
+
+@extension_router.stopped_message_generation()
+async def stop_private_generation(update: types.MessageGenerationStopped):
+    stop_event = _ACTIVE_PRIVATE_STREAMS.get((update.chat.id, update.draft_id))
+    if stop_event is not None:
+        stop_event.set()
+
+
+# The legacy message handler calls these hooks only for private chats. They are
+# attached to the existing app module so the old router remains the single
+# owner of message processing and history persistence.
+app.prepare_private_stream = prepare_private_stream
+app.finish_private_stream = finish_private_stream
+
+
+async def reply_rich_or_plain(message: types.Message, rich_html: str):
+    """Send a structured Rich Message, falling back to classic Telegram HTML."""
+    try:
+        return await message.answer_rich(
+            rich_message=InputRichMessage(html=rich_html)
+        )
+    except Exception as exc:
+        app.logger.info("Rich Message fallback (%s)", type(exc).__name__)
+        return await message.reply(rich_html)
+
+
+async def finish_report_message(status: types.Message, source: types.Message, rich_html: str):
+    """Replace a temporary status notice with a rich report or plain fallback."""
+    try:
+        await status.delete()
+    except Exception:
+        pass
+    return await reply_rich_or_plain(source, rich_html)
+
+
+async def _switch_chat_personality(message: types.Message, mood_key: str) -> None:
+    """Switch only this chat's persona; group-wide changes require an admin."""
+    if mood_key not in app.MOODS:
+        await message.reply("Этот режим пока недоступен.")
+        return
+    if not message.from_user:
+        await message.reply("Не удалось определить пользователя.")
+        return
+    if message.chat.type != "private":
+        if not await app.is_admin(message.chat.id, message.from_user.id):
+            await message.reply("Менять личность бота в группе может только администратор.")
+            return
+
+    settings = app.chat_settings[str(message.chat.id)]
+    settings["mood"] = mood_key
+    await asyncio.to_thread(app.save_settings)
+    mood = app.MOODS[mood_key]
+    await message.reply(f"🎭 Режим этого чата изменён: <b>{html.escape(mood['name'])}</b>")
+
+
+@extension_router.message(Command("genius"))
+async def cmd_genius(message: types.Message):
+    await _switch_chat_personality(message, "investor_genius")
+
+
+@extension_router.message(Command("noir"))
+async def cmd_noir(message: types.Message):
+    await _switch_chat_personality(message, "optimist_noir")
+
+
+@extension_router.message(Command("optimist"))
+async def cmd_optimist(message: types.Message):
+    await _switch_chat_personality(message, "optimist")
+
+
+@extension_router.message(Command("pessimist"))
+async def cmd_pessimist(message: types.Message):
+    await _switch_chat_personality(message, "pessimist")
+
+
+@extension_router.message(Command("humor"))
+async def cmd_humor(message: types.Message):
+    await _switch_chat_personality(message, "humor")
+
+
+@extension_router.message(Command("mafioso", "mafia"))
+async def cmd_mafioso(message: types.Message):
+    await _switch_chat_personality(message, "mafioso")
+
+
+def _set_user_ambient_mode(chat_id: int, user_id: int, mode: str) -> None:
+    settings = app.chat_settings[str(chat_id)]
+    modes = settings.get("ambient_user_modes")
+    if not isinstance(modes, dict):
+        modes = {}
+        settings["ambient_user_modes"] = modes
+    if mode == "auto":
+        modes.pop(str(user_id), None)
+    else:
+        modes[str(user_id)] = mode
+    app.save_settings()
+
+
+def _get_user_ambient_mode(chat_id: int, user_id: int) -> str:
+    modes = app.chat_settings[str(chat_id)].get("ambient_user_modes", {})
+    if not isinstance(modes, dict):
+        return "auto"
+    mode = modes.get(str(user_id), "auto")
+    return mode if mode in {"auto", "quiet", "chatty"} else "auto"
+
+
+async def _personal_ambient_command(message: types.Message, mode: str | None = None) -> None:
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Эти команды работают в группе и влияют только на твоё участие в ней.")
+        return
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
+        return
+    if mode is not None:
+        _set_user_ambient_mode(message.chat.id, message.from_user.id, mode)
+    current = _get_user_ambient_mode(message.chat.id, message.from_user.id)
+    labels = {"auto": "Общий режим чата", "quiet": "Личная тишина", "chatty": "Повышенная активность"}
+    await message.reply(
+        f"🎛 Твой режим: <b>{labels[current]}</b>\n"
+        "Команды: /quiet — тише, /chatty — активнее, /ambient auto — сбросить персональную настройку."
+    )
+
+
+@extension_router.message(Command("quiet"))
+async def cmd_personal_quiet(message: types.Message):
+    await _personal_ambient_command(message, "quiet")
+
+
+@extension_router.message(Command("chatty"))
+async def cmd_personal_chatty(message: types.Message):
+    await _personal_ambient_command(message, "chatty")
+
+
+@extension_router.message(Command("ambient"))
+async def cmd_personal_ambient(message: types.Message):
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
+        return
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Команда /ambient работает в группе. Используй /ambient auto, чтобы вернуть общие настройки.")
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    requested = parts[1].strip().lower() if len(parts) > 1 else ""
+    if requested and requested not in {"auto", "quiet", "chatty"}:
+        await message.reply("Используй: /ambient auto, /ambient quiet или /ambient chatty.")
+        return
+    await _personal_ambient_command(message, requested or None)
+
+
+def _configured_owner_id() -> int | None:
+    raw = os.getenv("OPTIMIST_OWNER_ID", "").strip()
+    if not raw.isdigit():
+        return None
+    value = int(raw)
+    return value if value > 0 else None
+
+
+def _creator_library_repository():
+    return getattr(app, "_optimist_v3_state_repository", None)
+
+
+_CREATOR_OPERATION_FAILED = object()
+
+
+async def _creator_call(operation, *args, **kwargs):
+    try:
+        return await asyncio.to_thread(operation, *args, **kwargs)
+    except ValueError:
+        raise
+    except Exception as exc:
+        app.logger.warning("Creator library operation failed: %s", type(exc).__name__)
+        return _CREATOR_OPERATION_FAILED
+
+
+def _creator_owner_access(message: types.Message) -> int | None:
+    owner_id = _configured_owner_id()
+    if (
+        owner_id is None
+        or message.chat.type != "private"
+        or not message.from_user
+        or message.from_user.id != owner_id
+        or message.chat.id != owner_id
+    ):
+        return None
+    return owner_id
+
+
+def _creator_memory_help() -> str:
+    return (
+        "📚 <b>Творческая библиотека владельца</b>\n"
+        "/memory save Название\nТекст — сохранить новую версию\n"
+        "/memory list — последние материалы\n"
+        "/memory search запрос — поиск по названию и тексту\n"
+        "/memory show ID — открыть версию\n"
+        "/memory versions Название — история версий\n"
+        "/memory delete ID — удалить конкретную версию\n"
+        "/memory context ID — использовать как творческий референс\n"
+        "/memory context off — отключить референс"
+    )
+
+
+@extension_router.message(Command("topic"))
+async def cmd_create_private_topic(message: types.Message):
+    if message.chat.type != "private":
+        await message.reply("Личные темы можно создавать только в диалоге с ботом.")
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    topic_name = parts[1].strip() if len(parts) > 1 else ""
+    if not topic_name:
+        await message.reply("Укажи название темы: /topic Творчество")
+        return
+    if len(topic_name) > 128:
+        await message.reply("Название темы слишком длинное. Максимум 128 символов.")
+        return
+    if os.getenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "1").strip().lower() in {"0", "false", "no", "off"}:
+        await message.reply("Личные темы отключены настройкой сервера.")
+        return
+    try:
+        topic = await app.bot.create_forum_topic(
+            chat_id=message.chat.id,
+            name=topic_name,
+            icon_color=0x6FB9F0,
+        )
+        thread_id = int(topic.message_thread_id)
+        username = getattr(app, "BOT_USERNAME", None)
+        if not username:
+            bot_info = await app.bot.get_me()
+            username = getattr(bot_info, "username", None)
+        if username:
+            link = f"https://t.me/{username}/{thread_id}"
+            await message.reply(
+                f"🧵 Создала тему <b>{html.escape(topic_name)}</b>.\n"
+                f"<a href=\"{html.escape(link, quote=True)}\">Открыть тему</a>"
+            )
+        else:
+            await message.reply(
+                f"🧵 Создала тему <b>{html.escape(topic_name)}</b> · ID <code>{thread_id}</code>."
+            )
+    except Exception as exc:
+        app.logger.warning("Private topic creation failed (%s)", type(exc).__name__)
+        await message.reply(
+            "Не получилось создать тему. Проверь, включены ли темы в настройках бота и поддерживает ли их текущий Bot API."
+        )
+
+
+@extension_router.message(Command("memory"))
+async def cmd_creator_memory(message: types.Message):
+    owner_id = _creator_owner_access(message)
+    if owner_id is None:
+        await message.reply("🔒 Эта библиотека доступна только владельцу в личном чате.")
+        return
+    repository = _creator_library_repository()
+    if repository is None:
+        await message.reply("SQLite-хранилище сейчас недоступно. Материалы не сохранялись.")
+        return
+
+    parts = (message.text or "").split(maxsplit=2)
+    action = parts[1].strip().lower() if len(parts) > 1 else "help"
+    raw_argument = parts[2] if len(parts) > 2 else ""
+    argument = raw_argument.strip()
+
+    if action in {"help", "start"}:
+        await message.reply(_creator_memory_help())
+        return
+
+    if action == "save":
+        title, separator, content = raw_argument.partition("\n")
+        title = title.strip()
+        if not separator and message.reply_to_message:
+            content = message.reply_to_message.text or message.reply_to_message.caption or ""
+        if not separator and not content:
+            await message.reply("Формат: /memory save Название\nТекст. Можно ответить командой на сообщение с текстом.")
+            return
+        try:
+            item = await _creator_call(repository.creator_save, owner_id, title, content)
+        except ValueError as exc:
+            await message.reply(f"Не сохранила: {html.escape(str(exc))}.")
+            return
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось сохранить материал в SQLite. Проверь хранилище и повтори попытку.")
+            return
+        await message.reply(
+            f"💾 Сохранено: <b>{html.escape(item['title'])}</b> · версия <b>{item['version']}</b> · ID <code>{item['id']}</code>."
+        )
+        return
+
+    if action == "list":
+        items = await _creator_call(repository.creator_list, owner_id, limit=5)
+        if items is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать библиотеку из SQLite.")
+            return
+        if not items:
+            await message.reply("Библиотека пока пуста.")
+            return
+        lines = ["📚 <b>Твои материалы</b>"]
+        for item in items:
+            lines.append(
+                f"• <code>{item['id']}</code> · <b>{html.escape(item['title'])}</b> · v{item['version']} · {item['content_chars']} знаков"
+            )
+        await message.reply("\n".join(lines))
+        return
+
+    if action == "search":
+        if len(argument) < 2:
+            await message.reply("Укажи минимум два символа для поиска: /memory search луна")
+            return
+        items = await _creator_call(repository.creator_search, owner_id, argument, limit=3)
+        if items is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось выполнить поиск в SQLite.")
+            return
+        if not items:
+            await message.reply("Совпадений нет.")
+            return
+        lines = ["🔎 <b>Найдено</b>"]
+        for item in items:
+            excerpt = html.escape(str(item.get("excerpt") or "").replace("\n", " ")[:100])
+            lines.append(
+                f"• <code>{item['id']}</code> · <b>{html.escape(item['title'])}</b> · v{item['version']}\n{excerpt}"
+            )
+        await message.reply("\n".join(lines))
+        return
+
+    if action == "show":
+        try:
+            entry_id = int(argument)
+        except (TypeError, ValueError):
+            await message.reply("Укажи числовой ID: /memory show 12")
+            return
+        item = await _creator_call(repository.creator_get, owner_id, entry_id)
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать материал из SQLite.")
+            return
+        if not item:
+            await message.reply("Материал с таким ID не найден.")
+            return
+        header = f"📖 <b>{html.escape(item['title'])}</b> · v{item['version']} · ID <code>{item['id']}</code>\n"
+        body = str(item["content"])
+        # Escape expands special HTML characters. Small raw chunks keep each
+        # rendered Telegram message safely below the 4096-character limit.
+        chunk_size = 700
+        chunks = [body[i:i + chunk_size] for i in range(0, len(body), chunk_size)] or [""]
+        await message.reply(header + html.escape(chunks[0]))
+        for chunk in chunks[1:]:
+            await message.answer(html.escape(chunk))
+        return
+
+    if action == "versions":
+        if not argument:
+            await message.reply("Укажи название: /memory versions Омут")
+            return
+        versions = await _creator_call(repository.creator_versions, owner_id, argument)
+        if versions is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать историю версий из SQLite.")
+            return
+        if not versions:
+            await message.reply("История версий не найдена.")
+            return
+        lines = [f"🕘 <b>Последние версии: {html.escape(argument)}</b>"]
+        for item in versions[:15]:
+            lines.append(
+                f"• ID <code>{item['id']}</code> · v{item['version']} · {item['content_chars']} знаков · {html.escape(item['created_at'][:10])}"
+            )
+        await message.reply("\n".join(lines))
+        return
+
+    if action == "delete":
+        try:
+            entry_id = int(argument)
+        except (TypeError, ValueError):
+            await message.reply("Укажи числовой ID: /memory delete 12")
+            return
+        deleted = await _creator_call(repository.creator_delete, owner_id, entry_id)
+        if deleted is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось удалить версию из SQLite.")
+            return
+        if not deleted:
+            await message.reply("Материал с таким ID не найден.")
+            return
+        settings = app.chat_settings[str(message.chat.id)]
+        if int(settings.get("creator_memory_context_id", 0) or 0) == entry_id:
+            settings.pop("creator_memory_context_id", None)
+            saved = await _creator_call(app.save_settings)
+            if saved is _CREATOR_OPERATION_FAILED:
+                await message.reply("Версия удалена, но не удалось очистить сохранённую настройку референса. Повтори /memory context off.")
+                return
+        await message.reply(f"🗑 Удалена версия с ID <code>{entry_id}</code>.")
+        return
+
+    if action == "context":
+        if argument.lower() in {"off", "none", "0"}:
+            settings = app.chat_settings[str(message.chat.id)]
+            previous_context = settings.get("creator_memory_context_id")
+            settings.pop("creator_memory_context_id", None)
+            saved = await _creator_call(app.save_settings)
+            if saved is _CREATOR_OPERATION_FAILED:
+                if previous_context is not None:
+                    settings["creator_memory_context_id"] = previous_context
+                await message.reply("Не удалось сохранить настройку референса. Предыдущее значение оставила без изменений.")
+                return
+            await message.reply("Творческий референс отключён.")
+            return
+        try:
+            entry_id = int(argument)
+        except (TypeError, ValueError):
+            await message.reply("Используй: /memory context 12 или /memory context off.")
+            return
+        item = await _creator_call(repository.creator_get, owner_id, entry_id)
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать материал из SQLite.")
+            return
+        if not item:
+            await message.reply("Материал с таким ID не найден.")
+            return
+        settings = app.chat_settings[str(message.chat.id)]
+        previous_context = settings.get("creator_memory_context_id")
+        settings["creator_memory_context_id"] = entry_id
+        saved = await _creator_call(app.save_settings)
+        if saved is _CREATOR_OPERATION_FAILED:
+            if previous_context is None:
+                settings.pop("creator_memory_context_id", None)
+            else:
+                settings["creator_memory_context_id"] = previous_context
+            await message.reply("Не удалось сохранить настройку референса. Предыдущее значение оставила без изменений.")
+            return
+        await message.reply(
+            f"🧠 Творческий референс включён: <b>{html.escape(item['title'])}</b> · v{item['version']}.\n"
+            "Он будет доступен только в этом личном чате и только когда относится к запросу."
+        )
+        return
+
+    await message.reply(_creator_memory_help())
 
 
 def _human_uptime(seconds: float) -> str:
@@ -107,23 +595,6 @@ def _storage_size() -> int:
         return 0
 
 
-STATE_FLUSH_SECONDS = max(
-    5, min(int(os.getenv("OPTIMIST_STATE_FLUSH_SECONDS", "30")), 300)
-)
-
-
-async def state_flush_loop():
-    """Persist passive group traffic even when Optimist does not answer."""
-    while True:
-        await asyncio.sleep(STATE_FLUSH_SECONDS)
-        try:
-            # Run synchronously on the event loop so the in-memory dictionaries
-            # are not mutated by another update while the snapshot is serialized.
-            app.save_settings()
-        except Exception as exc:
-            app.logger.error("Periodic Optimist state flush failed: %s", type(exc).__name__)
-
-
 def _provider_state(env_name: str) -> str:
     return "🟢" if os.getenv(env_name) else "⚪"
 
@@ -136,35 +607,29 @@ def _model_lines() -> str:
     deepseek_host = html.escape(str(deepseek.get("host") or "unavailable"))
     deepseek_model = html.escape(str(deepseek.get("chat_model") or "unavailable"))
     return (
-        f"🧠 DeepSeek primary: <b>{deepseek_state}</b> (<code>{deepseek_host}</code>)\n"
-        f"💬 Dialogue model: <code>{deepseek_model}</code>\n"
+        f"🧠 DeepSeek: <b>{deepseek_state}</b> (<code>{deepseek_host}</code>)\n"
+        f"💬 DeepSeek dialogue: <code>{deepseek_model}</code>\n"
+        f"🧠 Groq quality fallback: <code>{html.escape(group_memory.GROUP_GROQ_FALLBACK_MODEL)}</code>\n"
+        f"⚡ Groq fast fallback: <code>{html.escape(models['groq_fast'])}</code>\n"
         f"✅ AI startup readiness: <b>{startup}</b>\n"
-        f"✨ Gemini fallback: <code>{html.escape(models['gemini'])}</code>\n"
+        f"✨ Gemini: <code>{html.escape(models['gemini'])}</code>\n"
         f"🖼 Gemini Image: <code>{html.escape(models['gemini_image'])}</code>\n"
-        f"🧩 OpenRouter reasoning fallback: <code>{html.escape(models['openrouter_reasoning'])}</code>\n"
-        f"🧩 OpenRouter chat fallback: <code>{html.escape(models['openrouter'])}</code>\n"
-        f"🧩 Configured secondary routes: <code>{html.escape(_configured_text_fallbacks())}</code>"
+        f"🧩 OpenRouter reasoning: <code>{html.escape(models['openrouter_reasoning'])}</code>\n"
+        f"🐙 GitHub Models: <code>{html.escape(models['github'])}</code>"
     )
 
 
-def _configured_text_fallbacks() -> str:
-    """Describe only secondary text routes that have their own configured keys."""
-    models = ai_runtime.effective_models(app)
-    routes = []
-    if getattr(app, "GEMINI_API_KEY", None):
-        routes.append(f"Gemini {models['gemini']}")
-    if getattr(app, "OPENROUTER_API_KEY", None):
-        routes.append(f"OpenRouter chat {models['openrouter']}")
-        routes.append(f"OpenRouter reasoning {models['openrouter_reasoning']}")
-    return " → ".join(routes) if routes else "не настроены"
-
-
-async def _build_status_text(chat_id: int) -> str:
-    cid = str(chat_id)
+@extension_router.message(Command("status"))
+async def cmd_status(message: types.Message):
+    cid = str(message.chat.id)
     stats = app.chat_stats[cid]
     uptime = _human_uptime(time.time() - BOOT_TS)
     storage_bytes = _storage_size()
     storage_kb = storage_bytes / 1024
+    mood_key = app.chat_settings[cid].get("mood", "optimist")
+    mood = app.MOODS.get(mood_key, app.MOODS["optimist"])
+    mood_name = str(mood.get("name") or mood_key)
+    runtime_name = "V3" if getattr(app, "_optimist_v3_runtime", None) is not None else "legacy"
 
     telegram_state = "🟢"
     try:
@@ -175,26 +640,27 @@ async def _build_status_text(chat_id: int) -> str:
     last_image = html.escape(hotfixes.image_diag_text())
     last_ai = html.escape(group_memory.ai_diag_text())
     modes = ai_runtime.mode_contract(app)
-    return (
+    text = (
         "🤖 <b>OPTIMIST STATUS</b>\n\n"
         f"{telegram_state} Telegram API\n"
         f"{'🟢' if getattr(app, 'OPTIMIST_V3_CONFIG', {}).get('configured') else '⚪'} DeepSeek\n"
-        f"{_provider_state('GEMINI_API_KEY')} Gemini Text\n"
+        f"{_provider_state('GROQ_API_KEY')} Groq\n"
+        f"{_provider_state('GEMINI_API_KEY')} Gemini\n"
         f"{_provider_state('OPENROUTER_API_KEY')} OpenRouter\n"
-
+        f"{_provider_state('GITHUB_MODELS_TOKEN') if os.getenv('GITHUB_MODELS_TOKEN') else _provider_state('GITHUB_TOKEN')} GitHub Models\n"
         "🧠 Dialogue brain: <b>LEGACY BROAD CONTEXT</b>\n"
         "🗣 Group memory: <b>humans + bot replies</b>\n"
         f"🧪 Последний AI: <code>{last_ai}</code>\n"
-        f"🎭 Режимов: <b>{len(modes)}</b>\n\n"
+        f"🧩 Runtime: <b>{runtime_name}</b>\n"
+        f"🎭 Личность этого чата: <b>{html.escape(mood_name)}</b> (<code>{html.escape(mood_key)}</code>)\n"
+        f"🎭 Доступно режимов: <b>{len(modes)}</b>\n\n"
         "<b>Фактическая AI-маршрутизация</b>\n"
         f"{_model_lines()}\n\n"
         "🎨 <b>Image providers</b>\n"
         f"{_provider_state('PIXAZO_API_KEY')} Pixazo\n"
-        f"{_provider_state('GEMINI_IMAGE_API_KEY')} Gemini Image (paid)\n"
+        f"{_provider_state('GEMINI_API_KEY')} Gemini Image\n"
         f"{_provider_state('HF_TOKEN') if os.getenv('HF_TOKEN') else _provider_state('HUGGINGFACE_API_KEY')} Hugging Face\n"
         f"{_provider_state('POLLINATIONS_API_KEY')} Pollinations\n"
-        "🟢 AI Horde (community fallback)\n"
-        "Порядок: Pixazo → HF → Gemini Image → Pollinations → AI Horde\n"
         f"🧪 Последняя попытка: <code>{last_image}</code>\n\n"
         f"⏱ Uptime: <b>{uptime}</b>\n"
         f"💬 Сообщений в этом чате: <b>{stats.get('total_messages', 0)}</b>\n"
@@ -205,9 +671,13 @@ async def _build_status_text(chat_id: int) -> str:
         f"🗄 SQLite state: <code>{html.escape(str(getattr(app, 'OPTIMIST_V3_DB_PATH', 'not installed')))}</code>\n"
         f"🕒 Сейчас: <b>{datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}</b>"
     )
+    await reply_rich_or_plain(message, text)
 
 
-async def _build_diagnostics_text() -> str:
+@extension_router.message(Command("diagnose"))
+async def cmd_diagnose(message: types.Message):
+    status = await message.reply("🧪 Проверяю DeepSeek, Groq и резервные AI-провайдеры без вывода секретов...")
+
     telegram_ok = True
     try:
         await app.bot.get_me()
@@ -215,7 +685,7 @@ async def _build_diagnostics_text() -> str:
         telegram_ok = False
 
     probes = await ai_runtime.probe_apis(app)
-    probes.update(await group_memory.probe_ai_providers(app))
+    probes.update(await group_memory.probe_groq_inference(app))
     lines = [
         "🧪 <b>OPTIMIST DIAGNOSTICS</b>",
         "",
@@ -238,7 +708,7 @@ async def _build_diagnostics_text() -> str:
         "🧠 <b>Диалоговый движок</b>",
         "🟢 legacy broad transcript — без reset/followup/ambient классификаторов",
         f"🟢 dialogue: <code>{html.escape(group_memory.LEGACY_DIALOGUE_MODEL)}</code>",
-        f"🧩 secondary text fallbacks: <code>{html.escape(_configured_text_fallbacks())}</code>",
+        f"🟢 quality fallback: <code>{html.escape(group_memory.GROUP_GROQ_FALLBACK_MODEL)}</code>",
         f"🟢 context window: <b>{group_memory.GROUP_CONTEXT_MAX_MESSAGES}</b> turns",
         f"{'🟢' if group_memory.AI_DIAGNOSTICS.get('startup_ready') else '🔴'} startup AI readiness: <code>{html.escape(str(group_memory.AI_DIAGNOSTICS.get('startup_detail') or 'unknown'))}</code>",
         "",
@@ -248,61 +718,14 @@ async def _build_diagnostics_text() -> str:
         lines.append(f"🟢 <code>{html.escape(key)}</code> — {html.escape(name)}")
 
     lines.extend(["", "<b>Активные модели</b>", _model_lines()])
-    return "\n".join(lines)
+    final_text = "\n".join(lines)
+    await finish_report_message(status, message, final_text)
 
 
-async def _require_group_admin_callback(call: CallbackQuery) -> bool:
-    if not call.message or call.message.chat.type not in {"group", "supergroup"}:
-        await call.answer("Диагностика доступна администраторам группы.", show_alert=True)
-        return False
-    if not await app.is_admin(call.message.chat.id, call.from_user.id):
-        await call.answer("Эти сведения доступны только администраторам группы.", show_alert=True)
-        return False
-    return True
-
-
-def _admin_diagnostics_keyboard() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="🔙 В админку", callback_data="group_admin_open")],
-        [InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
-    ])
-
-
-@extension_router.callback_query(F.data == "optimist_status")
-async def show_optimist_status(call: CallbackQuery):
-    if not await _require_group_admin_callback(call):
-        return
-    await call.answer("Получаю состояние...")
-    await call.message.edit_text(
-        await _build_status_text(call.message.chat.id),
-        reply_markup=_admin_diagnostics_keyboard(),
-    )
-
-
-@extension_router.callback_query(F.data == "optimist_diagnose")
-async def diagnose_optimist_ai(call: CallbackQuery):
-    if not await _require_group_admin_callback(call):
-        return
-    await call.answer("Проверяю AI-провайдеры. Это может занять несколько секунд.")
-    await call.message.edit_text(
-        await _build_diagnostics_text(),
-        reply_markup=_admin_diagnostics_keyboard(),
-    )
-
-
-def _recent_messages(
-    chat_id: int,
-    hours: int,
-    *,
-    thread_id: int | None = None,
-):
+def _recent_messages(chat_id: int, hours: int):
     cutoff = time.time() - hours * 3600
     messages = app.chat_stats[str(chat_id)].get("messages", [])
-    return [
-        item for item in messages
-        if float(item.get("ts", 0)) >= cutoff
-        and item.get("thread_id") == thread_id
-    ]
+    return [m for m in messages if float(m.get("ts", 0)) >= cutoff]
 
 
 def _fallback_missed(messages, hours: int) -> str:
@@ -334,11 +757,9 @@ async def cmd_missed(message: types.Message):
             return
     hours = max(1, min(hours, 168))
 
-    messages = _recent_messages(
-        message.chat.id, hours, thread_id=message.message_thread_id
-    )
+    messages = _recent_messages(message.chat.id, hours)
     if len(messages) < 3:
-        await message.reply(_fallback_missed(messages, hours))
+        await reply_rich_or_plain(message, _fallback_missed(messages, hours))
         return
 
     selected = messages[-160:]
@@ -380,52 +801,48 @@ async def cmd_missed(message: types.Message):
         app.logger.warning("/missed LLM fallback: %s", exc)
         final_text = _fallback_missed(messages, hours)
 
-    try:
-        await status.edit_text(final_text)
-    except Exception:
-        await message.reply(final_text)
-
-
-def build_command_registry():
-    """Return the single authoritative Telegram command list for Optimist."""
-    commands = [
-        BotCommand(command="start", description="Приветствие и меню"),
-        BotCommand(command="menu", description="Персонажи и настройки"),
-        BotCommand(command="help", description="Команды и возможности"),
-        BotCommand(command="profanity", description="Мат: вкл/выкл"),
-        BotCommand(command="silence", description="Пауза на N минут"),
-        BotCommand(command="wake", description="Снять сон и тишину"),
-        BotCommand(command="creator", description="Кто меня создал"),
-        BotCommand(command="stats", description="Статистика чата"),
-        BotCommand(command="rates", description="Курсы BTC/USDT/USD/EUR"),
-        BotCommand(command="rate", description="Курсы валют"),
-        BotCommand(command="myrating", description="Мой рейтинг общения"),
-        BotCommand(command="rating", description="Общий рейтинг чата"),
-        BotCommand(command="summary", description="Резюме обсуждения"),
-        BotCommand(command="analyze", description="Игровой анализ Мафии"),
-        BotCommand(command="horoscope", description="Гороскоп на сегодня"),
-        BotCommand(command="missed", description="Что пропустил за N часов"),
-        BotCommand(command="catchup", description="Что пропустил за N часов"),
-        *features.FEATURE_COMMANDS,
-    ]
-    seen = set()
-    unique = []
-    for command in commands:
-        if command.command not in seen:
-            unique.append(command)
-            seen.add(command.command)
-    return unique
+    await finish_report_message(status, message, final_text)
 
 
 async def production_startup():
-    # The v3 readiness gate requires a successful DeepSeek primary inference.
+    # The v3 readiness gate accepts a real DeepSeek or Groq completion.
     await app.on_startup()
-    remote_commands = await app.bot.get_my_commands()
-    desired_commands = build_command_registry()
-    if desired_commands != remote_commands:
-        # Set the complete command list instead of merging with stale commands
-        # left by older deployments.
-        await app.bot.set_my_commands(desired_commands)
+    if os.getenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}:
+        try:
+            await app.bot.set_my_settings(
+                has_topics_enabled=True,
+                allows_users_to_create_topics=True,
+                has_topic_sidebar=True,
+            )
+            app.logger.info("✅ Telegram private-chat topics enabled")
+        except Exception as exc:
+            app.logger.warning("Telegram private-chat topics unavailable (%s)", type(exc).__name__)
+    current = await app.bot.get_my_commands()
+    existing = {cmd.command for cmd in current}
+    additions = []
+    local_commands = [
+        BotCommand(command="status", description="Состояние, AI и память бота"),
+        BotCommand(command="diagnose", description="Проверить AI API и Groq inference"),
+        BotCommand(command="missed", description="Что пропустил за N часов"),
+        BotCommand(command="genius", description="Включить анализ схем и пирамид"),
+        BotCommand(command="noir", description="Включить личность Optimist Noir"),
+        BotCommand(command="optimist", description="Включить Оптимиста"),
+        BotCommand(command="pessimist", description="Включить Пессимиста"),
+        BotCommand(command="humor", description="Включить Юмориста"),
+        BotCommand(command="mafioso", description="Включить ведущего Мафии"),
+        BotCommand(command="quiet", description="Личная тишина в этой группе"),
+        BotCommand(command="chatty", description="Повысить свою активность в группе"),
+        BotCommand(command="ambient", description="Проверить или сбросить свой режим активности"),
+        BotCommand(command="memory", description="Творческая библиотека владельца"),
+        BotCommand(command="topic", description="Создать отдельную тему диалога"),
+        *features.FEATURE_COMMANDS,
+    ]
+    for command in local_commands:
+        if command.command not in existing:
+            additions.append(command)
+            existing.add(command.command)
+    if additions:
+        await app.bot.set_my_commands([*current, *additions])
     features.start_feature_tasks()
     app.logger.info("💾 Persistent storage: %s", app.SETTINGS_FILE)
 
@@ -434,12 +851,6 @@ async def main():
     global optimist_v3_runtime
     # Install persistence before app.on_startup() calls load_settings().
     state_repository = install_state_storage(app, DATA_DIR)
-    require_sqlite = os.getenv("OPTIMIST_REQUIRE_SQLITE", "1").strip().lower() not in {"0", "false", "no", "off"}
-    if state_repository is None and require_sqlite:
-        raise RuntimeError(
-            "Optimist SQLite storage is unavailable. Fix DATA_DIR / database permissions or set "
-            "OPTIMIST_REQUIRE_SQLITE=0 only for an intentional temporary JSON-only run."
-        )
     # Install after imports and before startup readiness checks.
     optimist_v3_runtime = install_v3(app, group_memory)
 
@@ -447,34 +858,14 @@ async def main():
     # because the original module ends with a catch-all message handler.
     app.dp.include_router(extension_router)
     app.dp.include_router(features.feature_router)
-    app.dp.include_router(group_admin.group_admin_router)
     app.dp.include_router(app.router)
 
-    health_server = None
-    health_thread = None
-    health_thread_started = False
+    backup_task = None
     try:
-        # Bind before Telegram startup or polling. A busy/misconfigured health
-        # port must fail this service instead of leaving a false-green process.
-        health_server = app.create_health_server()
-        health_thread = threading.Thread(
-            target=health_server.serve_forever,
-            name="optimist-health-server",
-            daemon=True,
-        )
-        health_thread.start()
-        health_thread_started = True
-
         await production_startup()
-        app.SERVICE_READY = True
 
         # Take a consistent first backup after loading/migrating legacy state,
         # then keep one daily snapshot without blocking Telegram updates.
-        app.create_background_task(
-            state_flush_loop(),
-            name="optimist_state_flush_loop",
-        )
-
         if state_repository is not None:
             backup_dir = os.path.join(DATA_DIR, "backups")
             try:
@@ -482,43 +873,26 @@ async def main():
                 app.logger.info("💾 Initial Optimist backup: %s", backup.name)
             except Exception as exc:
                 app.logger.error("Initial Optimist backup failed: %s", type(exc).__name__)
-            app.create_background_task(
+            backup_task = asyncio.create_task(
                 run_backup_loop(state_repository, backup_dir, app.logger),
                 name="optimist_v3_backup_loop",
             )
         else:
             app.logger.warning("SQLite unavailable; Optimist is using legacy JSON storage only")
 
-        await app.dp.start_polling(app.bot, drop_pending_updates=False)
+        threading.Thread(target=app.start_http_server, daemon=True).start()
+        # Preserve messages received while the service was restarting. Dropping
+        # the update queue requires an explicit operator opt-in.
+        drop_pending_updates = os.getenv("OPTIMIST_DROP_PENDING_UPDATES", "0").strip().lower() in {
+            "1", "true", "yes", "on"
+        }
+        await app.dp.start_polling(app.bot, drop_pending_updates=drop_pending_updates)
     finally:
-        app.SERVICE_READY = False
-        if health_server is not None:
-            try:
-                if health_thread_started:
-                    health_server.shutdown()
-                health_server.server_close()
-                if health_thread_started and health_thread is not None:
-                    health_thread.join(timeout=5)
-            except Exception as exc:
-                app.logger.warning("Health server shutdown failed: %s", type(exc).__name__)
-        # Stop every scheduled and fire-and-forget task before touching
-        # persistent state or closing SQLite / HTTP sessions.
-        await app.cancel_background_tasks()
-        try:
-            app.save_settings()
-        except Exception as exc:
-            app.logger.error("Final Optimist state flush failed: %s", type(exc).__name__)
+        if backup_task is not None:
+            backup_task.cancel()
+            await asyncio.gather(backup_task, return_exceptions=True)
         if state_repository is not None:
             state_repository.close()
-        if optimist_v3_runtime is not None:
-            try:
-                await optimist_v3_runtime.close()
-            except Exception as exc:
-                app.logger.warning("DeepSeek session shutdown failed: %s", type(exc).__name__)
-        try:
-            await app.bot.session.close()
-        except Exception as exc:
-            app.logger.warning("Telegram session shutdown failed: %s", type(exc).__name__)
 
 
 if __name__ == "__main__":
