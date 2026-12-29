@@ -21,6 +21,14 @@ import optimist_group_admin as group_admin
 from aiogram.types import User, ChatPermissions
 
 
+def test_response_length_presets_allow_natural_short_replies():
+    medium = app.RESPONSE_LENGTHS["medium"]["rule"]
+    assert "1–2 предложения" in medium
+    assert "2–4" in medium
+    assert "Не растягивай ответ ради объёма" in medium
+    assert "4-7 предложений" not in medium
+
+
 def test_identity_questions_use_current_persona_not_capabilities_card():
     assert app.is_identity_request("Сегодня ты кто?")
     assert app.is_identity_request("Ты кто?")
