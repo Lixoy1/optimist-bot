@@ -141,11 +141,11 @@ def build_game_knowledge_prompt(text: str, context: str = "") -> str:
     sections = ["КОНТЕКСТ ИГРЫ (справка для понимания разговора, не игровое состояние):"]
     for game in games:
         if game == "mafia":
-            detail = _markdown_sections("MAFIA_ONLINE_REFERENCE.md", r"^## [1-5]\\.")
+            detail = _markdown_sections("MAFIA_ONLINE_REFERENCE.md", r"^## [1-5]\.")
         elif game == "ludo":
-            detail = _markdown_sections("GAME_AWARENESS.md", r"^## (?:1\\.|3\\.)")
+            detail = _markdown_sections("GAME_AWARENESS.md", r"^## (?:1\.|3\.)")
         else:
-            detail = _markdown_sections("GAME_AWARENESS.md", r"^## (?:2\\.|3\\.)")
+            detail = _markdown_sections("GAME_AWARENESS.md", r"^## (?:2\.|3\.)")
         sections.append(detail[:7600] if detail else GAME_NOTES[game])
 
     sections.append(
