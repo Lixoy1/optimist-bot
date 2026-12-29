@@ -142,8 +142,21 @@ def _model_lines() -> str:
         f"✨ Gemini fallback: <code>{html.escape(models['gemini'])}</code>\n"
         f"🖼 Gemini Image: <code>{html.escape(models['gemini_image'])}</code>\n"
         f"🧩 OpenRouter reasoning fallback: <code>{html.escape(models['openrouter_reasoning'])}</code>\n"
-        f"🧩 OpenRouter chat fallback: <code>{html.escape(models['openrouter'])}</code>"
+        f"🧩 OpenRouter chat fallback: <code>{html.escape(models['openrouter'])}</code>\n"
+        f"🧩 Configured secondary routes: <code>{html.escape(_configured_text_fallbacks())}</code>"
     )
+
+
+def _configured_text_fallbacks() -> str:
+    """Describe only secondary text routes that have their own configured keys."""
+    models = ai_runtime.effective_models(app)
+    routes = []
+    if getattr(app, "GEMINI_API_KEY", None):
+        routes.append(f"Gemini {models['gemini']}")
+    if getattr(app, "OPENROUTER_API_KEY", None):
+        routes.append(f"OpenRouter chat {models['openrouter']}")
+        routes.append(f"OpenRouter reasoning {models['openrouter_reasoning']}")
+    return " → ".join(routes) if routes else "не настроены"
 
 
 async def _build_status_text(chat_id: int) -> str:
@@ -180,6 +193,8 @@ async def _build_status_text(chat_id: int) -> str:
         f"{_provider_state('GEMINI_IMAGE_API_KEY')} Gemini Image (paid)\n"
         f"{_provider_state('HF_TOKEN') if os.getenv('HF_TOKEN') else _provider_state('HUGGINGFACE_API_KEY')} Hugging Face\n"
         f"{_provider_state('POLLINATIONS_API_KEY')} Pollinations\n"
+        "🟢 AI Horde (community fallback)\n"
+        "Порядок: Pixazo → HF → Gemini Image → Pollinations → AI Horde\n"
         f"🧪 Последняя попытка: <code>{last_image}</code>\n\n"
         f"⏱ Uptime: <b>{uptime}</b>\n"
         f"💬 Сообщений в этом чате: <b>{stats.get('total_messages', 0)}</b>\n"
@@ -223,7 +238,7 @@ async def _build_diagnostics_text() -> str:
         "🧠 <b>Диалоговый движок</b>",
         "🟢 legacy broad transcript — без reset/followup/ambient классификаторов",
         f"🟢 dialogue: <code>{html.escape(group_memory.LEGACY_DIALOGUE_MODEL)}</code>",
-        f"🟢 quality fallback: <code>{html.escape(group_memory.GROUP_GROQ_FALLBACK_MODEL)}</code>",
+        f"🧩 secondary text fallbacks: <code>{html.escape(_configured_text_fallbacks())}</code>",
         f"🟢 context window: <b>{group_memory.GROUP_CONTEXT_MAX_MESSAGES}</b> turns",
         f"{'🟢' if group_memory.AI_DIAGNOSTICS.get('startup_ready') else '🔴'} startup AI readiness: <code>{html.escape(str(group_memory.AI_DIAGNOSTICS.get('startup_detail') or 'unknown'))}</code>",
         "",
