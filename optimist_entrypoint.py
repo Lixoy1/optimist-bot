@@ -386,26 +386,41 @@ async def cmd_missed(message: types.Message):
         await message.reply(final_text)
 
 
+def build_command_registry():
+    """Return the single authoritative Telegram command list for Optimist."""
+    commands = [
+        BotCommand(command="start", description="Приветствие и меню"),
+        BotCommand(command="menu", description="Персонажи и настройки"),
+        BotCommand(command="help", description="Команды и возможности"),
+        BotCommand(command="stats", description="Статистика чата"),
+        BotCommand(command="rates", description="Курсы BTC/USDT/USD/EUR"),
+        BotCommand(command="rate", description="Курсы валют"),
+        BotCommand(command="myrating", description="Мой рейтинг общения"),
+        BotCommand(command="rating", description="Общий рейтинг чата"),
+        BotCommand(command="summary", description="Резюме обсуждения"),
+        BotCommand(command="analyze", description="Игровой анализ Мафии"),
+        BotCommand(command="horoscope", description="Гороскоп на сегодня"),
+        BotCommand(command="missed", description="Что пропустил за N часов"),
+        BotCommand(command="catchup", description="Что пропустил за N часов"),
+        *features.FEATURE_COMMANDS,
+    ]
+    seen = set()
+    unique = []
+    for command in commands:
+        if command.command not in seen:
+            unique.append(command)
+            seen.add(command.command)
+    return unique
+
+
 async def production_startup():
     # The v3 readiness gate requires a successful DeepSeek primary inference.
     await app.on_startup()
     remote_commands = await app.bot.get_my_commands()
-    current = [
-        command for command in remote_commands
-        if command.command not in DEPRECATED_ADMIN_COMMANDS
-    ]
-    existing = {command.command for command in current}
-    additions = []
-    local_commands = [
-        BotCommand(command="missed", description="Что пропустил за N часов"),
-        *features.FEATURE_COMMANDS,
-    ]
-    for command in local_commands:
-        if command.command not in existing:
-            additions.append(command)
-            existing.add(command.command)
-    desired_commands = [*current, *additions]
+    desired_commands = build_command_registry()
     if desired_commands != remote_commands:
+        # Set the complete command list instead of merging with stale commands
+        # left by older deployments.
         await app.bot.set_my_commands(desired_commands)
     features.start_feature_tasks()
     app.logger.info("💾 Persistent storage: %s", app.SETTINGS_FILE)
