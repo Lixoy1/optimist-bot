@@ -69,6 +69,8 @@ def test_build_turn_directives_reflect_all_style_settings():
     assert "ощутимую иронию" in result
     assert "Не добавляй эмодзи" in result
     assert "Редкий мат допустим" in result
+    assert "накладываются поверх выбранного характера" in result
+    assert "меняет только допустимую лексику" in result
     assert "не раскрывай личные сведения" in result
 
 
