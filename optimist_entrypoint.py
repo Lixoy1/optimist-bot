@@ -457,7 +457,6 @@ async def main():
         else:
             app.logger.warning("SQLite unavailable; Optimist is using legacy JSON storage only")
 
-        threading.Thread(target=app.start_http_server, daemon=True).start()
         await app.dp.start_polling(app.bot, drop_pending_updates=False)
     finally:
         app.SERVICE_READY = False
