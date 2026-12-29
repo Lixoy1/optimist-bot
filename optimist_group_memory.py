@@ -498,7 +498,6 @@ def _legacy_system_prompt(
     """Keep the May prompt contract intentionally short and model-led."""
     mood_key = _canonical_mood_key(app, mood_key)
     mood = app.MOODS.get(mood_key, app.MOODS["optimist"])
-    game_knowledge = optimist_knowledge.build_game_knowledge_prompt("", context)
     extra = ""
     if mood_key == "optimist_noir":
         extra = (
@@ -532,7 +531,6 @@ def _legacy_system_prompt(
     )
     return (
         f"{mood['prompt']}{extra}\n"
-        f"{game_knowledge}\n"
         f"{address_rule}"
         "НЕ повторяй фразу пользователя. Не пиши 'ты спросил', 'по поводу', 'как я понял'.\n"
         "Отвечай сразу по существу, учитывая контекст, но не пересказывай его дословно.\n"
@@ -727,6 +725,7 @@ async def legacy_get_llm_response(
             )
     system_prompt = (
         f"{_legacy_system_prompt(app, mood_key, user_name, context, autonomous=autonomous)}\n"
+        f"{optimist_knowledge.build_game_knowledge_prompt(cleaned, context)}\n"
         f"{length['rule']}\n"
         f"{prof_rule}\n"
         f"{contextual_playfulness_instruction(settings.get('contextual_playfulness_enabled', True))}"
