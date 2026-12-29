@@ -16,6 +16,7 @@ class _Logger:
 
 
 def _fake_app(mood="optimist"):
+    now = gm.time.time()
     settings = defaultdict(dict)
     settings["-100"] = {
         "mood": mood,
@@ -28,14 +29,14 @@ def _fake_app(mood="optimist"):
                 "is_bot": True,
                 "reply_to_user": "Алекс",
                 "mood_key": mood,
-                "ts": 3,
+                "ts": now - 1,
             }
         ],
     }
     humans = [
-        {"user": "Лена", "text": "Там обещают 3 процента в день", "ts": 1},
-        {"user": "Алекс", "text": "Что думаешь про TikTok проект?", "ts": 2},
-        {"user": "Алекс", "text": "Живешь", "ts": 4},
+        {"user": "Лена", "text": "Там обещают 3 процента в день", "ts": now - 3},
+        {"user": "Алекс", "text": "Что думаешь про TikTok проект?", "ts": now - 2},
+        {"user": "Алекс", "text": "Живешь", "ts": now},
     ]
     moods = {
         "optimist": {"prompt": "Ты — жизнерадостный оптимист. Поддерживаешь, вдохновляешь, отвечаешь живо. Не повторяй вопрос пользователя."},
