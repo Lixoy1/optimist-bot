@@ -101,7 +101,7 @@ def test_context_contains_people_reply_edges_and_bot_turns():
 
 
 def test_qwen_dialogue_payload_is_non_thinking_and_hidden():
-    payload = gm._groq_payload("qwen/qwen3.6-27b", "system", "user", 550, 0.72)
+    payload = gm._groq_payload("openai/gpt-oss-20b", "system", "user", 550, 0.72)
     assert payload["reasoning_effort"] == "none"
     assert payload["reasoning_format"] == "hidden"
     assert payload["top_p"] == 0.80
@@ -314,13 +314,13 @@ def test_startup_readiness_accepts_one_real_working_model(monkeypatch):
 
     async def fake_probe(_app):
         return {
-            "Groq inference qwen/qwen3.6-27b": {"ok": True, "status": 200, "detail": "OK"},
+            "Groq inference openai/gpt-oss-20b": {"ok": True, "status": 200, "detail": "OK"},
             "Groq inference openai/gpt-oss-120b": {"ok": False, "status": 429, "detail": "rate limited"},
         }
 
     monkeypatch.setattr(gm, "probe_groq_inference", fake_probe)
     result = asyncio.run(gm.verify_startup_readiness(app))
-    assert result["Groq inference qwen/qwen3.6-27b"]["ok"] is True
+    assert result["Groq inference openai/gpt-oss-20b"]["ok"] is True
     assert gm.AI_DIAGNOSTICS["startup_ready"] is True
 
 
@@ -336,7 +336,7 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
 
     async def fake_probe(_app):
         return {
-            "Groq inference qwen/qwen3.6-27b": {"ok": False, "status": 401, "detail": "bad key"},
+            "Groq inference openai/gpt-oss-20b": {"ok": False, "status": 401, "detail": "bad key"},
             "Groq inference openai/gpt-oss-120b": {"ok": False, "status": 401, "detail": "bad key"},
         }
 
