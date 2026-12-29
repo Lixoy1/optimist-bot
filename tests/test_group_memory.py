@@ -39,7 +39,10 @@ def _fake_app(mood="optimist"):
     moods = {
         "optimist": {"prompt": "Ты — жизнерадостный оптимист. Поддерживаешь, вдохновляешь, отвечаешь живо. Не повторяй вопрос пользователя."},
         "pessimist": {"prompt": "Ты — саркастичный пессимист с чёрным юмором. Предупреждаешь о рисках, но не токсично. Не повторяй вопрос пользователя."},
+        "optimist_noir": {"prompt": "Ты — Optimist Noir. Сдержанная тёмная романтика, точная ирония и эмоциональная глубина без пафоса."},
+        "pyramid_expert": {"prompt": "Ты — эксперт по финансовым схемам, источникам выплат и рискам."},
         "humor": {"prompt": "Ты — стендап-комик. Отвечаешь шутками и мемами, но по делу. Не повторяй запрос."},
+        "investor_genius": {"prompt": "Ты — эксперт по финансовым схемам, источникам выплат и рискам."},
         "mafioso": {"prompt": "Ты — старый дон в стиле классической игры в Мафию."},
     }
 
@@ -567,8 +570,8 @@ def test_clear_new_topic_keeps_history_available_but_current_message_is_separate
     assert "TikTok" in captured["system"]
 
 
-def test_humor_mode_is_hotter_and_has_contextual_standup_contract(monkeypatch):
-    app = _fake_app("humor")
+def test_optimist_noir_mode_has_distinct_temperature_and_voice(monkeypatch):
+    app = _fake_app("optimist_noir")
     captured = {}
 
     async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
@@ -583,14 +586,14 @@ def test_humor_mode_is_hotter_and_has_contextual_standup_contract(monkeypatch):
     result = asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Анекдот", -100, "Алекс"))
     assert result.startswith("@Алекс")
     assert captured["model"] == gm.LEGACY_DIALOGUE_MODEL
-    assert captured["temperature"] == gm.MODE_TEMPERATURES["humor"]
+    assert captured["temperature"] == gm.MODE_TEMPERATURES["optimist_noir"]
     assert captured["temperature"] > gm.MODE_TEMPERATURES["optimist"]
-    assert "подкол" in captured["system"]
-    assert "Не объясняй шутку" in captured["system"]
+    assert "Optimist Noir" in captured["system"]
+    assert "тёмная романтика" in captured["system"]
 
 
 def test_each_non_investor_mode_uses_legacy_dialogue_model_first(monkeypatch):
-    for mood in ["optimist", "pessimist", "humor", "mafioso"]:
+    for mood in ["optimist", "pessimist", "optimist_noir", "mafioso"]:
         app = _fake_app(mood)
         calls = []
 
@@ -697,8 +700,8 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
 
 
 def test_investor_persona_uses_reasoning_route_by_default(monkeypatch):
-    app = _fake_app("investor_genius")
-    app.MOODS["investor_genius"] = {
+    app = _fake_app("pyramid_expert")
+    app.MOODS["pyramid_expert"] = {
         "prompt": "Разбирай финансовые модели, источники выплат и риски."
     }
     app._optimist_v3_runtime = object()
