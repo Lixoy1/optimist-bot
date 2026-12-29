@@ -29,6 +29,12 @@ import aiohttp
 GROUP_CONTEXT_MAX_MESSAGES = max(25, int(os.getenv("GROUP_CONTEXT_MAX_MESSAGES", "36")))
 GROUP_CONTEXT_MAX_CHARS = max(8000, int(os.getenv("GROUP_CONTEXT_MAX_CHARS", "18000")))
 ASSISTANT_MEMORY_MAX = max(30, int(os.getenv("ASSISTANT_MEMORY_MAX", "160")))
+# Only the newest same-persona bot reply is useful for resolving an immediate
+# follow-up. Older bot prose is a common source of accidental style/topic echo.
+ASSISTANT_CONTEXT_MAX_TURNS = max(0, min(3, int(os.getenv("ASSISTANT_CONTEXT_MAX_TURNS", "1"))))
+ASSISTANT_CONTEXT_MAX_AGE_SECONDS = max(
+    0, int(os.getenv("ASSISTANT_CONTEXT_MAX_AGE_SECONDS", str(60 * 60)))
+)
 
 # Current GPT-OSS models are the no-DeepSeek fallback; v3 routes to DeepSeek
 # when its dedicated Optimist key is configured.
@@ -70,6 +76,8 @@ def _rolling_history(
     chat_id: int,
     *,
     thread_id: Optional[int] = None,
+    mood_key: Optional[str] = None,
+    now: Optional[float] = None,
 ) -> List[Dict[str, Any]]:
     """Merge turns from one chat/topic only, including Optimist's own replies."""
     try:
@@ -91,10 +99,28 @@ def _rolling_history(
         # The current message is stored before inference and sent separately.
         humans = humans[:-1]
 
-    assistants = [
-        item for item in _assistant_memory(app, chat_id)
-        if item.get("thread_id") == thread_id
-    ]
+    current_time = time.time() if now is None else float(now)
+    assistants: List[Dict[str, Any]] = []
+    for item in _assistant_memory(app, chat_id):
+        if item.get("thread_id") != thread_id:
+            continue
+        # A reply written in another persona (or before mode metadata existed)
+        # must not bleed into the currently selected character.
+        if mood_key is not None and item.get("mood_key") != mood_key:
+            continue
+        try:
+            age = max(0.0, current_time - float(item.get("ts", 0.0)))
+        except (TypeError, ValueError):
+            continue
+        if ASSISTANT_CONTEXT_MAX_AGE_SECONDS and age > ASSISTANT_CONTEXT_MAX_AGE_SECONDS:
+            continue
+        assistants.append(item)
+
+    assistants.sort(key=lambda item: float(item.get("ts", 0.0)))
+    if ASSISTANT_CONTEXT_MAX_TURNS <= 0:
+        assistants = []
+    else:
+        assistants = assistants[-ASSISTANT_CONTEXT_MAX_TURNS:]
     combined = [*humans, *assistants]
     combined.sort(key=lambda item: float(item.get("ts", 0.0)))
     return combined[-GROUP_CONTEXT_MAX_MESSAGES:]
@@ -114,7 +140,11 @@ def build_group_context(messages: List[Dict[str, Any]], max_chars: int = GROUP_C
         prefix = f"{author} → {reply_to}" if reply_to else str(author)
         if is_bot:
             previous_mode = str(item.get("mood_key") or "").strip()
-            prefix += f" [режим: {previous_mode}]" if previous_mode else " [старый ответ; режим не записан]"
+            prefix += (
+                f" [режим: {previous_mode}; история, не образец стиля]"
+                if previous_mode else
+                " [старый ответ; режим не записан; не образец стиля]"
+            )
         line = f"{prefix}: {text[:1200]}"
         cost = len(line) + 1
         if lines and used + cost > max_chars:
@@ -418,7 +448,14 @@ async def legacy_get_llm_response(
         else prof_rule
     )
 
-    context = build_group_context(_rolling_history(app, chat_id, thread_id=thread_id))
+    context = build_group_context(
+        _rolling_history(
+            app,
+            chat_id,
+            thread_id=thread_id,
+            mood_key=mood_key,
+        )
+    )
     cleaned = app.clean_user_text_for_llm(user_text)
     system_prompt = (
         f"{_legacy_system_prompt(app, mood_key, user_name, context)}\n"
