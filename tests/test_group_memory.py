@@ -126,7 +126,7 @@ def test_old_style_short_phrase_gets_full_group_transcript(monkeypatch):
     app = _fake_app("optimist")
     captured = []
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         captured.append((model, system_prompt, user_text, temperature, reasoning))
         return "@Алекс Ага, жив 😄 По TikTok-теме я всё ещё смотрю на эти 3% в день с прищуром."
 
@@ -160,7 +160,7 @@ def test_adaptive_length_and_style_settings_reach_the_group_model(monkeypatch):
     app.get_response_profile = response_profile
     app.build_persona_turn_rules = turn_rules
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         captured.update(system=system_prompt, max_tokens=max_tokens)
         return "@Алекс Принято."
 
@@ -187,7 +187,7 @@ def test_investor_genius_requests_reasoning_in_v3_for_primary_and_fallback(monke
     }
     calls = []
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         calls.append((model, reasoning, system_prompt))
         if model == gm.LEGACY_DIALOGUE_MODEL:
             return None
@@ -213,7 +213,7 @@ def test_clear_new_topic_keeps_history_available_but_current_message_is_separate
     app = _fake_app("optimist")
     captured = {}
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         captured["system"] = system_prompt
         captured["user"] = user_text
         return "@Алекс Да, стендап люблю. Особенно когда панч приходит быстрее, чем уведомление о выводе."
@@ -232,7 +232,7 @@ def test_humor_mode_is_hotter_and_has_contextual_standup_contract(monkeypatch):
     app = _fake_app("humor")
     captured = {}
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         captured["model"] = model
         captured["system"] = system_prompt
         captured["temperature"] = temperature
@@ -255,7 +255,7 @@ def test_each_non_investor_mode_uses_legacy_dialogue_model_first(monkeypatch):
         app = _fake_app(mood)
         calls = []
 
-        async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+        async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
             calls.append((model, temperature, system_prompt))
             return f"@Алекс {mood} ответ"
 
@@ -272,7 +272,7 @@ def test_primary_dialogue_model_falls_back_to_gpt_oss(monkeypatch):
     app = _fake_app("optimist")
     calls = []
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         calls.append(model)
         if model == gm.LEGACY_DIALOGUE_MODEL:
             return None
@@ -415,7 +415,7 @@ def test_creator_reference_is_injected_only_into_owner_private_llm_prompt(monkey
     app._optimist_v3_state_repository = CreatorRepository()
     prompts = []
 
-    async def fake_groq(_app, _model, system_prompt, _user_text, _max_tokens, _temperature, *, reasoning=False):
+    async def fake_groq(_app, _model, system_prompt, _user_text, _max_tokens, _temperature, *, reasoning=False, on_delta=None, stop_event=None):
         prompts.append(system_prompt)
         return "Ответ получен."
 
@@ -455,7 +455,7 @@ def test_polina_easter_egg_hint_is_injected_into_the_current_prompt_only(monkeyp
     app = _fake_app("optimist")
     prompts = []
 
-    async def fake_groq(_app, _model, system_prompt, _user_text, _max_tokens, _temperature, *, reasoning=False):
+    async def fake_groq(_app, _model, system_prompt, _user_text, _max_tokens, _temperature, *, reasoning=False, on_delta=None, stop_event=None):
         prompts.append(system_prompt)
         return "Ответ."
 
