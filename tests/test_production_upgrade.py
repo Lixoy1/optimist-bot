@@ -1097,7 +1097,7 @@ def test_settings_overview_shows_mode_and_all_automation_switches():
 
     assert "Режим:" in text
     assert "Optimist Noir" in text
-    assert "день <b>вкл</b>" in text
+    assert "день <b>выкл</b>" in text
     assert "неделя <b>вкл</b>" in text
     assert "только по запросу <b>вкл</b>" in text
     assert "Сон: <b>вкл</b>" in text
