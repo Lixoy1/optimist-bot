@@ -11,6 +11,7 @@ PUBLIC_COMMANDS = [
     BotCommand(command="help", description="Справка по возможностям"),
     BotCommand(command="stats", description="Статистика текущего чата"),
     BotCommand(command="summary", description="Резюме обсуждения за период"),
+    BotCommand(command="missed", description="Что пропущено за последние часы"),
     BotCommand(command="rates", description="Курсы валют и криптовалют"),
     BotCommand(command="myrating", description="Мой рейтинг общения"),
     BotCommand(command="rating", description="Общий рейтинг общения"),
