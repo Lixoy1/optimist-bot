@@ -37,6 +37,52 @@ def test_weekly_awards_schedule_recovers_recent_missed_run():
     assert features.weekly_awards_due_date(too_late, "", weekday=6, hour=20, catchup_hours=36) is None
 
 
+def test_private_stream_draft_is_topic_aware_and_stoppable(monkeypatch):
+    calls = []
+
+    class FakeBot:
+        async def send_message_draft(self, **kwargs):
+            calls.append(kwargs)
+            return True
+
+    monkeypatch.setattr(entry.app, "bot", FakeBot())
+    monkeypatch.setattr(entry.app, "OPTIMIST_V3_CONFIG", {"configured": True}, raising=False)
+    monkeypatch.delenv("OPTIMIST_PRIVATE_STREAMING", raising=False)
+
+    message = type("Message", (), {})()
+    message.chat = type("Chat", (), {"id": 12345, "type": "private"})()
+    message.message_thread_id = 77
+
+    stream = asyncio.run(entry.prepare_private_stream(message))
+    assert stream is not None
+    assert calls[0]["chat_id"] == 12345
+    assert calls[0]["message_thread_id"] == 77
+    assert calls[0]["can_stop"] is True
+    assert calls[0]["keep_on_stop"] is True
+    assert calls[0]["text"] == ""
+
+    asyncio.run(stream["on_delta"]("Привет"))
+    assert calls[-1]["text"] == "Привет"
+    assert calls[-1]["draft_id"] == stream["draft_id"]
+
+    update = type("StoppedUpdate", (), {})()
+    update.chat = type("Chat", (), {"id": 12345})()
+    update.draft_id = stream["draft_id"]
+    asyncio.run(entry.stop_private_generation(update))
+    assert stream["stop_event"].is_set()
+
+    entry.finish_private_stream(12345, stream["draft_id"])
+    assert (12345, stream["draft_id"]) not in entry._ACTIVE_PRIVATE_STREAMS
+
+
+def test_private_stream_is_disabled_for_groups(monkeypatch):
+    monkeypatch.setattr(entry.app, "OPTIMIST_V3_CONFIG", {"configured": True}, raising=False)
+    message = type("Message", (), {})()
+    message.chat = type("Chat", (), {"id": -100123, "type": "supergroup"})()
+    message.message_thread_id = 9
+    assert asyncio.run(entry.prepare_private_stream(message)) is None
+
+
 def test_entrypoint_uses_persistent_data_dir():
     assert entry.app.SETTINGS_FILE.startswith(os.environ["DATA_DIR"])
     assert entry.app.SETTINGS_FILE.endswith("bot_settings_complete_final.json")
