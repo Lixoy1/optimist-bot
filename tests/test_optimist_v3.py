@@ -259,8 +259,8 @@ def test_optimist_noir_is_distinct_and_not_a_poem_generator():
         context="Лена: сегодня опять дождь.",
     )
     assert "Optimist Noir" in prompt
-    assert "тёмная лиричность" in prompt
-    assert "не превращай обычный разговор в стихотворение" in prompt
+    assert "харизматичный, чуть загадочный" in prompt
+    assert "обычные подколы, приветствия и бытовые вопросы не превращай в поэзию" in prompt
     assert "Лена: сегодня опять дождь." in prompt
 
 
