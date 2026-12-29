@@ -17,6 +17,7 @@ and resolves the topic itself, like the original implementation did.
 
 import asyncio
 import os
+import re
 import time
 from typing import Any, Dict, List, Optional
 
@@ -179,7 +180,7 @@ def polina_easter_egg_hint(user_text: str) -> str:
         "луной",
         "moon",
     )
-    has_name = "полин" in value or "polin" in value
+    has_name = bool(re.search(r"\bполин[а-я]*\b|\bpolin[a-z]*\b", value))
     has_marker = any(marker in value for marker in markers)
     if not (has_name or has_marker):
         return ""
