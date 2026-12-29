@@ -281,6 +281,87 @@ def test_v3_runtime_routes_primary_to_deepseek_and_retains_groq_fallback():
     assert fake_app.OPTIMIST_V3_CONFIG["configured"] is True
 
 
+def test_v3_runtime_streams_only_the_primary_deepseek_dialogue():
+    class FakeLogger:
+        def info(self, *args, **kwargs):
+            pass
+
+        def warning(self, *args, **kwargs):
+            pass
+
+    class FakeProvider:
+        async def complete(self, *args, **kwargs):
+            raise AssertionError("stream path should not call complete()")
+
+        async def complete_stream(self, system, user, *, max_tokens, reasoning, on_delta, stop_event=None):
+            await on_delta("Живой ")
+            await on_delta("ответ")
+            return SimpleNamespace(
+                text="Живой ответ",
+                model="deepseek-flash",
+                latency_ms=15,
+                cancelled=False,
+            )
+
+        async def probe(self):
+            return SimpleNamespace(text="OK", model="deepseek-flash", latency_ms=5)
+
+    fallback_calls = []
+
+    async def old_groq_chat(*args, **kwargs):
+        fallback_calls.append(args[1])
+        return "Groq fallback"
+
+    gm = SimpleNamespace(
+        groq_chat=old_groq_chat,
+        LEGACY_DIALOGUE_MODEL="legacy-model",
+        GROUP_GROQ_FALLBACK_MODEL="openai/gpt-oss-120b",
+        AI_DIAGNOSTICS={
+            "startup_ready": False,
+            "startup_detail": "not checked",
+            "last_status": None,
+            "last_error": "",
+        },
+        REQUIRE_GROQ_READY=True,
+        MOODS={"optimist": {"prompt": "prompt"}},
+        _set_ai_diag=lambda *args: None,
+    )
+    app = SimpleNamespace(
+        GROQ_API_KEY="groq-key",
+        GROQ_FAST_MODEL="openai/gpt-oss-20b",
+        GROQ_MODEL="openai/gpt-oss-120b",
+        logger=FakeLogger(),
+        MOODS={"optimist": {"prompt": "prompt"}},
+    )
+    config = DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "test-key",
+        "OPTIMIST_DEEPSEEK_BASE_URL": "https://api.deepseek.com",
+    })
+    runtime = OptimistV3Runtime(config, FakeProvider())
+    runtime.install(app, gm)
+
+    deltas = []
+    stop_event = asyncio.Event()
+
+    async def on_delta(piece):
+        deltas.append(piece)
+
+    answer = asyncio.run(gm.groq_chat(
+        app,
+        gm.LEGACY_DIALOGUE_MODEL,
+        "system prompt",
+        "Привет",
+        300,
+        0.7,
+        reasoning=False,
+        on_delta=on_delta,
+        stop_event=stop_event,
+    ))
+    assert answer == "Живой ответ"
+    assert deltas == ["Живой ", "ответ"]
+    assert fallback_calls == []
+
+
 def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
     class FakeLogger:
         def info(self, *args, **kwargs):
