@@ -317,7 +317,9 @@ async def legacy_get_llm_response(
             cleaned,
             length["max_tokens"],
             temperature,
-            reasoning=False,
+            # The /genius persona requires analytical reasoning on both
+            # DeepSeek primary and the GPT-OSS fallback.
+            reasoning=(mood_key == "investor_genius"),
         )
         if answer:
             return answer
