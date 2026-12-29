@@ -1344,18 +1344,19 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"📝 Авто-summary: <b>{auto_summary}</b> каждые {summary_int} ч"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length")],
-        [InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
-        [InlineKeyboardButton(text=f"🎯 Только по запросу: {request_only}", callback_data="toggle_request_only")],
-        [InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
-        [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions")],
-        [InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
-        [InlineKeyboardButton(text=f"🎲 Шанс стикера: {sticker_chance}", callback_data="sticker_chance_menu")],
-        [InlineKeyboardButton(text=f"🤬 Мат: {prof}", callback_data="toggle_profanity")],
-        [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning")],
-        [InlineKeyboardButton(text=f"📝 Авто-summary: {auto_summary}", callback_data="toggle_summary_schedule")],
-        [InlineKeyboardButton(text=f"⏱ Интервал summary: {summary_int}ч", callback_data="summary_interval_menu")],
-        [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+        [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length"),
+         InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
+        [InlineKeyboardButton(text=f"🎯 По запросу: {request_only}", callback_data="toggle_request_only"),
+         InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
+        [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions"),
+         InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
+        [InlineKeyboardButton(text=f"🎲 Шанс стикера: {sticker_chance}", callback_data="sticker_chance_menu"),
+         InlineKeyboardButton(text=f"🤬 Мат: {prof}", callback_data="toggle_profanity")],
+        [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning"),
+         InlineKeyboardButton(text=f"📝 Авто-summary: {auto_summary}", callback_data="toggle_summary_schedule")],
+        [InlineKeyboardButton(text=f"⏱ Интервал: {summary_int}ч", callback_data="summary_interval_menu")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"),
+         InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ])
     return text, kb
 
