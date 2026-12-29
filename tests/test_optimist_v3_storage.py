@@ -136,7 +136,7 @@ def test_creator_library_versions_search_and_owner_isolation(tmp_path):
 
         repository.creator_save(111, "Ставка 100%", "Буквальный символ процента.")
         repository.creator_save(111, "Ставка 100x", "Без символа процента.")
-        literal_percent = repository.creator_search(111, "%")
+        literal_percent = repository.creator_search(111, "100%")
         assert len(literal_percent) == 1
         assert literal_percent[0]["title"] == "Ставка 100%"
 
