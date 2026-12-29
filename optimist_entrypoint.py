@@ -467,6 +467,10 @@ async def cmd_status(message: types.Message):
     uptime = _human_uptime(time.time() - BOOT_TS)
     storage_bytes = _storage_size()
     storage_kb = storage_bytes / 1024
+    mood_key = app.chat_settings[cid].get("mood", "optimist")
+    mood = app.MOODS.get(mood_key, app.MOODS["optimist"])
+    mood_name = str(mood.get("name") or mood_key)
+    runtime_name = "V3" if getattr(app, "_optimist_v3_runtime", None) is not None else "legacy"
 
     telegram_state = "🟢"
     try:
@@ -488,7 +492,9 @@ async def cmd_status(message: types.Message):
         "🧠 Dialogue brain: <b>LEGACY BROAD CONTEXT</b>\n"
         "🗣 Group memory: <b>humans + bot replies</b>\n"
         f"🧪 Последний AI: <code>{last_ai}</code>\n"
-        f"🎭 Режимов: <b>{len(modes)}</b>\n\n"
+        f"🧩 Runtime: <b>{runtime_name}</b>\n"
+        f"🎭 Личность этого чата: <b>{html.escape(mood_name)}</b> (<code>{html.escape(mood_key)}</code>)\n"
+        f"🎭 Доступно режимов: <b>{len(modes)}</b>\n\n"
         "<b>Фактическая AI-маршрутизация</b>\n"
         f"{_model_lines()}\n\n"
         "🎨 <b>Image providers</b>\n"
