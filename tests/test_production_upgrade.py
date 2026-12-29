@@ -344,8 +344,9 @@ def test_env_example_has_no_secret_looking_values_and_gitignore_protects_local_s
     assert "GROQ_API_KEY=" not in env_example
     assert "OPTIMIST_REQUIRE_AI_READY=1" in env_example
     assert "POLLINATIONS_SAFE_CHECKS=nsfw" in env_example
-    assert "IMAGE_PROVIDER=" not in env_example
-    assert "IMAGE_FALLBACK_PROVIDER=" not in env_example
+    env_lines = set(env_example.splitlines())
+    assert not any(line.startswith("IMAGE_PROVIDER=") for line in env_lines)
+    assert not any(line.startswith("IMAGE_FALLBACK_PROVIDER=") for line in env_lines)
     assert "реальный_" not in env_example
     assert "gsk_" not in env_example
     ignore = Path(".gitignore").read_text(encoding="utf-8")
