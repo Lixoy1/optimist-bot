@@ -7,21 +7,22 @@ StartLimitBurst=5
 
 [Service]
 Type=simple
-User=optimist
-Group=optimist
-WorkingDirectory=/opt/optimist/app
-EnvironmentFile=/opt/optimist/app/.env
+User=optimist-app
+Group=optimist-app
+WorkingDirectory=/opt/optimist-app/app
+EnvironmentFile=/etc/optimist/optimist.env
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONFAULTHANDLER=1
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/optimist/venv/bin/python -u /opt/optimist/app/optimist_entrypoint.py
-Restart=always
+ExecStart=/opt/optimist-app/venv/bin/python -u /opt/optimist-app/app/optimist_entrypoint.py
+Restart=on-failure
 RestartSec=5
-TimeoutStopSec=30
+TimeoutStopSec=45
 KillSignal=SIGINT
 UMask=0077
 
-# Keep the application tree read-only and restrict writes to persistent state.
+# The application and virtual environment stay read-only.
+# SQLite, its WAL files, JSON mirror, recovery journal and backups live in DATA_DIR.
 NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true
@@ -35,7 +36,11 @@ ProtectKernelLogs=true
 LockPersonality=true
 RestrictSUIDSGID=true
 RestrictRealtime=true
-ReadWritePaths=/opt/optimist/data
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+ReadWritePaths=/opt/optimist-app/data
 
 [Install]
 WantedBy=multi-user.target
