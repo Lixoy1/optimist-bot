@@ -23,6 +23,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 import aiohttp
 
+import optimist_knowledge
+
 
 # The old code used CONTEXT_MAX_MESSAGES=25 human messages. This unified window
 # is a little larger because it now also includes the bot's own replies.
@@ -496,6 +498,7 @@ def _legacy_system_prompt(
     """Keep the May prompt contract intentionally short and model-led."""
     mood_key = _canonical_mood_key(app, mood_key)
     mood = app.MOODS.get(mood_key, app.MOODS["optimist"])
+    game_knowledge = optimist_knowledge.build_game_knowledge_prompt("", context)
     extra = ""
     if mood_key == "optimist_noir":
         extra = (
