@@ -197,14 +197,14 @@ def _creator_owner_access(message: types.Message) -> int | None:
 
 def _creator_memory_help() -> str:
     return (
-        "📚 <b>Творческая библиотека владельца</b>\\n"
-        "/memory save Название\\nТекст — сохранить новую версию\\n"
-        "/memory list — последние материалы\\n"
-        "/memory search запрос — поиск по названию и тексту\\n"
-        "/memory show ID — открыть версию\\n"
-        "/memory versions Название — история версий\\n"
-        "/memory delete ID — удалить конкретную версию\\n"
-        "/memory context ID — использовать как творческий референс\\n"
+        "📚 <b>Творческая библиотека владельца</b>\n"
+        "/memory save Название\nТекст — сохранить новую версию\n"
+        "/memory list — последние материалы\n"
+        "/memory search запрос — поиск по названию и тексту\n"
+        "/memory show ID — открыть версию\n"
+        "/memory versions Название — история версий\n"
+        "/memory delete ID — удалить конкретную версию\n"
+        "/memory context ID — использовать как творческий референс\n"
         "/memory context off — отключить референс"
     )
 
@@ -229,11 +229,11 @@ async def cmd_creator_memory(message: types.Message):
         return
 
     if action == "save":
-        title, separator, content = argument.partition("\\n")
+        title, separator, content = argument.partition("\n")
         if not separator and message.reply_to_message:
             content = message.reply_to_message.text or message.reply_to_message.caption or ""
         if not separator and not content:
-            await message.reply("Формат: /memory save Название\\nТекст. Можно ответить командой на сообщение с текстом.")
+            await message.reply("Формат: /memory save Название\nТекст. Можно ответить командой на сообщение с текстом.")
             return
         try:
             item = await asyncio.to_thread(repository.creator_save, owner_id, title, content)
@@ -255,7 +255,7 @@ async def cmd_creator_memory(message: types.Message):
             lines.append(
                 f"• <code>{item['id']}</code> · <b>{html.escape(item['title'])}</b> · v{item['version']} · {item['content_chars']} знаков"
             )
-        await message.reply("\\n".join(lines))
+        await message.reply("\n".join(lines))
         return
 
     if action == "search":
@@ -268,11 +268,11 @@ async def cmd_creator_memory(message: types.Message):
             return
         lines = ["🔎 <b>Найдено</b>"]
         for item in items:
-            excerpt = html.escape(str(item.get("excerpt") or "").replace("\\n", " ")[:180])
+            excerpt = html.escape(str(item.get("excerpt") or "").replace("\n", " ")[:180])
             lines.append(
-                f"• <code>{item['id']}</code> · <b>{html.escape(item['title'])}</b> · v{item['version']}\\n{excerpt}"
+                f"• <code>{item['id']}</code> · <b>{html.escape(item['title'])}</b> · v{item['version']}\n{excerpt}"
             )
-        await message.reply("\\n".join(lines))
+        await message.reply("\n".join(lines))
         return
 
     if action == "show":
@@ -285,7 +285,7 @@ async def cmd_creator_memory(message: types.Message):
         if not item:
             await message.reply("Материал с таким ID не найден.")
             return
-        header = f"📖 <b>{html.escape(item['title'])}</b> · v{item['version']} · ID <code>{item['id']}</code>\\n"
+        header = f"📖 <b>{html.escape(item['title'])}</b> · v{item['version']} · ID <code>{item['id']}</code>\n"
         body = str(item["content"])
         chunk_size = 3400
         chunks = [body[i:i + chunk_size] for i in range(0, len(body), chunk_size)] or [""]
@@ -307,7 +307,7 @@ async def cmd_creator_memory(message: types.Message):
             lines.append(
                 f"• ID <code>{item['id']}</code> · v{item['version']} · {item['content_chars']} знаков · {html.escape(item['created_at'][:10])}"
             )
-        await message.reply("\\n".join(lines))
+        await message.reply("\n".join(lines))
         return
 
     if action == "delete":
@@ -347,7 +347,7 @@ async def cmd_creator_memory(message: types.Message):
         settings["creator_memory_context_id"] = entry_id
         await asyncio.to_thread(app.save_settings)
         await message.reply(
-            f"🧠 Творческий референс включён: <b>{html.escape(item['title'])}</b> · v{item['version']}.\\n"
+            f"🧠 Творческий референс включён: <b>{html.escape(item['title'])}</b> · v{item['version']}.\n"
             "Он будет доступен только в этом личном чате и только когда относится к запросу."
         )
         return
