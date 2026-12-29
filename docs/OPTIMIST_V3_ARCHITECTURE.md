@@ -287,13 +287,17 @@ Railway без persistent Volume не является надёжным мест
 - `optimist_entrypoint.py`: production entrypoint, расширения, status/diagnostics.
 - `optimist_v3/`: новый provider, личности, runtime и storage.
 
-Основные обнаруженные долги:
-1. Group history и assistant memory пока не изолированы по forum topic/thread.
-2. Старый `investor_genius` имел отдельный путь через legacy model; v3 должен маршрутизировать его через DeepSeek, не теряя собственный prompt.
-3. SQLite должна содержать также отдельную owner-only creator library, а не только snapshot старых настроек.
-4. Нужен аккуратный owner memory API и запрет её использования в группах.
-5. Inline menu выросло, но уже тесно для всех функций; Mini App нужен как аккуратный управляющий слой.
-6. Команды, фоновые loops, callbacks, stickers, emoji, horoscope и images должны получить отдельные регрессионные тесты, а не только проверки AI.
+Исторические долги, закрытые в V3:
+1. Group history и assistant memory разделены по `chat_id + message_thread_id`.
+2. `investor_genius` маршрутизируется через V3 provider с reasoning на DeepSeek и сохранённым fallback.
+3. SQLite содержит отдельную owner-only creator library с версионированием и backup.
+4. Owner memory API ограничен личным чатом владельца; контекст не попадает в группы.
+5. Команды, расписания, callbacks, persona controls, group activity, stickers, reactions и streaming имеют отдельные регрессионные проверки.
+
+Оставшиеся продуктовые этапы:
+1. Rich Messages для сводок и аналитических карточек.
+2. Mini App с server-side проверкой Telegram `initData`.
+3. Полный VPS cutover конкретного Optimist service после read-only сверки его unit, каталога, venv, данных и ENV file.
 
 ## 10. Поэтапный план
 
@@ -317,8 +321,9 @@ Railway без persistent Volume не является надёжным мест
 - [x] cooldown от 15 минут (при высокой активности) до 60 минут (при низкой);
 - [x] дневные лимиты по умолчанию: 4 самостоятельных ответа, 20 реакций и 10 стикеров на чат;
 - [x] устойчивые фоновые расписания: ежедневное утро с 4-часовым catch-up, еженедельные награды с 36-часовым catch-up, интервальные summary и ценовые алерты;
-- [ ] streaming drafts и Stop;
-- [ ] Rich Messages и private chat topics.
+- [x] streaming drafts и Stop: только личные чаты, DeepSeek SSE, отмена через Telegram Stop update, сохранение частичного ответа;
+- [x] private chat topics: Bot API 10.5 settings, команда `/topic <название>`, отдельная история по thread ID;
+- [ ] Rich Messages для сводок, аналитики и структурированных отчётов.
 
 ### Phase 4 — Mini App
 - дизайн-система;
