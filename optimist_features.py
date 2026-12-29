@@ -433,5 +433,5 @@ async def weekly_awards_loop():
 
 
 def start_feature_tasks() -> None:
-    asyncio.create_task(crypto_alert_loop())
-    asyncio.create_task(weekly_awards_loop())
+    app.create_background_task(crypto_alert_loop(), name="optimist_crypto_alert_loop")
+    app.create_background_task(weekly_awards_loop(), name="optimist_weekly_awards_loop")
