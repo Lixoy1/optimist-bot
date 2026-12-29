@@ -269,7 +269,7 @@ async def cmd_creator_memory(message: types.Message):
         return
 
     if action == "list":
-        items = await _creator_call(repository.creator_list, owner_id, limit=12)
+        items = await _creator_call(repository.creator_list, owner_id, limit=5)
         if items is _CREATOR_OPERATION_FAILED:
             await message.reply("Не удалось прочитать библиотеку из SQLite.")
             return
