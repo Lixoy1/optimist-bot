@@ -4,7 +4,7 @@
 
 Функции:
 - DeepSeek primary + настроенные Gemini/OpenRouter fallbacks для ответов.
-- Pixazo / Hugging Face / Pollinations FLUX / AI Horde SD / Gemini для генерации изображений с авто-fallback и скрытым улучшением промпта.
+- Free Pollinations Classic / Sana + AI Horde для генерации изображений с авто-fallback и скрытым улучшением промпта.
 - Настройки через inline меню, менять могут только админы групп.
 - Режим «только по запросу» и режим сна «Оптимист спи/спать».
 - Точная интенсивность активности: 0%, 10%, 20% ... 100%.
@@ -131,8 +131,9 @@ _ALLOWED_GEMINI_IMAGE_RATIOS = {
 if GEMINI_IMAGE_ASPECT_RATIO not in _ALLOWED_GEMINI_IMAGE_RATIOS:
     logger.warning("Unsupported GEMINI_IMAGE_ASPECT_RATIO; using 1:1")
     GEMINI_IMAGE_ASPECT_RATIO = "1:1"
-AI_HORDE_API_KEY = os.getenv("AI_HORDE_API_KEY", "0000000000")
-AI_HORDE_MODEL = os.getenv("AI_HORDE_MODEL", "stable_diffusion_xl")
+AI_HORDE_API_KEY = (os.getenv("AI_HORDE_API_KEY") or "0000000000").strip()
+# Empty model filter gives the free Horde queue access to any compatible online worker.
+AI_HORDE_MODEL = os.getenv("AI_HORDE_MODEL", "").strip()
 AI_HORDE_TIMEOUT_SECONDS = int(os.getenv("AI_HORDE_TIMEOUT_SECONDS", "120"))
 PIXAZO_API_KEY = os.getenv("PIXAZO_API_KEY")
 PIXAZO_ENDPOINT = os.getenv("PIXAZO_ENDPOINT", "https://gateway.pixazo.ai/flux-2-klein-4b/v1/generateImage")
@@ -994,24 +995,30 @@ async def pollinations_image_url(prompt: str, style: str = "realistic, high deta
     return f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model={POLLINATIONS_IMAGE_MODEL}&safe=nsfw&nologo=true&enhance=true"
 
 
-async def ai_horde_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
-    """Бесплатная community-генерация через AI Horde / Stable Diffusion. Может быть медленной."""
-    payload = {
+def _ai_horde_payload(prompt: str, style: str = "") -> Dict[str, Any]:
+    """Small, downgradeable settings for the no-paid-credit AI Horde fallback."""
+    return {
         "prompt": f"{prompt}, {style or 'high quality, detailed'}",
         "params": {
             "n": 1,
-            "width": 1024,
-            "height": 1024,
-            "steps": 28,
-            "cfg_scale": 7.5,
+            "width": 512,
+            "height": 512,
+            "steps": 20,
+            "cfg_scale": 7.0,
             "sampler_name": "k_euler_a",
             "karras": True,
         },
         "nsfw": False,
         "trusted_workers": False,
         "models": [AI_HORDE_MODEL] if AI_HORDE_MODEL else [],
+        "allow_downgrade": True,
         "r2": True,
     }
+
+
+async def ai_horde_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
+    """Free community fallback. Smaller jobs and downgrade avoid unnecessary upfront kudos."""
+    payload = _ai_horde_payload(prompt, style)
     headers = {
         "apikey": AI_HORDE_API_KEY or "0000000000",
         "Client-Agent": "OptimistBot:1.0:https://t.me/Optimist2_Bot",
