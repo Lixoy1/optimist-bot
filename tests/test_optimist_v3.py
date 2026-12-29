@@ -264,6 +264,31 @@ def test_optimist_noir_is_distinct_and_not_a_poem_generator():
     assert "Лена: сегодня опять дождь." in prompt
 
 
+def test_short_banter_uses_natural_comeback_not_random_metaphor():
+    prompt = build_system_prompt(
+        mood_key="optimist",
+        user_name="Вася",
+        context="Вася: Петушок",
+    )
+    assert "воспринимай это как социальный сигнал, а не как загадку" in prompt
+    assert "Отвечай коротко и естественно" in prompt
+    assert "случайные метафоры" in prompt
+    assert "Текущий собеседник: Вася" in prompt
+    assert "не начинай каждый ответ с обязательного @упоминания" in prompt
+
+
+def test_noir_keeps_its_voice_without_turning_banter_into_poetry():
+    prompt = build_system_prompt(
+        mood_key="optimist_noir",
+        user_name="Вася",
+        context="Вася: Петушок",
+    )
+    assert "Optimist Noir" in prompt
+    assert "харизматичный" in prompt
+    assert "обычные подколы, приветствия и бытовые вопросы не превращай в поэзию" in prompt
+    assert "воспринимай это как социальный сигнал" in prompt
+
+
 def test_investor_genius_personality_keeps_financial_risk_analysis():
     prompt = build_system_prompt(
         mood_key="investor_genius",
