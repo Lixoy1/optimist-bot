@@ -27,6 +27,7 @@ def _fake_app(mood="optimist"):
                 "user": "Optimist Bot",
                 "is_bot": True,
                 "reply_to_user": "Алекс",
+                "mood_key": mood,
                 "ts": 3,
             }
         ],
