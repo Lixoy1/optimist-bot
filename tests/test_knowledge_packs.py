@@ -69,3 +69,22 @@ def test_game_router_keeps_multiple_named_games_separate():
         "После мафии пошли в лудо, а потом сыграем в переводного дурака."
     )
     assert games == ("mafia", "ludo", "durak")
+
+
+def test_pyramid_knowledge_uses_regulator_checklist_only_for_financial_topics():
+    ordinary = optimist_knowledge.build_pyramid_knowledge_prompt("Как прошёл день?")
+    investment = optimist_knowledge.build_pyramid_knowledge_prompt(
+        "Что думаешь об этом MLM проекте и его реферальных выплатах?"
+    )
+
+    assert ordinary == ""
+    assert "Ponzi" in investment
+    assert "конечным клиентам" in investment
+    assert "Investor.gov" in investment
+    assert "FTC" in investment
+
+
+def test_pyramid_knowledge_does_not_activate_on_unrelated_money_word():
+    assert not optimist_knowledge.is_pyramid_topic(
+        "Я потратил деньги на ужин и пошёл домой."
+    )
