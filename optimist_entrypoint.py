@@ -235,14 +235,16 @@ async def cmd_creator_memory(message: types.Message):
 
     parts = (message.text or "").split(maxsplit=2)
     action = parts[1].strip().lower() if len(parts) > 1 else "help"
-    argument = parts[2].strip() if len(parts) > 2 else ""
+    raw_argument = parts[2] if len(parts) > 2 else ""
+    argument = raw_argument.strip()
 
     if action in {"help", "start"}:
         await message.reply(_creator_memory_help())
         return
 
     if action == "save":
-        title, separator, content = argument.partition("\n")
+        title, separator, content = raw_argument.partition("\n")
+        title = title.strip()
         if not separator and message.reply_to_message:
             content = message.reply_to_message.text or message.reply_to_message.caption or ""
         if not separator and not content:
