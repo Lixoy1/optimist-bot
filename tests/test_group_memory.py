@@ -152,6 +152,8 @@ def test_investor_genius_requests_reasoning_in_v3_for_primary_and_fallback(monke
 
     async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
         calls.append((model, reasoning, system_prompt))
+        if model == gm.LEGACY_DIALOGUE_MODEL:
+            return None
         return "@Алекс Вижу механику выплат. Нужны данные о реальном источнике выручки."
 
     monkeypatch.setattr(gm, "groq_chat", fake_groq)
@@ -162,8 +164,11 @@ def test_investor_genius_requests_reasoning_in_v3_for_primary_and_fallback(monke
     )
 
     assert "механику выплат" in result
-    assert calls[0][0] == gm.LEGACY_DIALOGUE_MODEL
-    assert calls[0][1] is True
+    assert [call[0] for call in calls] == [
+        gm.LEGACY_DIALOGUE_MODEL,
+        gm.GROUP_GROQ_FALLBACK_MODEL,
+    ]
+    assert all(call[1] is True for call in calls)
     assert "аналитик финансовых схем" in calls[0][2]
 
 
