@@ -101,6 +101,11 @@ async def cmd_pessimist(message: types.Message):
     await _switch_chat_personality(message, "pessimist")
 
 
+@extension_router.message(Command("humor"))
+async def cmd_humor(message: types.Message):
+    await _switch_chat_personality(message, "humor")
+
+
 @extension_router.message(Command("mafioso", "mafia"))
 async def cmd_mafioso(message: types.Message):
     await _switch_chat_personality(message, "mafioso")
@@ -654,6 +659,7 @@ async def production_startup():
         BotCommand(command="noir", description="Включить личность Optimist Noir"),
         BotCommand(command="optimist", description="Включить Оптимиста"),
         BotCommand(command="pessimist", description="Включить Пессимиста"),
+        BotCommand(command="humor", description="Включить Юмориста"),
         BotCommand(command="mafioso", description="Включить ведущего Мафии"),
         BotCommand(command="quiet", description="Личная тишина в этой группе"),
         BotCommand(command="chatty", description="Повысить свою активность в группе"),
