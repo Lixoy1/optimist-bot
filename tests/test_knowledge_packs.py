@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import optimist_knowledge
+
 
 ROOT = Path(__file__).resolve().parents[1]
 KNOWLEDGE = ROOT / "knowledge"
@@ -37,3 +39,33 @@ def test_humor_sources_include_license_and_attribution_notes():
     assert "MIT" in humor
     assert "attribution" in humor.lower() or "атрибуц" in humor.lower()
     assert "не надо вставлять целиком" in humor.lower() or "не вставлять целиком" in humor.lower()
+
+
+def test_game_router_injects_only_relevant_conversational_knowledge():
+    mafia = optimist_knowledge.build_game_knowledge_prompt(
+        "Мафия ночью убила игрока, шериф хочет сделать чек."
+    )
+    ludo = optimist_knowledge.build_game_knowledge_prompt(
+        "В Ludo выпала шестёрка, можно вывести фишку?"
+    )
+    durak = optimist_knowledge.build_game_knowledge_prompt(
+        "Играем в подкидного дурака, отбиваюсь козырем."
+    )
+
+    assert "онлайн-Мафия" in mafia
+    assert "Ludo" in ludo
+    assert "карточный Дурак" in durak
+    assert "не веди игру" in mafia.lower()
+    assert "не переключает выбранную личность" in mafia
+
+
+def test_game_router_avoids_false_positive_on_plain_insult():
+    assert optimist_knowledge.detect_games("Да ты дурак") == ()
+    assert optimist_knowledge.build_game_knowledge_prompt("Да ты дурак") == ""
+
+
+def test_game_router_keeps_multiple_named_games_separate():
+    games = optimist_knowledge.detect_games(
+        "После мафии пошли в лудо, а потом сыграем в переводного дурака."
+    )
+    assert games == ("mafia", "ludo", "durak")
