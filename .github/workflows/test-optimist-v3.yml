@@ -50,7 +50,7 @@ jobs:
           DATA_DIR: "/tmp/optimist-v3-test-data"
         run: |
           python -m compileall -q optimist_v3
-          python -m py_compile optimist_entrypoint.py optimist_bot_complete_final.py optimist_group_memory.py optimist_lore.py
+          python -m py_compile optimist_entrypoint.py optimist_bot_complete_final.py optimist_group_memory.py optimist_lore.py optimist_knowledge.py
       - name: Run Optimist v3 and compatibility tests
         env:
           TG_TOKEN: "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
