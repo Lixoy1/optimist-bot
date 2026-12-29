@@ -368,10 +368,13 @@ async def cmd_creator_memory(message: types.Message):
     if action == "context":
         if argument.lower() in {"off", "none", "0"}:
             settings = app.chat_settings[str(message.chat.id)]
+            previous_context = settings.get("creator_memory_context_id")
             settings.pop("creator_memory_context_id", None)
             saved = await _creator_call(app.save_settings)
             if saved is _CREATOR_OPERATION_FAILED:
-                await message.reply("Не удалось сохранить настройку референса.")
+                if previous_context is not None:
+                    settings["creator_memory_context_id"] = previous_context
+                await message.reply("Не удалось сохранить настройку референса. Предыдущее значение оставила без изменений.")
                 return
             await message.reply("Творческий референс отключён.")
             return
@@ -388,11 +391,15 @@ async def cmd_creator_memory(message: types.Message):
             await message.reply("Материал с таким ID не найден.")
             return
         settings = app.chat_settings[str(message.chat.id)]
+        previous_context = settings.get("creator_memory_context_id")
         settings["creator_memory_context_id"] = entry_id
         saved = await _creator_call(app.save_settings)
         if saved is _CREATOR_OPERATION_FAILED:
-            settings.pop("creator_memory_context_id", None)
-            await message.reply("Не удалось сохранить настройку референса.")
+            if previous_context is None:
+                settings.pop("creator_memory_context_id", None)
+            else:
+                settings["creator_memory_context_id"] = previous_context
+            await message.reply("Не удалось сохранить настройку референса. Предыдущее значение оставила без изменений.")
             return
         await message.reply(
             f"🧠 Творческий референс включён: <b>{html.escape(item['title'])}</b> · v{item['version']}.\n"
