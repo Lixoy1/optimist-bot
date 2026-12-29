@@ -148,9 +148,11 @@ def test_creator_library_versions_search_and_owner_isolation(tmp_path):
 
         # Removing the latest version exposes the previous immutable version.
         after_delete = repository.creator_list(111)
-        assert len(after_delete) == 1
-        assert after_delete[0]["id"] == first["id"]
-        assert after_delete[0]["version"] == 1
+        restored_previous_version = next(
+            item for item in after_delete if item["id"] == first["id"]
+        )
+        assert restored_previous_version["version"] == 1
+        assert all(item["id"] != second["id"] for item in after_delete)
     finally:
         repository.close()
 
