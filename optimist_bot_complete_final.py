@@ -2086,15 +2086,40 @@ async def main_handler(message: types.Message):
             return
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
-    response = await get_llm_response(
-        text, chat_id, user_name, thread_id=message.message_thread_id
-    )
+    stream_context = None
+    prepare_stream = globals().get("prepare_private_stream")
+    finish_stream = globals().get("finish_private_stream")
+    if chat_id > 0 and callable(prepare_stream):
+        stream_context = await prepare_stream(message)
+
+    try:
+        if stream_context is not None:
+            response = await get_llm_response(
+                text,
+                chat_id,
+                user_name,
+                thread_id=message.message_thread_id,
+                on_delta=stream_context["on_delta"],
+                stop_event=stream_context["stop_event"],
+            )
+        else:
+            response = await get_llm_response(
+                text, chat_id, user_name, thread_id=message.message_thread_id
+            )
+    finally:
+        if stream_context is not None and callable(finish_stream):
+            finish_stream(chat_id, stream_context["draft_id"])
+
+    stopped = bool(stream_context is not None and stream_context["stop_event"].is_set())
     if not response:
-        if direct:
+        if stopped:
+            await message.reply("⏹ Генерация остановлена.")
+        elif direct:
             await message.reply("Сейчас AI-провайдеры не ответили. Не буду подсовывать шаблон вместо нормального ответа — попробуй ещё раз чуть позже.")
         return
     try:
-        await message.reply(response)
+        final_response = f"⏹ {response}" if stopped else response
+        await message.reply(final_response)
         if chat_id < 0 and not direct:
             sent_at = datetime.datetime.now(ZoneInfo(MORNING_TZ))
             today = sent_at.date().isoformat()
