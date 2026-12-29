@@ -696,7 +696,7 @@ def test_context_reaction_respects_chat_allowlist_and_rotates(monkeypatch):
 
     monkeypatch.setattr(app, "bot", FakeBot())
     monkeypatch.setattr(app, "save_settings", lambda: None)
-    monkeypatch.setattr(app.random, "choice", lambda values: values[0])
+    monkeypatch.setattr(app, "choice", lambda values: values[0])
     monkeypatch.setitem(app.chat_settings, str(chat_id), {"reaction_history": ["👍"]})
     app.REACTION_ALLOWLIST_CACHE.pop(chat_id, None)
     message = SimpleNamespace(

@@ -921,7 +921,7 @@ async def set_context_reaction(message: types.Message, kind: Optional[str] = Non
     history = [str(x) for x in settings.get("reaction_history", [])][-5:]
     fresh = [emoji for emoji in candidates if emoji not in history]
     pool = fresh or candidates
-    emoji = random.choice(pool)
+    emoji = choice(pool)
 
     try:
         await bot.set_message_reaction(
