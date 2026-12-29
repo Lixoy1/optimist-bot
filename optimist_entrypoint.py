@@ -496,6 +496,15 @@ async def main():
             await asyncio.gather(backup_task, return_exceptions=True)
         if state_repository is not None:
             state_repository.close()
+        if optimist_v3_runtime is not None:
+            try:
+                await optimist_v3_runtime.close()
+            except Exception as exc:
+                app.logger.warning("DeepSeek session shutdown failed: %s", type(exc).__name__)
+        try:
+            await app.bot.session.close()
+        except Exception as exc:
+            app.logger.warning("Telegram session shutdown failed: %s", type(exc).__name__)
 
 
 if __name__ == "__main__":
