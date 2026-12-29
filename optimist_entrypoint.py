@@ -839,6 +839,8 @@ async def production_startup():
     ]
     await app.bot.set_my_commands(default_commands)
     group_commands = [
+        *default_commands,
+        *features.FEATURE_COMMANDS,
         BotCommand(command="quiet", description="Личная тишина в группе"),
         BotCommand(command="chatty", description="Повысить личную активность"),
         BotCommand(command="ambient", description="Личный режим активности"),
@@ -852,7 +854,7 @@ async def production_startup():
     await app.bot.set_my_commands(group_commands, scope=BotCommandScopeAllGroupChats())
     owner_id = _configured_owner_id()
     if owner_id is not None:
-        owner_commands = [*default_commands,
+        owner_commands = [*default_commands, *features.FEATURE_COMMANDS,
             BotCommand(command="missed", description="Что пропустил за N часов"),
             BotCommand(command="memory", description="Личная творческая библиотека"),
             BotCommand(command="topic", description="Создать отдельную тему диалога"),
