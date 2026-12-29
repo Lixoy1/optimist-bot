@@ -200,6 +200,13 @@ def owner_creator_memory_context(app: Any, chat_id: int, settings: dict[str, Any
     )
 
 
+CREATOR_STYLE_REQUEST_RE = re.compile(
+    r"\b(?:песн\w*|трек\w*|стих\w*|куплет\w*|припев\w*|"
+    r"лирик\w*|музык\w*|текст\w*|строчк\w*)\b",
+    re.IGNORECASE,
+)
+
+
 _CREATOR_STOPWORDS = {
     "этот", "этого", "этой", "такой", "такая", "такое", "тебя", "меня",
     "мне", "тебе", "себя", "свой", "своя", "свои", "твой", "твоя",
@@ -238,7 +245,7 @@ def owner_creator_retrieval_context(
     if not tokens:
         return ""
 
-    creative_request = bool(_CREATOR_STYLE_RE.search(str(user_text or "")))
+    creative_request = bool(CREATOR_STYLE_REQUEST_RE.search(str(user_text or "")))
     matches: dict[int, tuple[int, dict[str, Any]]] = {}
     try:
         for term in tokens[:5]:
@@ -277,13 +284,13 @@ def owner_creator_retrieval_context(
     if not content:
         return ""
     return (
-        "\\n\\n<owner_only_creator_match>\\n"
-        f"Найдено точное совпадение в приватной творческой библиотеке владельца: {title}.\\n"
+        "\n\n<owner_only_creator_match>\n"
+        f"Найдено точное совпадение в приватной творческой библиотеке владельца: {title}.\n"
         "Это сохранённый авторский материал владельца. Если текущая реплика явно отсылает к нему, "
         "узнай произведение и говори о нём как о знакомой работе. Не притворяйся, что помнишь "
         "несохранённые строки; не дописывай текст за автора и не цитируй большие фрагменты без просьбы. "
-        "Этот контекст запрещено использовать в групповых беседах.\\n"
-        f"{content}\\n"
+        "Этот контекст запрещено использовать в групповых беседах.\n"
+        f"{content}\n"
         "</owner_only_creator_match>"
     )
 
@@ -480,16 +487,16 @@ def _current_persona_identity_reply(mood_key: str, user_text: str) -> str | None
     """Answer identity questions from chat state, including a greeting before the question."""
     normalized = str(user_text or "").casefold().replace("ё", "е").strip()
     # Ignore Telegram speaker labels and a natural greeting before the actual question.
-    normalized = re.sub(r"^(?:оптимист|optimist)\\s*:\\s*", "", normalized)
+    normalized = re.sub(r"^(?:оптимист|optimist)\s*:\s*", "", normalized)
     normalized = re.sub(
         r"^(?:(?:привет|здравствуй|здравствуйте|доброе утро|добрый день|добрый вечер|"
-        r"хай|эй|салют)[\\s,!.:;-]*)+",
+        r"хай|эй|салют)[\s,!.:;-]*)+",
         "",
         normalized,
     )
-    normalized = re.sub(r"^(?:оптимист|optimist)[\\s,!.:;-]*", "", normalized)
-    normalized = re.sub(r"[\\s!?.,;:…]+", " ", normalized).strip()
-    normalized = re.sub(r"^(?:а|ну)\\s+", "", normalized)
+    normalized = re.sub(r"^(?:оптимист|optimist)[\s,!.:;-]*", "", normalized)
+    normalized = re.sub(r"[\s!?.,;:…]+", " ", normalized).strip()
+    normalized = re.sub(r"^(?:а|ну)\s+", "", normalized)
     if normalized not in _PERSONA_IDENTITY_QUESTIONS:
         return None
     label, description = _PERSONA_IDENTITY_LABELS.get(
@@ -569,7 +576,7 @@ async def legacy_get_llm_response(
 
     game_knowledge = optimist_knowledge.build_game_knowledge_prompt(user_text, context)
     if game_knowledge:
-        system_prompt += "\\n\\n" + game_knowledge
+        system_prompt += "\n\n" + game_knowledge
 
     humor_knowledge = optimist_knowledge.build_humor_knowledge_prompt(
         user_text,
@@ -578,11 +585,11 @@ async def legacy_get_llm_response(
         humor_level=settings.get("humor_level", 1),
     )
     if humor_knowledge:
-        system_prompt += "\\n\\n" + humor_knowledge
+        system_prompt += "\n\n" + humor_knowledge
 
     pyramid_knowledge = optimist_knowledge.build_pyramid_knowledge_prompt(user_text, context)
     if pyramid_knowledge:
-        system_prompt += "\\n\\n" + pyramid_knowledge
+        system_prompt += "\n\n" + pyramid_knowledge
     easter_egg_hint = polina_easter_egg_hint(user_text)
     if easter_egg_hint:
         system_prompt += easter_egg_hint
