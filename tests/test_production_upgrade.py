@@ -21,6 +21,61 @@ import optimist_group_admin as group_admin
 from aiogram.types import User, ChatPermissions
 
 
+def test_identity_questions_use_current_persona_not_capabilities_card():
+    assert app.is_identity_request("Сегодня ты кто?")
+    assert app.is_identity_request("Ты кто?")
+    assert app.is_identity_request("Оптимист, кто ты сегодня?")
+    assert not app.is_about_request("Сегодня ты кто?")
+    assert app.is_about_request("Что ты умеешь?")
+    assert app.is_about_request("Расскажи о себе")
+
+    chat_id = -99100000000051
+    for mood_key, expected in {
+        "optimist": "Оптимист",
+        "pessimist": "Пессимист",
+        "humor": "Юморист",
+        "mafioso": "ведущий Мафии",
+        "investor_genius": "специалист по схемам",
+    }.items():
+        monkeypatch_settings = app.chat_settings[str(chat_id)]
+        monkeypatch_settings["mood"] = mood_key
+        assert expected in app.identity_response_for_chat(chat_id)
+
+
+def test_start_and_menu_only_display_menu_without_changing_persona(monkeypatch):
+    chat_id = -99100000000052
+    settings = {"mood": "mafioso"}
+    monkeypatch.setitem(app.chat_settings, str(chat_id), settings)
+    displayed = []
+
+    async def fake_temporary_menu(message, text, reply_markup):
+        displayed.append((text, reply_markup))
+
+    monkeypatch.setattr(app, "temporary_menu", fake_temporary_menu)
+    message = SimpleNamespace(
+        chat=SimpleNamespace(id=chat_id, type="private"),
+    )
+
+    asyncio.run(app.cmd_start(message))
+    asyncio.run(app.cmd_menu(message))
+
+    assert len(displayed) == 2
+    assert settings["mood"] == "mafioso"
+
+
+def test_production_command_registry_is_authoritative_and_has_no_duplicates():
+    commands = entry.build_command_registry()
+    names = [command.command for command in commands]
+
+    assert {
+        "start", "menu", "help", "stats", "rates", "rate", "myrating",
+        "rating", "summary", "analyze", "horoscope", "missed", "catchup",
+        "awards", "social", "alert", "alerts", "delalert",
+    }.issubset(set(names))
+    assert len(names) == len(set(names))
+    assert not {"admin", "welcome", "status", "diagnose"}.intersection(names)
+
+
 def test_entrypoint_uses_persistent_data_dir():
     assert entry.app.SETTINGS_FILE.startswith(os.environ["DATA_DIR"])
     assert entry.app.SETTINGS_FILE.endswith("bot_settings_complete_final.json")
