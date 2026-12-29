@@ -422,6 +422,8 @@ def test_optimist_noir_is_distinct_and_not_a_poem_generator():
     assert "Optimist Noir" in prompt
     assert "Текущий режим: optimist_noir (Optimist Noir)" in prompt
     assert "харизматичный, чуть загадочный" in prompt
+    assert "исполнитель романтичных песен и эмоционального рэпа" in prompt
+    assert "привык идти один" in prompt
     assert "обычные подколы, приветствия и бытовые вопросы не превращай в поэзию" in prompt
     assert "Если пользователь спрашивает" in prompt
     assert "предыдущие реплики Optimist Bot" in prompt
