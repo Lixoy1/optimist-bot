@@ -1304,19 +1304,17 @@ def should_send_about_card(text: str) -> bool:
 
 
 def main_menu_keyboard() -> InlineKeyboardMarkup:
+    """Compact top-level navigation; detailed actions live in their sections."""
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="😊 Оптимист", callback_data="mood_optimist")],
-        [InlineKeyboardButton(text="😔 Пессимист", callback_data="mood_pessimist")],
-        [InlineKeyboardButton(text="🤣 Юморист", callback_data="mood_humor")],
-        [InlineKeyboardButton(text="🌒 Optimist Noir", callback_data="mood_optimist_noir")],
-        [InlineKeyboardButton(text="📉 Спец по схемам", callback_data="mood_investor_genius")],
-        [InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
-        [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
-        [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu"), InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
-        [InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")],
-        [InlineKeyboardButton(text="❔ Help", callback_data="help_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+        [InlineKeyboardButton(text="🎭 Личность", callback_data="section_personas"), InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")],
+        [InlineKeyboardButton(text="💬 Общение", callback_data="section_chat"), InlineKeyboardButton(text="📊 Статистика", callback_data="section_stats")],
+        [InlineKeyboardButton(text="💰 Финансы", callback_data="section_finance"), InlineKeyboardButton(text="🧠 Память", callback_data="section_memory")],
+        [InlineKeyboardButton(text="❔ Справка", callback_data="help_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ])
 
+
+def section_keyboard(section: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")]])
 
 def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     s = chat_settings[str(chat_id)]
@@ -1400,37 +1398,23 @@ def summary_interval_keyboard() -> InlineKeyboardMarkup:
     ])
 
 HELP_TEXT = (
-    "📋 <b>Команды Оптимиста</b>\n\n"
-    "/start — краткое приветствие и меню\n"
-    "/menu — меню режимов и настроек\n"
-    "/help — список команд\n"
+    "📋 <b>Как пользоваться Optimist</b>\n\n"
+    "🎭 <b>Личность</b> — выбери режим в /menu: Optimist, Pessimist, Humor, Optimist Noir, Genius или ведущий Мафии.\n"
+    "⚙️ <b>Настройки</b> — активность, ответы по запросу, сон, реакции, стикеры и манера общения.\n"
+    "💬 <b>Общение</b> — резюме диалога и личная активность в группе.\n"
+    "📊 <b>Статистика</b> — показатели чата и рейтинг общения.\n"
+    "💰 <b>Финансы</b> — курсы валют и разбор финансовых предложений.\n"
+    "🧠 <b>Память</b> — контекст, отдельные темы и личная библиотека владельца.\n\n"
+    "<b>Основные команды</b>\n"
+    "/start или /menu — открыть меню\n"
     "/stats — статистика чата\n"
-    "/rates или /rate — реальные курсы BTC/USDT/USD/EUR к ₽\n"
-    "/myrating — мой рейтинг отношений в чате\n"
-    "/rating — общий рейтинг отношений чата\n"
-    "/summary [1/3/6/24] — нейтральное резюме обсуждения\n"
-    "/analyze или /анализ — игровая аналитика от ведущего Мафии\n"
-    "/horoscope или /гороскоп [знак] — гороскоп\n"
-    "/genius — включить финансового аналитика\n"
-    "/noir — включить Optimist Noir\n"
-    "/optimist, /pessimist, /humor, /mafioso — переключить личность\n\n"
-    "💬 <b>Текстовые команды:</b>\n"
-    "курс / курсы / курс валют — показать курсы\n"
-    "мой рейтинг / рейтинг отношений / рейтинг чата — рейтинг общения\n\n"
-    "🎨 <b>Рисование:</b>\n"
-    "нарисуй кота в киберпанке\n"
-    "сгенерируй стикер грустный хомяк\n"
-    "сделай картинку город будущего в стиле неон\n\n"
-    "🤫 <b>Тишина:</b>\n"
-    "помолчи / тихо / молчи 15 — тишина на 15 минут\n"
-    "оптимист спи / оптимист спать — полный сон до обращения\n"
-    "оптимист проснись — разбудить\n"
-    "/quiet — личная тишина в группе\n"
-    "/chatty — повысить личную активность\n"
-    "/ambient auto — вернуть общий режим\n\n"
-    "🎭 Стикеры: запоминаю стикеры и выбираю их по контексту; дневной лимит 10.\n"
-    "📊 Активность: лимит самостоятельных ответов и частота реакций настраиваются отдельно; текст имеет приоритет над реакциями и стикерами.\n"
-    "💡 В группе я гарантированно отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
+    "/summary [1/3/6/24] — резюме за период\n"
+    "/rates — курсы валют\n"
+    "/horoscope — гороскоп\n"
+    "/analyze — игровая аналитика Мафии\n"
+    "/help — эта справка\n\n"
+    "В группе я отвечаю на упоминание, ответ на моё сообщение или слово «оптимист».\n"
+    "Режим личности меняет подачу, но не подменяет тему разговора."
 )
 
 @router.message(Command("start"))
@@ -1448,6 +1432,57 @@ async def close_menu(call: CallbackQuery):
     except Exception:
         pass
     await call.answer("Меню закрыто")
+
+@router.callback_query(F.data == "section_personas")
+async def show_persona_section(call: CallbackQuery):
+    await call.message.edit_text("🎭 <b>Личность Optimist</b>\n\nВыбери манеру общения. Настройки чата сохраняются.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="😊 Optimist", callback_data="mood_optimist"), InlineKeyboardButton(text="😔 Pessimist", callback_data="mood_pessimist")],
+        [InlineKeyboardButton(text="🤣 Humor", callback_data="mood_humor"), InlineKeyboardButton(text="🌒 Optimist Noir", callback_data="mood_optimist_noir")],
+        [InlineKeyboardButton(text="📉 Genius", callback_data="mood_investor_genius"), InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+    ]))
+    await call.answer()
+
+@router.callback_query(F.data == "section_chat")
+async def show_chat_section(call: CallbackQuery):
+    await call.message.edit_text("💬 <b>Общение</b>\n\nРезюме помогает восстановить контекст. Активность и реакции настраиваются отдельно.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
+        [InlineKeyboardButton(text="⚙️ Настройки общения", callback_data="settings")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+    ]))
+    await call.answer()
+
+@router.callback_query(F.data == "section_stats")
+async def show_stats_section(call: CallbackQuery):
+    cid = str(call.message.chat.id)
+    stats = chat_stats[cid]
+    today = datetime.date.today().isoformat()
+    activity = get_activity_name(float(chat_settings[cid].get("activity_level", 0.1)))
+    text = ("📊 <b>Статистика чата</b>\n\n" + f"Всего сообщений: <b>{stats.get('total_messages', 0)}</b>\n" + f"Участников: <b>{len(stats.get('participants', []))}</b>\n" + f"Сегодня: <b>{stats.get('daily_messages', {}).get(today, 0)}</b>\n" + f"Активность бота без обращения: <b>{activity}</b>")
+    await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu"), InlineKeyboardButton(text="🌐 Рейтинг чата", callback_data="chat_rating_menu")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+    ]))
+    await call.answer()
+
+@router.callback_query(F.data == "section_finance")
+async def show_finance_section(call: CallbackQuery):
+    await call.message.edit_text("💰 <b>Финансы</b>\n\nКурсы валют доступны здесь. Для анализа предложений выбери Genius и опиши условия.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu")],
+        [InlineKeyboardButton(text="🎭 Включить Genius", callback_data="mood_investor_genius")],
+        [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+    ]))
+    await call.answer()
+
+@router.callback_query(F.data == "section_memory")
+async def show_memory_section(call: CallbackQuery):
+    owner_id = os.getenv("OPTIMIST_OWNER_ID", "").strip()
+    is_owner_private = bool(owner_id.isdigit() and call.message.chat.type == "private" and call.from_user.id == int(owner_id) and call.message.chat.id == int(owner_id))
+    body = "🧠 <b>Память и контекст</b>\n\nОтдельная тема диалога: /topic Название.\nТворческая библиотека владельца закрыта для групп и других пользователей."
+    if is_owner_private:
+        body += "\n\nКоманды библиотеки: /memory list, /memory search запрос, /memory save Название."
+    await call.message.edit_text(body, reply_markup=section_keyboard("memory"))
+    await call.answer()
 
 @router.callback_query(F.data == "help_menu")
 async def help_menu(call: CallbackQuery):
@@ -2376,18 +2411,16 @@ async def on_startup():
     BOT_USERNAME = me.username
     BOT_ID = me.id
 
+    # Keep Telegram command picker short; the full feature set lives in /menu.
     commands = [
-        BotCommand(command="start", description="Приветствие и меню"),
-        BotCommand(command="menu", description="Меню режимов и настроек"),
-        BotCommand(command="help", description="Список команд"),
+        BotCommand(command="start", description="Открыть Optimist"),
+        BotCommand(command="menu", description="Главное меню"),
+        BotCommand(command="help", description="Как пользоваться ботом"),
         BotCommand(command="stats", description="Статистика чата"),
+        BotCommand(command="summary", description="Резюме беседы"),
         BotCommand(command="rates", description="Курсы валют"),
-        BotCommand(command="rate", description="Курсы валют"),
-        BotCommand(command="myrating", description="Мой рейтинг отношений"),
-        BotCommand(command="rating", description="Общий рейтинг отношений"),
-        BotCommand(command="summary", description="Резюме чата за N часов"),
-        BotCommand(command="analyze", description="Мафиозный анализ чата"),
-        BotCommand(command="horoscope", description="Гороскоп на сегодня"),
+        BotCommand(command="horoscope", description="Гороскоп"),
+        BotCommand(command="analyze", description="Игровая аналитика Мафии"),
     ]
     await bot.set_my_commands(commands)
 
