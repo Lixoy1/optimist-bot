@@ -4,7 +4,7 @@
 Keeps the original monolithic bot untouched while fixing production issues:
 - adaptive, context-aware normal chat replies without topic leakage;
 - natural-language image intents such as "Оптимист нарисуй ...";
-- current image generation fallbacks for Pixazo / Gemini / Pollinations;
+- free image generation through Pollinations Classic / Sana with AI Horde fallback;
 - cleaner /missed formatting.
 """
 
