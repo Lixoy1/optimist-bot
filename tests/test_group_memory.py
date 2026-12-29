@@ -100,11 +100,12 @@ def test_context_contains_people_reply_edges_and_bot_turns():
     assert "красные флаги" in text
 
 
-def test_qwen_dialogue_payload_is_non_thinking_and_hidden():
+def test_gpt_oss_dialogue_payload_uses_supported_low_reasoning_contract():
     payload = gm._groq_payload("openai/gpt-oss-20b", "system", "user", 550, 0.72)
-    assert payload["reasoning_effort"] == "none"
-    assert payload["reasoning_format"] == "hidden"
-    assert payload["top_p"] == 0.80
+    assert payload["reasoning_effort"] == "low"
+    assert payload["include_reasoning"] is False
+    assert "reasoning_format" not in payload
+    assert "top_p" not in payload
     assert payload["max_completion_tokens"] == 550
 
 
