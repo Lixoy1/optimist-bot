@@ -485,3 +485,214 @@ def test_selected_personality_changes_delivery_not_conversation_topic():
     assert "Какой сегодня курс?" in humor
     assert "Дополнительные поведенческие ориентиры" in humor
     assert "не задают отдельную тему разговора" in humor
+
+
+
+def test_deepseek_interactive_defaults_are_bounded():
+    config = DeepSeekConfig.from_env({"OPTIMIST_DEEPSEEK_API_KEY": "test-key"})
+    assert config.timeout_seconds == 18
+    assert config.retry_attempts == 0
+
+
+def test_deepseek_timeout_is_not_retried_even_when_status_retries_are_enabled(monkeypatch):
+    from optimist_v3 import deepseek as deepseek_module
+
+    calls = {"count": 0}
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def post(self, *args, **kwargs):
+            calls["count"] += 1
+            raise asyncio.TimeoutError()
+
+    monkeypatch.setattr(
+        deepseek_module.aiohttp,
+        "ClientSession",
+        lambda **kwargs: FakeSession(),
+    )
+    config = DeepSeekConfig.from_env({
+        "OPTIMIST_DEEPSEEK_API_KEY": "test-key",
+        "OPTIMIST_DEEPSEEK_RETRIES": "1",
+        "OPTIMIST_DEEPSEEK_TIMEOUT": "9",
+    })
+    provider = DeepSeekProvider(config)
+
+    with pytest.raises(DeepSeekError):
+        asyncio.run(provider.complete("system", "hello"))
+
+    assert calls["count"] == 1
+    assert provider.last_error == "TimeoutError"
+
+
+def test_failed_deepseek_stream_is_not_replayed_and_enters_cooldown():
+    class FakeLogger:
+        def info(self, *args, **kwargs):
+            pass
+
+        def warning(self, *args, **kwargs):
+            pass
+
+    class BrokenStreamProvider:
+        def __init__(self):
+            self.stream_calls = 0
+            self.complete_calls = 0
+
+        async def complete_stream(self, *args, **kwargs):
+            self.stream_calls += 1
+            raise DeepSeekError("TimeoutError")
+
+        async def complete(self, *args, **kwargs):
+            self.complete_calls += 1
+            raise AssertionError("a failed stream must not be replayed as complete()")
+
+    async def old_groq_chat(*args, **kwargs):
+        return "Groq fallback"
+
+    gm = SimpleNamespace(
+        groq_chat=old_groq_chat,
+        LEGACY_DIALOGUE_MODEL="legacy-model",
+        GROUP_GROQ_FALLBACK_MODEL="openai/gpt-oss-120b",
+        AI_DIAGNOSTICS={
+            "startup_ready": False,
+            "startup_detail": "not checked",
+            "last_status": None,
+            "last_error": "",
+        },
+        REQUIRE_GROQ_READY=True,
+        MOODS={"optimist": {"prompt": "prompt"}},
+        _set_ai_diag=lambda *args: None,
+    )
+    app = SimpleNamespace(
+        GROQ_API_KEY=None,
+        GROQ_FAST_MODEL="openai/gpt-oss-20b",
+        GROQ_MODEL="openai/gpt-oss-120b",
+        logger=FakeLogger(),
+        MOODS={"optimist": {"prompt": "prompt"}},
+    )
+    config = DeepSeekConfig.from_env({"OPTIMIST_DEEPSEEK_API_KEY": "test-key"})
+    provider = BrokenStreamProvider()
+    runtime = OptimistV3Runtime(config, provider)
+    runtime.install(app, gm)
+
+    async def on_delta(piece):
+        pass
+
+    async def run_twice():
+        first = await gm.groq_chat(
+            app, gm.LEGACY_DIALOGUE_MODEL, "system", "hello", 100, 0.7,
+            on_delta=on_delta,
+        )
+        second = await gm.groq_chat(
+            app, gm.LEGACY_DIALOGUE_MODEL, "system", "hello again", 100, 0.7,
+            on_delta=on_delta,
+        )
+        return first, second
+
+    first, second = asyncio.run(run_twice())
+    assert first is None
+    assert second is None
+    assert provider.stream_calls == 1
+    assert provider.complete_calls == 0
+    assert runtime._primary_cooldown_until > 0
+
+
+def test_provider_fallback_runner_enforces_a_total_deadline():
+    from optimist_ai_runtime import run_with_budget
+
+    class FakeLogger:
+        def info(self, *args, **kwargs):
+            pass
+
+        def warning(self, *args, **kwargs):
+            pass
+
+    async def slow_provider():
+        await asyncio.sleep(0.1)
+        return "too late"
+
+    async def run():
+        loop = asyncio.get_running_loop()
+        return await run_with_budget(
+            "slow provider",
+            slow_provider,
+            deadline=loop.time() + 0.01,
+            timeout_seconds=1,
+            logger=FakeLogger(),
+        )
+
+    assert asyncio.run(run()) is None
+
+
+def test_gemini_diagnostics_parse_full_catalog_and_probe_real_inference(monkeypatch):
+    import json
+    import optimist_ai_runtime
+
+    catalog = {
+        "models": [{"name": f"models/retired-model-{index}"} for index in range(40)]
+        + [
+            {"name": "models/gemini-3.8-flash"},
+            {"name": "models/gemini-nano-banana-3"},
+        ]
+    }
+    catalog_body = json.dumps(catalog)
+    assert len(catalog_body) > 500
+
+    class FakeResponse:
+        def __init__(self, status, body):
+            self.status = status
+            self.body = body
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def text(self):
+            return self.body
+
+    class FakeSession:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        def get(self, *args, **kwargs):
+            return FakeResponse(200, catalog_body)
+
+        def post(self, *args, **kwargs):
+            return FakeResponse(
+                200,
+                json.dumps({
+                    "candidates": [{
+                        "content": {"parts": [{"text": "OK"}]}
+                    }]
+                }),
+            )
+
+    monkeypatch.setattr(
+        optimist_ai_runtime.aiohttp,
+        "ClientSession",
+        lambda: FakeSession(),
+    )
+    app = SimpleNamespace(
+        GROQ_API_KEY=None,
+        GEMINI_API_KEY="test-key",
+        GEMINI_MODEL="gemini-3.8-flash",
+        GEMINI_IMAGE_MODEL="gemini-nano-banana-3",
+        OPENROUTER_API_KEY=None,
+        GITHUB_MODELS_TOKEN=None,
+    )
+
+    result = asyncio.run(optimist_ai_runtime.probe_apis(app))
+    assert result["Gemini catalogue"]["ok"] is True
+    assert "text=listed" in result["Gemini catalogue"]["detail"]
+    assert "image=listed" in result["Gemini catalogue"]["detail"]
+    assert result["Gemini inference"]["ok"] is True
+    assert result["Gemini inference"]["status"] == 200
