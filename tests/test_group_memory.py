@@ -391,3 +391,45 @@ def test_creator_memory_reference_requires_explicit_selection(monkeypatch):
     assert gm.owner_creator_memory_context(app, 123, {}) == ""
     assert gm.owner_creator_memory_context(app, 123, {"creator_memory_context_id": 0}) == ""
 
+
+def test_creator_reference_is_injected_only_into_owner_private_llm_prompt(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+    app = _fake_app("optimist")
+    app.chat_settings["123"] = {
+        "mood": "optimist",
+        "response_length": "medium",
+        "allow_profanity": False,
+        "creator_memory_context_id": 7,
+    }
+
+    class CreatorRepository:
+        def creator_get(self, owner_user_id, entry_id):
+            if owner_user_id == 123 and entry_id == 7:
+                return {
+                    "title": "Noir style reference",
+                    "content": "Only-private creator reference marker.",
+                }
+            return None
+
+    app._optimist_v3_state_repository = CreatorRepository()
+    prompts = []
+
+    async def fake_groq(_app, _model, system_prompt, _user_text, _max_tokens, _temperature, *, reasoning=False):
+        prompts.append(system_prompt)
+        return "Ответ получен."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    private_result = asyncio.run(
+        gm.legacy_get_llm_response(app, hotfixes, "Помоги с текстом", 123, "Владелец")
+    )
+    group_result = asyncio.run(
+        gm.legacy_get_llm_response(app, hotfixes, "Помоги с текстом", -100, "Участник")
+    )
+
+    assert private_result == "Ответ получен."
+    assert group_result == "Ответ получен."
+    assert "Only-private creator reference marker." in prompts[0]
+    assert "Only-private creator reference marker." not in prompts[1]
+
