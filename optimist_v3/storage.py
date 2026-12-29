@@ -171,12 +171,12 @@ class StateRepository:
         """Save a new immutable version of an owner-only creative item."""
         owner = int(owner_user_id)
         clean_title = " ".join(str(title or "").split()).strip()
-        clean_content = str(content or "").strip()
+        stored_content = str(content or "")
         if owner <= 0:
             raise ValueError("A positive owner Telegram ID is required")
         if not 2 <= len(clean_title) <= 120:
             raise ValueError("Title must contain between 2 and 120 characters")
-        if not 1 <= len(clean_content) <= 12000:
+        if not stored_content.strip() or len(stored_content) > 12000:
             raise ValueError("Content must contain between 1 and 12000 characters")
 
         title_key = clean_title.casefold()
@@ -198,7 +198,7 @@ class StateRepository:
                         owner_user_id, title, title_key, content, version, created_at
                     ) VALUES(?, ?, ?, ?, ?, ?)
                     """,
-                    (owner, clean_title, title_key, clean_content, version, created_at),
+                    (owner, clean_title, title_key, stored_content, version, created_at),
                 )
                 entry_id = int(cursor.lastrowid)
                 saved = self.connection.execute(
