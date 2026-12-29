@@ -343,8 +343,11 @@ def test_all_personality_temperatures_keep_logic_and_humor_headroom():
     assert 0.65 <= gm.MODE_TEMPERATURES["optimist"] <= 0.80
     assert gm.MODE_TEMPERATURES["pessimist"] >= gm.MODE_TEMPERATURES["optimist"]
     assert gm.MODE_TEMPERATURES["mafioso"] >= gm.MODE_TEMPERATURES["optimist"]
-    assert gm.MODE_TEMPERATURES["humor"] > gm.MODE_TEMPERATURES["optimist"]
-    assert gm.MODE_TEMPERATURES["humor"] <= 0.90
+    assert gm.MODE_TEMPERATURES["optimist_noir"] > gm.MODE_TEMPERATURES["optimist"]
+    assert gm.MODE_TEMPERATURES["optimist_noir"] <= 0.90
+    assert gm.MODE_TEMPERATURES["pyramid_expert"] < gm.MODE_TEMPERATURES["optimist"]
+    assert gm.MODE_TEMPERATURES["humor"] == gm.MODE_TEMPERATURES["optimist_noir"]
+    assert gm.MODE_TEMPERATURES["investor_genius"] == gm.MODE_TEMPERATURES["pyramid_expert"]
 
 
 
