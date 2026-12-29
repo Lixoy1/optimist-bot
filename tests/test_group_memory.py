@@ -434,3 +434,36 @@ def test_creator_reference_is_injected_only_into_owner_private_llm_prompt(monkey
     assert "Only-private creator reference marker." in prompts[0]
     assert "Only-private creator reference marker." not in prompts[1]
 
+
+def test_polina_easter_egg_is_global_but_does_not_trigger_on_random_substrings():
+    assert "пасхалка Optimist" in gm.polina_easter_egg_hint("Полина")
+    assert gm.polina_easter_egg_hint("Polina, green eyes")
+    assert gm.polina_easter_egg_hint("Poison")
+    assert gm.polina_easter_egg_hint("Banshee")
+    assert gm.polina_easter_egg_hint("Зелёные глаза и Луна")
+    assert gm.polina_easter_egg_hint("Moon")
+    assert gm.polina_easter_egg_hint("Полине давно не писал")
+    assert gm.polina_easter_egg_hint("")
+
+    # A math word that merely starts with the same letters is not a trigger.
+    assert gm.polina_easter_egg_hint("Полиномиальное уравнение") == ""
+    assert gm.polina_easter_egg_hint("Обычный разговор о погоде") == ""
+
+
+def test_polina_easter_egg_hint_is_injected_into_the_current_prompt_only(monkeypatch):
+    app = _fake_app("optimist")
+    prompts = []
+
+    async def fake_groq(_app, _model, system_prompt, _user_text, _max_tokens, _temperature, *, reasoning=False):
+        prompts.append(system_prompt)
+        return "Ответ."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Зелёные глаза и луна", -100, "Алекс"))
+    asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Поговорим о погоде", -100, "Алекс"))
+
+    assert "пасхалка Optimist" in prompts[0]
+    assert "пасхалка Optimist" not in prompts[1]
+
