@@ -127,3 +127,25 @@ def test_public_creator_work_is_recognized_only_in_a_music_conversation():
     assert optimist_knowledge.build_creator_work_prompt(
         "Вода затягивает в омут."
     ) == ""
+
+
+def test_noir_style_profile_is_only_loaded_for_the_noir_persona():
+    prompt = optimist_knowledge.build_noir_style_prompt("optimist_noir")
+    assert "романтик" in prompt
+    assert "акустическая баллада" in prompt
+    assert "эмоционального рэпа" in prompt
+    assert "не путай любовь с контролем" in prompt
+    assert optimist_knowledge.build_noir_style_prompt("optimist") == ""
+    assert optimist_knowledge.build_noir_style_prompt("mafioso") == ""
+
+
+def test_creator_catalog_recognizes_the_newly_supplied_track_titles():
+    pustota = optimist_knowledge.build_creator_work_prompt(
+        "Пустота", "Обсудим эту песню и её припев."
+    )
+    plans = optimist_knowledge.build_creator_work_prompt(
+        "Особые планы", "Давай поговорим о треке."
+    )
+    assert "«Пустота» — Optimist Noir" in pustota
+    assert "«Особые планы» — Optimist Noir" in plans
+    assert "lyrics" in pustota
