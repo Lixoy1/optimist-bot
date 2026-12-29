@@ -1583,6 +1583,7 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     sleep_mode = "вкл" if s.get("sleep_mode", False) else "выкл"
     playfulness = "вкл" if s.get("contextual_playfulness_enabled", True) else "выкл"
     profanity = "вкл" if s.get("allow_profanity", False) else "выкл"
+    polina_lore = "вкл" if s.get("polina_lore_enabled", True) else "выкл"
     reactions = "вкл" if s.get("context_reactions", True) else "выкл"
     stickers = "вкл" if s.get("stickers_enabled", True) else "выкл"
     sticker_chance = get_sticker_chance_name(
