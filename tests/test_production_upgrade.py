@@ -21,6 +21,36 @@ import optimist_group_admin as group_admin
 from aiogram.types import User, ChatPermissions
 
 
+def test_zodiac_sign_resolver_accepts_names_and_unambiguous_prefixes():
+    assert app.resolve_zodiac_sign("лев") == "Лев"
+    assert app.resolve_zodiac_sign("близне") == "Близнецы"
+    assert app.resolve_zodiac_sign("вес") == "Весы"
+    assert app.resolve_zodiac_sign("xyz") is None
+    assert app.resolve_zodiac_sign("ов") is None
+
+
+def test_personal_horoscope_cache_is_scoped_per_user(monkeypatch):
+    chat_id = -99100000000071
+    monkeypatch.setitem(app.chat_settings, str(chat_id), {"horoscope_cache": {}})
+    monkeypatch.setattr(app, "save_settings", lambda: None)
+    calls = []
+
+    async def fake_ask_llm(system, prompt, max_tokens, temperature):
+        calls.append(prompt)
+        return f"Персональный прогноз {len(calls)}"
+
+    monkeypatch.setattr(app, "ask_llm", fake_ask_llm)
+
+    first = asyncio.run(app.generate_horoscope(chat_id, "Аня", user_id=101))
+    second = asyncio.run(app.generate_horoscope(chat_id, "Борис", user_id=202))
+    first_again = asyncio.run(app.generate_horoscope(chat_id, "Аня", user_id=101))
+
+    assert first == "Персональный прогноз 1"
+    assert second == "Персональный прогноз 2"
+    assert first_again == first
+    assert len(calls) == 2
+
+
 def test_response_length_presets_allow_natural_short_replies():
     medium = app.RESPONSE_LENGTHS["medium"]["rule"]
     assert "1–2 предложения" in medium
