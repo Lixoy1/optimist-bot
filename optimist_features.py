@@ -402,24 +402,51 @@ async def crypto_alert_loop():
         await asyncio.sleep(ALERT_CHECK_SECONDS)
 
 
+def weekly_awards_due_date(
+    now: datetime.datetime,
+    last_sent: str = "",
+    *,
+    weekday: int = AWARDS_WEEKDAY,
+    hour: int = AWARDS_HOUR,
+    catchup_hours: int = 36,
+) -> Optional[str]:
+    """Return the most recent scheduled date while it is still within catch-up."""
+    target_weekday = max(0, min(6, int(weekday)))
+    target_hour = max(0, min(23, int(hour)))
+    days_back = (now.weekday() - target_weekday) % 7
+    scheduled_date = now.date() - datetime.timedelta(days=days_back)
+    scheduled_at = datetime.datetime.combine(
+        scheduled_date,
+        datetime.time(hour=target_hour),
+        tzinfo=now.tzinfo,
+    )
+    window = max(1, min(168, int(catchup_hours)))
+    if not (scheduled_at <= now < scheduled_at + datetime.timedelta(hours=window)):
+        return None
+    date_key = scheduled_date.isoformat()
+    return None if last_sent == date_key else date_key
+
+
 async def weekly_awards_loop():
     tz = ZoneInfo(AWARDS_TZ)
     while True:
         try:
             now = datetime.datetime.now(tz)
-            if now.weekday() == AWARDS_WEEKDAY and now.hour == AWARDS_HOUR:
-                today = now.date().isoformat()
-                for cid, s in list(app.chat_settings.items()):
-                    if not s.get("weekly_awards_enabled", False):
-                        continue
-                    if s.get("last_weekly_awards_date") == today:
-                        continue
-                    try:
-                        await app.bot.send_message(int(cid), build_awards(int(cid), 168))
-                        s["last_weekly_awards_date"] = today
-                        app.save_settings()
-                    except Exception as exc:
-                        app.logger.warning("Weekly awards send error chat=%s: %s", cid, exc)
+            for cid, s in list(app.chat_settings.items()):
+                if not s.get("weekly_awards_enabled", False):
+                    continue
+                due_date = weekly_awards_due_date(
+                    now,
+                    str(s.get("last_weekly_awards_date") or ""),
+                )
+                if not due_date:
+                    continue
+                try:
+                    await app.bot.send_message(int(cid), build_awards(int(cid), 168))
+                    s["last_weekly_awards_date"] = due_date
+                    app.save_settings()
+                except Exception as exc:
+                    app.logger.warning("Weekly awards send error chat=%s: %s", cid, exc)
         except Exception as exc:
             app.logger.error("Weekly awards loop error: %s", exc)
         await asyncio.sleep(300)
