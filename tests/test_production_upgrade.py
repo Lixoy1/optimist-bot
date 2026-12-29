@@ -294,12 +294,32 @@ def test_pixazo_payload_matches_current_flux_klein_contract():
     assert "guidance_scale" not in payload
 
 
-def test_pollinations_uses_current_gen_endpoint():
+def test_pollinations_uses_current_gen_endpoint_and_enables_safety_checks():
     url = hotfixes._pollinations_url("cat in space")
     assert url.startswith("https://gen.pollinations.ai/image/")
     assert "model=flux" in url
     assert "width=1024" in url
     assert "height=1024" in url
+    assert "safe=nsfw" in url
+    assert "safe=false" not in url
+
+
+def test_image_provider_order_requires_the_separate_paid_gemini_image_key(monkeypatch):
+    monkeypatch.setattr(hotfixes, "POLLINATIONS_API_KEY", "pollinations-test-key")
+    app_config = SimpleNamespace(
+        PIXAZO_API_KEY="pixazo-test-key",
+        HF_TOKEN="hf-test-key",
+        GEMINI_API_KEY="text-only-key",
+        GEMINI_IMAGE_API_KEY=None,
+    )
+    assert hotfixes._image_provider_order(app_config) == [
+        "pixazo", "huggingface", "pollinations", "horde"
+    ]
+
+    app_config.GEMINI_IMAGE_API_KEY = "paid-image-key"
+    assert hotfixes._image_provider_order(app_config) == [
+        "pixazo", "huggingface", "gemini", "pollinations", "horde"
+    ]
 
 
 def test_smart_context_keeps_reply_relationships():
@@ -323,6 +343,9 @@ def test_env_example_has_no_secret_looking_values_and_gitignore_protects_local_s
     assert "OPTIMIST_DEEPSEEK_API_KEY=" in env_example
     assert "GROQ_API_KEY=" not in env_example
     assert "OPTIMIST_REQUIRE_AI_READY=1" in env_example
+    assert "POLLINATIONS_SAFE_CHECKS=nsfw" in env_example
+    assert "IMAGE_PROVIDER=" not in env_example
+    assert "IMAGE_FALLBACK_PROVIDER=" not in env_example
     assert "реальный_" not in env_example
     assert "gsk_" not in env_example
     ignore = Path(".gitignore").read_text(encoding="utf-8")
@@ -552,6 +575,11 @@ def test_vps_systemd_unit_is_restricted_and_writes_only_persistent_data():
     assert "ReadWritePaths=/opt/optimist/data" in unit
     assert "GROQ_API_KEY" not in unit
 
+    requirements = Path("requirements-optimist-v3.txt").read_text(encoding="utf-8")
+    assert "aiohttp==3.14.5" in requirements
+    assert "Pillow==12.3.0" in requirements
+    assert ">=" not in requirements
+
 
 
 def test_gemini_image_request_uses_stable_model_and_key_header(monkeypatch):
@@ -658,29 +686,50 @@ def test_gemini_interactions_parser_handles_image_steps_without_output_image_sho
 
 
 
-def test_vps_health_server_uses_loopback_and_configurable_port(monkeypatch):
+def test_vps_health_server_binds_loopback_and_configurable_port(monkeypatch):
     captured = []
 
     class FakeHTTPServer:
         def __init__(self, address, handler):
             captured.append((address, handler))
 
-        def __enter__(self):
-            return self
-
-        def __exit__(self, exc_type, exc, tb):
-            return False
-
         def serve_forever(self):
+            return None
+
+        def server_close(self):
             return None
 
     monkeypatch.setenv("HEALTH_HOST", "127.0.0.1")
     monkeypatch.setenv("PORT", "8091")
     monkeypatch.setattr(app.http.server, "ThreadingHTTPServer", FakeHTTPServer)
 
-    app.start_http_server()
+    server = app.create_health_server()
 
     assert captured == [(("127.0.0.1", 8091), app.HealthHandler)]
+    server.server_close()
+
+
+def test_vps_health_server_bind_failure_is_a_startup_error(monkeypatch):
+    monkeypatch.setenv("HEALTH_HOST", "127.0.0.1")
+    monkeypatch.setenv("PORT", "8091")
+
+    def fail_bind(address, handler):
+        raise OSError("address already in use")
+
+    monkeypatch.setattr(app.http.server, "ThreadingHTTPServer", fail_bind)
+    with pytest.raises(RuntimeError, match="health server could not bind"):
+        app.create_health_server()
+
+
+def test_entrypoint_binds_health_server_before_telegram_polling():
+    source = Path("optimist_entrypoint.py").read_text(encoding="utf-8")
+    bind_position = source.index("health_server = app.create_health_server()")
+    startup_position = source.index("await production_startup()", bind_position)
+    ready_position = source.index("app.SERVICE_READY = True", startup_position)
+    polling_position = source.index("await app.dp.start_polling", ready_position)
+    assert bind_position < startup_position < ready_position < polling_position
+    assert "health_server.shutdown()" in source
+    assert "health_server.server_close()" in source
 
 
 
