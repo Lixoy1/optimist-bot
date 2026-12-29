@@ -12,6 +12,7 @@ on:
       - "tests/test_ai_runtime_health.py"
       - "tests/test_group_memory.py"
       - "tests/test_optimist_persona.py"
+      - "tests/test_optimist_navigation.py"
       - "tests/test_production_upgrade.py"
       - "requirements-optimist-v3.txt"
   push:
