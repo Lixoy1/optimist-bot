@@ -92,11 +92,11 @@ def test_context_contains_people_reply_edges_and_bot_turns():
     text = gm.build_group_context([
         {"user": "Лена", "text": "Этот проект обещает 3 процента в день", "ts": 1},
         {"user": "Алекс", "text": "Похоже на хайп", "reply_to_user": "Лена", "ts": 2},
-        {"user": "Optimist Bot", "text": "Да, тут есть красные флаги", "is_bot": True, "reply_to_user": "Алекс", "ts": 3},
+        {"user": "Optimist Bot", "text": "Да, тут есть красные флаги", "is_bot": True, "reply_to_user": "Алекс", "mood_key": "optimist_noir", "ts": 3},
     ])
     assert "Лена: Этот проект" in text
     assert "Алекс → Лена" in text
-    assert "Optimist Bot → Алекс" in text
+    assert "Optimist Bot → Алекс [режим: optimist_noir]" in text
     assert "красные флаги" in text
 
 
@@ -288,6 +288,7 @@ def test_primary_dialogue_model_falls_back_to_gpt_oss(monkeypatch):
 def test_assistant_reply_is_persisted_for_future_context():
     settings = defaultdict(dict)
     calls = []
+    settings["-100"]["mood"] = "optimist_noir"
     app = SimpleNamespace(
         chat_settings=settings,
         BOT_USERNAME="optimist_bot",
@@ -300,7 +301,30 @@ def test_assistant_reply_is_persisted_for_future_context():
     assert len(memory) == 1
     assert memory[0]["is_bot"] is True
     assert memory[0]["reply_to_user"] == "Алекс"
+    assert memory[0]["mood_key"] == "optimist_noir"
     assert calls == ["saved"]
+
+
+@pytest.mark.parametrize(
+    "user_text",
+    ["Ты кто сейчас", "Ты сегодня какой характер", "А теперь какая"],
+)
+def test_identity_questions_return_the_active_chat_persona_without_llm(monkeypatch, user_text):
+    app = _fake_app("optimist_noir")
+
+    async def unexpected_model_call(*args, **kwargs):
+        raise AssertionError("Identity questions must be answered from the stored chat mode")
+
+    monkeypatch.setattr(gm, "groq_chat", unexpected_model_call)
+    app.ask_llm = unexpected_model_call
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    result = asyncio.run(
+        gm.legacy_get_llm_response(app, hotfixes, user_text, -100, "Алекс")
+    )
+
+    assert "Optimist Noir" in result
+    assert "режиме" in result
 
 
 def test_groq_probe_is_transparent_without_key():
