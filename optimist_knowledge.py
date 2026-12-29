@@ -158,6 +158,67 @@ def build_game_knowledge_prompt(text: str, context: str = "") -> str:
     return "\n\n".join(sections)
 
 
+@lru_cache(maxsize=1)
+def _creator_works() -> tuple[dict[str, Any], ...]:
+    try:
+        payload = json.loads(_read_pack("creator_works.json"))
+    except (TypeError, ValueError):
+        return ()
+    raw_works = payload.get("works", []) if isinstance(payload, dict) else []
+    return tuple(
+        item for item in raw_works
+        if isinstance(item, dict)
+        and str(item.get("title") or "").strip()
+        and str(item.get("artist") or "").strip()
+    )
+
+
+_MUSIC_CONTEXT_RE = re.compile(
+    r"\\b(?:песн\\w*|трек\\w*|сингл\\w*|музык\\w*|споём|споем|"
+    r"послуш\\w*|куплет\\w*|припев\\w*|лирик\\w*|исполнитель|артист)\\b",
+    re.IGNORECASE,
+)
+
+
+def build_creator_work_prompt(text: str, context: str = "") -> str:
+    """Recognize a public creator work only when the conversation is clearly musical."""
+    current = str(text or "").casefold().replace("ё", "е")
+    combined = f"{current}\\n{str(context or '').casefold().replace('ё', 'е')}"
+    if not _MUSIC_CONTEXT_RE.search(combined):
+        return ""
+
+    works = _creator_works()
+    matches = []
+    for work in works:
+        aliases = [
+            str(work.get("title") or "").casefold(),
+            *[str(alias).casefold() for alias in work.get("aliases", [])],
+        ]
+        if any(re.search(rf"(?<![a-zа-яё]){re.escape(alias)}(?![a-zа-яё])", combined) for alias in aliases if alias):
+            matches.append(work)
+
+    if not matches:
+        return ""
+    work = matches[0]
+    title = str(work.get("title") or "").strip()
+    artist = str(work.get("artist") or "").strip()
+    release_date = str(work.get("release_date") or "").strip()
+    style = ", ".join(str(item) for item in work.get("style", []) if str(item).strip())
+    mood_notes = ", ".join(
+        str(item) for item in work.get("public_mood_notes", []) if str(item).strip()
+    )
+    release = f"; релиз: {release_date}" if release_date else ""
+    return (
+        "КАРТОЧКА ПУБЛИЧНОГО ПРОИЗВЕДЕНИЯ OPTIMIST:\\n"
+        f"«{title}» — {artist}, {str(work.get('format') or 'музыкальная работа')}{release}.\\n"
+        f"Стиль: {style}. Художественные мотивы: {mood_notes}.\\n"
+        "Узнавай название как конкретную музыкальную работу, когда разговор явно о музыке. "
+        "Не отвечай случайной трактовкой слова как бытовой метафоры. Эта карточка содержит только "
+        "метаданные, не текст песни: не утверждай, что знаешь все строки, не цитируй и не дописывай lyrics. "
+        "Полный авторский текст можно использовать только если он отдельно найден в приватной библиотеке владельца."
+    )
+
+
 _SERIOUS_TOPIC_RE = re.compile(
     r"\b(?:умер\w*|смерт\w*|похорон\w*|диагноз\w*|операци\w*|"
     r"болезн\w*|травм\w*|насили\w*|паническ\w*|суицид\w*|"
