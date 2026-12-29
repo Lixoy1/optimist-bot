@@ -61,6 +61,6 @@ jobs:
             tests/test_optimist_v3_storage.py \
             tests/test_ai_runtime_health.py \
             tests/test_group_memory.py \
-            tests/test_production_upgrade.py
+            tests/test_production_upgrade.py \
             tests/test_optimist_lore.py
             tests/test_knowledge_packs.py
