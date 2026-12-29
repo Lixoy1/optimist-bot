@@ -1688,37 +1688,44 @@ def summary_interval_keyboard() -> InlineKeyboardMarkup:
     ])
 
 HELP_TEXT = (
-    "📋 <b>Команды Оптимиста</b>\n\n"
-    "/start — краткое приветствие и меню\n"
-    "/menu — меню режимов и настроек\n"
-    "/help — список команд\n"
-    "/stats — статистика чата\n"
-    "/rates или /rate — реальные курсы BTC/USDT/USD/EUR к ₽\n"
-    "/myrating — мой рейтинг отношений в чате\n"
-    "/rating — общий рейтинг отношений чата\n"
-    "/summary [1/3/6/24] — нейтральное резюме обсуждения\n"
-    "/analyze или /анализ — игровая аналитика от ведущего Мафии\n"
-    "/horoscope или /гороскоп [знак] — гороскоп\n"
-    "/missed [часы] или /catchup [часы] — что пропустил за период\n"
-    "/awards — еженедельные награды группы\n"
-    "/social — карта общения по Reply-связям\n"
-    "/alert btc &gt; 95000 usd — создать ценовой алерт\n"
-    "/alerts и /delalert N — мои алерты и удаление\n"
-    "🛡 <b>Управление группой:</b>\n"
-    "В главном меню есть кнопки «Админка» и «Правила группы». Все настройки приветствий, правил, модерации и еженедельных наград собраны внутри меню.\n\n"
-    "💬 <b>Текстовые команды:</b>\n"
-    "курс / курсы / курс валют — показать курсы\n"
-    "мой рейтинг / рейтинг отношений / рейтинг чата — рейтинг общения\n\n"
-    "🎨 <b>Рисование:</b>\n"
-    "нарисуй кота в киберпанке\n"
-    "сгенерируй стикер грустный хомяк\n"
-    "сделай картинку город будущего в стиле неон\n\n"
-    "🤫 <b>Тишина:</b>\n"
-    "помолчи / тихо / молчи 15 — тишина на 15 минут\n"
-    "оптимист спи / оптимист спать — полный сон до обращения\n"
-    "оптимист проснись — разбудить\n\n"
-    "🎭 Стикеры: я запоминаю стикеры из чата и могу редко отправлять их по контексту; шанс настраивается в /menu.\n"
-    "💡 В группе я гарантированно отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
+    "📋 <b>Команды Optimist Bot</b>\n\n"
+    "🎭 <b>Меню и характер</b>\n"
+    "/start — приветствие и главное меню\n"
+    "/menu — меню персонажей и настроек\n"
+    "/help — эта справка\n"
+    "Важно: /start и /menu не переключают характер. Режим меняется только нажатием кнопки персонажа.\n\n"
+    "💬 <b>Общение и сводки</b>\n"
+    "/stats — статистика текущего чата\n"
+    "/summary [часы] — нейтральное резюме за 1–168 часов (по умолчанию 1 час)\n"
+    "/missed [часы] или /catchup [часы] — что пропустил за 1–168 часов (по умолчанию 8 часов)\n"
+    "/awards [часы] — игровые награды за период (по умолчанию 168 часов)\n"
+    "/social [часы] — карта реальных Reply-связей за период (по умолчанию 168 часов)\n"
+    "/analyze — шуточный анализ чата в стиле Мафии за последние 24 часа; это не реальные обвинения и не определение ролей.\n\n"
+    "🤝 <b>Рейтинг общения</b>\n"
+    "/myrating — мой игровой индекс и связи по переписке\n"
+    "/rating — общий рейтинг активности и Reply-связей чата\n"
+    "Это шуточная статистика общения, а не оценка личности или настоящих чувств.\n\n"
+    "🔮 <b>Гороскоп</b>\n"
+    "/horoscope [знак] — гороскоп; без знака он персональный для тебя\n"
+    "Знаки: овен, телец, близнецы, рак, лев, дева, весы, скорпион, стрелец, козерог, водолей, рыбы.\n\n"
+    "💱 <b>Курсы и алерты</b>\n"
+    "/rates или /rate — курсы BTC, USDT, USD и EUR к рублю\n"
+    "/alert BTC &gt; 95000 USD — создать алерт; поддерживаются BTC/USDT и USD/RUB\n"
+    "/alerts — список моих алертов\n"
+    "/delalert N — удалить алерт по номеру из /alerts\n"
+    "Можно использовать &gt;, &gt;=, &lt; или &lt;=. Без оператора действует условие ≥.\n\n"
+    "🎨 <b>Рисование</b>\n"
+    "«нарисуй кота в киберпанке»\n"
+    "«сгенерируй стикер грустный хомяк»\n"
+    "«сделай картинку города будущего в стиле неон»\n\n"
+    "🛡 <b>Управление группой</b>\n"
+    "В /menu доступны «Админка», «Правила группы» и настройки активности, текста, реакций, стикеров и автофункций. Групповые настройки меняют администраторы.\n\n"
+    "🤫 <b>Тишина и сон</b>\n"
+    "«помолчи 15» или «тихо 15» — пауза на 15 минут\n"
+    "«Оптимист, спи» — режим сна; разбудить можно фразой «Оптимист, проснись». В группе сон и пробуждение контролируют администраторы.\n\n"
+    "🎭 <b>Стикеры и участие</b>\n"
+    "Я запоминаю стикеры, отправленные в чат, и иногда выбираю подходящий по контексту. Защита от частых повторов включена.\n"
+    "В обычном режиме можно позвать меня упоминанием, ответить на моё сообщение или обратиться по имени «Оптимист»."
 )
 
 @router.message(Command("start"))
@@ -2227,7 +2234,7 @@ async def build_relationship_rating(
     report = await ask_llm(system, raw, max_tokens=600, temperature=0.45)
     if not report:
         report = raw
-    return f"🤝 <b>Рейтинг отношений</b>\n<i>Это шутливый анализ по сообщениям, не реальная психология.</i>\n\n{html_escape(report)}"
+    return f"🤝 <b>Шуточный рейтинг общения</b>\n<i>Это статистика переписки, а не оценка личности или настоящих чувств.</i>\n\n{html_escape(report)}"
 
 
 @router.message(Command("myrating", "rating"))
@@ -2289,10 +2296,14 @@ async def build_summary(
 @router.message(Command("summary"))
 async def cmd_summary(message: types.Message):
     hours = parse_hours_arg(message.text, default=1)
-    await message.reply("📝 Собираю резюме обсуждения...")
-    await message.reply(await build_summary(
+    status = await message.reply(f"📝 Собираю резюме за {hours} ч...")
+    result = await build_summary(
         message.chat.id, hours, thread_id=message.message_thread_id
-    ))
+    )
+    try:
+        await status.edit_text(result)
+    except Exception:
+        await message.reply(result)
 
 @router.message(Command("analyze", "анализ"))
 async def cmd_analyze(message: types.Message):
@@ -2314,7 +2325,11 @@ async def cmd_analyze(message: types.Message):
     prompt = f"Последние сообщения чата:\n{context}\n\nСделай мафиозный анализ как ведущий игры."
     analysis = await ask_llm(system, prompt, max_tokens=650, temperature=0.7, reasoning=True)
     if not analysis:
-        analysis = "Стол молчит, ночь темна. Но я бы проверил самого спокойного — слишком уж чисто выглядит. 🕴️"
+        await message.reply(
+            "🔪 Сейчас не удалось получить игровой анализ: AI-провайдер не ответил. "
+            "Повтори /analyze чуть позже. Выдумывать подозреваемого из пустоты я не буду."
+        )
+        return
     await message.reply(f"🔪 <b>Мафиозный анализ</b>\n\n{html_escape(analysis)}")
 
 # ==================== ГОРОСКОП ====================
@@ -2324,10 +2339,36 @@ ZODIAC_SIGNS = {
     "стрелец": "Стрелец", "козерог": "Козерог", "водолей": "Водолей", "рыбы": "Рыбы",
 }
 
-async def generate_horoscope(chat_id: int, user_name: str, sign: Optional[str] = None) -> str:
+def resolve_zodiac_sign(raw: str) -> Optional[str]:
+    value = (raw or "").strip().casefold()
+    if not value:
+        return None
+    if value in ZODIAC_SIGNS:
+        return ZODIAC_SIGNS[value]
+    if len(value) < 3:
+        return None
+    matches = [
+        name for key, name in ZODIAC_SIGNS.items()
+        if key.startswith(value)
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
+async def generate_horoscope(
+    chat_id: int,
+    user_name: str,
+    sign: Optional[str] = None,
+    *,
+    user_id: Optional[int] = None,
+) -> str:
     cid = str(chat_id)
     today = datetime.date.today().isoformat()
-    cache_key = sign if sign else "общий"
+    # Zodiac forecasts are shared by sign; an unsigned personal horoscope is
+    # cached per participant so one group member never receives another's text.
+    cache_key = sign if sign else (
+        f"user:{int(user_id)}" if user_id is not None
+        else f"user-name:{user_name.strip().casefold()}"
+    )
     cache = chat_settings[cid].get("horoscope_cache", {})
     if cache.get("date") == today and cache.get(cache_key):
         return cache[cache_key]
@@ -2365,20 +2406,30 @@ async def generate_horoscope(chat_id: int, user_name: str, sign: Optional[str] =
 @router.message(Command("horoscope", "гороскоп"))
 async def cmd_horoscope(message: types.Message):
     user_name = message.from_user.first_name or "друг"
-    parts = message.text.strip().split()
+    parts = (message.text or "").strip().split()
     sign = None
     if len(parts) > 1:
-        raw = parts[1].lower().strip()
-        for key, name in ZODIAC_SIGNS.items():
-            if key == raw or key.startswith(raw) or raw.startswith(key[:4]):
-                sign = name
-                break
-    await message.reply("🔮 Генерирую гороскоп...")
-    text = await generate_horoscope(message.chat.id, user_name, sign)
-    if sign:
-        await message.reply(f"🔮 <b>{sign}</b>\n{text}")
-    else:
-        await message.reply(text)
+        sign = resolve_zodiac_sign(parts[1])
+        if sign is None:
+            signs = ", ".join(ZODIAC_SIGNS.values())
+            await message.reply(
+                "🔮 Не распознала знак. Пример: <code>/horoscope лев</code>.\n"
+                f"Поддерживаются: {html_escape(signs)}."
+            )
+            return
+
+    status = await message.reply("🔮 Генерирую гороскоп...")
+    result = await generate_horoscope(
+        message.chat.id,
+        user_name,
+        sign,
+        user_id=message.from_user.id,
+    )
+    final_text = f"🔮 <b>{sign}</b>\n{result}" if sign else result
+    try:
+        await status.edit_text(final_text)
+    except Exception:
+        await message.reply(final_text)
 
 # ==================== РИСОВАНИЕ ====================
 @router.message(F.text.lower().regexp(r"^(нарисуй|сделай картинку|создай картинку|создай изображение|сгенерируй изображение|сгенерируй картинку|сгенерируй стикер|покажи картинку)"))
