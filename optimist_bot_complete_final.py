@@ -1307,10 +1307,10 @@ IDENTITY_RESPONSES = {
 
 def _normalize_simple_intent(text: str) -> str:
     value = (text or "").strip().lower()
-    value = re.sub(r"^@\\w+\\s*", "", value)
-    value = re.sub(r"^(?:оптимист|бот)[\\s,!:;\\-]+", "", value)
+    value = re.sub(r"^@\w+\s*", "", value)
+    value = re.sub(r"^(?:оптимист|бот)[\s,!:;\-]+", "", value)
     value = re.sub(r"[?!.,…]+$", "", value).strip()
-    return re.sub(r"\\s+", " ", value)
+    return re.sub(r"\s+", " ", value)
 
 
 def is_identity_request(text: str) -> bool:
