@@ -52,6 +52,51 @@ from zoneinfo import ZoneInfo
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 logger = logging.getLogger("OPTIMIST_COMPLETE_FINAL")
 
+# Every fire-and-forget task is registered so production shutdown can stop
+# scheduled loops and short-lived message cleanup jobs before closing storage.
+_BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
+
+
+def create_background_task(
+    coroutine: Any,
+    *,
+    name: Optional[str] = None,
+) -> asyncio.Task[Any]:
+    """Create a tracked task and report unexpected failures."""
+    task = asyncio.create_task(coroutine, name=name)
+    _BACKGROUND_TASKS.add(task)
+
+    def _on_done(completed: asyncio.Task[Any]) -> None:
+        _BACKGROUND_TASKS.discard(completed)
+        if completed.cancelled():
+            return
+        try:
+            error = completed.exception()
+        except asyncio.CancelledError:
+            return
+        if error is not None:
+            logger.error(
+                "Background task %s failed",
+                completed.get_name(),
+                exc_info=(type(error), error, error.__traceback__),
+            )
+
+    task.add_done_callback(_on_done)
+    return task
+
+
+async def cancel_background_tasks() -> None:
+    """Cancel and await all managed tasks before persistent resources close."""
+    tasks = tuple(_BACKGROUND_TASKS)
+    if not tasks:
+        return
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
+    _BACKGROUND_TASKS.difference_update(tasks)
+    logger.info("Cancelled %d Optimist background tasks", len(tasks))
+
+
 load_dotenv()
 TG_TOKEN = os.getenv("TG_TOKEN")
 # Groq has been retired from Optimist's runtime. Ignore both legacy keys
@@ -503,7 +548,7 @@ async def delete_message_later(chat_id: int, message_id: int, delay: int):
 async def temporary_menu(message: types.Message, text: str, reply_markup: InlineKeyboardMarkup):
     sent = await message.reply(text, reply_markup=reply_markup)
     if MENU_AUTO_TTL_SECONDS > 0:
-        asyncio.create_task(delete_message_later(sent.chat.id, sent.message_id, MENU_AUTO_TTL_SECONDS))
+        create_background_task(\n            delete_message_later(sent.chat.id, sent.message_id, MENU_AUTO_TTL_SECONDS),\n            name="optimist_delete_temporary_menu",\n        )
     return sent
 
 # ==================== LLM ====================
@@ -1533,7 +1578,7 @@ async def change_mood(call: CallbackQuery):
     await call.message.edit_text(f"✅ Режим изменён на {MOODS[mood_key]['name']}", reply_markup=None)
     await call.answer()
     if MENU_DELETE_SECONDS > 0:
-        asyncio.create_task(delete_message_later(call.message.chat.id, call.message.message_id, MENU_DELETE_SECONDS))
+        create_background_task(\n            delete_message_later(call.message.chat.id, call.message.message_id, MENU_DELETE_SECONDS),\n            name="optimist_delete_settings_menu",\n        )
 
 async def _render_settings_section(call: CallbackQuery, section: str = "home") -> None:
     if section == "home":
@@ -2649,8 +2694,8 @@ async def on_startup():
     await bot.set_my_commands(commands)
 
     logger.info(f"🚀 Бот @{BOT_USERNAME} запущен")
-    asyncio.create_task(morning_loop())
-    asyncio.create_task(summary_schedule_loop())
+    create_background_task(morning_loop(), name="optimist_morning_loop")
+    create_background_task(summary_schedule_loop(), name="optimist_summary_schedule_loop")
 
 
 async def main():
