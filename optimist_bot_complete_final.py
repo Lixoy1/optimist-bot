@@ -236,6 +236,7 @@ DEFAULT_CHAT_SETTINGS = {
     "context_reactions": True,
     "stickers_enabled": True,
     "sticker_chance": DEFAULT_STICKER_CHANCE,
+    "sticker_usage": {},
     "summary_schedule_enabled": False,
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
@@ -258,6 +259,44 @@ chat_stats: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: {
     "weekly_messages": defaultdict(int),
 })
 chat_stickers: defaultdict[str, List[Dict[str, str]]] = defaultdict(list)
+
+# Runtime message counters are per chat/topic. Delivery history itself is persisted
+# inside chat_settings so cooldowns and rotation survive a process restart.
+_STICKER_MESSAGE_COUNTS: defaultdict[str, int] = defaultdict(int)
+STICKER_RECENT_EXCLUSION = 5
+STICKER_MIN_MESSAGES_BETWEEN = 12
+STICKER_MIN_GAP_SECONDS = 240
+STICKER_HOURLY_LIMIT = 3
+STICKER_REPEAT_AFTER_SECONDS = 900
+
+
+def _sticker_scope_key(chat_id: int, thread_id: Optional[int]) -> str:
+    return f"{int(chat_id)}:{int(thread_id or 0)}"
+
+
+def record_sticker_message(chat_id: int, thread_id: Optional[int]) -> None:
+    """Count incoming messages separately for each chat and forum topic."""
+    _STICKER_MESSAGE_COUNTS[_sticker_scope_key(chat_id, thread_id)] += 1
+
+
+def _sticker_usage_state(chat_id: int, thread_id: Optional[int]) -> Dict[str, Any]:
+    settings = chat_settings[str(chat_id)]
+    usage = settings.get("sticker_usage")
+    if not isinstance(usage, dict):
+        usage = {}
+        settings["sticker_usage"] = usage
+    key = str(int(thread_id or 0))
+    state = usage.get(key)
+    if not isinstance(state, dict):
+        state = {}
+        usage[key] = state
+    state.setdefault("recent_file_ids", [])
+    state.setdefault("last_sent_ts", 0.0)
+    state.setdefault("sent_timestamps", [])
+    state.setdefault("last_message_count", 0)
+    state.setdefault("last_used_at", {})
+    state.setdefault("sent_count", {})
+    return state
 
 
 def load_settings():
@@ -833,20 +872,97 @@ def remember_sticker(chat_id: int, sticker: types.Sticker):
 
 
 async def send_context_sticker(message: types.Message, kind: Optional[str] = None) -> bool:
-    cid = str(message.chat.id)
+    """Send a context-matched sticker with cooldown, rotation and anti-repeat guards."""
+    chat_id = message.chat.id
+    cid = str(chat_id)
     stickers = chat_stickers[cid]
     if not stickers:
         return False
+
+    thread_id = getattr(message, "message_thread_id", None)
+    scope_key = _sticker_scope_key(chat_id, thread_id)
+    state = _sticker_usage_state(chat_id, thread_id)
+    now = time.time()
+    current_message_count = _STICKER_MESSAGE_COUNTS[scope_key]
+    last_sent_at = float(state.get("last_sent_ts") or 0.0)
+    last_message_count = int(state.get("last_message_count") or 0)
+
+    if last_sent_at and now - last_sent_at < STICKER_MIN_GAP_SECONDS:
+        return False
+    if last_sent_at and current_message_count - last_message_count < STICKER_MIN_MESSAGES_BETWEEN:
+        return False
+
+    sent_timestamps = [
+        float(ts) for ts in state.get("sent_timestamps", [])
+        if now - float(ts) < 3600
+    ]
+    state["sent_timestamps"] = sent_timestamps
+    if len(sent_timestamps) >= STICKER_HOURLY_LIMIT:
+        return False
+
     kind = kind or detect_context_kind(message.text or "")
     preferred = STICKER_EMOJI_GROUPS.get(kind, STICKER_EMOJI_GROUPS["neutral"])
-    matching = [s for s in stickers if s.get("emoji") in preferred]
-    selected = choice(matching or stickers)
+    matching = [sticker for sticker in stickers if sticker.get("emoji") in preferred]
+    pool = matching or list(stickers)
+
+    recent_ids = {
+        str(file_id) for file_id in state.get("recent_file_ids", [])
+    }
+    eligible = [
+        sticker for sticker in pool
+        if str(sticker.get("file_id") or "") not in recent_ids
+    ]
+
+    # If the matching emotion has no unused options, broaden to the chat library
+    # rather than immediately repeating the same emotional sticker.
+    if not eligible and matching:
+        eligible = [
+            sticker for sticker in stickers
+            if str(sticker.get("file_id") or "") not in recent_ids
+        ]
+
+    last_used_at = state.get("last_used_at", {})
+    if not eligible:
+        eligible = [
+            sticker for sticker in pool
+            if now - float(last_used_at.get(str(sticker.get("file_id") or ""), 0.0))
+            >= STICKER_REPEAT_AFTER_SECONDS
+        ]
+    if not eligible:
+        # A tiny library is better left unused than turned into a repetitive loop.
+        return False
+
+    sent_count = state.get("sent_count", {})
+    least_used = min(
+        int(sent_count.get(str(sticker.get("file_id") or ""), 0))
+        for sticker in eligible
+    )
+    rotation_pool = [
+        sticker for sticker in eligible
+        if int(sent_count.get(str(sticker.get("file_id") or ""), 0)) == least_used
+    ]
+    selected = choice(rotation_pool)
+    file_id = str(selected.get("file_id") or "")
+    if not file_id:
+        return False
+
     try:
         await bot.send_sticker(
-            chat_id=message.chat.id,
-            sticker=selected["file_id"],
+            chat_id=chat_id,
+            sticker=file_id,
             reply_to_message_id=message.message_id,
         )
+        recent = [str(value) for value in state.get("recent_file_ids", [])]
+        recent.append(file_id)
+        state["recent_file_ids"] = recent[-STICKER_RECENT_EXCLUSION:]
+        state["last_sent_ts"] = now
+        state["last_message_count"] = current_message_count
+        state["sent_timestamps"] = [*sent_timestamps, now]
+        last_used_at[file_id] = now
+        state["last_used_at"] = last_used_at
+        sent_count[file_id] = least_used + 1
+        state["sent_count"] = sent_count
+        save_settings()
         return True
     except Exception as e:
         logger.info(f"Не удалось отправить стикер: {e}")
@@ -2359,6 +2475,7 @@ async def main_handler(message: types.Message):
         reply_to_message_id=reply_to_message_id,
         message_thread_id=message.message_thread_id,
     )
+    record_sticker_message(chat_id, message.message_thread_id)
 
     if is_identity_request(text):
         await message.reply(identity_response_for_chat(chat_id))
