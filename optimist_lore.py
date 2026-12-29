@@ -53,7 +53,7 @@ def cue_strength(text: str, context: str = "") -> tuple[float, str]:
     nostalgia = bool(NOSTALGIA_RE.search(combined))
     game_context = bool(GAME_CONTEXT_RE.search(text or ""))
 
-    # Strong connected motifs are much more meaningful than isolated keywords.
+    # Linked motifs increase confidence; each named cue also has a rare standalone trigger.
     if polina and (eyes or moon or poison or banshee):
         return 0.72, "memory" if moon else ("eyes" if eyes else "poison")
     if poison and banshee and (eyes or moon or nostalgia):
@@ -61,14 +61,15 @@ def cue_strength(text: str, context: str = "") -> tuple[float, str]:
     if eyes and moon:
         return 0.48, "eyes"
     if polina:
-        return (0.10 if nostalgia else 0.045), "polina"
+        return (0.28 if nostalgia else 0.22), "polina"
     if eyes:
-        return (0.12 if nostalgia else 0.065), "eyes"
-    if poison and banshee:
-        return (0.15 if nostalgia else 0.07), "poison"
-    if moon and nostalgia:
-        return 0.055, "moon"
-    # A lone moon, Poison or Banshee is common game vocabulary, not enough.
+        return (0.22 if nostalgia else 0.14), "eyes"
+    if poison:
+        return (0.18 if nostalgia else 0.10), "poison"
+    if banshee:
+        return (0.18 if nostalgia else 0.10), "poison"
+    if moon:
+        return (0.16 if nostalgia else 0.07), "moon"
     if game_context:
         return 0.0, ""
     return 0.0, ""
@@ -100,7 +101,12 @@ def maybe_reply(
     roll: Optional[Callable[[], float]] = None,
     chooser: Optional[Callable[[list[str]], str]] = None,
 ) -> Optional[str]:
-    """Return a rare, veiled line and persist per-chat/topic cooldown state."""
+    """Return a shared chat-lore callback; intentionally has no owner/user-id filter.
+
+    Any participant whose message contains a supported motif can trigger the
+    same character easter egg. Cooldown and rotation belong to the chat/topic,
+    not to the creator or an individual member.
+    """
     settings = chat_settings[str(chat_id)]
     if not bool(settings.get("polina_lore_enabled", True)):
         return None
