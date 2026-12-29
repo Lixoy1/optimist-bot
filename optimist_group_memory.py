@@ -296,6 +296,8 @@ async def groq_chat(
     temperature: float,
     *,
     reasoning: bool = False,
+    on_delta: Any | None = None,
+    stop_event: asyncio.Event | None = None,
 ) -> Optional[str]:
     if not getattr(app, "GROQ_API_KEY", None) or not model:
         return None
@@ -338,6 +340,8 @@ async def legacy_get_llm_response(
     user_name: str,
     *,
     thread_id: Optional[int] = None,
+    on_delta: Any | None = None,
+    stop_event: asyncio.Event | None = None,
 ) -> str:
     """Restore the original broad-context, low-micromanagement reply contract."""
     cid = str(chat_id)
@@ -402,9 +406,17 @@ async def legacy_get_llm_response(
             # The /genius persona requires analytical reasoning on both
             # DeepSeek primary and the GPT-OSS fallback.
             reasoning=(mood_key == "investor_genius"),
+            on_delta=on_delta,
+            stop_event=stop_event,
         )
         if answer:
             return answer
+        if stop_event is not None and stop_event.is_set():
+            return ""
+
+    # A user-requested stop must not launch another provider after cancellation.
+    if stop_event is not None and stop_event.is_set():
+        return ""
 
     # Preserve Gemini/OpenRouter/GitHub Models and the old Groq chain as a final
     # resilience layer if both direct dialogue models fail transiently.
@@ -541,6 +553,8 @@ def install(app, hotfixes) -> None:
         user_name: str,
         *,
         thread_id: Optional[int] = None,
+        on_delta: Any | None = None,
+        stop_event: asyncio.Event | None = None,
     ) -> str:
         response = await legacy_get_llm_response(
             app,
@@ -549,6 +563,8 @@ def install(app, hotfixes) -> None:
             chat_id,
             user_name,
             thread_id=thread_id,
+            on_delta=on_delta,
+            stop_event=stop_event,
         )
         await _record_assistant_turn(
             app,
