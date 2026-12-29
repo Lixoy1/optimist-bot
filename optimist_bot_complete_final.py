@@ -1475,10 +1475,9 @@ IDENTITY_RESPONSES = {
 def _normalize_simple_intent(text: str) -> str:
     value = (text or "").strip().lower()
     value = re.sub(r"^@\w+\s*", "", value)
-    value = re.sub(r"^(?:оптимист|бот)[\s,!:;\-]+", "", value)
+    value = re.sub(r"^(?:оптимист|бот|люк|luke)[\s,!:;\-]+", "", value)
     value = re.sub(r"[?!.,…]+$", "", value).strip()
     return re.sub(r"\s+", " ", value)
-
 
 def is_identity_request(text: str) -> bool:
     return _normalize_simple_intent(text) in IDENTITY_TRIGGERS
@@ -1491,7 +1490,6 @@ def is_about_request(text: str) -> bool:
 
 def is_creator_request(text: str) -> bool:
     value = _normalize_simple_intent(text)
-    value = re.sub(r"^(?:люк|luke)[\\s,!:;\\-]+", "", value)
     return value in CREATOR_TRIGGERS
 
 
@@ -2566,8 +2564,8 @@ def is_silence_request(message: types.Message, direct: bool = False) -> bool:
     if chat_type != "private" and not direct:
         return False
     text = re.sub(r"^@\w+\s*", "", text)
-    text = re.sub(r"^(?:оптимист|бот|люк|luke)[,\s:;!—-]+, "", text)
-    return bool(re.match(r"^(?:помолчи|молчи|тихо)(?:\b|$), text))
+    text = re.sub(r"^(?:оптимист|бот|люк|luke)[,\s:;!—-]+", "", text)
+    return bool(re.match(r"^(?:помолчи|молчи|тихо)(?:\b|$)", text))
 
 
 async def _can_change_chat_setting(chat_id: int, user_id: int) -> bool:
