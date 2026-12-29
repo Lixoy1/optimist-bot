@@ -33,6 +33,9 @@ def test_sqlite_state_roundtrip_and_backup(tmp_path):
         assert repository.load() == payload
         creator_item = repository.creator_save(12345, "Омут", "Тихая ночь и дождь.")
         assert creator_item["version"] == 1
+        exact_text = "\n  первая строка  \n\nвторая строка\n"
+        formatted_item = repository.creator_save(12345, "Форматирование", exact_text)
+        assert repository.creator_get(12345, formatted_item["id"])["content"] == exact_text
         backup = repository.backup(tmp_path / "backups")
         assert backup.is_file()
         import sqlite3
