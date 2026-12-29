@@ -2541,7 +2541,7 @@ async def handle_sticker(message: types.Message):
 
 # ==================== СОН И ТИШИНА ====================
 def parse_silence_minutes(text: str) -> int:
-    m = re.search(r"(\d{1,3})", text)
+    m = re.search(r"(\d{1,4})", text)
     if m:
         return max(1, min(int(m.group(1)), 1440))
     return 15
@@ -2555,6 +2555,82 @@ def is_sleep_command(text: str) -> bool:
 def is_wake_command(text: str) -> bool:
     lower = text.lower().strip()
     return bool(re.search(r"\bоптимист\b.*\b(проснись|вставай|пробуждайся|хватит спать)\b", lower))
+
+def is_silence_request(message: types.Message, direct: bool = False) -> bool:
+    """Only treat an explicit request to Optimist as a temporary mute command."""
+    text = (message.text or "").strip().lower()
+    chat_type = getattr(message.chat, "type", "private")
+    if chat_type != "private" and not direct:
+        return False
+    text = re.sub(r"^@\\w+\\s*", "", text)
+    text = re.sub(r"^(?:оптимист|бот|люк|luke)[,\\s:;!—-]+", "", text)
+    return bool(re.match(r"^(?:помолчи|молчи|тихо)(?:\\b|$)", text))
+
+
+async def _can_change_chat_setting(chat_id: int, user_id: int) -> bool:
+    return chat_id >= 0 or await is_admin(chat_id, user_id)
+
+
+@router.message(Command("profanity", "mat"))
+async def cmd_profanity(message: types.Message):
+    if not await _can_change_chat_setting(message.chat.id, message.from_user.id):
+        await message.reply("🔒 В группе эту настройку меняет администратор.")
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    raw = parts[1].strip().lower() if len(parts) > 1 else "toggle"
+    aliases = {
+        "on": True, "вкл": True, "включить": True,
+        "off": False, "выкл": False, "выключить": False,
+    }
+    current = bool(chat_settings[str(message.chat.id)].get("allow_profanity", False))
+    if raw in {"toggle", "переключить"}:
+        enabled = not current
+    elif raw in aliases:
+        enabled = aliases[raw]
+    else:
+        await message.reply("Используй: <code>/profanity on</code>, <code>/profanity off</code> или <code>/profanity</code>.")
+        return
+    chat_settings[str(message.chat.id)]["allow_profanity"] = enabled
+    save_settings()
+    await message.reply(
+        "🤬 Мат включён. Говорю естественно, когда это подходит разговору, а не для галочки."
+        if enabled
+        else "🧼 Мат выключен. Остаюсь живой, но без ненормативной лексики."
+    )
+
+
+@router.message(Command("silence", "mute"))
+async def cmd_silence(message: types.Message):
+    if not await _can_change_chat_setting(message.chat.id, message.from_user.id):
+        await message.reply("🔒 В группе временную тишину может включить администратор.")
+        return
+    minutes = parse_silence_minutes(message.text or "")
+    chat_settings[str(message.chat.id)]["silence_until"] = datetime.datetime.now().timestamp() + minutes * 60
+    save_settings()
+    await message.reply(f"🤫 Молчу {minutes} минут. Позовёшь напрямую или ответишь на моё сообщение — отвечу.")
+
+
+@router.message(Command("wake"))
+async def cmd_wake(message: types.Message):
+    if not await _can_change_chat_setting(message.chat.id, message.from_user.id):
+        await message.reply("🔒 В группе разбудить Optimist может администратор.")
+        return
+    settings = chat_settings[str(message.chat.id)]
+    was_sleeping = bool(settings.get("sleep_mode", False))
+    settings["sleep_mode"] = False
+    settings["silence_until"] = 0.0
+    save_settings()
+    await message.reply(
+        "🌅 Я проснулся. Возвращаюсь в беседу."
+        if was_sleeping
+        else "🌅 Тишина снята. Я снова на связи."
+    )
+
+
+@router.message(Command("creator", "father"))
+async def cmd_creator(message: types.Message):
+    await message.reply(creator_response())
+
 
 # ==================== ОСНОВНОЙ ОБРАБОТЧИК ====================
 @router.message()
