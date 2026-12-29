@@ -49,6 +49,8 @@ from aiogram.types import (
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
+import optimist_lore
+
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 logger = logging.getLogger("OPTIMIST_COMPLETE_FINAL")
@@ -224,6 +226,7 @@ DEFAULT_CHAT_SETTINGS = {
     "mood": "optimist",
     "bot_replies_enabled": True,
     "contextual_playfulness_enabled": True,
+    "polina_lore_enabled": True,
     "auto_action_cooldown_seconds": 30,
     "response_length": "medium",
     "activity_level": 0.10,
