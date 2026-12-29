@@ -14,6 +14,14 @@ on:
       - feature/nocturne-vps-actions-deploy-20261221
   workflow_dispatch:
   pull_request:
+    # NOCTURNE verification should not run on Optimist-only pull requests.
+    paths:
+      - "nocturne/**"
+      - "nocturne_bot.py"
+      - "deploy/**"
+      - "ops/**"
+      - "tests/test_nocturne_*.py"
+      - "requirements.txt"
     branches:
       - main
       - feature/nocturne-core-v2-foundation

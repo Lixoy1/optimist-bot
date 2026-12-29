@@ -1,0 +1,6 @@
+# Isolated dependency set for Optimist v3.
+# NOCTURNE continues to use the repository's root requirements.txt.
+aiogram==3.34.0
+python-dotenv==1.0.1
+aiohttp>=3.10,<4.0
+Pillow>=11.0,<13.0

@@ -1,3 +1,4 @@
+import asyncio
 import datetime
 import os
 from pathlib import Path
@@ -11,6 +12,102 @@ import optimist_entrypoint as entry
 import optimist_features as features
 import optimist_hotfixes as hotfixes
 import optimist_group_memory as group_memory
+
+
+def test_morning_greeting_schedule_has_restart_catchup_window():
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Moscow")
+    assert app.morning_schedule_due(datetime.datetime(2026, 12, 29, 8, 3, tzinfo=tz), "", hour=8, catchup_hours=4)
+    assert app.morning_schedule_due(datetime.datetime(2026, 12, 29, 11, 59, tzinfo=tz), "", hour=8, catchup_hours=4)
+    assert not app.morning_schedule_due(datetime.datetime(2026, 12, 29, 12, 0, tzinfo=tz), "", hour=8, catchup_hours=4)
+    assert not app.morning_schedule_due(datetime.datetime(2026, 12, 29, 9, 0, tzinfo=tz), "2026-12-29", hour=8, catchup_hours=4)
+    assert not app.morning_schedule_due(datetime.datetime(2026, 12, 29, 7, 59, tzinfo=tz), "", hour=8, catchup_hours=4)
+
+
+def test_weekly_awards_schedule_recovers_recent_missed_run():
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Moscow")
+    before = datetime.datetime(2026, 12, 27, 19, 59, tzinfo=tz)
+    scheduled = datetime.datetime(2026, 12, 27, 20, 5, tzinfo=tz)
+    monday = datetime.datetime(2026, 12, 28, 10, 0, tzinfo=tz)
+    too_late = datetime.datetime(2026, 12, 29, 10, 0, tzinfo=tz)
+    assert features.weekly_awards_due_date(before, "", weekday=6, hour=20, catchup_hours=36) is None
+    assert features.weekly_awards_due_date(scheduled, "", weekday=6, hour=20, catchup_hours=36) == "2026-12-27"
+    assert features.weekly_awards_due_date(monday, "", weekday=6, hour=20, catchup_hours=36) == "2026-12-27"
+    assert features.weekly_awards_due_date(monday, "2026-12-27", weekday=6, hour=20, catchup_hours=36) is None
+    assert features.weekly_awards_due_date(too_late, "", weekday=6, hour=20, catchup_hours=36) is None
+
+
+def test_private_stream_draft_is_topic_aware_and_stoppable(monkeypatch):
+    calls = []
+
+    class FakeBot:
+        async def send_message_draft(self, **kwargs):
+            calls.append(kwargs)
+            return True
+
+    monkeypatch.setattr(entry.app, "bot", FakeBot())
+    monkeypatch.setattr(entry.app, "OPTIMIST_V3_CONFIG", {"configured": True}, raising=False)
+    monkeypatch.delenv("OPTIMIST_PRIVATE_STREAMING", raising=False)
+
+    message = type("Message", (), {})()
+    message.chat = type("Chat", (), {"id": 12345, "type": "private"})()
+    message.message_thread_id = 77
+
+    stream = asyncio.run(entry.prepare_private_stream(message))
+    assert stream is not None
+    assert calls[0]["chat_id"] == 12345
+    assert calls[0]["message_thread_id"] == 77
+    assert calls[0]["can_stop"] is True
+    assert calls[0]["keep_on_stop"] is True
+    assert calls[0]["text"] == ""
+
+    asyncio.run(stream["on_delta"]("Привет"))
+    assert calls[-1]["text"] == "Привет"
+    assert calls[-1]["draft_id"] == stream["draft_id"]
+
+    update = type("StoppedUpdate", (), {})()
+    update.chat = type("Chat", (), {"id": 12345})()
+    update.draft_id = stream["draft_id"]
+    asyncio.run(entry.stop_private_generation(update))
+    assert stream["stop_event"].is_set()
+
+    entry.finish_private_stream(12345, stream["draft_id"])
+    assert (12345, stream["draft_id"]) not in entry._ACTIVE_PRIVATE_STREAMS
+
+
+def test_private_stream_is_disabled_for_groups(monkeypatch):
+    monkeypatch.setattr(entry.app, "OPTIMIST_V3_CONFIG", {"configured": True}, raising=False)
+    message = type("Message", (), {})()
+    message.chat = type("Chat", (), {"id": -100123, "type": "supergroup"})()
+    message.message_thread_id = 9
+    assert asyncio.run(entry.prepare_private_stream(message)) is None
+
+
+def test_private_topic_command_creates_topic_and_returns_deep_link(monkeypatch):
+    calls = []
+    replies = []
+
+    class FakeBot:
+        async def create_forum_topic(self, **kwargs):
+            calls.append(kwargs)
+            return type("Topic", (), {"message_thread_id": 321})()
+
+    class FakeMessage:
+        chat = type("Chat", (), {"id": 12345, "type": "private"})()
+        text = "/topic Творчество"
+
+        async def reply(self, text):
+            replies.append(text)
+
+    monkeypatch.setattr(entry.app, "bot", FakeBot())
+    monkeypatch.setattr(entry.app, "BOT_USERNAME", "optimist_test_bot", raising=False)
+    monkeypatch.delenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", raising=False)
+
+    asyncio.run(entry.cmd_create_private_topic(FakeMessage()))
+    assert calls == [{"chat_id": 12345, "name": "Творчество", "icon_color": 0x6FB9F0}]
+    assert "https://t.me/optimist_test_bot/321" in replies[0]
+    assert "Творчество" in replies[0]
 
 
 def test_entrypoint_uses_persistent_data_dir():
@@ -122,3 +219,19 @@ def test_railway_config_present_and_points_to_entrypoint():
     assert 'startCommand = "python optimist_entrypoint.py"' in cfg
     assert 'healthcheckPath = "/health"' in cfg
     assert 'restartPolicyType = "ALWAYS"' in cfg
+
+
+def test_main_handler_ignores_anonymous_and_bot_authored_messages():
+    import asyncio
+    from types import SimpleNamespace
+
+    anonymous_message = SimpleNamespace(text="Анонимное сообщение", from_user=None)
+    bot_message = SimpleNamespace(
+        text="Сообщение другого бота",
+        from_user=SimpleNamespace(is_bot=True),
+    )
+
+    # The guard must return before accessing chat, first_name or user ID.
+    asyncio.run(app.main_handler(anonymous_message))
+    asyncio.run(app.main_handler(bot_message))
+

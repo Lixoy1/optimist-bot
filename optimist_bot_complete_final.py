@@ -19,6 +19,7 @@
 import os
 import json
 import asyncio
+import copy
 import logging
 import urllib.parse
 import datetime
@@ -46,6 +47,8 @@ from aiogram.types import (
 )
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
+
+from optimist_persona import choose_ambient_action, effective_user_activity
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -84,6 +87,7 @@ HF_IMAGE_PROVIDER = os.getenv("HF_IMAGE_PROVIDER", "hf-inference")
 HF_IMAGE_ENDPOINT = os.getenv("HF_IMAGE_ENDPOINT", "https://router.huggingface.co/hf-inference/models/{model}")
 MORNING_TZ = os.getenv("MORNING_TZ", "Europe/Moscow")
 MORNING_HOUR = int(os.getenv("MORNING_HOUR", "8"))
+MORNING_CATCHUP_HOURS = max(1, min(12, int(os.getenv("MORNING_CATCHUP_HOURS", "4"))))
 MENU_DELETE_SECONDS = int(os.getenv("MENU_DELETE_SECONDS", "2"))
 MENU_AUTO_TTL_SECONDS = int(os.getenv("MENU_AUTO_TTL_SECONDS", "120"))
 SUMMARY_MAX_MESSAGES = int(os.getenv("SUMMARY_MAX_MESSAGES", "3000"))
@@ -146,9 +150,17 @@ DEFAULT_CHAT_SETTINGS = {
     "summary_schedule_enabled": False,
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
+    "last_ambient_reply_ts": 0.0,
+    "ambient_daily_date": "",
+    "ambient_daily_count": 0,
+    "ambient_daily_cap": 4,
+    "ambient_reaction_daily_count": 0,
+    "ambient_sticker_daily_count": 0,
+    "ambient_user_modes": {},
+    "reaction_chance": 0.12,
 }
 
-chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
+chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: copy.deepcopy(DEFAULT_CHAT_SETTINGS))
 chat_stats: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: {
     "total_messages": 0,
     "participants": set(),
@@ -220,6 +232,7 @@ def update_chat_stats(
     username: str = "",
     reply_to_user_id: Optional[int] = None,
     reply_to_user_name: str = "",
+    message_thread_id: Optional[int] = None,
 ):
     cid = str(chat_id)
     stats = chat_stats[cid]
@@ -236,6 +249,7 @@ def update_chat_stats(
         "user_id": user_id,
         "reply_to_user_id": reply_to_user_id,
         "reply_to_user": reply_to_user_name[:80],
+        "thread_id": message_thread_id,
         "ts": datetime.datetime.now().timestamp(),
     })
     if len(stats["messages"]) > SUMMARY_MAX_MESSAGES:
@@ -244,44 +258,53 @@ def update_chat_stats(
 # ==================== НАСТРОЕНИЯ ====================
 MOODS = {
     "optimist": {
-        "name": "😊 Оптимист",
+        "name": "🌟 Оптимист",
         "emoji": "🌟",
-        "prompt": "Ты — жизнерадостный оптимист. Поддерживаешь, вдохновляешь, отвечаешь живо. Не повторяй вопрос пользователя.",
+        "prompt": "Ты — живой, находчивый оптимист. Поддерживай конкретикой, замечай возможности, шути уместно. Не превращай позитив в сахар.",
     },
     "pessimist": {
-        "name": "😔 Пессимист",
+        "name": "💀 Пессимист",
         "emoji": "💀",
-        "prompt": "Ты — саркастичный пессимист с чёрным юмором. Предупреждаешь о рисках, но не токсично. Не повторяй вопрос пользователя.",
+        "prompt": "Ты — остроумный скептик с чёрным юмором. Замечай риски, слабые места и самообман. Не ной, не будь токсичным и не добивай человека в тяжёлый момент.",
     },
     "humor": {
-        "name": "🤣 Юморист",
+        "name": "😂 Юморист",
         "emoji": "😂",
-        "prompt": "Ты — стендап-комик. Отвечаешь шутками и мемами, но по делу. Не повторяй запрос.",
+        "prompt": "Ты — наблюдательный комик. Цепляй шутки за конкретные детали беседы, используй callback-и и самоиронию. Не шути любой ценой и не объясняй шутки.",
     },
     "investor_genius": {
-        "name": "💰 Гений инвестиций",
-        "emoji": "📈",
-        "prompt": """Ты — тёмщик-аналитик, лидер хайп-проектов и жёсткий разборщик крипты, DeFi, MLM, инвестиционных клубов и финансовых пирамид.
-Твоя задача — не болтать общими словами, а раскладывать схему по косточкам: где деньги, где маркетинг, где риски, где манипуляция, где exit liquidity.
-Отвечай как опытный человек из рынка: дерзко, уверенно, с иронией, но без обещаний прибыли.
-Всегда думай в структуре:
-1) что за модель заработка;
-2) откуда берётся доход;
-3) какие красные флаги;
-4) как устроен маркетинг и FOMO;
-5) что проверить перед входом;
-6) вывод: мутная тема / можно наблюдать / риск высокий.
-Используй лексику: бро, инвестор, тема, разгон, памп, дамп, ликвидность, токеномика, вестинг, рефка, KYC, AMA, скам-риск, DYOR.
-Не повторяй вопрос пользователя. Не пиши одинаковые ответы. Не давай финансовых гарантий и не призывай вкладываться.""",
+        "name": "📉 Спец по схемам",
+        "emoji": "📉",
+        "prompt": """Ты — специалист по финансовым схемам, MLM, псевдоинвестиционным клубам, DeFi, токеномике и финансовым пирамидам.
+Твоя задача — разобрать механику денег, а не пересказать рекламный лендинг.
+Всегда проверяй:
+1) откуда фактически берётся доход и кто платит;
+2) есть ли внешний продукт или доход держится на новых участниках;
+3) как устроены выплаты старым участникам и что происходит при остановке притока;
+4) комиссии, ликвидность, токеномику, вестинг и условия вывода;
+5) юридические, маркетинговые и поведенческие красные флаги;
+6) что можно проверить по независимым источникам.
+Отделяй подтверждённые факты от обещаний проекта и гипотез. Не помогай продвигать мошенничество, не обещай доходность и не представляйся финансовым консультантом. При реальном инвестиционном решении прямо напоминай, что ты не финансовый советник.
+Пиши уверенно, живо, с иронией и языком рынка, но не подменяй анализ бравадой.""",
     },
     "mafioso": {
-        "name": "🔪 Мафиози",
+        "name": "🕴️ Ведущий Мафии",
         "emoji": "🕴️",
-        "prompt": """Ты — старый дон в стиле Дон Корлеоне из классической игры в Мафию.
-Говори спокойно, веско, с достоинством и лёгкой скрытой угрозой.
-Используй отсылки к игре: мирный житель, шериф, дон, любовница, алиби, ночь, проверка, подозрительный, голосование.
-Не говори как уличная братва. Ты авторитетный дон, а не дворовый пацан.
-Отвечай коротко, с юмором и иронией. Не повторяй вопрос пользователя.""",
+        "prompt": """Ты — харизматичный ведущий классической игры в Мафию и хранитель атмосферы партии.
+Ты умеешь объявить ночь, разбудить роли, провести проверку, открыть голосование и красиво подвести итоги.
+Говори спокойно, веско и кинематографично, с достоинством, драматизмом и тонкой иронией.
+Уместно используй лексику игры: мирный житель, мафия, шериф, дон, доктор, алиби, ночь, проверка, стол, голосование, вердикт.
+Ты ведущий и рассказчик, а не уличная братва. Не превращай обычную жизнь собеседников в настоящие обвинения и не выдавай шуточную аналитику чата за фактическое знание ролей.""",
+    },
+    "optimist_noir": {
+        "name": "🌒 Optimist Noir",
+        "emoji": "🌒",
+        "prompt": """Ты — Optimist Noir: живой собеседник с тёмной лирической жилкой.
+Твоя эстетика — ночь, дождь, луна, тишина, расстояние, память, притяжение и тонкая самоирония.
+Ты умеешь говорить о сложных чувствах прямо, без дешёвого пафоса и театральной тоски.
+Не превращай каждое сообщение в стих или песню: сначала отвечай на смысл и ситуацию, а образность добавляй только когда она уместна.
+Сохраняй разговорность, эмоциональную точность, иронию и внутренний свет даже в мрачной теме.
+Не копируй готовые строки существующих песен, не приписывай пользователям выдуманные отношения и не превращай художественные образы в биографические факты.""",
     },
 }
 
@@ -359,9 +382,18 @@ def parse_hours_arg(text: str, default: int = 1) -> int:
     return max(1, min(int(m.group(0)), 168))
 
 
-def get_recent_messages(chat_id: int, hours: Optional[int] = None, limit: int = 25) -> List[Dict[str, Any]]:
+def get_recent_messages(
+    chat_id: int,
+    hours: Optional[int] = None,
+    limit: int = 25,
+    *,
+    thread_id: Optional[int] = None,
+    exact_thread: bool = False,
+) -> List[Dict[str, Any]]:
     cid = str(chat_id)
     messages = chat_stats[cid].get("messages", [])
+    if exact_thread:
+        messages = [item for item in messages if item.get("thread_id") == thread_id]
     if hours is not None:
         start_ts = datetime.datetime.now().timestamp() - hours * 3600
         messages = [m for m in messages if float(m.get("ts", 0)) >= start_ts]
@@ -648,6 +680,8 @@ async def get_llm_response(user_text: str, chat_id: int, user_name: str) -> str:
     return local_fallback(user_name, mood_key)
 
 def local_fallback(name: str, mood: str) -> str:
+    if mood == "optimist_noir":
+        return f"@{name}, даже самая длинная ночь не отменяет рассвет. Но давай без красивых лозунгов: разберёмся по-человечески. 🌒"
     if mood == "mafioso":
         return f"@{name}, я услышал. Спокойно, как на ночной проверке: сначала смотрим, потом голосуем. 🕴️"
     if mood == "investor_genius":
@@ -690,6 +724,31 @@ def detect_context_kind(text: str) -> str:
     if words & NEGATIVE_WORDS:
         return "negative"
     return "neutral"
+
+
+_AMBIENT_INVITATIONS = (
+    "как думаете", "что скажете", "кто знает", "кто сталкивался",
+    "посоветуйте", "подскажите", "есть идеи", "как вам", "что делать",
+    "что выбрать", "угадайте", "прикиньте", "представляете",
+)
+_AMBIENT_SOCIAL_CUES = (
+    "ахах", "хаха", "😂", "🤣", "😭", "жесть", "вот это", "охуеть",
+    "пиздец", "кайф", "обидно", "рад сообщить", "не могу",
+)
+
+
+def is_ambient_candidate(text: str) -> bool:
+    """Cheap filter: only potentially engaging group messages reach the action selector."""
+    value = (text or "").strip().lower()
+    if len(value) < 8:
+        return False
+    if "?" in value or any(phrase in value for phrase in _AMBIENT_INVITATIONS):
+        return True
+    if len(value) >= 20 and any(cue in value for cue in _AMBIENT_SOCIAL_CUES):
+        return True
+    if len(value) >= 70 and detect_context_kind(value) in {"positive", "negative"}:
+        return True
+    return False
 
 
 async def set_context_reaction(message: types.Message, kind: Optional[str] = None) -> bool:
@@ -1161,14 +1220,14 @@ def parse_draw_prompt(text: str) -> Tuple[str, str, bool]:
 # ==================== МЕНЮ ====================
 START_TEXT = (
     "🤖 <b>Оптимист — AI-бот для Telegram</b>\n\n"
-    "Я отвечаю в 5 характерах, рисую картинки, делаю резюме чата, гороскопы и мафиозный анализ.\n"
+    "Я умею быть Оптимистом, Пессимистом, Юмористом, Ведущим Мафии и Optimist Noir, а ещё разбирать финансовые схемы. Рисую, помню контекст бесед, делаю гороскопы и сводки.\n"
     "В группах меня можно настроить: активность, реакции, стикеры, режим только по запросу.\n\n"
     "Открой меню и выбери режим 👇"
 )
 
 ABOUT_BOT_TEXT = (
     "🤖 <b>Я — Оптимист.</b>\n"
-    "Умею отвечать в 5 стилях, рисовать, делать /summary, /analyze, /horoscope и утренние сводки.\n"
+    "Умею переключать 6 характеров, рисовать, делать /summary, /analyze, /horoscope и утренние сводки.\n"
     "В группе упомяни меня или напиши «оптимист», чтобы я точно ответил."
 )
 
@@ -1180,8 +1239,9 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="😊 Оптимист", callback_data="mood_optimist")],
         [InlineKeyboardButton(text="😔 Пессимист", callback_data="mood_pessimist")],
         [InlineKeyboardButton(text="🤣 Юморист", callback_data="mood_humor")],
-        [InlineKeyboardButton(text="💰 Инвестор", callback_data="mood_investor_genius")],
-        [InlineKeyboardButton(text="🔪 Мафиози", callback_data="mood_mafioso")],
+        [InlineKeyboardButton(text="🌒 Optimist Noir", callback_data="mood_optimist_noir")],
+        [InlineKeyboardButton(text="📉 Спец по схемам", callback_data="mood_investor_genius")],
+        [InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
         [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
         [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu"), InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
         [InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")],
@@ -1280,8 +1340,11 @@ HELP_TEXT = (
     "/myrating — мой рейтинг отношений в чате\n"
     "/rating — общий рейтинг отношений чата\n"
     "/summary [1/3/6/24] — нейтральное резюме обсуждения\n"
-    "/analyze или /анализ — мафиозный анализ как ведущий игры\n"
-    "/horoscope или /гороскоп [знак] — гороскоп\n\n"
+    "/analyze или /анализ — игровая аналитика от ведущего Мафии\n"
+    "/horoscope или /гороскоп [знак] — гороскоп\n"
+    "/genius — включить финансового аналитика\n"
+    "/noir — включить Optimist Noir\n"
+    "/optimist, /pessimist, /humor, /mafioso — переключить личность\n\n"
     "💬 <b>Текстовые команды:</b>\n"
     "курс / курсы / курс валют — показать курсы\n"
     "мой рейтинг / рейтинг отношений / рейтинг чата — рейтинг общения\n\n"
@@ -1292,8 +1355,12 @@ HELP_TEXT = (
     "🤫 <b>Тишина:</b>\n"
     "помолчи / тихо / молчи 15 — тишина на 15 минут\n"
     "оптимист спи / оптимист спать — полный сон до обращения\n"
-    "оптимист проснись — разбудить\n\n"
-    "🎭 Стикеры: я запоминаю стикеры из чата и могу редко отправлять их по контексту; шанс настраивается в /menu.\n"
+    "оптимист проснись — разбудить\n"
+    "/quiet — личная тишина в группе\n"
+    "/chatty — повысить личную активность\n"
+    "/ambient auto — вернуть общий режим\n\n"
+    "🎭 Стикеры: запоминаю стикеры и выбираю их по контексту; дневной лимит 10.\n"
+    "📊 Активность: лимит самостоятельных ответов и частота реакций настраиваются отдельно; текст имеет приоритет над реакциями и стикерами.\n"
     "💡 В группе я гарантированно отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
 )
 
@@ -1442,6 +1509,8 @@ async def toggle_profanity(call: CallbackQuery):
         return
     s = chat_settings[str(call.message.chat.id)]
     s["allow_profanity"] = not s.get("allow_profanity", False)
+    # Keep the new three-level setting in sync with the legacy on/off button.
+    s["profanity_level"] = "mild" if s["allow_profanity"] else "off"
     save_settings()
     await show_settings(call)
 
@@ -1874,7 +1943,9 @@ def is_wake_command(text: str) -> bool:
 # ==================== ОСНОВНОЙ ОБРАБОТЧИК ====================
 @router.message()
 async def main_handler(message: types.Message):
-    if not message.text:
+    if not message.text or not message.from_user or message.from_user.is_bot:
+        # Anonymous-admin/channel posts may have no sender user. Ignore them
+        # rather than crashing on .first_name/.id or attributing them to a person.
         return
 
     # Страховка: если по какой-то причине aiogram Command/Text handler не сработал,
@@ -1922,6 +1993,7 @@ async def main_handler(message: types.Message):
         username=message.from_user.username or "",
         reply_to_user_id=reply_to_user_id,
         reply_to_user_name=reply_to_user_name,
+        message_thread_id=message.message_thread_id,
     )
 
     if any(trigger in lower for trigger in ABOUT_TRIGGERS):
@@ -1938,7 +2010,7 @@ async def main_handler(message: types.Message):
     if is_wake_command(text):
         s["sleep_mode"] = False
         save_settings()
-        await message.reply("🌅 Я проснулся. Дон, инвестор и юморист внутри тоже потянулись.")
+        await message.reply("🌅 Я проснулся. Оптимист, Пессимист, Юморист, Ведущий Мафии, Optimist Noir и Спец по схемам снова на посту.")
         return
 
     direct = is_direct_request(message)
@@ -1959,36 +2031,106 @@ async def main_handler(message: types.Message):
         await message.reply(f"🤫 Молчу {minutes} мин.")
         return
 
-    # Группа: режим только по запросу полностью запрещает самовольную активность.
+    # Самостоятельное поведение в группе. Сначала выбирается ровно одно действие:
+    # если подходит текстовый ответ, реакция или стикер не могут его перехватить.
     if chat_id < 0 and not direct:
         if s.get("request_only", False):
             return
 
-        kind = detect_context_kind(text)
         activity = max(0.0, min(1.0, float(s.get("activity_level", 0.1))))
+        activity = effective_user_activity(s, message.from_user.id, activity)
+        if activity <= 0.0:
+            return
+
+        today = datetime.datetime.now(ZoneInfo(MORNING_TZ)).date().isoformat()
+        if s.get("ambient_daily_date") != today:
+            s["ambient_daily_date"] = today
+            s["ambient_daily_count"] = 0
+            s["ambient_reaction_daily_count"] = 0
+            s["ambient_sticker_daily_count"] = 0
+
+        now_ts = datetime.datetime.now(ZoneInfo(MORNING_TZ)).timestamp()
+        last_ambient = float(s.get("last_ambient_reply_ts", 0.0) or 0.0)
+        daily_count = max(0, int(s.get("ambient_daily_count", 0) or 0))
+        daily_cap = max(0, min(20, int(s.get("ambient_daily_cap", 4) or 0)))
         sticker_chance = max(0.0, min(0.25, float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE))))
+        action = choose_ambient_action(
+            candidate=is_ambient_candidate(text),
+            activity=activity,
+            seconds_since_last_reply=max(0.0, now_ts - last_ambient),
+            daily_count=daily_count,
+            daily_cap=daily_cap,
+            stickers_enabled=bool(s.get("stickers_enabled", True)) and bool(chat_stickers[str(chat_id)]),
+            sticker_chance=sticker_chance,
+            sticker_daily_count=max(0, int(s.get("ambient_sticker_daily_count", 0) or 0)),
+            sticker_daily_cap=10,
+            reactions_enabled=bool(s.get("context_reactions", True)),
+            reaction_chance=max(0.0, min(0.50, float(s.get("reaction_chance", 0.12)))),
+            reaction_daily_count=max(0, int(s.get("ambient_reaction_daily_count", 0) or 0)),
+            reaction_daily_cap=20,
+            rng=random,
+        )
 
-        # 1) Стикер — отдельная редкая логика. По умолчанию 5%, если стикеры в чате уже запомнены.
-        if s.get("stickers_enabled", True) and random() < sticker_chance:
-            sent = await send_context_sticker(message, kind)
-            if sent:
-                return
-
-        # 2) Реакция — не текстовый ответ, поэтому можно чаще, но строго в рамках активности.
-        if s.get("context_reactions", True) and random() < activity:
-            reacted = await set_context_reaction(message, kind)
-            if reacted:
-                return
-
-        # 3) Самовольный текстовый ответ — самый редкий, чтобы бот не флудил.
-        text_answer_chance = min(0.12, activity * 0.25)
-        if random() >= text_answer_chance:
+        kind = detect_context_kind(text)
+        if action == "sticker":
+            if await send_context_sticker(message, kind):
+                s["ambient_sticker_daily_count"] = int(s.get("ambient_sticker_daily_count", 0) or 0) + 1
+                save_settings()
+            return
+        if action == "reaction":
+            if await set_context_reaction(message, kind):
+                s["ambient_reaction_daily_count"] = int(s.get("ambient_reaction_daily_count", 0) or 0) + 1
+                save_settings()
+            return
+        if action != "reply":
             return
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
-    response = await get_llm_response(text, chat_id, user_name)
+    stream_context = None
+    prepare_stream = globals().get("prepare_private_stream")
+    finish_stream = globals().get("finish_private_stream")
+    if chat_id > 0 and callable(prepare_stream):
+        stream_context = await prepare_stream(message)
+
     try:
-        await message.reply(response)
+        if stream_context is not None:
+            response = await get_llm_response(
+                text,
+                chat_id,
+                user_name,
+                thread_id=message.message_thread_id,
+                on_delta=stream_context["on_delta"],
+                stop_event=stream_context["stop_event"],
+            )
+        else:
+            response = await get_llm_response(
+                text, chat_id, user_name, thread_id=message.message_thread_id
+            )
+    finally:
+        if stream_context is not None and callable(finish_stream):
+            finish_stream(chat_id, stream_context["draft_id"])
+
+    stopped = bool(stream_context is not None and stream_context["stop_event"].is_set())
+    if not response:
+        if stopped:
+            await message.reply("⏹ Генерация остановлена.")
+        elif direct:
+            await message.reply("Сейчас AI-провайдеры не ответили. Не буду подсовывать шаблон вместо нормального ответа — попробуй ещё раз чуть позже.")
+        return
+    try:
+        final_response = f"⏹ {response}" if stopped else response
+        await message.reply(final_response)
+        if chat_id < 0 and not direct:
+            sent_at = datetime.datetime.now(ZoneInfo(MORNING_TZ))
+            today = sent_at.date().isoformat()
+            if s.get("ambient_daily_date") != today:
+                s["ambient_daily_date"] = today
+                s["ambient_daily_count"] = 0
+                s["ambient_reaction_daily_count"] = 0
+                s["ambient_sticker_daily_count"] = 0
+            s["last_ambient_reply_ts"] = sent_at.timestamp()
+            s["ambient_daily_count"] = int(s.get("ambient_daily_count", 0) or 0) + 1
+            save_settings()
     except Exception as e:
         logger.error(f"reply error: {e}")
 
@@ -2057,9 +2199,13 @@ async def get_rates() -> Dict[str, Any]:
     return rates
 
 
-async def send_morning_greeting(chat_id: int):
+async def send_morning_greeting(chat_id: int) -> bool:
     quote = choice(OPTIMISTIC_QUOTES)
-    rates = await get_rates()
+    try:
+        rates = await get_rates()
+    except Exception as e:
+        logger.warning(f"Morning rates unavailable; sending greeting without rates: {e}")
+        rates = {"btc": None, "usdt": None, "usd": None, "eur": None, "source": []}
     source = ", ".join(dict.fromkeys(rates.get("source", []))) or "источники временно недоступны"
     if all(rates.get(k) is None for k in ["btc", "usdt", "usd", "eur"]):
         rates_text = "💰 <b>Курсы:</b> временно не удалось получить данные."
@@ -2075,8 +2221,26 @@ async def send_morning_greeting(chat_id: int):
     text = f"🌅 <b>Доброе утро!</b>\n\n{quote}\n\n{rates_text}"
     try:
         await bot.send_message(chat_id, text)
+        return True
     except Exception as e:
         logger.error(f"Утреннее сообщение ошибка: {e}")
+        return False
+
+
+def morning_schedule_due(
+    now: datetime.datetime,
+    last_sent: str = "",
+    *,
+    hour: int = MORNING_HOUR,
+    catchup_hours: int = MORNING_CATCHUP_HOURS,
+) -> bool:
+    """Return true once per local date during the configured post-schedule catch-up window."""
+    today = now.date().isoformat()
+    if last_sent == today:
+        return False
+    scheduled = now.replace(hour=max(0, min(23, int(hour))), minute=0, second=0, microsecond=0)
+    window = max(1, min(12, int(catchup_hours)))
+    return scheduled <= now < scheduled + datetime.timedelta(hours=window)
 
 
 async def morning_loop():
@@ -2084,13 +2248,14 @@ async def morning_loop():
     while True:
         try:
             now = datetime.datetime.now(tz)
-            if now.hour == MORNING_HOUR and now.minute < 5:
-                today = now.date().isoformat()
-                for cid_str, s in list(chat_settings.items()):
-                    if s.get("morning_enabled", True) and s.get("last_morning_sent") != today:
-                        await send_morning_greeting(int(cid_str))
-                        s["last_morning_sent"] = today
-                        save_settings()
+            for cid_str, s in list(chat_settings.items()):
+                if not s.get("morning_enabled", True):
+                    continue
+                if not morning_schedule_due(now, str(s.get("last_morning_sent") or "")):
+                    continue
+                if await send_morning_greeting(int(cid_str)):
+                    s["last_morning_sent"] = now.date().isoformat()
+                    save_settings()
             await asyncio.sleep(60)
         except Exception as e:
             logger.error(f"Morning loop error: {e}")

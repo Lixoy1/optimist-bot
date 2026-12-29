@@ -100,11 +100,12 @@ def test_context_contains_people_reply_edges_and_bot_turns():
     assert "красные флаги" in text
 
 
-def test_qwen_dialogue_payload_is_non_thinking_and_hidden():
-    payload = gm._groq_payload("qwen/qwen3.6-27b", "system", "user", 550, 0.72)
-    assert payload["reasoning_effort"] == "none"
-    assert payload["reasoning_format"] == "hidden"
-    assert payload["top_p"] == 0.80
+def test_gpt_oss_dialogue_payload_uses_supported_low_reasoning_contract():
+    payload = gm._groq_payload("openai/gpt-oss-20b", "system", "user", 550, 0.72)
+    assert payload["reasoning_effort"] == "low"
+    assert payload["include_reasoning"] is False
+    assert "reasoning_format" not in payload
+    assert "top_p" not in payload
     assert payload["max_completion_tokens"] == 550
 
 
@@ -125,7 +126,7 @@ def test_old_style_short_phrase_gets_full_group_transcript(monkeypatch):
     app = _fake_app("optimist")
     captured = []
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         captured.append((model, system_prompt, user_text, temperature, reasoning))
         return "@Алекс Ага, жив 😄 По TikTok-теме я всё ещё смотрю на эти 3% в день с прищуром."
 
@@ -134,7 +135,7 @@ def test_old_style_short_phrase_gets_full_group_transcript(monkeypatch):
 
     result = asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Живешь", -100, "Алекс"))
     assert "TikTok" in result
-    assert captured[0][0] == "qwen/qwen3.6-27b"
+    assert captured[0][0] == gm.LEGACY_DIALOGUE_MODEL
     system = captured[0][1]
     assert "Контекст последних сообщений" in system
     assert "Лена: Там обещают 3 процента в день" in system
@@ -142,11 +143,77 @@ def test_old_style_short_phrase_gets_full_group_transcript(monkeypatch):
     assert "Режим контекста" not in system
 
 
+def test_adaptive_length_and_style_settings_reach_the_group_model(monkeypatch):
+    app = _fake_app("optimist")
+    profile_calls = []
+    style_calls = []
+    captured = {}
+
+    def response_profile(user_text, settings):
+        profile_calls.append((user_text, settings))
+        return {"name": "long", "rule": "ADAPTIVE LONG RULE", "max_tokens": 1234}
+
+    def turn_rules(settings, *, is_group=False):
+        style_calls.append(is_group)
+        return "STYLE RULES: dry humour; no emojis."
+
+    app.get_response_profile = response_profile
+    app.build_persona_turn_rules = turn_rules
+
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
+        captured.update(system=system_prompt, max_tokens=max_tokens)
+        return "@Алекс Принято."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    result = asyncio.run(
+        gm.legacy_get_llm_response(app, hotfixes, "Разбери подробно", -100, "Алекс")
+    )
+
+    assert result.endswith("Принято.")
+    assert profile_calls and profile_calls[0][0] == "Разбери подробно"
+    assert style_calls == [True]
+    assert captured["max_tokens"] == 1234
+    assert "ADAPTIVE LONG RULE" in captured["system"]
+    assert "STYLE RULES: dry humour; no emojis." in captured["system"]
+
+
+def test_investor_genius_requests_reasoning_in_v3_for_primary_and_fallback(monkeypatch):
+    app = _fake_app("investor_genius")
+    app._optimist_v3_runtime = object()
+    app.MOODS["investor_genius"] = {
+        "prompt": "Ты — аналитик финансовых схем. Разделяй факты и гипотезы."
+    }
+    calls = []
+
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
+        calls.append((model, reasoning, system_prompt))
+        if model == gm.LEGACY_DIALOGUE_MODEL:
+            return None
+        return "@Алекс Вижу механику выплат. Нужны данные о реальном источнике выручки."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    result = asyncio.run(
+        gm.legacy_get_llm_response(app, hotfixes, "Проверь эту схему", -100, "Алекс")
+    )
+
+    assert "механику выплат" in result
+    assert [call[0] for call in calls] == [
+        gm.LEGACY_DIALOGUE_MODEL,
+        gm.GROUP_GROQ_FALLBACK_MODEL,
+    ]
+    assert all(call[1] is True for call in calls)
+    assert "аналитик финансовых схем" in calls[0][2]
+
+
 def test_clear_new_topic_keeps_history_available_but_current_message_is_separate(monkeypatch):
     app = _fake_app("optimist")
     captured = {}
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         captured["system"] = system_prompt
         captured["user"] = user_text
         return "@Алекс Да, стендап люблю. Особенно когда панч приходит быстрее, чем уведомление о выводе."
@@ -165,7 +232,7 @@ def test_humor_mode_is_hotter_and_has_contextual_standup_contract(monkeypatch):
     app = _fake_app("humor")
     captured = {}
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         captured["model"] = model
         captured["system"] = system_prompt
         captured["temperature"] = temperature
@@ -188,7 +255,7 @@ def test_each_non_investor_mode_uses_legacy_dialogue_model_first(monkeypatch):
         app = _fake_app(mood)
         calls = []
 
-        async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+        async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
             calls.append((model, temperature, system_prompt))
             return f"@Алекс {mood} ответ"
 
@@ -205,7 +272,7 @@ def test_primary_dialogue_model_falls_back_to_gpt_oss(monkeypatch):
     app = _fake_app("optimist")
     calls = []
 
-    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False, on_delta=None, stop_event=None):
         calls.append(model)
         if model == gm.LEGACY_DIALOGUE_MODEL:
             return None
@@ -248,13 +315,13 @@ def test_startup_readiness_accepts_one_real_working_model(monkeypatch):
 
     async def fake_probe(_app):
         return {
-            "Groq inference qwen/qwen3.6-27b": {"ok": True, "status": 200, "detail": "OK"},
+            "Groq inference openai/gpt-oss-20b": {"ok": True, "status": 200, "detail": "OK"},
             "Groq inference openai/gpt-oss-120b": {"ok": False, "status": 429, "detail": "rate limited"},
         }
 
     monkeypatch.setattr(gm, "probe_groq_inference", fake_probe)
     result = asyncio.run(gm.verify_startup_readiness(app))
-    assert result["Groq inference qwen/qwen3.6-27b"]["ok"] is True
+    assert result["Groq inference openai/gpt-oss-20b"]["ok"] is True
     assert gm.AI_DIAGNOSTICS["startup_ready"] is True
 
 
@@ -270,7 +337,7 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
 
     async def fake_probe(_app):
         return {
-            "Groq inference qwen/qwen3.6-27b": {"ok": False, "status": 401, "detail": "bad key"},
+            "Groq inference openai/gpt-oss-20b": {"ok": False, "status": 401, "detail": "bad key"},
             "Groq inference openai/gpt-oss-120b": {"ok": False, "status": 401, "detail": "bad key"},
         }
 
@@ -278,3 +345,126 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
     monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", True)
     with pytest.raises(RuntimeError, match="Groq readiness failed"):
         asyncio.run(gm.verify_startup_readiness(app))
+
+
+def test_creator_memory_reference_is_owner_private_only(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+    calls = []
+
+    class CreatorRepository:
+        def creator_get(self, owner_user_id, entry_id):
+            calls.append((owner_user_id, entry_id))
+            if owner_user_id == 123 and entry_id == 7:
+                return {
+                    "title": "Optimist Noir",
+                    "content": "Ночь, дождь и тонкая самоирония.",
+                }
+            return None
+
+    app = SimpleNamespace(
+        _optimist_v3_state_repository=CreatorRepository(),
+        logger=_Logger(),
+    )
+    settings = {"creator_memory_context_id": 7}
+
+    private_context = gm.owner_creator_memory_context(app, 123, settings)
+    assert "Optimist Noir" in private_context
+    assert "Ночь, дождь" in private_context
+    assert "owner_only_creator_reference" in private_context
+
+    # Group chats and other private chats must not even query the library.
+    assert gm.owner_creator_memory_context(app, -100, settings) == ""
+    assert gm.owner_creator_memory_context(app, 456, settings) == ""
+    assert calls == [(123, 7)]
+
+
+def test_creator_memory_reference_requires_explicit_selection(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+
+    class CreatorRepository:
+        def creator_get(self, *_args):
+            raise AssertionError("unselected creator memory must not be queried")
+
+    app = SimpleNamespace(
+        _optimist_v3_state_repository=CreatorRepository(),
+        logger=_Logger(),
+    )
+    assert gm.owner_creator_memory_context(app, 123, {}) == ""
+    assert gm.owner_creator_memory_context(app, 123, {"creator_memory_context_id": 0}) == ""
+
+
+def test_creator_reference_is_injected_only_into_owner_private_llm_prompt(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+    app = _fake_app("optimist")
+    app.chat_settings["123"] = {
+        "mood": "optimist",
+        "response_length": "medium",
+        "allow_profanity": False,
+        "creator_memory_context_id": 7,
+    }
+
+    class CreatorRepository:
+        def creator_get(self, owner_user_id, entry_id):
+            if owner_user_id == 123 and entry_id == 7:
+                return {
+                    "title": "Noir style reference",
+                    "content": "Only-private creator reference marker.",
+                }
+            return None
+
+    app._optimist_v3_state_repository = CreatorRepository()
+    prompts = []
+
+    async def fake_groq(_app, _model, system_prompt, _user_text, _max_tokens, _temperature, *, reasoning=False, on_delta=None, stop_event=None):
+        prompts.append(system_prompt)
+        return "Ответ получен."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    private_result = asyncio.run(
+        gm.legacy_get_llm_response(app, hotfixes, "Помоги с текстом", 123, "Владелец")
+    )
+    group_result = asyncio.run(
+        gm.legacy_get_llm_response(app, hotfixes, "Помоги с текстом", -100, "Участник")
+    )
+
+    assert private_result == "Ответ получен."
+    assert group_result == "Ответ получен."
+    assert "Only-private creator reference marker." in prompts[0]
+    assert "Only-private creator reference marker." not in prompts[1]
+
+
+def test_polina_easter_egg_is_global_but_does_not_trigger_on_random_substrings():
+    assert "пасхалка Optimist" in gm.polina_easter_egg_hint("Полина")
+    assert gm.polina_easter_egg_hint("Polina, green eyes")
+    assert gm.polina_easter_egg_hint("Poison")
+    assert gm.polina_easter_egg_hint("Banshee")
+    assert gm.polina_easter_egg_hint("Зелёные глаза и Луна")
+    assert gm.polina_easter_egg_hint("Moon")
+    assert gm.polina_easter_egg_hint("Полине давно не писал")
+    assert gm.polina_easter_egg_hint("") == ""
+
+    # A math word that merely starts with the same letters is not a trigger.
+    assert gm.polina_easter_egg_hint("Полиномиальное уравнение") == ""
+    assert gm.polina_easter_egg_hint("Лунатик") == ""
+    assert gm.polina_easter_egg_hint("Обычный разговор о погоде") == ""
+
+
+def test_polina_easter_egg_hint_is_injected_into_the_current_prompt_only(monkeypatch):
+    app = _fake_app("optimist")
+    prompts = []
+
+    async def fake_groq(_app, _model, system_prompt, _user_text, _max_tokens, _temperature, *, reasoning=False, on_delta=None, stop_event=None):
+        prompts.append(system_prompt)
+        return "Ответ."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Зелёные глаза и луна", -100, "Алекс"))
+    asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Поговорим о погоде", -100, "Алекс"))
+
+    assert "пасхалка Optimist" in prompts[0]
+    assert "пасхалка Optimist" not in prompts[1]
+
