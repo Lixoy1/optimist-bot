@@ -30,6 +30,10 @@ class OptimistV3Runtime:
         self.config = config
         self.provider = provider
 
+    async def close(self) -> None:
+        """Release provider resources on graceful shutdown."""
+        await self.provider.close()
+
     @staticmethod
     def _needs_reasoning(user_text: str) -> bool:
         lower = (user_text or "").casefold()
