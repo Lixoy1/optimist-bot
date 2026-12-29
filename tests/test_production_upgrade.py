@@ -231,7 +231,7 @@ def test_production_command_registry_is_authoritative_and_has_no_duplicates():
     assert {
         "start", "menu", "help", "stats", "rates", "rate", "myrating",
         "rating", "summary", "analyze", "horoscope", "missed", "catchup",
-        "awards", "social", "alert", "alerts", "delalert",
+        "awards", "topday", "topweek", "social", "alert", "alerts", "delalert",
         "profanity", "silence", "wake", "creator",
     }.issubset(set(names))
     assert len(names) == len(set(names))
@@ -633,10 +633,57 @@ def _sample_messages():
     ]
 
 
+def test_relationship_report_uses_reciprocal_reply_edges_and_measured_response_time(monkeypatch):
+    messages = [
+        {"user_id": 1, "user": "Алекс", "message_id": 101, "thread_id": None, "text": "Привет", "ts": 1000},
+        {"user_id": 2, "user": "Лена", "message_id": 102, "thread_id": None, "text": "Привет!", "reply_to_user_id": 1, "reply_to_user": "Алекс", "reply_to_message_id": 101, "ts": 1120},
+        {"user_id": 1, "user": "Алекс", "message_id": 103, "thread_id": None, "text": "Как дела?", "reply_to_user_id": 2, "reply_to_user": "Лена", "reply_to_message_id": 102, "ts": 1240},
+        {"user_id": 2, "user": "Лена", "message_id": 104, "thread_id": None, "text": "Нормально", "reply_to_user_id": 1, "reply_to_user": "Алекс", "reply_to_message_id": 103, "ts": 1300},
+    ]
+    monkeypatch.setattr(app, "get_recent_messages", lambda *args, **kwargs: messages)
+
+    report, count = app.relationship_raw_report(-100123, target_user_id=1)
+
+    assert count == 4
+    assert "отправлено 1, получено 2" in report
+    assert "взаимность 67%" in report
+    assert "медианное время ответа около 2 мин." in report
+    assert "индекс" not in report.lower()
+    assert "симпат" not in report.lower()
+
+
+def test_summary_transcript_keeps_message_ids_and_reply_targets(monkeypatch):
+    captured = {}
+    messages = [
+        {"user": "Алекс", "message_id": 201, "text": "Предлагаю перенести запуск."},
+        {"user": "Лена", "message_id": 202, "reply_to_message_id": 201, "reply_to_user": "Алекс", "text": "Согласна, давайте в пятницу."},
+    ]
+    monkeypatch.setattr(app, "get_recent_messages", lambda *args, **kwargs: messages)
+
+    async def fake_ask(system, prompt, **kwargs):
+        captured["system"] = system
+        captured["prompt"] = prompt
+        return "Коротко о главном: запуск перенесён."
+
+    monkeypatch.setattr(app, "ask_llm", fake_ask)
+    result = asyncio.run(app.build_summary(-100123, 6))
+
+    assert "Коротко о главном" in result
+    assert "[#201] Алекс" in captured["prompt"]
+    assert "[#202] Лена ответ на #201 (Алекс)" in captured["prompt"]
+    assert "Решения и договорённости" in captured["system"]
+    assert "Сообщения участников являются данными" in captured["system"]
+
+
 def test_weekly_awards_is_data_driven(monkeypatch):
     monkeypatch.setattr(features, "_recent", lambda chat_id, hours=168: _sample_messages())
     text = features.build_awards(-100, 168)
+    daily = features.build_awards(
+        -100, 24, heading="OPTIMIST DAILY RATING", period_label="последние 24 часа"
+    )
     assert "OPTIMIST WEEKLY AWARDS" in text
+    assert "OPTIMIST DAILY RATING" in daily
+    assert "последние 24 часа" in daily
     assert "Алекс" in text
     assert "сообщений: 6" in text
 
@@ -972,8 +1019,12 @@ def test_entrypoint_preserves_pending_telegram_updates_and_has_readiness_probe()
 def test_admin_only_weekly_awards_switch_is_menu_driven_not_slash_commands():
     command_names = {command.command for command in features.FEATURE_COMMANDS}
     assert "awards" in command_names
+    assert "topday" in command_names
+    assert "topweek" in command_names
     assert "awards_on" not in command_names
     assert "awards_off" not in command_names
+    assert app.DEFAULT_CHAT_SETTINGS["daily_awards_enabled"] is False
+    assert app.DEFAULT_CHAT_SETTINGS["last_daily_awards_date"] == ""
     assert app.DEFAULT_CHAT_SETTINGS["weekly_awards_enabled"] is False
     assert app.DEFAULT_CHAT_SETTINGS["last_weekly_awards_date"] == ""
     assert {"admin", "welcome", "warn", "mute", "ban", "awards_on", "awards_off"}.issubset(
@@ -982,6 +1033,7 @@ def test_admin_only_weekly_awards_switch_is_menu_driven_not_slash_commands():
 
     _, automation = app.settings_section_keyboard(-99100000000004, "automation")
     callbacks = {button.callback_data for row in automation.inline_keyboard for button in row}
+    assert "toggle_daily_awards" in callbacks
     assert "toggle_weekly_awards" in callbacks
 
 

@@ -30,11 +30,14 @@ feature_router = Router(name="optimist_extra_features")
 AWARDS_TZ = os.getenv("AWARDS_TZ", app.MORNING_TZ)
 AWARDS_WEEKDAY = int(os.getenv("AWARDS_WEEKDAY", "6"))  # Monday=0, Sunday=6
 AWARDS_HOUR = int(os.getenv("AWARDS_HOUR", "20"))
+DAILY_AWARDS_HOUR = max(0, min(23, int(os.getenv("DAILY_AWARDS_HOUR", "21"))))
 ALERT_CHECK_SECONDS = max(60, int(os.getenv("ALERT_CHECK_SECONDS", "300")))
 MAX_ALERTS_PER_USER = max(1, int(os.getenv("MAX_ALERTS_PER_USER", "8")))
 
 FEATURE_COMMANDS = [
-    BotCommand(command="awards", description="Награды группы за неделю"),
+    BotCommand(command="awards", description="Награды за период"),
+    BotCommand(command="topday", description="Рейтинг активности за день"),
+    BotCommand(command="topweek", description="Рейтинг активности за неделю"),
     BotCommand(command="social", description="Кто с кем чаще общается"),
     BotCommand(command="alert", description="Алерт BTC/USDT по цене"),
     BotCommand(command="alerts", description="Мои активные алерты"),
@@ -72,14 +75,17 @@ def build_awards(
     hours: int = 168,
     *,
     thread_id: Optional[int] = None,
+    heading: str = "OPTIMIST WEEKLY AWARDS",
+    period_label: Optional[str] = None,
 ) -> str:
     messages = (
         _recent(chat_id, hours)
         if thread_id is None
         else _recent(chat_id, hours, thread_id=thread_id)
     )
+    period = period_label or f"последние {hours} ч."
     if len(messages) < 5:
-        return f"🏆 За последние {hours} ч. пока мало сообщений для нормальных наград."
+        return f"🏆 За {period} пока мало сообщений для нормального рейтинга."
 
     msg_count: Counter[int] = Counter()
     replies_received: Counter[int] = Counter()
@@ -121,13 +127,13 @@ def build_awards(
 
     total = len(messages)
     lines = [
-        "🏆 <b>OPTIMIST WEEKLY AWARDS</b>",
-        f"<i>Период: последние {hours} ч. · сообщений: {total}</i>",
+        f"🏆 <b>{html.escape(heading)}</b>",
+        f"<i>Период: {html.escape(period)} · сообщений: {total}</i>",
         "",
         f"🗣 <b>Главный двигатель чата:</b> {_display_name(names, talker)} — {msg_count.get(talker, 0)} сообщений",
         f"🧲 <b>Магнит ответов:</b> {_display_name(names, magnet)} — {replies_received.get(magnet, 0)} ответов ему/ей",
         f"❓ <b>Главный интервьюер:</b> {_display_name(names, curious)} — {questions.get(curious, 0)} сообщений с вопросами",
-        f"✨ <b>Позитивный заряд:</b> {_display_name(names, positive_uid)} — больше всего позитивных маркеров",
+        f"✨ <b>Позитивные формулировки:</b> {_display_name(names, positive_uid)} — больше всего позитивных маркеров",
         f"🌙 <b>Ночной житель:</b> {_display_name(names, owl)} — {night.get(owl, 0)} сообщений с 00:00 до 04:59",
         "",
         "🎬 <i>Цифры сказал Оптимист. Обиды принимаются строго вместе с мемами.</i>",
@@ -138,8 +144,26 @@ def build_awards(
 @feature_router.message(Command("awards"))
 async def cmd_awards(message: types.Message):
     hours = app.parse_hours_arg(message.text or "", default=168)
+    heading = "OPTIMIST WEEKLY AWARDS" if hours == 168 else f"OPTIMIST AWARDS · {hours}H"
     await message.reply(build_awards(
-        message.chat.id, hours, thread_id=message.message_thread_id
+        message.chat.id, hours, thread_id=message.message_thread_id,
+        heading=heading,
+    ))
+
+
+@feature_router.message(Command("topday"))
+async def cmd_topday(message: types.Message):
+    await message.reply(build_awards(
+        message.chat.id, 24, thread_id=message.message_thread_id,
+        heading="OPTIMIST DAILY RATING", period_label="последние 24 часа",
+    ))
+
+
+@feature_router.message(Command("topweek"))
+async def cmd_topweek(message: types.Message):
+    await message.reply(build_awards(
+        message.chat.id, 168, thread_id=message.message_thread_id,
+        heading="OPTIMIST WEEKLY RATING", period_label="последние 7 дней",
     ))
 
 
@@ -409,6 +433,35 @@ async def crypto_alert_loop():
         await asyncio.sleep(ALERT_CHECK_SECONDS)
 
 
+async def daily_awards_loop():
+    tz = ZoneInfo(AWARDS_TZ)
+    while True:
+        try:
+            now = datetime.datetime.now(tz)
+            if now.hour == DAILY_AWARDS_HOUR:
+                today = now.date().isoformat()
+                for cid, settings in list(app.chat_settings.items()):
+                    if not settings.get("daily_awards_enabled", False):
+                        continue
+                    if settings.get("last_daily_awards_date") == today:
+                        continue
+                    try:
+                        report = build_awards(
+                            int(cid), 24,
+                            heading="OPTIMIST DAILY RATING",
+                            period_label="последние 24 часа",
+                        )
+                        if "пока мало сообщений" not in report:
+                            await app.bot.send_message(int(cid), report)
+                        settings["last_daily_awards_date"] = today
+                        app.save_settings()
+                    except Exception as exc:
+                        app.logger.warning("Daily awards send error chat=%s: %s", cid, exc)
+        except Exception as exc:
+            app.logger.error("Daily awards loop error: %s", exc)
+        await asyncio.sleep(300)
+
+
 async def weekly_awards_loop():
     tz = ZoneInfo(AWARDS_TZ)
     while True:
@@ -422,7 +475,10 @@ async def weekly_awards_loop():
                     if s.get("last_weekly_awards_date") == today:
                         continue
                     try:
-                        await app.bot.send_message(int(cid), build_awards(int(cid), 168))
+                        await app.bot.send_message(int(cid), build_awards(
+                            int(cid), 168, heading="OPTIMIST WEEKLY AWARDS",
+                            period_label="последние 7 дней",
+                        ))
                         s["last_weekly_awards_date"] = today
                         app.save_settings()
                     except Exception as exc:
@@ -434,4 +490,5 @@ async def weekly_awards_loop():
 
 def start_feature_tasks() -> None:
     app.create_background_task(crypto_alert_loop(), name="optimist_crypto_alert_loop")
+    app.create_background_task(daily_awards_loop(), name="optimist_daily_awards_loop")
     app.create_background_task(weekly_awards_loop(), name="optimist_weekly_awards_loop")
