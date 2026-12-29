@@ -1440,7 +1440,7 @@ async def show_persona_section(call: CallbackQuery):
         [InlineKeyboardButton(text="🤣 Humor", callback_data="mood_humor"), InlineKeyboardButton(text="🌒 Optimist Noir", callback_data="mood_optimist_noir")],
         [InlineKeyboardButton(text="📉 Genius", callback_data="mood_investor_genius"), InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
         [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
-    ])))
+    ]))
     await call.answer()
 
 @router.callback_query(F.data == "section_chat")
@@ -1449,7 +1449,7 @@ async def show_chat_section(call: CallbackQuery):
         [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
         [InlineKeyboardButton(text="⚙️ Настройки общения", callback_data="settings")],
         [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
-    ])))
+    ]))
     await call.answer()
 
 @router.callback_query(F.data == "section_stats")
@@ -1462,7 +1462,7 @@ async def show_stats_section(call: CallbackQuery):
     await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu"), InlineKeyboardButton(text="🌐 Рейтинг чата", callback_data="chat_rating_menu")],
         [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
-    ])))
+    ]))
     await call.answer()
 
 @router.callback_query(F.data == "section_finance")
@@ -1471,7 +1471,7 @@ async def show_finance_section(call: CallbackQuery):
         [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu")],
         [InlineKeyboardButton(text="🎭 Включить Genius", callback_data="mood_investor_genius")],
         [InlineKeyboardButton(text="🔙 Главное меню", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
-    ])))
+    ]))
     await call.answer()
 
 @router.callback_query(F.data == "section_memory")
