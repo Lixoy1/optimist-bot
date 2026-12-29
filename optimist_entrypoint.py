@@ -807,6 +807,10 @@ async def cmd_missed(message: types.Message):
 async def production_startup():
     # The v3 readiness gate accepts a real DeepSeek or Groq completion.
     await app.on_startup()
+    if _configured_owner_id() is None:
+        app.logger.warning(
+            "OPTIMIST_OWNER_ID is not configured; private creator-library recognition is disabled"
+        )
     topics_enabled = os.getenv("OPTIMIST_PRIVATE_TOPICS_ENABLED", "0").strip().lower() not in {"0", "false", "no", "off"}
     try:
         # Telegram's private-chat topic mode is an account-level bot setting.

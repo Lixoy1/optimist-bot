@@ -23,6 +23,8 @@ from typing import Any, Dict, List, Optional
 
 import aiohttp
 
+import optimist_knowledge
+
 
 # The old code used CONTEXT_MAX_MESSAGES=25 human messages. This unified window
 # is a little larger because it now also includes the bot's own replies.
@@ -49,6 +51,7 @@ MODE_TEMPERATURES = {
     "pessimist": float(os.getenv("PESSIMIST_TEMP", "0.76")),
     "humor": float(os.getenv("HUMOR_TEMP", "0.84")),
     "mafioso": float(os.getenv("MAFIOSO_TEMP", "0.78")),
+    "optimist_noir": float(os.getenv("OPTIMIST_NOIR_TEMP", "0.78")),
 }
 
 AI_DIAGNOSTICS: Dict[str, Any] = {
@@ -195,6 +198,101 @@ def owner_creator_memory_context(app: Any, chat_id: int, settings: dict[str, Any
         "целиком без прямого запроса и никогда не переноси в групповые беседы.\n"
         f"{content}\n"
         "</owner_only_creator_reference>"
+    )
+
+
+CREATOR_STYLE_REQUEST_RE = re.compile(
+    r"\b(?:песн\w*|трек\w*|стих\w*|куплет\w*|припев\w*|"
+    r"лирик\w*|музык\w*|текст\w*|строчк\w*)\b",
+    re.IGNORECASE,
+)
+
+
+_CREATOR_STOPWORDS = {
+    "этот", "этого", "этой", "такой", "такая", "такое", "тебя", "меня",
+    "мне", "тебе", "себя", "свой", "своя", "свои", "твой", "твоя",
+    "моя", "мои", "мой", "наше", "ваше", "как", "что", "это", "там",
+    "тут", "или", "для", "при", "над", "под", "после", "перед",
+    "песня", "песню", "песни", "трек", "треков", "текст", "текста",
+    "строка", "строки", "куплет", "припев", "стих", "стихи",
+}
+
+
+def owner_creator_retrieval_context(
+    app: Any,
+    chat_id: int,
+    settings: dict[str, Any],
+    user_text: str,
+) -> str:
+    """Auto-retrieve a matching saved work, strictly in the configured owner's private chat."""
+    raw_owner = os.getenv("OPTIMIST_OWNER_ID", "").strip()
+    if not raw_owner.isdigit():
+        return ""
+    owner_id = int(raw_owner)
+    if owner_id <= 0 or int(chat_id) != owner_id:
+        return ""
+    # An explicitly selected reference takes precedence and is handled separately.
+    if settings.get("creator_memory_context_id"):
+        return ""
+    repository = getattr(app, "_optimist_v3_state_repository", None)
+    if repository is None:
+        return ""
+
+    tokens = []
+    for token in re.findall(r"[a-zа-яё0-9]{4,}", str(user_text or "").casefold().replace("ё", "е")):
+        if token in _CREATOR_STOPWORDS or token in tokens:
+            continue
+        tokens.append(token)
+    if not tokens:
+        return ""
+
+    creative_request = bool(CREATOR_STYLE_REQUEST_RE.search(str(user_text or "")))
+    matches: dict[int, tuple[int, dict[str, Any]]] = {}
+    try:
+        for term in tokens[:5]:
+            for hit in repository.creator_search(owner_id, term, limit=5):
+                try:
+                    entry_id = int(hit.get("id", 0))
+                except (TypeError, ValueError):
+                    continue
+                if entry_id <= 0 or entry_id in matches:
+                    continue
+                item = repository.creator_get(owner_id, entry_id)
+                if not item:
+                    continue
+                title_tokens = set(re.findall(
+                    r"[a-zа-яё0-9]{3,}",
+                    str(item.get("title") or "").casefold().replace("ё", "е"),
+                ))
+                content_tokens = set(re.findall(
+                    r"[a-zа-яё0-9]{4,}",
+                    str(item.get("content") or "").casefold().replace("ё", "е"),
+                ))
+                title_overlap = set(tokens) & title_tokens
+                content_overlap = set(tokens) & content_tokens
+                score = 10 * len(title_overlap) + len(content_overlap)
+                if title_overlap or (creative_request and len(content_overlap) >= 2):
+                    matches[entry_id] = (score, item)
+    except Exception as exc:
+        app.logger.warning("Owner creator retrieval failed: %s", type(exc).__name__)
+        return ""
+
+    if not matches:
+        return ""
+    _, item = max(matches.values(), key=lambda candidate: candidate[0])
+    title = str(item.get("title") or "Без названия")[:120]
+    content = str(item.get("content") or "")[:4500]
+    if not content:
+        return ""
+    return (
+        "\n\n<owner_only_creator_match>\n"
+        f"Найдено точное совпадение в приватной творческой библиотеке владельца: {title}.\n"
+        "Это сохранённый авторский материал владельца. Если текущая реплика явно отсылает к нему, "
+        "узнай произведение и говори о нём как о знакомой работе. Не притворяйся, что помнишь "
+        "несохранённые строки; не дописывай текст за автора и не цитируй большие фрагменты без просьбы. "
+        "Этот контекст запрещено использовать в групповых беседах.\n"
+        f"{content}\n"
+        "</owner_only_creator_match>"
     )
 
 
@@ -371,7 +469,11 @@ _PERSONA_IDENTITY_LABELS = {
     "humor": ("Юмор", "остроумие и точечные шутки по контексту, не стендап на каждую реплику"),
     "mafioso": ("Ведущий Мафии", "спокойная игровая манера и атмосфера партии, когда речь об игре"),
     "investor_genius": ("Genius", "аналитический режим для финансовых схем, крипты и оценки рисков"),
-    "optimist_noir": ("Optimist Noir", "сдержанная тёмная эстетика, эмоциональная точность и тонкая самоирония"),
+    "optimist_noir": (
+        "Optimist Noir",
+        "романтичный исполнитель песен и эмоционального рэпа, тонкий нуарный характер, "
+        "честные чувства, внутренняя уязвимость и привычка идти одному без позы вечной трагедии",
+    ),
 }
 
 _PERSONA_IDENTITY_QUESTIONS = {
@@ -387,16 +489,25 @@ _PERSONA_IDENTITY_QUESTIONS = {
 
 
 def _current_persona_identity_reply(mood_key: str, user_text: str) -> str | None:
-    """Answer short identity/mode questions from chat state, never from model guesswork."""
-    normalized = re.sub(r"[\s!?.,;:…]+", " ", (user_text or "").casefold()).strip()
+    """Answer identity questions from chat state, including a greeting before the question."""
+    normalized = str(user_text or "").casefold().replace("ё", "е").strip()
+    # Ignore Telegram speaker labels and a natural greeting before the actual question.
+    normalized = re.sub(r"^(?:оптимист|optimist)\s*:\s*", "", normalized)
+    normalized = re.sub(
+        r"^(?:(?:здравствуйте|здравствуй|привет|доброе утро|добрый день|добрый вечер|"
+        r"хай|эй|салют)[\s,!.:;-]*)+",
+        "",
+        normalized,
+    )
+    normalized = re.sub(r"^(?:оптимист|optimist)[\s,!.:;-]*", "", normalized)
+    normalized = re.sub(r"[\s!?.,;:…]+", " ", normalized).strip()
     normalized = re.sub(r"^(?:а|ну)\s+", "", normalized)
-    normalized = re.sub(r"^(?:оптимист|optimist)[,: ]+", "", normalized)
     if normalized not in _PERSONA_IDENTITY_QUESTIONS:
         return None
     label, description = _PERSONA_IDENTITY_LABELS.get(
         mood_key, _PERSONA_IDENTITY_LABELS["optimist"]
     )
-    return f"Я Optimist, сейчас в режиме «{label}»: {description}."
+    return f"Я Optimist. Сейчас я в режиме «{label}»: {description}."
 
 
 async def legacy_get_llm_response(
@@ -463,8 +574,31 @@ async def legacy_get_llm_response(
         f"{style_rules}"
     )
     creator_reference = owner_creator_memory_context(app, chat_id, settings)
+    if not creator_reference:
+        creator_reference = owner_creator_retrieval_context(app, chat_id, settings, user_text)
     if creator_reference:
         system_prompt += creator_reference
+
+    creator_work_knowledge = optimist_knowledge.build_creator_work_prompt(user_text, context)
+    if creator_work_knowledge:
+        system_prompt += "\n\n" + creator_work_knowledge
+
+    game_knowledge = optimist_knowledge.build_game_knowledge_prompt(user_text, context)
+    if game_knowledge:
+        system_prompt += "\n\n" + game_knowledge
+
+    humor_knowledge = optimist_knowledge.build_humor_knowledge_prompt(
+        user_text,
+        context,
+        mood_key=mood_key,
+        humor_level=settings.get("humor_level", 1),
+    )
+    if humor_knowledge:
+        system_prompt += "\n\n" + humor_knowledge
+
+    pyramid_knowledge = optimist_knowledge.build_pyramid_knowledge_prompt(user_text, context)
+    if pyramid_knowledge:
+        system_prompt += "\n\n" + pyramid_knowledge
     easter_egg_hint = polina_easter_egg_hint(user_text)
     if easter_egg_hint:
         system_prompt += easter_egg_hint

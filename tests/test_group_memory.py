@@ -309,7 +309,14 @@ def test_assistant_reply_is_persisted_for_future_context():
 
 @pytest.mark.parametrize(
     "user_text",
-    ["Ты кто сейчас", "Ты сегодня какой характер", "А теперь какая"],
+    [
+        "Ты кто сейчас",
+        "Ты сегодня какой характер",
+        "А теперь какая",
+        "Привет, Optimist! Кто ты?",
+        "Здравствуйте! Ты кто сейчас?",
+        "ОПТИМИСТ: Привет, Optimist! Кто ты?",
+    ],
 )
 def test_identity_questions_return_the_active_chat_persona_without_llm(monkeypatch, user_text):
     app = _fake_app("optimist_noir")
@@ -327,6 +334,115 @@ def test_identity_questions_return_the_active_chat_persona_without_llm(monkeypat
 
     assert "Optimist Noir" in result
     assert "режиме" in result
+
+
+
+
+def test_creator_memory_auto_retrieves_a_saved_song_by_title_only_in_owner_private_chat(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+    app = _fake_app("optimist")
+    app.chat_settings["123"] = {
+        "mood": "optimist",
+        "response_length": "medium",
+        "humor_level": 1,
+        "allow_profanity": False,
+    }
+    calls = []
+
+    class CreatorRepository:
+        def creator_search(self, owner_user_id, query, *, limit=5):
+            calls.append(("search", owner_user_id, query))
+            if owner_user_id == 123 and query == "омут":
+                return [{"id": 41, "title": "Омут", "excerpt": "Авторский сингл"}]
+            return []
+
+        def creator_get(self, owner_user_id, entry_id):
+            calls.append(("get", owner_user_id, entry_id))
+            if owner_user_id == 123 and entry_id == 41:
+                return {
+                    "id": 41,
+                    "title": "Омут",
+                    "content": "Текст сохранённого авторского трека о любви, риске и глубине чувств.",
+                }
+            return None
+
+    app._optimist_v3_state_repository = CreatorRepository()
+    captured = {}
+
+    async def fake_groq(_app, _model, system_prompt, _user_text, _tokens, _temperature, **kwargs):
+        captured["system"] = system_prompt
+        return "Узнала: «Омут» — твой сохранённый трек."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    result = asyncio.run(
+        gm.legacy_get_llm_response(
+            app, hotfixes, "А я в тебя как в омут вниз", 123, "Вася"
+        )
+    )
+    assert "Омут" in result
+    assert "owner_only_creator_match" in captured["system"]
+    assert "сохранённого авторского трека" in captured["system"]
+    assert ("search", 123, "омут") in calls
+    assert ("get", 123, 41) in calls
+
+    # A group chat must never query the owner's private creator library.
+    calls.clear()
+    assert gm.owner_creator_retrieval_context(
+        app, -100, {}, "А я в тебя как в омут вниз"
+    ) == ""
+    assert calls == []
+
+
+def test_creator_memory_auto_retrieval_does_not_guess_from_unmatched_words(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+    calls = []
+
+    class CreatorRepository:
+        def creator_search(self, owner_user_id, query, *, limit=5):
+            calls.append(query)
+            return []
+
+        def creator_get(self, *_args):
+            raise AssertionError("No matching search result should be fetched")
+
+    app = SimpleNamespace(
+        _optimist_v3_state_repository=CreatorRepository(),
+        logger=_Logger(),
+    )
+    assert gm.owner_creator_retrieval_context(
+        app, 123, {}, "Случайная непохожая фраза"
+    ) == ""
+    assert calls
+
+
+def test_game_and_humor_reference_packs_are_injected_into_the_live_model_prompt(monkeypatch):
+    app = _fake_app("mafioso")
+    captured = {}
+
+    async def fake_groq(_app, _model, system_prompt, _user_text, _tokens, _temperature, **kwargs):
+        captured["system"] = system_prompt
+        return "Шерифу стоит объяснить чек, а не просто эффектно вскрыться."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+    result = asyncio.run(
+        gm.legacy_get_llm_response(
+            app, hotfixes, "Мафия: шериф вскрылся, сравни алиби и номинации 😂",
+            -100, "Алекс"
+        )
+    )
+
+    assert "объяснить чек" in result
+    assert "онлайн-Мафия" in captured["system"]
+    assert "телохранитель" in captured["system"].casefold()
+    assert "ЛОКАЛЬНАЯ БАЗА ЮМОРА OPTIMIST" in captured["system"]
+    assert "не копируй эти строки" in captured["system"]
+
+
+def test_optimist_noir_has_a_dedicated_temperature():
+    assert 0.72 <= gm.MODE_TEMPERATURES["optimist_noir"] <= 0.84
 
 
 def test_groq_probe_is_transparent_without_key():

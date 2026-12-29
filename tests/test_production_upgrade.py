@@ -14,6 +14,14 @@ import optimist_hotfixes as hotfixes
 import optimist_group_memory as group_memory
 
 
+def test_static_about_card_does_not_intercept_identity_questions():
+    assert not app.should_send_about_card("Привет, кто ты?")
+    assert not app.should_send_about_card("Кто ты и что ты умеешь?")
+    assert not app.should_send_about_card("Расскажи о себе")
+    assert app.should_send_about_card("Что ты умеешь?")
+    assert app.should_send_about_card("Список команд")
+
+
 def test_morning_greeting_schedule_has_restart_catchup_window():
     from zoneinfo import ZoneInfo
     tz = ZoneInfo("Europe/Moscow")

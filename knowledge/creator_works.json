@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "works": [
+    {
+      "id": "optimist-noir-omut",
+      "title": "Омут",
+      "aliases": ["омут"],
+      "artist": "Optimist Noir",
+      "format": "single",
+      "release_date": "2026-09-12",
+      "style": ["романтичная песня", "эмоциональный рэп", "нуарная лирика"],
+      "public_mood_notes": [
+        "тёмная романтика",
+        "глубина чувств",
+        "риск эмоционального погружения"
+      ],
+      "lyrics_stored": false,
+      "privacy": "public_metadata_only"
+    }
+  ]
+}
