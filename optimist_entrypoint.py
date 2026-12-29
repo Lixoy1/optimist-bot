@@ -24,7 +24,7 @@ from typing import Any
 
 from aiogram import Router, types
 from aiogram.filters import Command
-from aiogram.types import BotCommand, InputRichMessage
+from aiogram.types import BotCommand, BotCommandScopeAllGroupChats, BotCommandScopeChat, InputRichMessage
 
 import optimist_bot_complete_final as app
 import optimist_features as features
@@ -826,32 +826,41 @@ async def production_startup():
         )
     except Exception as exc:
         app.logger.warning("Telegram private-chat topic settings unavailable (%s)", type(exc).__name__)
-    current = await app.bot.get_my_commands()
-    existing = {cmd.command for cmd in current}
-    additions = []
-    local_commands = [
-        BotCommand(command="status", description="Состояние, AI и память бота"),
-        BotCommand(command="diagnose", description="Проверить AI API и Groq inference"),
-        BotCommand(command="missed", description="Что пропустил за N часов"),
-        BotCommand(command="genius", description="Включить анализ схем и пирамид"),
-        BotCommand(command="noir", description="Включить личность Optimist Noir"),
-        BotCommand(command="optimist", description="Включить Оптимиста"),
-        BotCommand(command="pessimist", description="Включить Пессимиста"),
-        BotCommand(command="humor", description="Включить Юмориста"),
-        BotCommand(command="mafioso", description="Включить ведущего Мафии"),
-        BotCommand(command="quiet", description="Личная тишина в этой группе"),
-        BotCommand(command="chatty", description="Повысить свою активность в группе"),
-        BotCommand(command="ambient", description="Проверить или сбросить свой режим активности"),
-        BotCommand(command="memory", description="Творческая библиотека владельца"),
-        BotCommand(command="topic", description="Создать отдельную тему диалога"),
-        *features.FEATURE_COMMANDS,
+    # Curated command scopes keep private diagnostics out of every group picker.
+    default_commands = [
+        BotCommand(command="start", description="Открыть Optimist"),
+        BotCommand(command="menu", description="Главное меню"),
+        BotCommand(command="help", description="Как пользоваться ботом"),
+        BotCommand(command="stats", description="Статистика чата"),
+        BotCommand(command="summary", description="Резюме беседы"),
+        BotCommand(command="rates", description="Курсы валют"),
+        BotCommand(command="horoscope", description="Гороскоп"),
+        BotCommand(command="analyze", description="Игровая аналитика Мафии"),
     ]
-    for command in local_commands:
-        if command.command not in existing:
-            additions.append(command)
-            existing.add(command.command)
-    if additions:
-        await app.bot.set_my_commands([*current, *additions])
+    await app.bot.set_my_commands(default_commands)
+    group_commands = [
+        BotCommand(command="quiet", description="Личная тишина в группе"),
+        BotCommand(command="chatty", description="Повысить личную активность"),
+        BotCommand(command="ambient", description="Личный режим активности"),
+        BotCommand(command="optimist", description="Включить Optimist"),
+        BotCommand(command="pessimist", description="Включить Pessimist"),
+        BotCommand(command="humor", description="Включить Humor"),
+        BotCommand(command="noir", description="Включить Optimist Noir"),
+        BotCommand(command="genius", description="Включить Genius"),
+        BotCommand(command="mafioso", description="Включить ведущего Мафии"),
+    ]
+    await app.bot.set_my_commands(group_commands, scope=BotCommandScopeAllGroupChats())
+    owner_id = _configured_owner_id()
+    if owner_id is not None:
+        owner_commands = [*default_commands,
+            BotCommand(command="missed", description="Что пропустил за N часов"),
+            BotCommand(command="memory", description="Личная творческая библиотека"),
+            BotCommand(command="topic", description="Создать отдельную тему диалога"),
+            BotCommand(command="status", description="Состояние Optimist"),
+            BotCommand(command="diagnose", description="Диагностика AI-провайдеров"),
+        ]
+        await app.bot.set_my_commands(owner_commands, scope=BotCommandScopeChat(chat_id=owner_id))
+
     features.start_feature_tasks()
     app.logger.info("💾 Persistent storage: %s", app.SETTINGS_FILE)
 
