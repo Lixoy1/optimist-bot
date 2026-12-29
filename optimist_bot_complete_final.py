@@ -1289,7 +1289,10 @@ ABOUT_BOT_TEXT = (
     "В группе упомяни меня или напиши «оптимист», чтобы я точно ответил."
 )
 
-ABOUT_TRIGGERS = ["кто ты", "ты кто", "что ты умеешь", "твои возможности", "расскажи о себе", "что ты такое"]
+# Identity questions must reach the active-persona resolver in the conversation brain.
+# This static card is reserved for explicit capability/command requests.
+ABOUT_TRIGGERS = ["что ты умеешь", "твои возможности", "список команд", "какие команды", "как тебя использовать"]
+IDENTITY_TRIGGERS = ["кто ты", "ты кто", "что ты такое", "расскажи о себе"]
 
 
 def main_menu_keyboard() -> InlineKeyboardMarkup:
@@ -2054,7 +2057,9 @@ async def main_handler(message: types.Message):
         message_thread_id=message.message_thread_id,
     )
 
-    if any(trigger in lower for trigger in ABOUT_TRIGGERS):
+    asks_identity = any(trigger in lower for trigger in IDENTITY_TRIGGERS)
+    asks_capabilities = any(trigger in lower for trigger in ABOUT_TRIGGERS)
+    if asks_capabilities and not asks_identity:
         await message.reply(ABOUT_BOT_TEXT)
         return
 
