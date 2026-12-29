@@ -19,7 +19,7 @@ import asyncio
 import os
 import re
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 import aiohttp
 
@@ -78,6 +78,38 @@ def automatic_text_reply_chance(activity_level: float) -> float:
     if activity <= 0.0:
         return 0.0
     return round(min(0.45, max(0.15, activity * 0.75)), 4)
+
+
+def choose_automatic_action(
+    *,
+    activity_level: float,
+    sticker_chance: float,
+    stickers_available: bool,
+    stickers_enabled: bool,
+    text_candidate: bool,
+    text_enabled: bool,
+    reactions_enabled: bool,
+    roll: Optional[Callable[[], float]] = None,
+) -> Optional[str]:
+    """Choose one passive group action, giving useful text a chance before reactions."""
+    draw = roll or __import__("random").random
+    activity = max(0.0, min(1.0, float(activity_level)))
+    sticker_probability = max(0.0, min(0.25, float(sticker_chance)))
+
+    if stickers_enabled and stickers_available and sticker_probability > 0.0:
+        if draw() < sticker_probability:
+            return "sticker"
+
+    # Text used to sit after reactions. At 100% activity every eligible message
+    # was reacted to first, so the bot never joined the discussion with words.
+    if text_candidate and text_enabled:
+        text_probability = automatic_text_reply_chance(activity)
+        if text_probability > 0.0 and draw() < text_probability:
+            return "text"
+
+    if reactions_enabled and activity > 0.0 and draw() < activity:
+        return "reaction"
+    return None
 
 
 def is_no_reply_response(response: Optional[str]) -> bool:
