@@ -121,10 +121,36 @@ class DeepSeekProvider:
 
     def __init__(self, config: DeepSeekConfig) -> None:
         self.config = config
+        self._session: aiohttp.ClientSession | None = None
         self.last_status: int | None = None
         self.last_error = ""
         self.last_latency_ms = 0
         self.last_usage: dict[str, int] = {}
+
+    def _get_session(self) -> aiohttp.ClientSession:
+        """Reuse a bounded connection pool for the lifetime of the bot process."""
+        if self._session is None or self._session.closed:
+            timeout = aiohttp.ClientTimeout(
+                total=self.config.timeout_seconds,
+                connect=12,
+            )
+            connector = aiohttp.TCPConnector(
+                limit=20,
+                limit_per_host=10,
+                ttl_dns_cache=300,
+            )
+            self._session = aiohttp.ClientSession(
+                timeout=timeout,
+                connector=connector,
+            )
+        return self._session
+
+    async def close(self) -> None:
+        """Close the shared HTTP pool during graceful service shutdown."""
+        session = self._session
+        self._session = None
+        if session is not None and not session.closed:
+            await session.close()
 
     @staticmethod
     def _extract_text(data: Mapping[str, Any]) -> str:
@@ -193,63 +219,62 @@ class DeepSeekProvider:
             "Authorization": f"Bearer {self.config.api_key}",
             "Content-Type": "application/json",
         }
-        timeout = aiohttp.ClientTimeout(total=self.config.timeout_seconds, connect=12)
         started = time.monotonic()
         last_error = "request failed"
 
         for attempt in range(self.config.retry_attempts + 1):
             try:
-                async with aiohttp.ClientSession(timeout=timeout) as session:
-                    async with session.post(endpoint, headers=headers, json=payload) as response:
-                        self.last_status = response.status
-                        if response.status >= 400:
-                            # Never include response body, headers, API key or prompt in logs.
-                            last_error = f"HTTP {response.status}"
-                            self.last_error = last_error
+                session = self._get_session()
+                async with session.post(endpoint, headers=headers, json=payload) as response:
+                self.last_status = response.status
+                    if response.status >= 400:
+                        # Never include response body, headers, API key or prompt in logs.
+                        last_error = f"HTTP {response.status}"
+                        self.last_error = last_error
+                        self.last_latency_ms = int((time.monotonic() - started) * 1000)
+                        if response.status not in self.RETRYABLE_STATUSES or attempt >= self.config.retry_attempts:
+                            raise DeepSeekError(last_error, status=response.status)
+                    else:
+                        try:
+                            data = await response.json(content_type=None)
+                        except (aiohttp.ContentTypeError, ValueError) as exc:
+                            self.last_error = "invalid JSON response"
                             self.last_latency_ms = int((time.monotonic() - started) * 1000)
-                            if response.status not in self.RETRYABLE_STATUSES or attempt >= self.config.retry_attempts:
-                                raise DeepSeekError(last_error, status=response.status)
+                            raise DeepSeekError("invalid JSON response", status=response.status) from exc
+
+                        if not isinstance(data, Mapping):
+                            self.last_error = "invalid response shape"
+                            self.last_latency_ms = int((time.monotonic() - started) * 1000)
+                            raise DeepSeekError("invalid response shape", status=response.status)
+
+                        text = self._extract_text(data)
+                        if not text:
+                            self.last_error = "empty completion"
+                            self.last_latency_ms = int((time.monotonic() - started) * 1000)
+                            raise DeepSeekError("empty completion", status=response.status)
+
+                        usage = data.get("usage") or {}
+                        if isinstance(usage, Mapping):
+                            parsed_usage: dict[str, int] = {}
+                            for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                                try:
+                                    parsed_usage[key] = max(0, int(usage.get(key) or 0))
+                                except (TypeError, ValueError, OverflowError):
+                                    parsed_usage[key] = 0
+                            self.last_usage = parsed_usage
                         else:
-                            try:
-                                data = await response.json(content_type=None)
-                            except (aiohttp.ContentTypeError, ValueError) as exc:
-                                self.last_error = "invalid JSON response"
-                                self.last_latency_ms = int((time.monotonic() - started) * 1000)
-                                raise DeepSeekError("invalid JSON response", status=response.status) from exc
+                            self.last_usage = {}
 
-                            if not isinstance(data, Mapping):
-                                self.last_error = "invalid response shape"
-                                self.last_latency_ms = int((time.monotonic() - started) * 1000)
-                                raise DeepSeekError("invalid response shape", status=response.status)
-
-                            text = self._extract_text(data)
-                            if not text:
-                                self.last_error = "empty completion"
-                                self.last_latency_ms = int((time.monotonic() - started) * 1000)
-                                raise DeepSeekError("empty completion", status=response.status)
-
-                            usage = data.get("usage") or {}
-                            if isinstance(usage, Mapping):
-                                parsed_usage: dict[str, int] = {}
-                                for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
-                                    try:
-                                        parsed_usage[key] = max(0, int(usage.get(key) or 0))
-                                    except (TypeError, ValueError, OverflowError):
-                                        parsed_usage[key] = 0
-                                self.last_usage = parsed_usage
-                            else:
-                                self.last_usage = {}
-
-                            latency_ms = int((time.monotonic() - started) * 1000)
-                            self.last_latency_ms = latency_ms
-                            self.last_error = ""
-                            return DeepSeekResult(
-                                text=text,
-                                model=model,
-                                latency_ms=latency_ms,
-                                prompt_tokens=self.last_usage.get("prompt_tokens", 0),
-                                completion_tokens=self.last_usage.get("completion_tokens", 0),
-                            )
+                        latency_ms = int((time.monotonic() - started) * 1000)
+                        self.last_latency_ms = latency_ms
+                        self.last_error = ""
+                        return DeepSeekResult(
+                            text=text,
+                            model=model,
+                            latency_ms=latency_ms,
+                            prompt_tokens=self.last_usage.get("prompt_tokens", 0),
+                            completion_tokens=self.last_usage.get("completion_tokens", 0),
+                        )
 
             except DeepSeekError:
                 raise
