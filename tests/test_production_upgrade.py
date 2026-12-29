@@ -13,6 +13,30 @@ import optimist_hotfixes as hotfixes
 import optimist_group_memory as group_memory
 
 
+def test_morning_greeting_schedule_has_restart_catchup_window():
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Moscow")
+    assert app.morning_schedule_due(datetime.datetime(2026, 12, 29, 8, 3, tzinfo=tz), "", hour=8, catchup_hours=4)
+    assert app.morning_schedule_due(datetime.datetime(2026, 12, 29, 11, 59, tzinfo=tz), "", hour=8, catchup_hours=4)
+    assert not app.morning_schedule_due(datetime.datetime(2026, 12, 29, 12, 0, tzinfo=tz), "", hour=8, catchup_hours=4)
+    assert not app.morning_schedule_due(datetime.datetime(2026, 12, 29, 9, 0, tzinfo=tz), "2026-12-29", hour=8, catchup_hours=4)
+    assert not app.morning_schedule_due(datetime.datetime(2026, 12, 29, 7, 59, tzinfo=tz), "", hour=8, catchup_hours=4)
+
+
+def test_weekly_awards_schedule_recovers_recent_missed_run():
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Moscow")
+    before = datetime.datetime(2026, 12, 27, 19, 59, tzinfo=tz)
+    scheduled = datetime.datetime(2026, 12, 27, 20, 5, tzinfo=tz)
+    monday = datetime.datetime(2026, 12, 28, 10, 0, tzinfo=tz)
+    too_late = datetime.datetime(2026, 12, 29, 10, 0, tzinfo=tz)
+    assert features.weekly_awards_due_date(before, "", weekday=6, hour=20, catchup_hours=36) is None
+    assert features.weekly_awards_due_date(scheduled, "", weekday=6, hour=20, catchup_hours=36) == "2026-12-27"
+    assert features.weekly_awards_due_date(monday, "", weekday=6, hour=20, catchup_hours=36) == "2026-12-27"
+    assert features.weekly_awards_due_date(monday, "2026-12-27", weekday=6, hour=20, catchup_hours=36) is None
+    assert features.weekly_awards_due_date(too_late, "", weekday=6, hour=20, catchup_hours=36) is None
+
+
 def test_entrypoint_uses_persistent_data_dir():
     assert entry.app.SETTINGS_FILE.startswith(os.environ["DATA_DIR"])
     assert entry.app.SETTINGS_FILE.endswith("bot_settings_complete_final.json")
