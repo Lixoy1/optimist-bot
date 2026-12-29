@@ -132,9 +132,9 @@ def test_public_creator_work_is_recognized_only_in_a_music_conversation():
 def test_noir_style_profile_is_only_loaded_for_the_noir_persona():
     prompt = optimist_knowledge.build_noir_style_prompt("optimist_noir")
     assert "романтик" in prompt
-    assert "акустической баллады" in prompt
+    assert "акустическая баллада" in prompt
     assert "эмоционального рэпа" in prompt
-    assert "не романтизируй контроль" in prompt
+    assert "не путай любовь с контролем" in prompt
     assert optimist_knowledge.build_noir_style_prompt("optimist") == ""
     assert optimist_knowledge.build_noir_style_prompt("mafioso") == ""
 
