@@ -105,6 +105,20 @@ def test_deepseek_response_text_parser_handles_string_and_rich_content():
     }) == "first\nsecond"
 
 
+def test_reasoning_router_recognizes_audit_and_deep_review_requests():
+    for text in (
+        "Проведи аудит всей архитектуры",
+        "Найди слабые места и проверь всю логику",
+        "Проверь по максимуму все маршруты",
+        "Сделай детальную проверку",
+        "Разбери подробно эти изменения",
+    ):
+        assert OptimistV3Runtime._needs_reasoning(text)
+
+    for text in ("Привет", "Как дела?", "Спасибо, всё понятно", "Нарисуй кота"):
+        assert not OptimistV3Runtime._needs_reasoning(text)
+
+
 def test_personality_has_optimist_voice_and_keeps_context_without_owner_biography():
     prompt = build_system_prompt(
         mood_key="humor",
