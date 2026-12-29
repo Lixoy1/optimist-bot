@@ -51,6 +51,7 @@ MODE_TEMPERATURES = {
     "pessimist": float(os.getenv("PESSIMIST_TEMP", "0.76")),
     "humor": float(os.getenv("HUMOR_TEMP", "0.84")),
     "mafioso": float(os.getenv("MAFIOSO_TEMP", "0.78")),
+    "optimist_noir": float(os.getenv("OPTIMIST_NOIR_TEMP", "0.78")),
 }
 
 AI_DIAGNOSTICS: Dict[str, Any] = {
