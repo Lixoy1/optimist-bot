@@ -22,7 +22,7 @@ sudo install -d -o root -g optimist -m 0750 /opt/optimist
 sudo install -d -o optimist -g optimist -m 0700 /opt/optimist/data/backups
 ```
 
-Clone the audited feature branch, not `main`. The app release is pinned to commit `24449a529e0f609a2a5cd2884e13eebbbef86647` (CI run 228, 120 tests passed):
+Clone the audited feature branch, not `main`. The application release is pinned to commit `beb8b60d48d37d33e3bdd5fd21ac6a977366f777` (CI run 252, 126 tests passed). Keep this SHA fixed for the initial VPS rehearsal:
 
 ```bash
 sudo git clone --single-branch --branch feature/optimist-v3-conversation-edges https://github.com/Lixoy1/optimist-bot.git /opt/optimist/app
@@ -47,7 +47,7 @@ sudo chmod -R g+rX /opt/optimist/venv
 sudo chmod -R o-rwx /opt/optimist/venv
 ```
 
-The Optimist v3 dependency file pins aiogram separately from the legacy project requirements. Keep this explicit during migration.
+The Optimist v3 dependency file pins the complete runtime dependency set to the exact versions resolved by CI. Do not install the repository-wide legacy `requirements.txt`; NOCTURNE continues to use that independent dependency profile.
 
 ## 3. Environment file
 
@@ -84,9 +84,9 @@ sudo /opt/optimist/venv/bin/python -m py_compile optimist_entrypoint.py optimist
 sudo /opt/optimist/venv/bin/python -m pytest -q tests/test_optimist_v3.py tests/test_optimist_v3_storage.py tests/test_ai_runtime_health.py tests/test_group_memory.py tests/test_production_upgrade.py
 ```
 
-The hosted CI currently runs the targeted Optimist v3 compatibility suite. Before a live move, the complete test suite should also be run in the target environment.
+The hosted CI run #252 compiled the v3 package and legacy entrypoint, then passed 126 targeted Optimist v3 and compatibility tests. Before a live move, run the same preflight commands on the target VPS and complete the Telegram smoke tests below.
 
-Check that the Telegram token belongs to the intended bot, the DeepSeek key is valid, any optional fallback/image keys are valid, and the service account can write to `DATA_DIR`. Before starting, run `sudo ss -ltnp` and confirm port 8091 (or your selected `PORT`) is free. The VPS template binds the health endpoint to `127.0.0.1`, so it is not exposed on the public network. No Groq key is expected. Only one process should poll updates for the token.
+Check that the Telegram token belongs to the intended bot, the DeepSeek key is valid, any optional fallback/image keys are valid, and the service account can write to `DATA_DIR`. Before starting, run `sudo ss -ltnp` and confirm port 8091 (or your selected `PORT`) is free. The entrypoint binds the health socket synchronously before Telegram startup; a bind failure aborts startup rather than leaving a false-green service. The VPS template binds the endpoint to `127.0.0.1`, so it is not exposed on the public network. No Groq key is expected. Only one process should poll updates for the token.
 
 ## 5. Transfer state safely
 
