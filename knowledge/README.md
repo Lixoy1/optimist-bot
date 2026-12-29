@@ -6,6 +6,7 @@
 - [Humor](HUMOR_SOURCES.md) — русскоязычные корпуса и оригинальные seed-приёмы.
 - [Mafia Online](MAFIA_ONLINE_REFERENCE.md) — фазы, роли, термины, онлайн-варианты и источники.
 - [Ludo and Durak](GAME_AWARENESS.md) — базовые правила и различия вариантов.
+- [Pyramid Schemes](PYRAMID_SCHEMES_REFERENCE.md) — чек-лист Investor.gov/FTC для финансового risk review.
 
 ## Правила обновления
 
