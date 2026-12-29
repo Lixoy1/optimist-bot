@@ -226,7 +226,7 @@ class DeepSeekProvider:
             try:
                 session = self._get_session()
                 async with session.post(endpoint, headers=headers, json=payload) as response:
-                self.last_status = response.status
+                    self.last_status = response.status
                     if response.status >= 400:
                         # Never include response body, headers, API key or prompt in logs.
                         last_error = f"HTTP {response.status}"
