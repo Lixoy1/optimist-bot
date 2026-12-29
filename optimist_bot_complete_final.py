@@ -1465,6 +1465,8 @@ async def toggle_profanity(call: CallbackQuery):
         return
     s = chat_settings[str(call.message.chat.id)]
     s["allow_profanity"] = not s.get("allow_profanity", False)
+    # Keep the new three-level setting in sync with the legacy on/off button.
+    s["profanity_level"] = "mild" if s["allow_profanity"] else "off"
     save_settings()
     await show_settings(call)
 
