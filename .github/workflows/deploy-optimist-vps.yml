@@ -1,0 +1,139 @@
+name: Deploy Optimist to VPS
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/optimist-v3-conversation-edges
+
+concurrency:
+  group: optimist-production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Push deployments stay disabled until the repository variable is explicitly enabled.
+    # workflow_dispatch remains available for a deliberate first deployment.
+    if: github.event_name == 'workflow_dispatch' || vars.OPTIMIST_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: optimist-production
+    steps:
+      - name: Validate deployment configuration
+        env:
+          VPS_HOST: ${{ secrets.OPTIMIST_VPS_HOST }}
+          VPS_USER: ${{ secrets.OPTIMIST_VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.OPTIMIST_VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.OPTIMIST_VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub secret: OPTIMIST_${name#VPS_}"
+              exit 1
+            fi
+          done
+
+      - name: Configure pinned SSH access
+        env:
+          VPS_SSH_KEY: ${{ secrets.OPTIMIST_VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.OPTIMIST_VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/optimist_deploy
+          chmod 600 ~/.ssh/optimist_deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          eval "$(ssh-agent -s)"
+          ssh-add ~/.ssh/optimist_deploy
+          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
+          echo "SSH_AGENT_PID=$SSH_AGENT_PID" >> "$GITHUB_ENV"
+
+      - name: Deploy exact tested commit
+        env:
+          VPS_HOST: ${{ secrets.OPTIMIST_VPS_HOST }}
+          VPS_USER: ${{ secrets.OPTIMIST_VPS_USER }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" \
+            "sudo -n bash -s -- '$TARGET_SHA'" <<'REMOTE'
+          set -Eeuo pipefail
+          TARGET_SHA="$1"
+          APP_DIR="/opt/optimist-app/app"
+          VENV="/opt/optimist-app/venv"
+          DATA_DIR="/opt/optimist-app/data"
+          SERVICE="optimist.service"
+          BRANCH="feature/optimist-v3-conversation-edges"
+
+          if [ "$(id -u)" -ne 0 ]; then
+            echo "Deployment script must run as root through sudo."
+            exit 1
+          fi
+          if [ ! -d "$APP_DIR/.git" ] || [ ! -x "$VENV/bin/python" ]; then
+            echo "Optimist app or virtualenv not found."
+            exit 1
+          fi
+          if ! systemctl is-active --quiet "$SERVICE"; then
+            echo "Optimist service is not active; refusing unattended deployment."
+            exit 1
+          fi
+          if [ -n "$(git -c safe.directory="$APP_DIR" -C "$APP_DIR" status --porcelain)" ]; then
+            echo "Production worktree is dirty; refusing to overwrite local changes."
+            exit 1
+          fi
+
+          PREVIOUS_SHA="$(git -c safe.directory="$APP_DIR" -C "$APP_DIR" rev-parse HEAD)"
+          STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+          BACKUP="$DATA_DIR/backups/pre-deploy-$STAMP"
+          mkdir -p "$BACKUP"
+          chmod 700 "$BACKUP"
+
+          systemctl stop "$SERVICE"
+          cp -a "$DATA_DIR/optimist_v3.sqlite3" "$BACKUP/"
+          for sidecar in "$DATA_DIR"/optimist_v3.sqlite3-wal "$DATA_DIR"/optimist_v3.sqlite3-shm; do
+            if [ -f "$sidecar" ]; then cp -a "$sidecar" "$BACKUP/"; fi
+          done
+          cp -a "$DATA_DIR/bot_settings_complete_final.json" "$BACKUP/" 2>/dev/null || true
+
+          rollback() {
+            echo "Deployment failed; restoring previous code and data."
+            git -c safe.directory="$APP_DIR" -C "$APP_DIR" checkout --detach "$PREVIOUS_SHA" || true
+            cp -a "$BACKUP/optimist_v3.sqlite3" "$DATA_DIR/"
+            for sidecar in "$BACKUP"/optimist_v3.sqlite3-wal "$BACKUP"/optimist_v3.sqlite3-shm; do
+              if [ -f "$sidecar" ]; then cp -a "$sidecar" "$DATA_DIR/"; fi
+            done
+            if [ -f "$BACKUP/bot_settings_complete_final.json" ]; then
+              cp -a "$BACKUP/bot_settings_complete_final.json" "$DATA_DIR/"
+            fi
+            "$VENV/bin/pip" install -r "$APP_DIR/requirements-optimist-v3.txt" || true
+            systemctl restart "$SERVICE" || true
+          }
+          trap 'rollback' ERR
+
+          git -c safe.directory="$APP_DIR" -C "$APP_DIR" fetch --no-tags origin "$BRANCH"
+          git -c safe.directory="$APP_DIR" -C "$APP_DIR" cat-file -e "$TARGET_SHA^{commit}"
+          git -c safe.directory="$APP_DIR" -C "$APP_DIR" checkout --detach "$TARGET_SHA"
+          "$VENV/bin/pip" install -r "$APP_DIR/requirements-optimist-v3.txt"
+          "$VENV/bin/python" -m py_compile \
+            "$APP_DIR/optimist_entrypoint.py" \
+            "$APP_DIR/optimist_bot_complete_final.py" \
+            "$APP_DIR/optimist_ai_runtime.py" \
+            "$APP_DIR/optimist_group_memory.py"
+
+          systemctl start "$SERVICE"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:8091/healthz >/dev/null; then
+              trap - ERR
+              echo "Deployment healthy: $TARGET_SHA"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Health check failed after restart."
+          false
+          REMOTE
