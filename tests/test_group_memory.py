@@ -447,6 +447,7 @@ def test_polina_easter_egg_is_global_but_does_not_trigger_on_random_substrings()
 
     # A math word that merely starts with the same letters is not a trigger.
     assert gm.polina_easter_egg_hint("Полиномиальное уравнение") == ""
+    assert gm.polina_easter_egg_hint("Лунатик") == ""
     assert gm.polina_easter_egg_hint("Обычный разговор о погоде") == ""
 
 
