@@ -48,9 +48,22 @@ REQUIRE_GROQ_READY = REQUIRE_AI_READY
 MODE_TEMPERATURES = {
     "optimist": float(os.getenv("OPTIMIST_TEMP", "0.72")),
     "pessimist": float(os.getenv("PESSIMIST_TEMP", "0.76")),
-    "humor": float(os.getenv("HUMOR_TEMP", "0.84")),
     "mafioso": float(os.getenv("MAFIOSO_TEMP", "0.78")),
+    "pyramid_expert": float(os.getenv("PYRAMID_EXPERT_TEMP", "0.58")),
+    "optimist_noir": float(os.getenv("OPTIMIST_NOIR_TEMP", "0.84")),
 }
+MODE_TEMPERATURES["humor"] = MODE_TEMPERATURES["optimist_noir"]
+MODE_TEMPERATURES["investor_genius"] = MODE_TEMPERATURES["pyramid_expert"]
+
+def _canonical_mood_key(app: Any, value: str) -> str:
+    canonicalizer = getattr(app, "canonical_mood_key", None)
+    if callable(canonicalizer):
+        return canonicalizer(value)
+    aliases = {"humor": "optimist_noir", "investor_genius": "pyramid_expert"}
+    raw = str(value or "optimist").strip().lower()
+    key = aliases.get(raw, raw)
+    return key if key in MODE_TEMPERATURES else "optimist"
+
 
 AI_DIAGNOSTICS: Dict[str, Any] = {
     "last_provider": "none",
@@ -481,9 +494,19 @@ def _legacy_system_prompt(
     scheduled: bool = False,
 ) -> str:
     """Keep the May prompt contract intentionally short and model-led."""
+    mood_key = _canonical_mood_key(app, mood_key)
     mood = app.MOODS.get(mood_key, app.MOODS["optimist"])
     extra = ""
-    if mood_key == "humor":
+    if mood_key == "optimist_noir":
+        extra = (
+            "\nДержи ночную, сдержанную и эмоционально точную интонацию. Используй тёмную романтику только когда она действительно подходит беседе; "
+            "не превращай каждый ответ в монолог или стихотворение."
+        )
+    elif mood_key == "pyramid_expert":
+        extra = (
+            "\nРазбирай денежную механику без рекламного восторга. Отличай факты от заявлений и гипотез; не обещай доходность."
+        )
+    elif mood_key == "humor":
         extra = (
             "\nЦепляй шутку за конкретную деталь текущей переписки: наблюдение, подкол, callback, абсурд или самоиронию. "
             "Не объясняй шутку и не превращай ответ в совет, если совета не просили."
@@ -646,11 +669,11 @@ async def legacy_get_llm_response(
     """Restore the original broad-context, low-micromanagement reply contract."""
     cid = str(chat_id)
     settings = app.chat_settings[cid]
-    mood_key = settings.get("mood", "optimist")
+    mood_key = _canonical_mood_key(app, settings.get("mood", "optimist"))
 
-    # The old investor mode already contains a purpose-built reasoning flow.
+    # The pyramid expert keeps its dedicated reasoning route.
     if (
-        mood_key == "investor_genius"
+        mood_key == "pyramid_expert"
         and not autonomous
         and _BASE_GET_LLM is not None
         and not getattr(app, "_optimist_v3_runtime", None)
@@ -663,7 +686,7 @@ async def legacy_get_llm_response(
     )
     allow_prof = settings.get("allow_profanity", False)
     prof_rule = (
-        "Мат можно использовать умеренно, если он уместен."
+        "Ненормативная лексика разрешена. Не бойся обычного разговорного мата: используй его естественно и прямо, когда он усиливает живую реплику, шутку или эмоцию. Не вставляй мат механически в каждый ответ и не превращай его в унижение человека."
         if allow_prof
         else "Мат, грубость и оскорбления запрещены."
     )
@@ -718,7 +741,7 @@ async def legacy_get_llm_response(
             cleaned,
             length["max_tokens"],
             temperature,
-            reasoning=(mood_key == "investor_genius"),
+            reasoning=(mood_key == "pyramid_expert"),
         )
         if answer:
             return answer
@@ -745,7 +768,7 @@ async def generate_morning_message(app, chat_id: int) -> Optional[str]:
     """Generate a short, context-aware morning greeting without stock quotes or market spam."""
     cid = str(chat_id)
     settings = app.chat_settings[cid]
-    mood_key = settings.get("mood", "optimist")
+    mood_key = _canonical_mood_key(app, settings.get("mood", "optimist"))
     context = build_group_context(
         _rolling_history(app, chat_id, thread_id=None)
     )
