@@ -182,6 +182,17 @@ def _creator_library_repository():
     return getattr(app, "_optimist_v3_state_repository", None)
 
 
+_CREATOR_OPERATION_FAILED = object()
+
+
+async def _creator_call(operation, *args, **kwargs):
+    try:
+        return await asyncio.to_thread(operation, *args, **kwargs)
+    except Exception as exc:
+        app.logger.warning("Creator library operation failed: %s", type(exc).__name__)
+        return _CREATOR_OPERATION_FAILED
+
+
 def _creator_owner_access(message: types.Message) -> int | None:
     owner_id = _configured_owner_id()
     if (
@@ -236,7 +247,10 @@ async def cmd_creator_memory(message: types.Message):
             await message.reply("Формат: /memory save Название\nТекст. Можно ответить командой на сообщение с текстом.")
             return
         try:
-            item = await asyncio.to_thread(repository.creator_save, owner_id, title, content)
+            item = await _creator_call(repository.creator_save, owner_id, title, content)
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось сохранить материал в SQLite. Проверь хранилище и повтори попытку.")
+            return
         except ValueError as exc:
             await message.reply(f"Не сохранила: {html.escape(str(exc))}.")
             return
@@ -246,7 +260,10 @@ async def cmd_creator_memory(message: types.Message):
         return
 
     if action == "list":
-        items = await asyncio.to_thread(repository.creator_list, owner_id, limit=12)
+        items = await _creator_call(repository.creator_list, owner_id, limit=12)
+        if items is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать библиотеку из SQLite.")
+            return
         if not items:
             await message.reply("Библиотека пока пуста.")
             return
@@ -262,7 +279,10 @@ async def cmd_creator_memory(message: types.Message):
         if len(argument) < 2:
             await message.reply("Укажи минимум два символа для поиска: /memory search луна")
             return
-        items = await asyncio.to_thread(repository.creator_search, owner_id, argument, limit=3)
+        items = await _creator_call(repository.creator_search, owner_id, argument, limit=3)
+        if items is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось выполнить поиск в SQLite.")
+            return
         if not items:
             await message.reply("Совпадений нет.")
             return
@@ -281,7 +301,10 @@ async def cmd_creator_memory(message: types.Message):
         except (TypeError, ValueError):
             await message.reply("Укажи числовой ID: /memory show 12")
             return
-        item = await asyncio.to_thread(repository.creator_get, owner_id, entry_id)
+        item = await _creator_call(repository.creator_get, owner_id, entry_id)
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать материал из SQLite.")
+            return
         if not item:
             await message.reply("Материал с таким ID не найден.")
             return
@@ -300,7 +323,10 @@ async def cmd_creator_memory(message: types.Message):
         if not argument:
             await message.reply("Укажи название: /memory versions Омут")
             return
-        versions = await asyncio.to_thread(repository.creator_versions, owner_id, argument)
+        versions = await _creator_call(repository.creator_versions, owner_id, argument)
+        if versions is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать историю версий из SQLite.")
+            return
         if not versions:
             await message.reply("История версий не найдена.")
             return
@@ -318,7 +344,10 @@ async def cmd_creator_memory(message: types.Message):
         except (TypeError, ValueError):
             await message.reply("Укажи числовой ID: /memory delete 12")
             return
-        deleted = await asyncio.to_thread(repository.creator_delete, owner_id, entry_id)
+        deleted = await _creator_call(repository.creator_delete, owner_id, entry_id)
+        if deleted is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось удалить версию из SQLite.")
+            return
         if not deleted:
             await message.reply("Материал с таким ID не найден.")
             return
@@ -333,7 +362,10 @@ async def cmd_creator_memory(message: types.Message):
         if argument.lower() in {"off", "none", "0"}:
             settings = app.chat_settings[str(message.chat.id)]
             settings.pop("creator_memory_context_id", None)
-            await asyncio.to_thread(app.save_settings)
+            saved = await _creator_call(app.save_settings)
+            if saved is _CREATOR_OPERATION_FAILED:
+                await message.reply("Не удалось сохранить настройку референса.")
+                return
             await message.reply("Творческий референс отключён.")
             return
         try:
@@ -341,13 +373,20 @@ async def cmd_creator_memory(message: types.Message):
         except (TypeError, ValueError):
             await message.reply("Используй: /memory context 12 или /memory context off.")
             return
-        item = await asyncio.to_thread(repository.creator_get, owner_id, entry_id)
+        item = await _creator_call(repository.creator_get, owner_id, entry_id)
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать материал из SQLite.")
+            return
         if not item:
             await message.reply("Материал с таким ID не найден.")
             return
         settings = app.chat_settings[str(message.chat.id)]
         settings["creator_memory_context_id"] = entry_id
-        await asyncio.to_thread(app.save_settings)
+        saved = await _creator_call(app.save_settings)
+        if saved is _CREATOR_OPERATION_FAILED:
+            settings.pop("creator_memory_context_id", None)
+            await message.reply("Не удалось сохранить настройку референса.")
+            return
         await message.reply(
             f"🧠 Творческий референс включён: <b>{html.escape(item['title'])}</b> · v{item['version']}.\n"
             "Он будет доступен только в этом личном чате и только когда относится к запросу."
