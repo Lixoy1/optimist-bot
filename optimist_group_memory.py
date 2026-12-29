@@ -494,7 +494,7 @@ def _current_persona_identity_reply(mood_key: str, user_text: str) -> str | None
     # Ignore Telegram speaker labels and a natural greeting before the actual question.
     normalized = re.sub(r"^(?:оптимист|optimist)\s*:\s*", "", normalized)
     normalized = re.sub(
-        r"^(?:(?:привет|здравствуй|здравствуйте|доброе утро|добрый день|добрый вечер|"
+        r"^(?:(?:здравствуйте|здравствуй|привет|доброе утро|добрый день|добрый вечер|"
         r"хай|эй|салют)[\s,!.:;-]*)+",
         "",
         normalized,
