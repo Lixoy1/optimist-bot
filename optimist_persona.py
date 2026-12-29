@@ -417,10 +417,18 @@ def install(app: Any, router: Any) -> None:
         length_name = app.RESPONSE_LENGTHS.get(
             settings.get("response_length", "adaptive"), app.RESPONSE_LENGTHS["adaptive"]
         )["name"]
+        daily_cap = _safe_int(settings.get("ambient_daily_cap", 4), 4)
+        reaction_chance = max(0.0, min(0.50, float(settings.get("reaction_chance", 0.12))))
+        reaction_label = next(
+            (label for key, (label, value) in REACTION_CHANCES.items() if abs(value - reaction_chance) < 0.001),
+            f"{int(round(reaction_chance * 100))}%"
+        )
         extra = (
             "\n\n<b>🎭 Манера общения</b>\n"
             + _style_summary(settings)
             + f"\n📏 Длина: <b>{length_name}</b>"
+            + f"\n🗣 Самостоятельных реплик в сутки: <b>{daily_cap}</b>"
+            + f"\n🎯 Частота реакций: <b>{reaction_label}</b>"
             + "\nДетальная настройка каждого параметра — отдельной кнопкой."
         )
         Button = app.InlineKeyboardButton
@@ -439,6 +447,8 @@ def install(app: Any, router: Any) -> None:
              Button(text="🧂 Сарказм", callback_data="persona_menu:sarcasm")],
             [Button(text="✨ Эмодзи", callback_data="persona_menu:emoji"),
              Button(text="🤬 Уровень мата", callback_data="persona_menu:profanity")],
+            [Button(text="🎯 Частота реакций", callback_data="persona_menu:reaction_chance"),
+             Button(text="🗣 Лимит реплик", callback_data="persona_menu:daily_cap")],
         ])
         if navigation_row:
             rows.append(navigation_row)
@@ -482,6 +492,8 @@ def install(app: Any, router: Any) -> None:
             "emoji": "Частота эмодзи",
             "profanity": "Уровень мата",
             "length": "Длина ответа",
+            "daily_cap": "Лимит самостоятельных реплик",
+            "reaction_chance": "Частота реакций",
         }
         if key not in labels:
             await call.answer("Неизвестная настройка", show_alert=True)
@@ -512,6 +524,8 @@ def install(app: Any, router: Any) -> None:
             "emoji": {str(k) for k in EMOJI_LEVELS},
             "profanity": set(PROFANITY_LEVELS),
             "length": set(app.RESPONSE_LENGTHS),
+            "daily_cap": set(DAILY_CAPS),
+            "reaction_chance": set(REACTION_CHANCES),
         }
         if key not in valid or raw_value not in valid[key]:
             await call.answer("Неизвестный вариант", show_alert=True)
@@ -523,8 +537,10 @@ def install(app: Any, router: Any) -> None:
             "emoji": "emoji_level",
             "profanity": "profanity_level",
             "length": "response_length",
+            "daily_cap": "ambient_daily_cap",
+            "reaction_chance": "reaction_chance",
         }[key]
-        if key in {"humor", "sarcasm", "emoji"}:
+        if key in {"humor", "sarcasm", "emoji", "daily_cap"}:
             value: Any = int(raw_value)
         elif key == "reaction_chance":
             value = REACTION_CHANCES[raw_value][1]
