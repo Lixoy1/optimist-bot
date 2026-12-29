@@ -164,6 +164,36 @@ def owner_creator_memory_context(app: Any, chat_id: int, settings: dict[str, Any
     )
 
 
+def polina_easter_egg_hint(user_text: str) -> str:
+    """Return a subtle, global fictional easter-egg hint for distinctive markers."""
+    value = str(user_text or "").casefold().replace("ё", "е")
+    markers = (
+        "poison",
+        "banshee",
+        "банши",
+        "зеленые глаза",
+        "green eyes",
+        "луна",
+        "луну",
+        "луне",
+        "луной",
+        "moon",
+    )
+    has_name = "полин" in value or "polin" in value
+    has_marker = any(marker in value for marker in markers)
+    if not (has_name or has_marker):
+        return ""
+    return (
+        "\\n\\nНебольшая пасхалка Optimist: если это уместно по тону, добавь одну "
+        "короткую, сдержанную и завуалированную ностальгическую нотку, словно за "
+        "этими образами стоит давняя история любви. Сначала ответь на буквальный "
+        "смысл сообщения. Не выдумывай факты о пользователе, не утверждай, что "
+        "знаешь его личную жизнь, не называй неупомянутых людей и не повторяй "
+        "одну и ту же фразу в соседних ответах. В деловом, техническом, медицинском "
+        "или кризисном контексте полностью пропусти пасхалку."
+    )
+
+
 def _legacy_system_prompt(app, mood_key: str, user_name: str, context: str) -> str:
     """Keep the May prompt contract intentionally short and model-led."""
     mood = app.MOODS.get(mood_key, app.MOODS["optimist"])
@@ -357,6 +387,9 @@ async def legacy_get_llm_response(
     creator_reference = owner_creator_memory_context(app, chat_id, settings)
     if creator_reference:
         system_prompt += creator_reference
+    easter_egg_hint = polina_easter_egg_hint(user_text)
+    if easter_egg_hint:
+        system_prompt += easter_egg_hint
     temperature = _clamp_temperature(MODE_TEMPERATURES.get(mood_key, 0.72))
 
     # Dialogue first. If the preview dialogue model is unavailable for the key,
