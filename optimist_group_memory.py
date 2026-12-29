@@ -579,6 +579,10 @@ async def legacy_get_llm_response(
     if creator_reference:
         system_prompt += creator_reference
 
+    creator_work_knowledge = optimist_knowledge.build_creator_work_prompt(user_text, context)
+    if creator_work_knowledge:
+        system_prompt += "\\n\\n" + creator_work_knowledge
+
     game_knowledge = optimist_knowledge.build_game_knowledge_prompt(user_text, context)
     if game_knowledge:
         system_prompt += "\n\n" + game_knowledge
