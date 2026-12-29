@@ -2778,6 +2778,34 @@ async def main_handler(message: types.Message):
         )
         return
 
+    # Personal lore is an independent rare callback, not flirt and not pair analytics.
+    lore_allowed = direct or (
+        not s.get("request_only", False)
+        and s.get("bot_replies_enabled", True)
+    )
+    if lore_allowed:
+        recent_for_lore = get_recent_messages(
+            chat_id,
+            limit=8,
+            thread_id=message.message_thread_id,
+            exact_thread=True,
+        )
+        lore_context = "\n".join(
+            str(item.get("text") or "") for item in recent_for_lore[-8:]
+        )[-4000:]
+        polina_reply = optimist_lore.maybe_reply(
+            chat_settings,
+            chat_id,
+            message.message_thread_id,
+            text,
+            context=lore_context,
+            direct=direct,
+        )
+        if polina_reply:
+            save_settings()
+            await message.reply(polina_reply)
+            return
+
     # Группа: режим только по запросу полностью запрещает самовольную активность.
     if chat_id < 0 and not direct:
         if s.get("request_only", False):
