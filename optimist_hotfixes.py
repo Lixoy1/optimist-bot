@@ -303,22 +303,33 @@ async def pixazo_generate_image_bytes(app, prompt: str, style: str = "") -> Opti
     return None
 
 
-async def pollinations_generate_image_bytes(app, prompt: str, style: str = "") -> Optional[bytes]:
-    """Generate via the free no-key Classic endpoint, respecting its per-IP limit."""
+async def _reserve_pollinations_slot(app) -> float:
+    """Wait in a FIFO-style process queue until this VPS may call Pollinations."""
     global _POLLINATIONS_NEXT_ALLOWED_AT
 
     async with _POLLINATIONS_LOCK:
         now = time.monotonic()
-        remaining = _POLLINATIONS_NEXT_ALLOWED_AT - now
+        remaining = max(0.0, _POLLINATIONS_NEXT_ALLOWED_AT - now)
         if remaining > 0:
-            _set_image_diag(
-                "Pollinations Classic",
-                f"free-tier cooldown active ({int(remaining + 0.999)}s); trying AI Horde",
-            )
-            return None
-        # Reserve the IP-wide slot before awaiting network I/O so concurrent
-        # Telegram updates cannot submit duplicate requests inside the 45s window.
-        _POLLINATIONS_NEXT_ALLOWED_AT = now + POLLINATIONS_FREE_INTERVAL_SECONDS
+            logger = getattr(app, "logger", None)
+            if logger:
+                logger.info(
+                    "Pollinations Classic request queued for %.1fs (free IP rate limit)",
+                    remaining,
+                )
+            _set_image_diag("Pollinations Classic", f"queued ({int(remaining + 0.999)}s)")
+            # Keep the lock while waiting. Other image requests queue behind this
+            # one, so only one request can reserve each IP-wide rate-limit slot.
+            await asyncio.sleep(remaining)
+
+        # Start the next interval at request dispatch, not at response completion.
+        _POLLINATIONS_NEXT_ALLOWED_AT = time.monotonic() + POLLINATIONS_FREE_INTERVAL_SECONDS
+        return remaining
+
+
+async def pollinations_generate_image_bytes(app, prompt: str, style: str = "") -> Optional[bytes]:
+    """Generate via free Classic endpoint; requests wait their turn instead of failing."""
+    await _reserve_pollinations_slot(app)
 
     full_prompt = f"{prompt}, {style or 'high quality, detailed'}"
     url = _pollinations_url(full_prompt)
