@@ -1489,6 +1489,16 @@ def is_about_request(text: str) -> bool:
     return any(trigger in value for trigger in ABOUT_TRIGGERS)
 
 
+def is_creator_request(text: str) -> bool:
+    value = _normalize_simple_intent(text)
+    value = re.sub(r"^(?:люк|luke)[\\s,!:;\\-]+", "", value)
+    return value in CREATOR_TRIGGERS
+
+
+def creator_response() -> str:
+    return "Меня придумал и собрал Вася, он же Оптимист. В Telegram — @optimist2408. 😎"
+
+
 def identity_response_for_chat(chat_id: int) -> str:
     mood_key = canonical_mood_key(chat_settings[str(chat_id)].get("mood", "optimist"))
     return IDENTITY_RESPONSES.get(mood_key, IDENTITY_RESPONSES["optimist"])
