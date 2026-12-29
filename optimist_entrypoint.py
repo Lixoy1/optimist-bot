@@ -188,6 +188,8 @@ _CREATOR_OPERATION_FAILED = object()
 async def _creator_call(operation, *args, **kwargs):
     try:
         return await asyncio.to_thread(operation, *args, **kwargs)
+    except ValueError:
+        raise
     except Exception as exc:
         app.logger.warning("Creator library operation failed: %s", type(exc).__name__)
         return _CREATOR_OPERATION_FAILED
@@ -248,11 +250,11 @@ async def cmd_creator_memory(message: types.Message):
             return
         try:
             item = await _creator_call(repository.creator_save, owner_id, title, content)
-        if item is _CREATOR_OPERATION_FAILED:
-            await message.reply("Не удалось сохранить материал в SQLite. Проверь хранилище и повтори попытку.")
-            return
         except ValueError as exc:
             await message.reply(f"Не сохранила: {html.escape(str(exc))}.")
+            return
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось сохранить материал в SQLite. Проверь хранилище и повтори попытку.")
             return
         await message.reply(
             f"💾 Сохранено: <b>{html.escape(item['title'])}</b> · версия <b>{item['version']}</b> · ID <code>{item['id']}</code>."
@@ -354,7 +356,10 @@ async def cmd_creator_memory(message: types.Message):
         settings = app.chat_settings[str(message.chat.id)]
         if int(settings.get("creator_memory_context_id", 0) or 0) == entry_id:
             settings.pop("creator_memory_context_id", None)
-            await asyncio.to_thread(app.save_settings)
+            saved = await _creator_call(app.save_settings)
+            if saved is _CREATOR_OPERATION_FAILED:
+                await message.reply("Версия удалена, но не удалось очистить сохранённую настройку референса. Повтори /memory context off.")
+                return
         await message.reply(f"🗑 Удалена версия с ID <code>{entry_id}</code>.")
         return
 
