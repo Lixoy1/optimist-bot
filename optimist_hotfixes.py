@@ -324,7 +324,7 @@ async def pollinations_generate_image_bytes(app, prompt: str, style: str = "") -
 
 
 def _image_provider_order(app) -> List[str]:
-    """Return only configured image providers in a predictable cost-aware order."""
+    """Return configured image providers in a predictable, explicit order."""
     providers: List[str] = []
     if app.PIXAZO_API_KEY:
         providers.append("pixazo")
