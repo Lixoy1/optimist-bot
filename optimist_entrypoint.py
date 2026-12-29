@@ -32,6 +32,7 @@ import optimist_hotfixes as hotfixes
 import optimist_ai_runtime as ai_runtime
 import optimist_group_memory as group_memory
 import optimist_persona as persona_settings
+import optimist_navigation as navigation
 from optimist_v3.runtime import install_v3
 from optimist_v3.storage import install_state_storage, run_backup_loop
 
@@ -61,6 +62,7 @@ group_memory.install(app, hotfixes)
 persona_settings.install(app, app.router)
 
 extension_router = Router(name="optimist_production_extensions")
+navigation.install(app, extension_router)
 _ACTIVE_PRIVATE_STREAMS: dict[tuple[int, int], asyncio.Event] = {}
 
 
@@ -826,32 +828,8 @@ async def production_startup():
         )
     except Exception as exc:
         app.logger.warning("Telegram private-chat topic settings unavailable (%s)", type(exc).__name__)
-    current = await app.bot.get_my_commands()
-    existing = {cmd.command for cmd in current}
-    additions = []
-    local_commands = [
-        BotCommand(command="status", description="Состояние, AI и память бота"),
-        BotCommand(command="diagnose", description="Проверить AI API и Groq inference"),
-        BotCommand(command="missed", description="Что пропустил за N часов"),
-        BotCommand(command="genius", description="Включить анализ схем и пирамид"),
-        BotCommand(command="noir", description="Включить личность Optimist Noir"),
-        BotCommand(command="optimist", description="Включить Оптимиста"),
-        BotCommand(command="pessimist", description="Включить Пессимиста"),
-        BotCommand(command="humor", description="Включить Юмориста"),
-        BotCommand(command="mafioso", description="Включить ведущего Мафии"),
-        BotCommand(command="quiet", description="Личная тишина в этой группе"),
-        BotCommand(command="chatty", description="Повысить свою активность в группе"),
-        BotCommand(command="ambient", description="Проверить или сбросить свой режим активности"),
-        BotCommand(command="memory", description="Творческая библиотека владельца"),
-        BotCommand(command="topic", description="Создать отдельную тему диалога"),
-        *features.FEATURE_COMMANDS,
-    ]
-    for command in local_commands:
-        if command.command not in existing:
-            additions.append(command)
-            existing.add(command.command)
-    if additions:
-        await app.bot.set_my_commands([*current, *additions])
+    # Replace the default command menu exactly; appending leaves stale legacy entries visible.
+    await app.bot.set_my_commands(navigation.PUBLIC_COMMANDS)
     features.start_feature_tasks()
     app.logger.info("💾 Persistent storage: %s", app.SETTINGS_FILE)
 

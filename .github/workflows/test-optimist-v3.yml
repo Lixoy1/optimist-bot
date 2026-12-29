@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - 'feature/optimist-v3-*'
     paths:
       - "optimist_v3/**"
       - "optimist_*.py"
@@ -11,6 +12,7 @@ on:
       - "tests/test_ai_runtime_health.py"
       - "tests/test_group_memory.py"
       - "tests/test_optimist_persona.py"
+      - "tests/test_optimist_navigation.py"
       - "tests/test_production_upgrade.py"
       - "requirements-optimist-v3.txt"
   push:
@@ -41,7 +43,7 @@ jobs:
           DATA_DIR: "/tmp/optimist-v3-test-data"
         run: |
           python -m compileall -q optimist_v3
-          python -m py_compile optimist_entrypoint.py optimist_bot_complete_final.py optimist_persona.py
+          python -m py_compile optimist_entrypoint.py optimist_bot_complete_final.py optimist_persona.py optimist_navigation.py
       - name: Run Optimist v3 and compatibility tests
         env:
           TG_TOKEN: "123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
@@ -53,4 +55,5 @@ jobs:
             tests/test_ai_runtime_health.py \
             tests/test_group_memory.py \
             tests/test_optimist_persona.py \
-            tests/test_production_upgrade.py
+            tests/test_production_upgrade.py \\
+            tests/test_optimist_navigation.py
