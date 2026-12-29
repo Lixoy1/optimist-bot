@@ -431,9 +431,21 @@ MOODS = {
     },
 }
 RESPONSE_LENGTHS = {
-    "short": {"name": "Короткий", "max_tokens": 220, "rule": "Ответь очень коротко: 1-2 предложения."},
-    "medium": {"name": "Средний", "max_tokens": 550, "rule": "Ответь одним компактным абзацем: 4-7 предложений."},
-    "long": {"name": "Развёрнутый", "max_tokens": 950, "rule": "Дай развёрнутый ответ: 2-3 абзаца."},
+    "short": {
+        "name": "Короткий",
+        "max_tokens": 220,
+        "rule": "Ответь одной короткой репликой, обычно одним предложением. Второе добавляй только если без него теряется смысл.",
+    },
+    "medium": {
+        "name": "Средний",
+        "max_tokens": 550,
+        "rule": "Подбирай длину по задаче: small talk, короткое уточнение или шутка — 1–2 предложения; содержательный вопрос — обычно 2–4. Не растягивай ответ ради объёма.",
+    },
+    "long": {
+        "name": "Развёрнутый",
+        "max_tokens": 950,
+        "rule": "Дай подробный и структурированный ответ, когда этого требует задача. Не раздувай простой разговор; обычно не больше 3 абзацев.",
+    },
 }
 
 ACTIVITY_LEVELS = {
@@ -1527,7 +1539,7 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"🎭 Режим: <b>{mood}</b>\n"
         f"💬 Общение: <b>{length_name}</b>, активность <b>{activity_name}</b>, текст <b>{bot_replies}</b>, только по запросу <b>{request_only}</b>\n"
         f"🌙 Сон: <b>{sleep_mode}</b>\n"
-        f"🎨 Стиль: игривость <b>{playfulness}</b>, мат <b>{profanity}</b>\n"
+        f"🎨 Стиль: флирт/игривость <b>{playfulness}</b>, мат <b>{profanity}</b>\n"
         f"✨ Реакции <b>{reactions}</b>, стикеры <b>{stickers}</b> ({sticker_chance})\n"
         f"🕒 Автофункции: утро <b>{morning}</b>, summary <b>{summary}</b>, награды <b>{weekly}</b>\n\n"
         "Выберите раздел. Каждая настройка действует отдельно для этой группы или личного чата."
@@ -1585,13 +1597,14 @@ def settings_section_keyboard(chat_id: int, section: str) -> Tuple[str, InlineKe
         profanity = on_off(bool(s.get("allow_profanity", False)))
         text = (
             "🎭 <b>Стиль и характер</b>\n\n"
-            f"Контекстная игривость: <b>{playfulness}</b>\n"
+            f"Флирт и игривость: <b>{playfulness}</b>\n"
             f"Ненормативная лексика: <b>{profanity}</b>\n\n"
-            "Игривость не означает флирт по расписанию. Оптимист сам подбирает тон по контексту "
-            "и не кокетничает в серьёзных разговорах. Мат разрешён только при включённой настройке."
+            "Тон выбирается автоматически по динамике беседы. Иногда Оптимист может сам добавить лёгкий подкол "
+            "или ненавязчивый комплимент, если это уместно и есть тёплый контакт. В серьёзных разговорах флирт выключен. "
+            "Мат разрешён только при включённой настройке."
         )
         rows = [
-            [InlineKeyboardButton(text=f"✨ Контекстная игривость: {playfulness}", callback_data="toggle_contextual_playfulness")],
+            [InlineKeyboardButton(text=f"✨ Флирт и игривость: {playfulness}", callback_data="toggle_contextual_playfulness")],
             [InlineKeyboardButton(text=f"🤬 Мат: {profanity}", callback_data="toggle_profanity")],
         ]
     elif section == "reactions":
