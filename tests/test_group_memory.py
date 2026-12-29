@@ -134,12 +134,37 @@ def test_old_style_short_phrase_gets_full_group_transcript(monkeypatch):
 
     result = asyncio.run(gm.legacy_get_llm_response(app, hotfixes, "Живешь", -100, "Алекс"))
     assert "TikTok" in result
-    assert captured[0][0] == "qwen/qwen3.6-27b"
+    assert captured[0][0] == gm.LEGACY_DIALOGUE_MODEL
     system = captured[0][1]
     assert "Контекст последних сообщений" in system
     assert "Лена: Там обещают 3 процента в день" in system
     assert "Optimist Bot → Алекс" in system
     assert "Режим контекста" not in system
+
+
+def test_investor_genius_requests_reasoning_in_v3_for_primary_and_fallback(monkeypatch):
+    app = _fake_app("investor_genius")
+    app._optimist_v3_runtime = object()
+    app.MOODS["investor_genius"] = {
+        "prompt": "Ты — аналитик финансовых схем. Разделяй факты и гипотезы."
+    }
+    calls = []
+
+    async def fake_groq(app_obj, model, system_prompt, user_text, max_tokens, temperature, *, reasoning=False):
+        calls.append((model, reasoning, system_prompt))
+        return "@Алекс Вижу механику выплат. Нужны данные о реальном источнике выручки."
+
+    monkeypatch.setattr(gm, "groq_chat", fake_groq)
+    hotfixes = SimpleNamespace(_fallback_response=lambda *args: "fallback")
+
+    result = asyncio.run(
+        gm.legacy_get_llm_response(app, hotfixes, "Проверь эту схему", -100, "Алекс")
+    )
+
+    assert "механику выплат" in result
+    assert calls[0][0] == gm.LEGACY_DIALOGUE_MODEL
+    assert calls[0][1] is True
+    assert "аналитик финансовых схем" in calls[0][2]
 
 
 def test_clear_new_topic_keeps_history_available_but_current_message_is_separate(monkeypatch):
