@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Production entrypoint for Optimist Bot on Railway.
+"""Production entrypoint for Optimist Bot.
 
 Keeps the original bot file untouched while adding:
 - persistent JSON storage through DATA_DIR (Railway Volume-friendly),
@@ -20,6 +20,7 @@ import secrets
 import threading
 import time
 from collections import Counter
+from typing import Any
 
 from aiogram import Router, types
 from aiogram.filters import Command
