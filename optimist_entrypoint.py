@@ -170,6 +170,239 @@ async def cmd_personal_ambient(message: types.Message):
     await _personal_ambient_command(message, requested or None)
 
 
+def _configured_owner_id() -> int | None:
+    raw = os.getenv("OPTIMIST_OWNER_ID", "").strip()
+    if not raw.isdigit():
+        return None
+    value = int(raw)
+    return value if value > 0 else None
+
+
+def _creator_library_repository():
+    return getattr(app, "_optimist_v3_state_repository", None)
+
+
+_CREATOR_OPERATION_FAILED = object()
+
+
+async def _creator_call(operation, *args, **kwargs):
+    try:
+        return await asyncio.to_thread(operation, *args, **kwargs)
+    except ValueError:
+        raise
+    except Exception as exc:
+        app.logger.warning("Creator library operation failed: %s", type(exc).__name__)
+        return _CREATOR_OPERATION_FAILED
+
+
+def _creator_owner_access(message: types.Message) -> int | None:
+    owner_id = _configured_owner_id()
+    if (
+        owner_id is None
+        or message.chat.type != "private"
+        or not message.from_user
+        or message.from_user.id != owner_id
+        or message.chat.id != owner_id
+    ):
+        return None
+    return owner_id
+
+
+def _creator_memory_help() -> str:
+    return (
+        "📚 <b>Творческая библиотека владельца</b>\n"
+        "/memory save Название\nТекст — сохранить новую версию\n"
+        "/memory list — последние материалы\n"
+        "/memory search запрос — поиск по названию и тексту\n"
+        "/memory show ID — открыть версию\n"
+        "/memory versions Название — история версий\n"
+        "/memory delete ID — удалить конкретную версию\n"
+        "/memory context ID — использовать как творческий референс\n"
+        "/memory context off — отключить референс"
+    )
+
+
+@extension_router.message(Command("memory"))
+async def cmd_creator_memory(message: types.Message):
+    owner_id = _creator_owner_access(message)
+    if owner_id is None:
+        await message.reply("🔒 Эта библиотека доступна только владельцу в личном чате.")
+        return
+    repository = _creator_library_repository()
+    if repository is None:
+        await message.reply("SQLite-хранилище сейчас недоступно. Материалы не сохранялись.")
+        return
+
+    parts = (message.text or "").split(maxsplit=2)
+    action = parts[1].strip().lower() if len(parts) > 1 else "help"
+    raw_argument = parts[2] if len(parts) > 2 else ""
+    argument = raw_argument.strip()
+
+    if action in {"help", "start"}:
+        await message.reply(_creator_memory_help())
+        return
+
+    if action == "save":
+        title, separator, content = raw_argument.partition("\n")
+        title = title.strip()
+        if not separator and message.reply_to_message:
+            content = message.reply_to_message.text or message.reply_to_message.caption or ""
+        if not separator and not content:
+            await message.reply("Формат: /memory save Название\nТекст. Можно ответить командой на сообщение с текстом.")
+            return
+        try:
+            item = await _creator_call(repository.creator_save, owner_id, title, content)
+        except ValueError as exc:
+            await message.reply(f"Не сохранила: {html.escape(str(exc))}.")
+            return
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось сохранить материал в SQLite. Проверь хранилище и повтори попытку.")
+            return
+        await message.reply(
+            f"💾 Сохранено: <b>{html.escape(item['title'])}</b> · версия <b>{item['version']}</b> · ID <code>{item['id']}</code>."
+        )
+        return
+
+    if action == "list":
+        items = await _creator_call(repository.creator_list, owner_id, limit=12)
+        if items is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать библиотеку из SQLite.")
+            return
+        if not items:
+            await message.reply("Библиотека пока пуста.")
+            return
+        lines = ["📚 <b>Твои материалы</b>"]
+        for item in items:
+            lines.append(
+                f"• <code>{item['id']}</code> · <b>{html.escape(item['title'])}</b> · v{item['version']} · {item['content_chars']} знаков"
+            )
+        await message.reply("\n".join(lines))
+        return
+
+    if action == "search":
+        if len(argument) < 2:
+            await message.reply("Укажи минимум два символа для поиска: /memory search луна")
+            return
+        items = await _creator_call(repository.creator_search, owner_id, argument, limit=3)
+        if items is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось выполнить поиск в SQLite.")
+            return
+        if not items:
+            await message.reply("Совпадений нет.")
+            return
+        lines = ["🔎 <b>Найдено</b>"]
+        for item in items:
+            excerpt = html.escape(str(item.get("excerpt") or "").replace("\n", " ")[:100])
+            lines.append(
+                f"• <code>{item['id']}</code> · <b>{html.escape(item['title'])}</b> · v{item['version']}\n{excerpt}"
+            )
+        await message.reply("\n".join(lines))
+        return
+
+    if action == "show":
+        try:
+            entry_id = int(argument)
+        except (TypeError, ValueError):
+            await message.reply("Укажи числовой ID: /memory show 12")
+            return
+        item = await _creator_call(repository.creator_get, owner_id, entry_id)
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать материал из SQLite.")
+            return
+        if not item:
+            await message.reply("Материал с таким ID не найден.")
+            return
+        header = f"📖 <b>{html.escape(item['title'])}</b> · v{item['version']} · ID <code>{item['id']}</code>\n"
+        body = str(item["content"])
+        # Escape expands special HTML characters. Small raw chunks keep each
+        # rendered Telegram message safely below the 4096-character limit.
+        chunk_size = 700
+        chunks = [body[i:i + chunk_size] for i in range(0, len(body), chunk_size)] or [""]
+        await message.reply(header + html.escape(chunks[0]))
+        for chunk in chunks[1:]:
+            await message.answer(html.escape(chunk))
+        return
+
+    if action == "versions":
+        if not argument:
+            await message.reply("Укажи название: /memory versions Омут")
+            return
+        versions = await _creator_call(repository.creator_versions, owner_id, argument)
+        if versions is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать историю версий из SQLite.")
+            return
+        if not versions:
+            await message.reply("История версий не найдена.")
+            return
+        lines = [f"🕘 <b>Последние версии: {html.escape(argument)}</b>"]
+        for item in versions[:15]:
+            lines.append(
+                f"• ID <code>{item['id']}</code> · v{item['version']} · {item['content_chars']} знаков · {html.escape(item['created_at'][:10])}"
+            )
+        await message.reply("\n".join(lines))
+        return
+
+    if action == "delete":
+        try:
+            entry_id = int(argument)
+        except (TypeError, ValueError):
+            await message.reply("Укажи числовой ID: /memory delete 12")
+            return
+        deleted = await _creator_call(repository.creator_delete, owner_id, entry_id)
+        if deleted is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось удалить версию из SQLite.")
+            return
+        if not deleted:
+            await message.reply("Материал с таким ID не найден.")
+            return
+        settings = app.chat_settings[str(message.chat.id)]
+        if int(settings.get("creator_memory_context_id", 0) or 0) == entry_id:
+            settings.pop("creator_memory_context_id", None)
+            saved = await _creator_call(app.save_settings)
+            if saved is _CREATOR_OPERATION_FAILED:
+                await message.reply("Версия удалена, но не удалось очистить сохранённую настройку референса. Повтори /memory context off.")
+                return
+        await message.reply(f"🗑 Удалена версия с ID <code>{entry_id}</code>.")
+        return
+
+    if action == "context":
+        if argument.lower() in {"off", "none", "0"}:
+            settings = app.chat_settings[str(message.chat.id)]
+            settings.pop("creator_memory_context_id", None)
+            saved = await _creator_call(app.save_settings)
+            if saved is _CREATOR_OPERATION_FAILED:
+                await message.reply("Не удалось сохранить настройку референса.")
+                return
+            await message.reply("Творческий референс отключён.")
+            return
+        try:
+            entry_id = int(argument)
+        except (TypeError, ValueError):
+            await message.reply("Используй: /memory context 12 или /memory context off.")
+            return
+        item = await _creator_call(repository.creator_get, owner_id, entry_id)
+        if item is _CREATOR_OPERATION_FAILED:
+            await message.reply("Не удалось прочитать материал из SQLite.")
+            return
+        if not item:
+            await message.reply("Материал с таким ID не найден.")
+            return
+        settings = app.chat_settings[str(message.chat.id)]
+        settings["creator_memory_context_id"] = entry_id
+        saved = await _creator_call(app.save_settings)
+        if saved is _CREATOR_OPERATION_FAILED:
+            settings.pop("creator_memory_context_id", None)
+            await message.reply("Не удалось сохранить настройку референса.")
+            return
+        await message.reply(
+            f"🧠 Творческий референс включён: <b>{html.escape(item['title'])}</b> · v{item['version']}.\n"
+            "Он будет доступен только в этом личном чате и только когда относится к запросу."
+        )
+        return
+
+    await message.reply(_creator_memory_help())
+
+
 def _human_uptime(seconds: float) -> str:
     seconds = max(0, int(seconds))
     days, rem = divmod(seconds, 86400)
@@ -418,6 +651,7 @@ async def production_startup():
         BotCommand(command="quiet", description="Личная тишина в этой группе"),
         BotCommand(command="chatty", description="Повысить свою активность в группе"),
         BotCommand(command="ambient", description="Проверить или сбросить свой режим активности"),
+        BotCommand(command="memory", description="Творческая библиотека владельца"),
         *features.FEATURE_COMMANDS,
     ]
     for command in local_commands:

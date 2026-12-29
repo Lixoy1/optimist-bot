@@ -15,7 +15,7 @@ from typing import Any, Mapping
 
 
 log = logging.getLogger(__name__)
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def serialize_legacy_state(app: Any) -> dict[str, Any]:
@@ -84,6 +84,34 @@ class StateRepository:
                 )
                 """
             )
+            # Owner-only creative materials are stored separately from chat
+            # snapshots. Every query is scoped by owner_user_id.
+            self.connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS optimist_creator_library (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    owner_user_id INTEGER NOT NULL,
+                    title TEXT NOT NULL,
+                    title_key TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    version INTEGER NOT NULL,
+                    created_at TEXT NOT NULL,
+                    UNIQUE(owner_user_id, title_key, version)
+                )
+                """
+            )
+            self.connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_creator_library_owner_title
+                ON optimist_creator_library(owner_user_id, title_key, version DESC)
+                """
+            )
+            self.connection.execute(
+                """
+                CREATE INDEX IF NOT EXISTS idx_creator_library_owner_id
+                ON optimist_creator_library(owner_user_id, id DESC)
+                """
+            )
             self.connection.execute(
                 """
                 INSERT INTO optimist_runtime_meta(meta_key, meta_value)
@@ -138,6 +166,149 @@ class StateRepository:
                     """,
                     (SCHEMA_VERSION, serialized, updated_at),
                 )
+
+    def creator_save(self, owner_user_id: int, title: str, content: str) -> dict[str, Any]:
+        """Save a new immutable version of an owner-only creative item."""
+        owner = int(owner_user_id)
+        clean_title = " ".join(str(title or "").split()).strip()
+        stored_content = str(content or "")
+        if owner <= 0:
+            raise ValueError("A positive owner Telegram ID is required")
+        if not 2 <= len(clean_title) <= 120:
+            raise ValueError("Title must contain between 2 and 120 characters")
+        if not stored_content.strip() or len(stored_content) > 12000:
+            raise ValueError("Content must contain between 1 and 12000 characters")
+
+        title_key = clean_title.casefold()
+        created_at = datetime.now(timezone.utc).isoformat()
+        with self._lock:
+            with self.connection:
+                row = self.connection.execute(
+                    """
+                    SELECT COALESCE(MAX(version), 0) AS current_version
+                    FROM optimist_creator_library
+                    WHERE owner_user_id=? AND title_key=?
+                    """,
+                    (owner, title_key),
+                ).fetchone()
+                version = int(row["current_version"] or 0) + 1
+                cursor = self.connection.execute(
+                    """
+                    INSERT INTO optimist_creator_library(
+                        owner_user_id, title, title_key, content, version, created_at
+                    ) VALUES(?, ?, ?, ?, ?, ?)
+                    """,
+                    (owner, clean_title, title_key, stored_content, version, created_at),
+                )
+                entry_id = int(cursor.lastrowid)
+                saved = self.connection.execute(
+                    """
+                    SELECT id, owner_user_id, title, content, version, created_at
+                    FROM optimist_creator_library WHERE id=? AND owner_user_id=?
+                    """,
+                    (entry_id, owner),
+                ).fetchone()
+        return dict(saved)
+
+    def creator_list(self, owner_user_id: int, *, limit: int = 20) -> list[dict[str, Any]]:
+        """List only the latest version of each item owned by owner_user_id."""
+        owner = int(owner_user_id)
+        safe_limit = max(1, min(int(limit), 100))
+        with self._lock:
+            rows = self.connection.execute(
+                """
+                SELECT item.id, item.title, item.version, item.created_at,
+                       length(item.content) AS content_chars
+                FROM optimist_creator_library AS item
+                WHERE item.owner_user_id=?
+                  AND item.version=(
+                      SELECT MAX(latest.version)
+                      FROM optimist_creator_library AS latest
+                      WHERE latest.owner_user_id=item.owner_user_id
+                        AND latest.title_key=item.title_key
+                  )
+                ORDER BY item.id DESC
+                LIMIT ?
+                """,
+                (owner, safe_limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def creator_search(
+        self, owner_user_id: int, query: str, *, limit: int = 10
+    ) -> list[dict[str, Any]]:
+        """Search titles and content, never crossing the owner boundary."""
+        owner = int(owner_user_id)
+        term = " ".join(str(query or "").split()).strip()
+        if len(term) < 2:
+            return []
+        safe_limit = max(1, min(int(limit), 50))
+        escaped_term = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped_term}%"
+        with self._lock:
+            rows = self.connection.execute(
+                """
+                SELECT item.id, item.title, item.version, item.created_at,
+                       length(item.content) AS content_chars,
+                       substr(item.content, 1, 260) AS excerpt
+                FROM optimist_creator_library AS item
+                WHERE item.owner_user_id=?
+                  AND item.version=(
+                      SELECT MAX(latest.version)
+                      FROM optimist_creator_library AS latest
+                      WHERE latest.owner_user_id=item.owner_user_id
+                        AND latest.title_key=item.title_key
+                  )
+                  AND (item.title LIKE ? ESCAPE '\\'
+                       OR item.content LIKE ? ESCAPE '\\')
+                ORDER BY item.id DESC
+                LIMIT ?
+                """,
+                (owner, pattern, pattern, safe_limit),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def creator_get(self, owner_user_id: int, entry_id: int) -> dict[str, Any] | None:
+        """Fetch one exact version only when it belongs to the requesting owner."""
+        owner = int(owner_user_id)
+        item_id = int(entry_id)
+        with self._lock:
+            row = self.connection.execute(
+                """
+                SELECT id, owner_user_id, title, content, version, created_at
+                FROM optimist_creator_library
+                WHERE owner_user_id=? AND id=?
+                """,
+                (owner, item_id),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    def creator_versions(self, owner_user_id: int, title: str) -> list[dict[str, Any]]:
+        owner = int(owner_user_id)
+        title_key = " ".join(str(title or "").split()).casefold()
+        with self._lock:
+            rows = self.connection.execute(
+                """
+                SELECT id, title, version, created_at, length(content) AS content_chars
+                FROM optimist_creator_library
+                WHERE owner_user_id=? AND title_key=?
+                ORDER BY version DESC
+                """,
+                (owner, title_key),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def creator_delete(self, owner_user_id: int, entry_id: int) -> bool:
+        """Delete one version only when it belongs to owner_user_id."""
+        owner = int(owner_user_id)
+        item_id = int(entry_id)
+        with self._lock:
+            with self.connection:
+                cursor = self.connection.execute(
+                    "DELETE FROM optimist_creator_library WHERE owner_user_id=? AND id=?",
+                    (owner, item_id),
+                )
+        return cursor.rowcount > 0
 
     def backup(self, backup_dir: str | Path, *, keep: int = 14) -> Path:
         """Create a consistent SQLite online backup and prune old snapshots."""

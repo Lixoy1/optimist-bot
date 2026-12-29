@@ -101,7 +101,7 @@ def test_context_contains_people_reply_edges_and_bot_turns():
 
 
 def test_qwen_dialogue_payload_is_non_thinking_and_hidden():
-    payload = gm._groq_payload("qwen/qwen3.6-27b", "system", "user", 550, 0.72)
+    payload = gm._groq_payload("openai/gpt-oss-20b", "system", "user", 550, 0.72)
     assert payload["reasoning_effort"] == "none"
     assert payload["reasoning_format"] == "hidden"
     assert payload["top_p"] == 0.80
@@ -314,13 +314,13 @@ def test_startup_readiness_accepts_one_real_working_model(monkeypatch):
 
     async def fake_probe(_app):
         return {
-            "Groq inference qwen/qwen3.6-27b": {"ok": True, "status": 200, "detail": "OK"},
+            "Groq inference openai/gpt-oss-20b": {"ok": True, "status": 200, "detail": "OK"},
             "Groq inference openai/gpt-oss-120b": {"ok": False, "status": 429, "detail": "rate limited"},
         }
 
     monkeypatch.setattr(gm, "probe_groq_inference", fake_probe)
     result = asyncio.run(gm.verify_startup_readiness(app))
-    assert result["Groq inference qwen/qwen3.6-27b"]["ok"] is True
+    assert result["Groq inference openai/gpt-oss-20b"]["ok"] is True
     assert gm.AI_DIAGNOSTICS["startup_ready"] is True
 
 
@@ -336,7 +336,7 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
 
     async def fake_probe(_app):
         return {
-            "Groq inference qwen/qwen3.6-27b": {"ok": False, "status": 401, "detail": "bad key"},
+            "Groq inference openai/gpt-oss-20b": {"ok": False, "status": 401, "detail": "bad key"},
             "Groq inference openai/gpt-oss-120b": {"ok": False, "status": 401, "detail": "bad key"},
         }
 
@@ -344,3 +344,50 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
     monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", True)
     with pytest.raises(RuntimeError, match="Groq readiness failed"):
         asyncio.run(gm.verify_startup_readiness(app))
+
+
+def test_creator_memory_reference_is_owner_private_only(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+    calls = []
+
+    class CreatorRepository:
+        def creator_get(self, owner_user_id, entry_id):
+            calls.append((owner_user_id, entry_id))
+            if owner_user_id == 123 and entry_id == 7:
+                return {
+                    "title": "Optimist Noir",
+                    "content": "Ночь, дождь и тонкая самоирония.",
+                }
+            return None
+
+    app = SimpleNamespace(
+        _optimist_v3_state_repository=CreatorRepository(),
+        logger=_Logger(),
+    )
+    settings = {"creator_memory_context_id": 7}
+
+    private_context = gm.owner_creator_memory_context(app, 123, settings)
+    assert "Optimist Noir" in private_context
+    assert "Ночь, дождь" in private_context
+    assert "owner_only_creator_reference" in private_context
+
+    # Group chats and other private chats must not even query the library.
+    assert gm.owner_creator_memory_context(app, -100, settings) == ""
+    assert gm.owner_creator_memory_context(app, 456, settings) == ""
+    assert calls == [(123, 7)]
+
+
+def test_creator_memory_reference_requires_explicit_selection(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+
+    class CreatorRepository:
+        def creator_get(self, *_args):
+            raise AssertionError("unselected creator memory must not be queried")
+
+    app = SimpleNamespace(
+        _optimist_v3_state_repository=CreatorRepository(),
+        logger=_Logger(),
+    )
+    assert gm.owner_creator_memory_context(app, 123, {}) == ""
+    assert gm.owner_creator_memory_context(app, 123, {"creator_memory_context_id": 0}) == ""
+
