@@ -418,7 +418,21 @@ async def main():
 
     backup_task = None
     flush_task = None
+    health_server = None
+    health_thread = None
+    health_thread_started = False
     try:
+        # Bind before Telegram startup or polling. A busy/misconfigured health
+        # port must fail this service instead of leaving a false-green process.
+        health_server = app.create_health_server()
+        health_thread = threading.Thread(
+            target=health_server.serve_forever,
+            name="optimist-health-server",
+            daemon=True,
+        )
+        health_thread.start()
+        health_thread_started = True
+
         await production_startup()
         app.SERVICE_READY = True
 
@@ -447,6 +461,15 @@ async def main():
         await app.dp.start_polling(app.bot, drop_pending_updates=False)
     finally:
         app.SERVICE_READY = False
+        if health_server is not None:
+            try:
+                if health_thread_started:
+                    health_server.shutdown()
+                health_server.server_close()
+                if health_thread_started and health_thread is not None:
+                    health_thread.join(timeout=5)
+            except Exception as exc:
+                app.logger.warning("Health server shutdown failed: %s", type(exc).__name__)
         if flush_task is not None:
             flush_task.cancel()
             await asyncio.gather(flush_task, return_exceptions=True)
