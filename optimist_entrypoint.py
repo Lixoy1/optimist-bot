@@ -16,6 +16,7 @@ import asyncio
 import datetime
 import html
 import os
+import secrets
 import threading
 import time
 from collections import Counter
@@ -59,6 +60,99 @@ group_memory.install(app, hotfixes)
 persona_settings.install(app, app.router)
 
 extension_router = Router(name="optimist_production_extensions")
+_ACTIVE_PRIVATE_STREAMS: dict[tuple[int, int], asyncio.Event] = {}
+
+
+async def prepare_private_stream(message: types.Message) -> dict[str, Any] | None:
+    """Open a stoppable Telegram draft for private DeepSeek dialogue only."""
+    if message.chat.type != "private":
+        return None
+    if os.getenv("OPTIMIST_PRIVATE_STREAMING", "1").strip().lower() in {"0", "false", "no", "off"}:
+        return None
+    config = getattr(app, "OPTIMIST_V3_CONFIG", {})
+    if not isinstance(config, dict) or not config.get("configured"):
+        return None
+
+    chat_id = message.chat.id
+    thread_id = message.message_thread_id
+    draft_id = secrets.randbelow(2_000_000_000) + 1
+    key = (chat_id, draft_id)
+    stop_event = asyncio.Event()
+    state = {
+        "text": "",
+        "last_sent": 0.0,
+        "last_chars": 0,
+        "preview_enabled": True,
+    }
+
+    try:
+        await app.bot.send_message_draft(
+            chat_id=chat_id,
+            draft_id=draft_id,
+            message_thread_id=thread_id,
+            text="",
+            parse_mode=None,
+            can_stop=True,
+            keep_on_stop=True,
+        )
+    except Exception as exc:
+        app.logger.info("Private streaming preview unavailable (%s)", type(exc).__name__)
+        return None
+
+    _ACTIVE_PRIVATE_STREAMS[key] = stop_event
+
+    async def on_delta(piece: str) -> None:
+        if stop_event.is_set() or not state["preview_enabled"]:
+            return
+        state["text"] += piece
+        now = time.monotonic()
+        new_length = len(state["text"])
+        elapsed = now - state["last_sent"]
+        new_chars = new_length - state["last_chars"]
+        if state["last_sent"] and elapsed < 0.65 and new_chars < 28:
+            return
+        preview = state["text"][:3990]
+        if len(state["text"]) > 3990:
+            preview += "…"
+        try:
+            await app.bot.send_message_draft(
+                chat_id=chat_id,
+                draft_id=draft_id,
+                message_thread_id=thread_id,
+                text=preview,
+                parse_mode=None,
+                can_stop=True,
+                keep_on_stop=True,
+            )
+            state["last_sent"] = now
+            state["last_chars"] = new_length
+        except Exception as exc:
+            state["preview_enabled"] = False
+            app.logger.info("Private streaming preview stopped (%s)", type(exc).__name__)
+
+    return {
+        "draft_id": draft_id,
+        "stop_event": stop_event,
+        "on_delta": on_delta,
+    }
+
+
+def finish_private_stream(chat_id: int, draft_id: int) -> None:
+    _ACTIVE_PRIVATE_STREAMS.pop((int(chat_id), int(draft_id)), None)
+
+
+@extension_router.stopped_message_generation()
+async def stop_private_generation(update: types.MessageGenerationStopped):
+    stop_event = _ACTIVE_PRIVATE_STREAMS.get((update.chat.id, update.draft_id))
+    if stop_event is not None:
+        stop_event.set()
+
+
+# The legacy message handler calls these hooks only for private chats. They are
+# attached to the existing app module so the old router remains the single
+# owner of message processing and history persistence.
+app.prepare_private_stream = prepare_private_stream
+app.finish_private_stream = finish_private_stream
 
 
 async def _switch_chat_personality(message: types.Message, mood_key: str) -> None:
