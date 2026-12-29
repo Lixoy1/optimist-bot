@@ -1792,7 +1792,17 @@ async def show_settings(call: CallbackQuery):
 async def show_activity_menu(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    await call.message.edit_text("📊 <b>Выбери точную активность без обращения</b>\n\n0% — бот молчит без прямого обращения.\n10% — реагирует редко.\n100% — реагирует почти всегда.", reply_markup=activity_keyboard())
+    await call.message.edit_text(
+        "📊 <b>Активность без обращения</b>\n\n"
+        "0% — полная тишина без прямого обращения.\n"
+        "10–30% — редкие реакции и отдельные реплики по содержательным сообщениям.\n"
+        "40–70% — заметное участие без ответа на каждую фразу.\n"
+        "80–100% — высокая активность: у содержательных сообщений чаще появляется шанс на текстовый ответ, "
+        "в остальных случаях — реакция.\n\n"
+        "Оптимист выбирает не больше одного автоматического действия на сообщение. "
+        "Дополнительно действуют пауза и лимит действий за 10 минут.",
+        reply_markup=activity_keyboard(),
+    )
     await call.answer()
 
 @router.callback_query(F.data.startswith("set_activity_"))
@@ -2554,14 +2564,33 @@ async def main_handler(message: types.Message):
             min(300, int(s.get("auto_action_cooldown_seconds", 30))),
         )
 
-        # Choose at most one automatic action for an incoming message. Reserve
-        # synchronously before awaiting Telegram so parallel updates cannot race.
-        stickers_available = bool(chat_stickers[cid])
-        if (
-            s.get("stickers_enabled", True)
-            and stickers_available
-            and random() < sticker_chance
-        ):
+        # Short human-to-human exchanges are filtered before choosing a passive action.
+        replying_to_another_participant = bool(
+            message.reply_to_message
+            and not group_memory.is_reply_to_optimist(
+                message.reply_to_message.from_user,
+                BOT_ID,
+                BOT_USERNAME,
+            )
+        )
+        text_candidate = group_memory.is_automatic_text_candidate(
+            text,
+            replying_to_another_participant=replying_to_another_participant,
+        )
+
+        # Choose at most one automatic action. Useful text gets a chance before
+        # reactions, otherwise 100% reactions starve autonomous conversation.
+        action = group_memory.choose_automatic_action(
+            activity_level=activity,
+            sticker_chance=sticker_chance,
+            stickers_available=bool(chat_stickers[cid]),
+            stickers_enabled=bool(s.get("stickers_enabled", True)),
+            text_candidate=text_candidate,
+            text_enabled=bool(s.get("bot_replies_enabled", True)),
+            reactions_enabled=bool(s.get("context_reactions", True)),
+            roll=random,
+        )
+        if action == "sticker":
             if not group_memory.reserve_automatic_action(
                 app, chat_id, message.message_thread_id, message.message_id,
                 "sticker", cooldown_seconds=cooldown_seconds,
@@ -2573,8 +2602,7 @@ async def main_handler(message: types.Message):
                 "sticker", succeeded=bool(sent),
             )
             return
-
-        if s.get("context_reactions", True) and random() < activity:
+        if action == "reaction":
             if not group_memory.reserve_automatic_action(
                 app, chat_id, message.message_thread_id, message.message_id,
                 "reaction", cooldown_seconds=cooldown_seconds,
@@ -2586,28 +2614,7 @@ async def main_handler(message: types.Message):
                 "reaction", succeeded=bool(reacted),
             )
             return
-
-        # Short human-to-human exchanges are filtered; substantive discussion can be joined.
-        replying_to_another_participant = bool(
-            message.reply_to_message
-            and not group_memory.is_reply_to_optimist(
-                message.reply_to_message.from_user,
-                BOT_ID,
-                BOT_USERNAME,
-            )
-        )
-        if not group_memory.is_automatic_text_candidate(
-            text,
-            replying_to_another_participant=replying_to_another_participant,
-        ):
-            return
-
-        # Give meaningful group discussions a real chance to receive a useful
-        # interjection. The model still decides whether it has something to add.
-        text_answer_chance = group_memory.automatic_text_reply_chance(activity)
-        if random() >= text_answer_chance:
-            return
-        if not s.get("bot_replies_enabled", True):
+        if action != "text":
             return
         if not group_memory.reserve_automatic_action(
             app, chat_id, message.message_thread_id, message.message_id,
