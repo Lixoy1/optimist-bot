@@ -19,6 +19,7 @@
 import os
 import json
 import asyncio
+import copy
 import logging
 import urllib.parse
 import datetime
@@ -46,6 +47,8 @@ from aiogram.types import (
 )
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
+
+from optimist_persona import choose_ambient_action, effective_user_activity
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -146,9 +149,17 @@ DEFAULT_CHAT_SETTINGS = {
     "summary_schedule_enabled": False,
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
+    "last_ambient_reply_ts": 0.0,
+    "ambient_daily_date": "",
+    "ambient_daily_count": 0,
+    "ambient_daily_cap": 4,
+    "ambient_reaction_daily_count": 0,
+    "ambient_sticker_daily_count": 0,
+    "ambient_user_modes": {},
+    "reaction_chance": 0.12,
 }
 
-chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
+chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: copy.deepcopy(DEFAULT_CHAT_SETTINGS))
 chat_stats: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: {
     "total_messages": 0,
     "participants": set(),
@@ -712,6 +723,31 @@ def detect_context_kind(text: str) -> str:
     if words & NEGATIVE_WORDS:
         return "negative"
     return "neutral"
+
+
+_AMBIENT_INVITATIONS = (
+    "как думаете", "что скажете", "кто знает", "кто сталкивался",
+    "посоветуйте", "подскажите", "есть идеи", "как вам", "что делать",
+    "что выбрать", "угадайте", "прикиньте", "представляете",
+)
+_AMBIENT_SOCIAL_CUES = (
+    "ахах", "хаха", "😂", "🤣", "😭", "жесть", "вот это", "охуеть",
+    "пиздец", "кайф", "обидно", "рад сообщить", "не могу",
+)
+
+
+def is_ambient_candidate(text: str) -> bool:
+    """Cheap filter: only potentially engaging group messages reach the action selector."""
+    value = (text or "").strip().lower()
+    if len(value) < 8:
+        return False
+    if "?" in value or any(phrase in value for phrase in _AMBIENT_INVITATIONS):
+        return True
+    if len(value) >= 20 and any(cue in value for cue in _AMBIENT_SOCIAL_CUES):
+        return True
+    if len(value) >= 70 and detect_context_kind(value) in {"positive", "negative"}:
+        return True
+    return False
 
 
 async def set_context_reaction(message: types.Message, kind: Optional[str] = None) -> bool:
@@ -1304,7 +1340,10 @@ HELP_TEXT = (
     "/rating — общий рейтинг отношений чата\n"
     "/summary [1/3/6/24] — нейтральное резюме обсуждения\n"
     "/analyze или /анализ — игровая аналитика от ведущего Мафии\n"
-    "/horoscope или /гороскоп [знак] — гороскоп\n\n"
+    "/horoscope или /гороскоп [знак] — гороскоп\n"
+    "/genius — включить финансового аналитика\n"
+    "/noir — включить Optimist Noir\n"
+    "/optimist, /pessimist, /mafioso — переключить личность\n\n"
     "💬 <b>Текстовые команды:</b>\n"
     "курс / курсы / курс валют — показать курсы\n"
     "мой рейтинг / рейтинг отношений / рейтинг чата — рейтинг общения\n\n"
@@ -1315,8 +1354,12 @@ HELP_TEXT = (
     "🤫 <b>Тишина:</b>\n"
     "помолчи / тихо / молчи 15 — тишина на 15 минут\n"
     "оптимист спи / оптимист спать — полный сон до обращения\n"
-    "оптимист проснись — разбудить\n\n"
-    "🎭 Стикеры: я запоминаю стикеры из чата и могу редко отправлять их по контексту; шанс настраивается в /menu.\n"
+    "оптимист проснись — разбудить\n"
+    "/quiet — личная тишина в группе\n"
+    "/chatty — повысить личную активность\n"
+    "/ambient auto — вернуть общий режим\n\n"
+    "🎭 Стикеры: запоминаю стикеры и выбираю их по контексту; дневной лимит 10.\n"
+    "📊 Активность: лимит самостоятельных ответов и частота реакций настраиваются отдельно; текст имеет приоритет над реакциями и стикерами.\n"
     "💡 В группе я гарантированно отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
 )
 
@@ -1964,7 +2007,7 @@ async def main_handler(message: types.Message):
     if is_wake_command(text):
         s["sleep_mode"] = False
         save_settings()
-        await message.reply("🌅 Я проснулся. Оптимист, скептик, ведущий Мафии и спец по схемам снова на посту.")
+        await message.reply("🌅 Я проснулся. Оптимист, Пессимист, Юморист, Ведущий Мафии, Optimist Noir и Спец по схемам снова на посту.")
         return
 
     direct = is_direct_request(message)
@@ -1985,38 +2028,81 @@ async def main_handler(message: types.Message):
         await message.reply(f"🤫 Молчу {minutes} мин.")
         return
 
-    # Группа: режим только по запросу полностью запрещает самовольную активность.
+    # Самостоятельное поведение в группе. Сначала выбирается ровно одно действие:
+    # если подходит текстовый ответ, реакция или стикер не могут его перехватить.
     if chat_id < 0 and not direct:
         if s.get("request_only", False):
             return
 
-        kind = detect_context_kind(text)
         activity = max(0.0, min(1.0, float(s.get("activity_level", 0.1))))
+        activity = effective_user_activity(s, message.from_user.id, activity)
+        if activity <= 0.0:
+            return
+
+        today = datetime.datetime.now(ZoneInfo(MORNING_TZ)).date().isoformat()
+        if s.get("ambient_daily_date") != today:
+            s["ambient_daily_date"] = today
+            s["ambient_daily_count"] = 0
+            s["ambient_reaction_daily_count"] = 0
+            s["ambient_sticker_daily_count"] = 0
+
+        now_ts = datetime.datetime.now(ZoneInfo(MORNING_TZ)).timestamp()
+        last_ambient = float(s.get("last_ambient_reply_ts", 0.0) or 0.0)
+        daily_count = max(0, int(s.get("ambient_daily_count", 0) or 0))
+        daily_cap = max(0, min(20, int(s.get("ambient_daily_cap", 4) or 0)))
         sticker_chance = max(0.0, min(0.25, float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE))))
+        action = choose_ambient_action(
+            candidate=is_ambient_candidate(text),
+            activity=activity,
+            seconds_since_last_reply=max(0.0, now_ts - last_ambient),
+            daily_count=daily_count,
+            daily_cap=daily_cap,
+            stickers_enabled=bool(s.get("stickers_enabled", True)) and bool(chat_stickers[str(chat_id)]),
+            sticker_chance=sticker_chance,
+            sticker_daily_count=max(0, int(s.get("ambient_sticker_daily_count", 0) or 0)),
+            sticker_daily_cap=10,
+            reactions_enabled=bool(s.get("context_reactions", True)),
+            reaction_chance=max(0.0, min(0.50, float(s.get("reaction_chance", 0.12)))),
+            reaction_daily_count=max(0, int(s.get("ambient_reaction_daily_count", 0) or 0)),
+            reaction_daily_cap=20,
+            rng=random,
+        )
 
-        # 1) Стикер — отдельная редкая логика. По умолчанию 5%, если стикеры в чате уже запомнены.
-        if s.get("stickers_enabled", True) and random() < sticker_chance:
-            sent = await send_context_sticker(message, kind)
-            if sent:
-                return
-
-        # 2) Реакция — не текстовый ответ, поэтому можно чаще, но строго в рамках активности.
-        if s.get("context_reactions", True) and random() < activity:
-            reacted = await set_context_reaction(message, kind)
-            if reacted:
-                return
-
-        # 3) Самовольный текстовый ответ — самый редкий, чтобы бот не флудил.
-        text_answer_chance = min(0.12, activity * 0.25)
-        if random() >= text_answer_chance:
+        kind = detect_context_kind(text)
+        if action == "sticker":
+            if await send_context_sticker(message, kind):
+                s["ambient_sticker_daily_count"] = int(s.get("ambient_sticker_daily_count", 0) or 0) + 1
+                save_settings()
+            return
+        if action == "reaction":
+            if await set_context_reaction(message, kind):
+                s["ambient_reaction_daily_count"] = int(s.get("ambient_reaction_daily_count", 0) or 0) + 1
+                save_settings()
+            return
+        if action != "reply":
             return
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
     response = await get_llm_response(
         text, chat_id, user_name, thread_id=message.message_thread_id
     )
+    if not response:
+        if direct:
+            await message.reply("Сейчас AI-провайдеры не ответили. Не буду подсовывать шаблон вместо нормального ответа — попробуй ещё раз чуть позже.")
+        return
     try:
         await message.reply(response)
+        if chat_id < 0 and not direct:
+            sent_at = datetime.datetime.now(ZoneInfo(MORNING_TZ))
+            today = sent_at.date().isoformat()
+            if s.get("ambient_daily_date") != today:
+                s["ambient_daily_date"] = today
+                s["ambient_daily_count"] = 0
+                s["ambient_reaction_daily_count"] = 0
+                s["ambient_sticker_daily_count"] = 0
+            s["last_ambient_reply_ts"] = sent_at.timestamp()
+            s["ambient_daily_count"] = int(s.get("ambient_daily_count", 0) or 0) + 1
+            save_settings()
     except Exception as e:
         logger.error(f"reply error: {e}")
 

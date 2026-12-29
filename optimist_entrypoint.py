@@ -106,6 +106,70 @@ async def cmd_mafioso(message: types.Message):
     await _switch_chat_personality(message, "mafioso")
 
 
+def _set_user_ambient_mode(chat_id: int, user_id: int, mode: str) -> None:
+    settings = app.chat_settings[str(chat_id)]
+    modes = settings.get("ambient_user_modes")
+    if not isinstance(modes, dict):
+        modes = {}
+        settings["ambient_user_modes"] = modes
+    if mode == "auto":
+        modes.pop(str(user_id), None)
+    else:
+        modes[str(user_id)] = mode
+    app.save_settings()
+
+
+def _get_user_ambient_mode(chat_id: int, user_id: int) -> str:
+    modes = app.chat_settings[str(chat_id)].get("ambient_user_modes", {})
+    if not isinstance(modes, dict):
+        return "auto"
+    mode = modes.get(str(user_id), "auto")
+    return mode if mode in {"auto", "quiet", "chatty"} else "auto"
+
+
+async def _personal_ambient_command(message: types.Message, mode: str | None = None) -> None:
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Эти команды работают в группе и влияют только на твоё участие в ней.")
+        return
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
+        return
+    if mode is not None:
+        _set_user_ambient_mode(message.chat.id, message.from_user.id, mode)
+    current = _get_user_ambient_mode(message.chat.id, message.from_user.id)
+    labels = {"auto": "Общий режим чата", "quiet": "Личная тишина", "chatty": "Повышенная активность"}
+    await message.reply(
+        f"🎛 Твой режим: <b>{labels[current]}</b>\n"
+        "Команды: /quiet — тише, /chatty — активнее, /ambient auto — сбросить персональную настройку."
+    )
+
+
+@extension_router.message(Command("quiet"))
+async def cmd_personal_quiet(message: types.Message):
+    await _personal_ambient_command(message, "quiet")
+
+
+@extension_router.message(Command("chatty"))
+async def cmd_personal_chatty(message: types.Message):
+    await _personal_ambient_command(message, "chatty")
+
+
+@extension_router.message(Command("ambient"))
+async def cmd_personal_ambient(message: types.Message):
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
+        return
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Команда /ambient работает в группе. Используй /ambient auto, чтобы вернуть общие настройки.")
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    requested = parts[1].strip().lower() if len(parts) > 1 else ""
+    if requested and requested not in {"auto", "quiet", "chatty"}:
+        await message.reply("Используй: /ambient auto, /ambient quiet или /ambient chatty.")
+        return
+    await _personal_ambient_command(message, requested or None)
+
+
 def _human_uptime(seconds: float) -> str:
     seconds = max(0, int(seconds))
     days, rem = divmod(seconds, 86400)
@@ -351,6 +415,9 @@ async def production_startup():
         BotCommand(command="optimist", description="Включить Оптимиста"),
         BotCommand(command="pessimist", description="Включить Пессимиста"),
         BotCommand(command="mafioso", description="Включить ведущего Мафии"),
+        BotCommand(command="quiet", description="Личная тишина в этой группе"),
+        BotCommand(command="chatty", description="Повысить свою активность в группе"),
+        BotCommand(command="ambient", description="Проверить или сбросить свой режим активности"),
         *features.FEATURE_COMMANDS,
     ]
     for command in local_commands:
