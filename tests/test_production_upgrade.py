@@ -302,7 +302,8 @@ def test_image_provider_order_is_free_only_even_when_paid_keys_exist():
     assert hotfixes._image_provider_order(app_config) == ["pollinations", "horde"]
 
 
-def test_ai_horde_fallback_uses_small_downgradeable_request():
+def test_ai_horde_fallback_uses_small_downgradeable_request(monkeypatch):
+    monkeypatch.setattr(app, "AI_HORDE_MODEL", "")
     payload = app._ai_horde_payload("test prompt", "clean illustration")
     assert payload["params"]["width"] == 512
     assert payload["params"]["height"] == 512
