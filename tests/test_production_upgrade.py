@@ -579,14 +579,19 @@ def test_stale_groq_environment_key_is_ignored_without_explicit_opt_in():
 
 def test_vps_systemd_unit_is_restricted_and_writes_only_persistent_data():
     unit = Path("deploy/optimist.service.example").read_text(encoding="utf-8")
-    assert "User=optimist" in unit
-    assert "EnvironmentFile=/opt/optimist/app/.env" in unit
+    assert "User=optimist-app" in unit
+    assert "Group=optimist-app" in unit
+    assert "WorkingDirectory=/opt/optimist-app/app" in unit
+    assert "EnvironmentFile=/etc/optimist/optimist.env" in unit
+    assert "ExecStart=/opt/optimist-app/venv/bin/python" in unit
     assert "PYTHONDONTWRITEBYTECODE=1" in unit
     assert "ProtectSystem=strict" in unit
     assert "ProtectHome=true" in unit
     assert "NoNewPrivileges=true" in unit
     assert "UMask=0077" in unit
-    assert "ReadWritePaths=/opt/optimist/data" in unit
+    assert "ReadWritePaths=/opt/optimist-app/data" in unit
+    assert "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6" in unit
+    assert "Restart=on-failure" in unit
     assert "GROQ_API_KEY" not in unit
 
     requirements = Path("requirements-optimist-v3.txt").read_text(encoding="utf-8")
