@@ -127,7 +127,7 @@ def test_personality_modes_keep_distinct_voice_contracts():
     assert "сухой, точный" in MODE_NOTES["pessimist"]
     assert "Optimist Noir" in MODE_NOTES["optimist_noir"]
     assert "ночной город" in MODE_NOTES["optimist_noir"]
-    assert "короткая" in MODE_NOTES["optimist_noir"]
+    assert "одна точная" in MODE_NOTES["optimist_noir"]
     assert "не выдумываешь состояние партии" in MODE_NOTES["mafioso"]
     assert "откуда реально берутся деньги" in MODE_NOTES["pyramid_expert"]
     assert "проверенные факты" in MODE_NOTES["pyramid_expert"]
