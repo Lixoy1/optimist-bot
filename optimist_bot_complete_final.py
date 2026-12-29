@@ -1942,7 +1942,9 @@ def is_wake_command(text: str) -> bool:
 # ==================== ОСНОВНОЙ ОБРАБОТЧИК ====================
 @router.message()
 async def main_handler(message: types.Message):
-    if not message.text:
+    if not message.text or not message.from_user or message.from_user.is_bot:
+        # Anonymous-admin/channel posts may have no sender user. Ignore them
+        # rather than crashing on .first_name/.id or attributing them to a person.
         return
 
     # Страховка: если по какой-то причине aiogram Command/Text handler не сработал,
