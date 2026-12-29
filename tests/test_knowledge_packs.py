@@ -55,7 +55,7 @@ def test_game_router_injects_only_relevant_conversational_knowledge():
     assert "онлайн-Мафия" in mafia
     assert "Ludo" in ludo
     assert "карточный Дурак" in durak
-    assert "не веди игру" in mafia.lower()
+    assert "не запускай игру" in mafia.lower()
     assert "не переключает выбранную личность" in mafia
 
 
