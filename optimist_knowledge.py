@@ -174,8 +174,8 @@ def _creator_works() -> tuple[dict[str, Any], ...]:
 
 
 _MUSIC_CONTEXT_RE = re.compile(
-    r"\\b(?:песн\\w*|трек\\w*|сингл\\w*|музык\\w*|споём|споем|"
-    r"послуш\\w*|куплет\\w*|припев\\w*|лирик\\w*|исполнитель|артист)\\b",
+    r"\b(?:песн\w*|трек\w*|сингл\w*|музык\w*|споём|споем|"
+    r"послуш\w*|куплет\w*|припев\w*|лирик\w*|исполнитель|артист)\b",
     re.IGNORECASE,
 )
 
@@ -183,7 +183,7 @@ _MUSIC_CONTEXT_RE = re.compile(
 def build_creator_work_prompt(text: str, context: str = "") -> str:
     """Recognize a public creator work only when the conversation is clearly musical."""
     current = str(text or "").casefold().replace("ё", "е")
-    combined = f"{current}\\n{str(context or '').casefold().replace('ё', 'е')}"
+    combined = f"{current}\n{str(context or '').casefold().replace('ё', 'е')}"
     if not _MUSIC_CONTEXT_RE.search(combined):
         return ""
 
@@ -209,9 +209,9 @@ def build_creator_work_prompt(text: str, context: str = "") -> str:
     )
     release = f"; релиз: {release_date}" if release_date else ""
     return (
-        "КАРТОЧКА ПУБЛИЧНОГО ПРОИЗВЕДЕНИЯ OPTIMIST:\\n"
-        f"«{title}» — {artist}, {str(work.get('format') or 'музыкальная работа')}{release}.\\n"
-        f"Стиль: {style}. Художественные мотивы: {mood_notes}.\\n"
+        "КАРТОЧКА ПУБЛИЧНОГО ПРОИЗВЕДЕНИЯ OPTIMIST:\n"
+        f"«{title}» — {artist}, {str(work.get('format') or 'музыкальная работа')}{release}.\n"
+        f"Стиль: {style}. Художественные мотивы: {mood_notes}.\n"
         "Узнавай название как конкретную музыкальную работу, когда разговор явно о музыке. "
         "Не отвечай случайной трактовкой слова как бытовой метафоры. Эта карточка содержит только "
         "метаданные, не текст песни: не утверждай, что знаешь все строки, не цитируй и не дописывай lyrics. "
