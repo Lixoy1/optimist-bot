@@ -344,3 +344,50 @@ def test_startup_readiness_fails_when_all_models_fail(monkeypatch):
     monkeypatch.setattr(gm, "REQUIRE_GROQ_READY", True)
     with pytest.raises(RuntimeError, match="Groq readiness failed"):
         asyncio.run(gm.verify_startup_readiness(app))
+
+
+def test_creator_memory_reference_is_owner_private_only(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+    calls = []
+
+    class CreatorRepository:
+        def creator_get(self, owner_user_id, entry_id):
+            calls.append((owner_user_id, entry_id))
+            if owner_user_id == 123 and entry_id == 7:
+                return {
+                    "title": "Optimist Noir",
+                    "content": "Ночь, дождь и тонкая самоирония.",
+                }
+            return None
+
+    app = SimpleNamespace(
+        _optimist_v3_state_repository=CreatorRepository(),
+        logger=_Logger(),
+    )
+    settings = {"creator_memory_context_id": 7}
+
+    private_context = gm.owner_creator_memory_context(app, 123, settings)
+    assert "Optimist Noir" in private_context
+    assert "Ночь, дождь" in private_context
+    assert "owner_only_creator_reference" in private_context
+
+    # Group chats and other private chats must not even query the library.
+    assert gm.owner_creator_memory_context(app, -100, settings) == ""
+    assert gm.owner_creator_memory_context(app, 456, settings) == ""
+    assert calls == [(123, 7)]
+
+
+def test_creator_memory_reference_requires_explicit_selection(monkeypatch):
+    monkeypatch.setenv("OPTIMIST_OWNER_ID", "123")
+
+    class CreatorRepository:
+        def creator_get(self, *_args):
+            raise AssertionError("unselected creator memory must not be queried")
+
+    app = SimpleNamespace(
+        _optimist_v3_state_repository=CreatorRepository(),
+        logger=_Logger(),
+    )
+    assert gm.owner_creator_memory_context(app, 123, {}) == ""
+    assert gm.owner_creator_memory_context(app, 123, {"creator_memory_context_id": 0}) == ""
+
