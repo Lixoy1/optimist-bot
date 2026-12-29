@@ -27,7 +27,7 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
     return _markup([
         [_button("🎭 Личность", "nav:personas"), _button("⚙️ Настройки группы", "settings")],
         [_button("💬 Возможности", "nav:tools"), _button("📊 Статистика", "nav:stats")],
-        [_button("💰 Финансы", "nav:finance"), _button("🛡 Управление группой", "group_admin_open")],
+        [_button("💰 Финансы", "nav:finance"), _button("🛡 Настройки группы", "settings")],
         [_button("❔ Справка", "help_menu"), _button("✖️ Закрыть", "close_menu")],
     ])
 
