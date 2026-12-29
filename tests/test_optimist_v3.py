@@ -119,11 +119,18 @@ def test_reasoning_router_recognizes_audit_and_deep_review_requests():
         assert not OptimistV3Runtime._needs_reasoning(text)
 
 
-def test_personality_modes_keep_consistent_character_voice():
+def test_personality_modes_keep_distinct_voice_contracts():
     from optimist_v3.personality import MODE_NOTES
 
+    assert "приятель с хорошей головой" in MODE_NOTES["optimist"]
     assert "Будь скептичным, язвительным и наблюдательным" in MODE_NOTES["pessimist"]
-    assert "скептичной" not in MODE_NOTES["pessimist"]
+    assert "сухой, точный" in MODE_NOTES["pessimist"]
+    assert "не генератор случайных анекдотов" in MODE_NOTES["humor"]
+    assert "короткую подводку и сильную" in MODE_NOTES["humor"]
+    assert "не выдумываешь состояние партии" in MODE_NOTES["mafioso"]
+    assert "откуда реально берутся деньги" in MODE_NOTES["investor_genius"]
+    assert "проверенные факты" in MODE_NOTES["investor_genius"]
+    assert len({value for value in MODE_NOTES.values()}) == 5
 
 
 def test_personality_has_optimist_voice_and_keeps_context_without_owner_biography():
