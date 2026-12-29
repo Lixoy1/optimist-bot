@@ -1070,7 +1070,7 @@ def install(app, hotfixes) -> None:
         "🧠 Legacy brain installed: transcript=%s turns, dialogue=%s, optional_fallback=%s, humor-temp=%.2f, ai_required=%s",
         GROUP_CONTEXT_MAX_MESSAGES,
         LEGACY_DIALOGUE_MODEL or "DeepSeek runtime",
-        GROUP_GROQ_FALLBACK_MODEL if getattr(app, "GROQ_API_KEY", None) else "Gemini/OpenRouter/GitHub when configured",
+        GROUP_GROQ_FALLBACK_MODEL if getattr(app, "GROQ_API_KEY", None) else "Gemini/OpenRouter when configured",
         MODE_TEMPERATURES["humor"],
         REQUIRE_AI_READY,
     )
