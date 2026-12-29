@@ -345,6 +345,7 @@ def test_deepseek_failure_returns_none_so_existing_groq_chain_can_fallback():
 
 def test_deepseek_client_explicitly_toggles_thinking_for_each_route(monkeypatch):
     captured = []
+    sessions = []
 
     class FakeResponse:
         status = 200
@@ -361,13 +362,11 @@ def test_deepseek_client_explicitly_toggles_thinking_for_each_route(monkeypatch)
 
     class FakeSession:
         def __init__(self, *args, **kwargs):
-            pass
+            self.closed = False
+            sessions.append(self)
 
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, exc_type, exc, tb):
-            return False
+        async def close(self):
+            self.closed = True
 
         def post(self, url, *, headers, json):
             captured.append({"url": url, "payload": json})
@@ -383,8 +382,11 @@ def test_deepseek_client_explicitly_toggles_thinking_for_each_route(monkeypatch)
     async def run():
         await provider.complete("system", "hello", temperature=0.84, reasoning=False)
         await provider.complete("system", "please analyze", temperature=0.84, reasoning=True)
+        await provider.close()
 
     asyncio.run(run())
+    assert len(sessions) == 1
+    assert sessions[0].closed is True
     assert captured[0]["url"] == "https://api.deepseek.com/chat/completions"
     assert captured[0]["payload"]["model"] == "deepseek-flash"
     assert captured[0]["payload"]["thinking"] == {"type": "disabled"}
