@@ -34,8 +34,8 @@ class DeepSeekConfig:
     base_url: str
     chat_model: str
     reasoning_model: str
-    timeout_seconds: int = 45
-    retry_attempts: int = 1
+    timeout_seconds: int = 18
+    retry_attempts: int = 0
 
     @property
     def enabled(self) -> bool:
@@ -66,11 +66,11 @@ class DeepSeekConfig:
         ).strip()
 
         try:
-            timeout = int(source.get("OPTIMIST_DEEPSEEK_TIMEOUT", "45"))
+            timeout = int(source.get("OPTIMIST_DEEPSEEK_TIMEOUT", "18"))
         except (TypeError, ValueError):
             timeout = 45
         try:
-            retries = int(source.get("OPTIMIST_DEEPSEEK_RETRIES", "1"))
+            retries = int(source.get("OPTIMIST_DEEPSEEK_RETRIES", "0"))
         except (TypeError, ValueError):
             retries = 1
 
@@ -79,7 +79,7 @@ class DeepSeekConfig:
             base_url=base_url,
             chat_model=chat_model,
             reasoning_model=reasoning_model,
-            timeout_seconds=max(5, min(timeout, 90)),
+            timeout_seconds=max(5, min(timeout, 20)),
             retry_attempts=max(0, min(retries, 2)),
         )
 
@@ -219,11 +219,13 @@ class DeepSeekProvider:
             except DeepSeekError:
                 raise
             except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+                # A timed-out interactive prompt is never replayed: that doubles
+                # latency and may duplicate a billable generation. Let the caller
+                # move to the configured fallback chain immediately.
                 last_error = type(exc).__name__
-                if attempt >= self.config.retry_attempts:
-                    self.last_error = last_error
-                    self.last_latency_ms = int((time.monotonic() - started) * 1000)
-                    raise DeepSeekError(last_error) from exc
+                self.last_error = last_error
+                self.last_latency_ms = int((time.monotonic() - started) * 1000)
+                raise DeepSeekError(last_error) from exc
 
             if attempt < self.config.retry_attempts:
                 await asyncio.sleep(0.5 * (2**attempt))
