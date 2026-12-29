@@ -194,9 +194,9 @@ def test_identity_questions_use_current_persona_not_capabilities_card():
     for mood_key, expected in {
         "optimist": "Оптимист",
         "pessimist": "Пессимист",
-        "humor": "Юморист",
-        "mafioso": "ведущий Мафии",
-        "investor_genius": "специалист по схемам",
+        "optimist_noir": "Optimist Noir",
+        "mafioso": "Мафия",
+        "pyramid_expert": "Пирамидный эксперт",
     }.items():
         monkeypatch_settings = app.chat_settings[str(chat_id)]
         monkeypatch_settings["mood"] = mood_key
@@ -232,9 +232,161 @@ def test_production_command_registry_is_authoritative_and_has_no_duplicates():
         "start", "menu", "help", "stats", "rates", "rate", "myrating",
         "rating", "summary", "analyze", "horoscope", "missed", "catchup",
         "awards", "social", "alert", "alerts", "delalert",
+        "profanity", "silence", "wake", "creator",
     }.issubset(set(names))
     assert len(names) == len(set(names))
     assert not {"admin", "welcome", "status", "diagnose"}.intersection(names)
+
+
+def test_persona_registry_uses_five_canonical_profiles_and_legacy_aliases():
+    assert set(app.MOOD_PROFILES) == {
+        "optimist", "pessimist", "mafioso", "pyramid_expert", "optimist_noir"
+    }
+    assert app.canonical_mood_key("humor") == "optimist_noir"
+    assert app.canonical_mood_key("investor_genius") == "pyramid_expert"
+    assert app.canonical_mood_key("optimist_noir") == "optimist_noir"
+    assert app.canonical_mood_key("unknown") == "optimist"
+
+
+def test_persona_menu_shows_selected_canonical_profile():
+    chat_id = -99100000000098
+    monkeypatch = app.chat_settings[str(chat_id)]
+    monkeypatch["mood"] = "humor"
+    keyboard = app.main_menu_keyboard("supergroup", chat_id)
+    buttons = [button for row in keyboard.inline_keyboard for button in row]
+    callbacks = {button.callback_data for button in buttons if button.callback_data.startswith("mood_")}
+
+    assert callbacks == {
+        "mood_optimist", "mood_pessimist", "mood_mafioso",
+        "mood_pyramid_expert", "mood_optimist_noir",
+    }
+    noir_button = next(button for button in buttons if button.callback_data == "mood_optimist_noir")
+    assert noir_button.text.startswith("✅")
+    assert "Optimist Noir" in noir_button.text
+
+
+def test_old_persona_settings_are_migrated_when_loaded(tmp_path, monkeypatch):
+    settings_file = tmp_path / "legacy-settings.json"
+    settings_file.write_text(json.dumps({
+        "chat_settings": {
+            "-99100000000097": {"mood": "humor"},
+            "-99100000000096": {"mood": "investor_genius"},
+        },
+        "chat_stats": {},
+        "chat_stickers": {},
+    }), encoding="utf-8")
+    monkeypatch.setattr(app, "SETTINGS_FILE", str(settings_file))
+
+    app.load_settings()
+
+    assert app.chat_settings["-99100000000097"]["mood"] == "optimist_noir"
+    assert app.chat_settings["-99100000000096"]["mood"] == "pyramid_expert"
+
+
+def test_creator_intent_is_short_safe_and_accepts_luke_formulation():
+    assert app.is_creator_request("Кто твой отец?")
+    assert app.is_creator_request("Люк, кто твой отец?")
+    assert app.is_creator_request("Оптимист, кто тебя создал?")
+    assert app.is_creator_request("Кто тебя придумал?")
+    assert not app.is_creator_request("Кто твой отец в этой истории?")
+    answer = app.creator_response()
+    assert "Вася" in answer
+    assert "@optimist2408" in answer
+    assert "персональн" not in answer.lower()
+
+
+def test_profanity_command_toggles_and_sets_explicit_state(monkeypatch):
+    chat_id = 99100000000095
+    saved = []
+    monkeypatch.setitem(app.chat_settings, str(chat_id), {"allow_profanity": False})
+    monkeypatch.setattr(app, "save_settings", lambda: saved.append(True))
+    replies = []
+
+    class FakeMessage:
+        chat = SimpleNamespace(id=chat_id)
+        from_user = SimpleNamespace(id=501)
+        text = "/profanity on"
+
+        async def reply(self, text):
+            replies.append(text)
+
+    asyncio.run(app.cmd_profanity(FakeMessage()))
+    assert app.chat_settings[str(chat_id)]["allow_profanity"] is True
+    assert "Мат включён" in replies[-1]
+
+    FakeMessage.text = "/mat off"
+    asyncio.run(app.cmd_profanity(FakeMessage()))
+    assert app.chat_settings[str(chat_id)]["allow_profanity"] is False
+    assert "Мат выключен" in replies[-1]
+    assert len(saved) == 2
+
+
+def test_profanity_command_is_admin_only_in_groups(monkeypatch):
+    chat_id = -99100000000094
+    monkeypatch.setitem(app.chat_settings, str(chat_id), {"allow_profanity": False})
+    monkeypatch.setattr(app, "is_admin", lambda *args: _async_false())
+    replies = []
+
+    class FakeMessage:
+        chat = SimpleNamespace(id=chat_id)
+        from_user = SimpleNamespace(id=502)
+        text = "/profanity on"
+
+        async def reply(self, text):
+            replies.append(text)
+
+    asyncio.run(app.cmd_profanity(FakeMessage()))
+    assert app.chat_settings[str(chat_id)]["allow_profanity"] is False
+    assert "администратор" in replies[0]
+
+
+async def _async_false():
+    return False
+
+
+def test_silence_command_sets_timer_and_wake_clears_it(monkeypatch):
+    chat_id = 99100000000093
+    monkeypatch.setitem(app.chat_settings, str(chat_id), {"silence_until": 0.0, "sleep_mode": True})
+    monkeypatch.setattr(app, "save_settings", lambda: None)
+    replies = []
+
+    class FakeMessage:
+        chat = SimpleNamespace(id=chat_id)
+        from_user = SimpleNamespace(id=503)
+        text = "/silence 15"
+
+        async def reply(self, text):
+            replies.append(text)
+
+    before = datetime.datetime.now().timestamp()
+    asyncio.run(app.cmd_silence(FakeMessage()))
+    assert app.chat_settings[str(chat_id)]["silence_until"] >= before + 14 * 60
+    assert "Молчу 15 минут" in replies[-1]
+
+    FakeMessage.text = "/wake"
+    asyncio.run(app.cmd_wake(FakeMessage()))
+    assert app.chat_settings[str(chat_id)]["silence_until"] == 0.0
+    assert app.chat_settings[str(chat_id)]["sleep_mode"] is False
+    assert "проснулся" in replies[-1].lower()
+
+
+def test_natural_silence_requires_direct_group_address_but_works_in_private():
+    private = SimpleNamespace(
+        chat=SimpleNamespace(type="private"),
+        text="помолчи 15 минут",
+    )
+    group = SimpleNamespace(
+        chat=SimpleNamespace(type="supergroup"),
+        text="помолчи 15 минут",
+    )
+    addressed_group = SimpleNamespace(
+        chat=SimpleNamespace(type="supergroup"),
+        text="Оптимист, помолчи 15 минут",
+    )
+    assert app.is_silence_request(private, direct=False)
+    assert not app.is_silence_request(group, direct=False)
+    assert app.is_silence_request(group, direct=True)
+    assert app.is_silence_request(addressed_group, direct=True)
 
 
 def test_entrypoint_uses_persistent_data_dir():
