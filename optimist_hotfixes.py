@@ -29,6 +29,13 @@ AI_RESPONSE_TEMPERATURE = min(1.0, max(0.0, float(os.getenv("AI_RESPONSE_TEMPERA
 POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
 POLLINATIONS_BASE_URL = os.getenv("POLLINATIONS_BASE_URL", "https://gen.pollinations.ai").rstrip("/")
 POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux").strip() or "flux"
+POLLINATIONS_SAFE_CHECKS = os.getenv("POLLINATIONS_SAFE_CHECKS", "nsfw").strip().lower() or "nsfw"
+_ALLOWED_POLLINATIONS_SAFE_CHECKS = {"privacy", "secrets", "sexual", "violence", "shield", "nsfw", "true"}
+if any(
+    item not in _ALLOWED_POLLINATIONS_SAFE_CHECKS
+    for item in POLLINATIONS_SAFE_CHECKS.split(",")
+):
+    POLLINATIONS_SAFE_CHECKS = "nsfw"
 
 IMAGE_DIAGNOSTICS: Dict[str, Any] = {
     "last_provider": "none",
@@ -87,11 +94,13 @@ def _pixazo_payload(prompt: str) -> Dict[str, Any]:
 
 def _pollinations_url(prompt: str) -> str:
     encoded = urllib.parse.quote(prompt, safe="")
-    return (
-        f"{POLLINATIONS_BASE_URL}/image/{encoded}"
-        f"?model={urllib.parse.quote(POLLINATIONS_IMAGE_MODEL, safe='')}"
-        "&width=1024&height=1024"
-    )
+    query = urllib.parse.urlencode({
+        "model": POLLINATIONS_IMAGE_MODEL,
+        "width": 1024,
+        "height": 1024,
+        "safe": POLLINATIONS_SAFE_CHECKS,
+    })
+    return f"{POLLINATIONS_BASE_URL}/image/{encoded}?{query}"
 
 
 def _clean_addressing(text: str) -> str:
@@ -314,19 +323,30 @@ async def pollinations_generate_image_bytes(app, prompt: str, style: str = "") -
     return None
 
 
-async def generate_image(app, prompt: str, style: str = "", sticker_mode: bool = False) -> Tuple[Optional[bytes], Optional[str], str]:
-    improved_prompt = await app.enhance_image_prompt(prompt, style, sticker_mode)
-
+def _image_provider_order(app) -> List[str]:
+    """Return only configured image providers in a predictable cost-aware order."""
     providers: List[str] = []
     if app.PIXAZO_API_KEY:
         providers.append("pixazo")
-    if app.GEMINI_API_KEY:
-        providers.append("gemini")
     if app.HF_TOKEN:
         providers.append("huggingface")
+    # Text Gemini access must never enable a separately billed image request.
+    if getattr(app, "GEMINI_IMAGE_API_KEY", None):
+        providers.append("gemini")
     if POLLINATIONS_API_KEY:
         providers.append("pollinations")
+    # AI Horde remains the no-key community fallback.
     providers.append("horde")
+    return providers
+
+
+async def generate_image(app, prompt: str, style: str = "", sticker_mode: bool = False) -> Tuple[Optional[bytes], Optional[str], str]:
+    improved_prompt = await app.enhance_image_prompt(prompt, style, sticker_mode)
+
+    providers = _image_provider_order(app)
+    logger = getattr(app, "logger", None)
+    if logger:
+        logger.info("Optimist image provider order: %s", providers)
 
     for provider in providers:
         if provider == "pixazo":
