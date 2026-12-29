@@ -770,3 +770,44 @@ def test_gemini_text_key_alone_never_enables_paid_image_generation(monkeypatch):
 
     assert image_bytes is None
     assert captured == []
+
+
+
+def test_managed_background_tasks_are_cancelled_before_shutdown():
+    async def scenario():
+        started = asyncio.Event()
+        stopped = asyncio.Event()
+
+        async def worker():
+            started.set()
+            try:
+                await asyncio.Event().wait()
+            finally:
+                stopped.set()
+
+        task = app.create_background_task(
+            worker(),
+            name="test_managed_background_task",
+        )
+        await started.wait()
+        await app.cancel_background_tasks()
+
+        assert task.cancelled()
+        assert stopped.is_set()
+        assert task not in app._BACKGROUND_TASKS
+
+    asyncio.run(scenario())
+
+
+def test_production_background_tasks_use_the_managed_registry():
+    app_source = Path("optimist_bot_complete_final.py").read_text(encoding="utf-8")
+    feature_source = Path("optimist_features.py").read_text(encoding="utf-8")
+    entry_source = Path("optimist_entrypoint.py").read_text(encoding="utf-8")
+
+    assert "create_background_task(morning_loop()" in app_source
+    assert "create_background_task(summary_schedule_loop()" in app_source
+    assert "app.create_background_task(crypto_alert_loop()" in feature_source
+    assert "app.create_background_task(weekly_awards_loop()" in feature_source
+    assert "await app.cancel_background_tasks()" in entry_source
+    assert "flush_task.cancel()" not in entry_source
+    assert "backup_task.cancel()" not in entry_source
