@@ -140,17 +140,35 @@ class HealthHandler(http.server.BaseHTTPRequestHandler):
         return
 
 
-def start_http_server():
+def create_health_server():
+    """Bind the health socket synchronously so a port conflict fails startup."""
     port = int(os.environ.get("PORT", 8000))
     host = os.environ.get("HEALTH_HOST", "0.0.0.0").strip() or "0.0.0.0"
     try:
         # ThreadingHTTPServer prevents one slow health client from blocking
         # readiness checks; VPS deployments bind to loopback in .env.
-        with http.server.ThreadingHTTPServer((host, port), HealthHandler) as httpd:
-            logger.info("🌐 HTTP health server bound to %s:%s", host, port)
-            httpd.serve_forever()
-    except Exception as e:
-        logger.error("HTTP health server failed to bind on %s:%s (%s)", host, port, type(e).__name__)
+        httpd = http.server.ThreadingHTTPServer((host, port), HealthHandler)
+    except Exception as exc:
+        logger.error(
+            "HTTP health server failed to bind on %s:%s (%s)",
+            host,
+            port,
+            type(exc).__name__,
+        )
+        raise RuntimeError(
+            f"Optimist health server could not bind to {host}:{port}"
+        ) from exc
+    logger.info("🌐 HTTP health server bound to %s:%s", host, port)
+    return httpd
+
+
+def start_http_server():
+    """Legacy standalone runner; binding errors must not be silently swallowed."""
+    httpd = create_health_server()
+    try:
+        httpd.serve_forever()
+    finally:
+        httpd.server_close()
 
 # ==================== ХРАНИЛИЩЕ ====================
 SETTINGS_FILE = "bot_settings_complete_final.json"
@@ -925,7 +943,7 @@ async def pollinations_image_url(prompt: str, style: str = "realistic, high deta
     """Бесплатный fallback: URL-картинка Pollinations/FLUX без API-ключа."""
     full = f"{prompt}, {style}"
     encoded = urllib.parse.quote(full)
-    return f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model={POLLINATIONS_IMAGE_MODEL}&safe=false&nologo=true&enhance=true"
+    return f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model={POLLINATIONS_IMAGE_MODEL}&safe=nsfw&nologo=true&enhance=true"
 
 
 async def ai_horde_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
