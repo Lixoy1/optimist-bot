@@ -50,6 +50,7 @@ from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
 import optimist_lore
+import optimist_knowledge
 
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -795,6 +796,7 @@ async def get_llm_response(
             f"{mood['prompt']}\n"
             f"{length['rule']}\n"
             f"{prof_rule}\n"
+            f"{optimist_knowledge.build_pyramid_knowledge_prompt(cleaned, context)}\\n"
             "Ты общаешься в Telegram. Не начинай каждый ответ с обязательного @mention; используй упоминание только если помогает адресовать ответ в группе.\n"
             "Запрещено повторять фразу пользователя или начинать с 'по поводу'.\n"
             "Нужна логика, а не мотивационная вода. Каждый ответ должен быть уникальным и привязанным к сообщению.\n"
