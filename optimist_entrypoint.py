@@ -246,7 +246,7 @@ async def cmd_creator_memory(message: types.Message):
         return
 
     if action == "list":
-        items = await asyncio.to_thread(repository.creator_list, owner_id, limit=20)
+        items = await asyncio.to_thread(repository.creator_list, owner_id, limit=12)
         if not items:
             await message.reply("Библиотека пока пуста.")
             return
@@ -262,13 +262,13 @@ async def cmd_creator_memory(message: types.Message):
         if len(argument) < 2:
             await message.reply("Укажи минимум два символа для поиска: /memory search луна")
             return
-        items = await asyncio.to_thread(repository.creator_search, owner_id, argument, limit=8)
+        items = await asyncio.to_thread(repository.creator_search, owner_id, argument, limit=3)
         if not items:
             await message.reply("Совпадений нет.")
             return
         lines = ["🔎 <b>Найдено</b>"]
         for item in items:
-            excerpt = html.escape(str(item.get("excerpt") or "").replace("\n", " ")[:180])
+            excerpt = html.escape(str(item.get("excerpt") or "").replace("\n", " ")[:100])
             lines.append(
                 f"• <code>{item['id']}</code> · <b>{html.escape(item['title'])}</b> · v{item['version']}\n{excerpt}"
             )
@@ -287,7 +287,9 @@ async def cmd_creator_memory(message: types.Message):
             return
         header = f"📖 <b>{html.escape(item['title'])}</b> · v{item['version']} · ID <code>{item['id']}</code>\n"
         body = str(item["content"])
-        chunk_size = 3400
+        # Escape expands special HTML characters. Small raw chunks keep each
+        # rendered Telegram message safely below the 4096-character limit.
+        chunk_size = 700
         chunks = [body[i:i + chunk_size] for i in range(0, len(body), chunk_size)] or [""]
         await message.reply(header + html.escape(chunks[0]))
         for chunk in chunks[1:]:
@@ -302,8 +304,8 @@ async def cmd_creator_memory(message: types.Message):
         if not versions:
             await message.reply("История версий не найдена.")
             return
-        lines = [f"🕘 <b>Версии: {html.escape(argument)}</b>"]
-        for item in versions:
+        lines = [f"🕘 <b>Последние версии: {html.escape(argument)}</b>"]
+        for item in versions[:15]:
             lines.append(
                 f"• ID <code>{item['id']}</code> · v{item['version']} · {item['content_chars']} знаков · {html.escape(item['created_at'][:10])}"
             )
