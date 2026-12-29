@@ -1340,7 +1340,10 @@ HELP_TEXT = (
     "/rating — общий рейтинг отношений чата\n"
     "/summary [1/3/6/24] — нейтральное резюме обсуждения\n"
     "/analyze или /анализ — игровая аналитика от ведущего Мафии\n"
-    "/horoscope или /гороскоп [знак] — гороскоп\n\n"
+    "/horoscope или /гороскоп [знак] — гороскоп\n"
+    "/genius — включить финансового аналитика\n"
+    "/noir — включить Optimist Noir\n"
+    "/optimist, /pessimist, /mafioso — переключить личность\n\n"
     "💬 <b>Текстовые команды:</b>\n"
     "курс / курсы / курс валют — показать курсы\n"
     "мой рейтинг / рейтинг отношений / рейтинг чата — рейтинг общения\n\n"
@@ -1351,8 +1354,12 @@ HELP_TEXT = (
     "🤫 <b>Тишина:</b>\n"
     "помолчи / тихо / молчи 15 — тишина на 15 минут\n"
     "оптимист спи / оптимист спать — полный сон до обращения\n"
-    "оптимист проснись — разбудить\n\n"
-    "🎭 Стикеры: я запоминаю стикеры из чата и могу редко отправлять их по контексту; шанс настраивается в /menu.\n"
+    "оптимист проснись — разбудить\n"
+    "/quiet — личная тишина в группе\n"
+    "/chatty — повысить личную активность\n"
+    "/ambient auto — вернуть общий режим\n\n"
+    "🎭 Стикеры: запоминаю стикеры и выбираю их по контексту; дневной лимит 10.\n"
+    "📊 Активность: лимит самостоятельных ответов и частота реакций настраиваются отдельно; текст имеет приоритет над реакциями и стикерами.\n"
     "💡 В группе я гарантированно отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
 )
 
@@ -2000,7 +2007,7 @@ async def main_handler(message: types.Message):
     if is_wake_command(text):
         s["sleep_mode"] = False
         save_settings()
-        await message.reply("🌅 Я проснулся. Оптимист, скептик, ведущий Мафии и спец по схемам снова на посту.")
+        await message.reply("🌅 Я проснулся. Оптимист, Пессимист, Юморист, Ведущий Мафии, Optimist Noir и Спец по схемам снова на посту.")
         return
 
     direct = is_direct_request(message)
@@ -2050,7 +2057,7 @@ async def main_handler(message: types.Message):
             seconds_since_last_reply=max(0.0, now_ts - last_ambient),
             daily_count=daily_count,
             daily_cap=daily_cap,
-            stickers_enabled=bool(s.get("stickers_enabled", True)),
+            stickers_enabled=bool(s.get("stickers_enabled", True)) and bool(chat_stickers[str(chat_id)]),
             sticker_chance=sticker_chance,
             sticker_daily_count=max(0, int(s.get("ambient_sticker_daily_count", 0) or 0)),
             sticker_daily_cap=10,
