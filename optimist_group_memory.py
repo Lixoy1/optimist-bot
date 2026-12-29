@@ -358,8 +358,8 @@ _PERSONA_IDENTITY_QUESTIONS = {
 
 def _current_persona_identity_reply(mood_key: str, user_text: str) -> str | None:
     """Answer short identity/mode questions from chat state, never from model guesswork."""
-    normalized = re.sub(r"[\\s!?.,;:…]+", " ", (user_text or "").casefold()).strip()
-    normalized = re.sub(r"^(?:а|ну)\\s+", "", normalized)
+    normalized = re.sub(r"[\s!?.,;:…]+", " ", (user_text or "").casefold()).strip()
+    normalized = re.sub(r"^(?:а|ну)\s+", "", normalized)
     normalized = re.sub(r"^(?:оптимист|optimist)[,: ]+", "", normalized)
     if normalized not in _PERSONA_IDENTITY_QUESTIONS:
         return None
