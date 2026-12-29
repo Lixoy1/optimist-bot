@@ -87,6 +87,7 @@ HF_IMAGE_PROVIDER = os.getenv("HF_IMAGE_PROVIDER", "hf-inference")
 HF_IMAGE_ENDPOINT = os.getenv("HF_IMAGE_ENDPOINT", "https://router.huggingface.co/hf-inference/models/{model}")
 MORNING_TZ = os.getenv("MORNING_TZ", "Europe/Moscow")
 MORNING_HOUR = int(os.getenv("MORNING_HOUR", "8"))
+MORNING_CATCHUP_HOURS = max(1, min(12, int(os.getenv("MORNING_CATCHUP_HOURS", "4"))))
 MENU_DELETE_SECONDS = int(os.getenv("MENU_DELETE_SECONDS", "2"))
 MENU_AUTO_TTL_SECONDS = int(os.getenv("MENU_AUTO_TTL_SECONDS", "120"))
 SUMMARY_MAX_MESSAGES = int(os.getenv("SUMMARY_MAX_MESSAGES", "3000"))
@@ -2173,9 +2174,13 @@ async def get_rates() -> Dict[str, Any]:
     return rates
 
 
-async def send_morning_greeting(chat_id: int):
+async def send_morning_greeting(chat_id: int) -> bool:
     quote = choice(OPTIMISTIC_QUOTES)
-    rates = await get_rates()
+    try:
+        rates = await get_rates()
+    except Exception as e:
+        logger.warning(f"Morning rates unavailable; sending greeting without rates: {e}")
+        rates = {"btc": None, "usdt": None, "usd": None, "eur": None, "source": []}
     source = ", ".join(dict.fromkeys(rates.get("source", []))) or "источники временно недоступны"
     if all(rates.get(k) is None for k in ["btc", "usdt", "usd", "eur"]):
         rates_text = "💰 <b>Курсы:</b> временно не удалось получить данные."
@@ -2191,8 +2196,26 @@ async def send_morning_greeting(chat_id: int):
     text = f"🌅 <b>Доброе утро!</b>\n\n{quote}\n\n{rates_text}"
     try:
         await bot.send_message(chat_id, text)
+        return True
     except Exception as e:
         logger.error(f"Утреннее сообщение ошибка: {e}")
+        return False
+
+
+def morning_schedule_due(
+    now: datetime.datetime,
+    last_sent: str = "",
+    *,
+    hour: int = MORNING_HOUR,
+    catchup_hours: int = MORNING_CATCHUP_HOURS,
+) -> bool:
+    """Return true once per local date during the configured post-schedule catch-up window."""
+    today = now.date().isoformat()
+    if last_sent == today:
+        return False
+    scheduled = now.replace(hour=max(0, min(23, int(hour))), minute=0, second=0, microsecond=0)
+    window = max(1, min(12, int(catchup_hours)))
+    return scheduled <= now < scheduled + datetime.timedelta(hours=window)
 
 
 async def morning_loop():
@@ -2200,13 +2223,14 @@ async def morning_loop():
     while True:
         try:
             now = datetime.datetime.now(tz)
-            if now.hour == MORNING_HOUR and now.minute < 5:
-                today = now.date().isoformat()
-                for cid_str, s in list(chat_settings.items()):
-                    if s.get("morning_enabled", True) and s.get("last_morning_sent") != today:
-                        await send_morning_greeting(int(cid_str))
-                        s["last_morning_sent"] = today
-                        save_settings()
+            for cid_str, s in list(chat_settings.items()):
+                if not s.get("morning_enabled", True):
+                    continue
+                if not morning_schedule_due(now, str(s.get("last_morning_sent") or "")):
+                    continue
+                if await send_morning_greeting(int(cid_str)):
+                    s["last_morning_sent"] = now.date().isoformat()
+                    save_settings()
             await asyncio.sleep(60)
         except Exception as e:
             logger.error(f"Morning loop error: {e}")
