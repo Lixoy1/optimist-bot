@@ -29,6 +29,7 @@ import optimist_features as features
 import optimist_hotfixes as hotfixes
 import optimist_ai_runtime as ai_runtime
 import optimist_group_memory as group_memory
+import optimist_persona as persona_settings
 from optimist_v3.runtime import install_v3
 from optimist_v3.storage import install_state_storage, run_backup_loop
 
@@ -55,6 +56,7 @@ app.SETTINGS_FILE = os.path.join(DATA_DIR, DATA_FILE_NAME)
 ai_runtime.install(app)
 hotfixes.install(app)
 group_memory.install(app, hotfixes)
+persona_settings.install(app, app.router)
 
 extension_router = Router(name="optimist_production_extensions")
 
