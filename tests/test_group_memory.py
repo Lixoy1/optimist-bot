@@ -443,7 +443,9 @@ def test_game_and_humor_reference_packs_are_injected_into_the_live_model_prompt(
 
 def test_optimist_noir_has_a_dedicated_temperature():
     assert 0.72 <= gm.MODE_TEMPERATURES["optimist_noir"] <= 0.84
-\n\ndef test_groq_probe_is_transparent_without_key():
+
+
+def test_groq_probe_is_transparent_without_key():
     app = SimpleNamespace(GROQ_API_KEY=None)
     result = asyncio.run(gm.probe_groq_inference(app))
     assert result["Groq inference"]["ok"] is False
