@@ -31,12 +31,18 @@ def test_sqlite_state_roundtrip_and_backup(tmp_path):
         }
         repository.save(payload)
         assert repository.load() == payload
+        creator_item = repository.creator_save(12345, "Омут", "Тихая ночь и дождь.")
+        assert creator_item["version"] == 1
         backup = repository.backup(tmp_path / "backups")
         assert backup.is_file()
         import sqlite3
         connection = sqlite3.connect(backup)
         try:
             assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+            assert connection.execute(
+                "SELECT COUNT(*) FROM optimist_creator_library WHERE owner_user_id=?",
+                (12345,),
+            ).fetchone()[0] == 1
         finally:
             connection.close()
     finally:
@@ -101,5 +107,55 @@ def test_save_settings_writes_sqlite_before_json_mirror(tmp_path):
         FakeApp.save_settings()
         assert Path(FakeApp.SETTINGS_FILE).is_file()
         assert repository.load()["chat_settings"]["-100"]["mood"] == "optimist"
+    finally:
+        repository.close()
+
+
+def test_creator_library_versions_search_and_owner_isolation(tmp_path):
+    repository = StateRepository(tmp_path / "creator.sqlite3")
+    try:
+        first = repository.creator_save(111, "Песня Омут", "Первая версия про дождь и луну.")
+        second = repository.creator_save(111, "песня омут", "Вторая версия про зелёные глаза.")
+        assert first["version"] == 1
+        assert second["version"] == 2
+
+        latest = repository.creator_list(111)
+        assert len(latest) == 1
+        assert latest[0]["id"] == second["id"]
+        assert latest[0]["version"] == 2
+
+        versions = repository.creator_versions(111, "ПЕСНЯ ОМУТ")
+        assert [item["version"] for item in versions] == [2, 1]
+
+        found = repository.creator_search(111, "зелёные")
+        assert len(found) == 1
+        assert found[0]["id"] == second["id"]
+
+        # Every read and delete is scoped by owner ID, not merely by entry ID.
+        assert repository.creator_get(222, second["id"]) is None
+        assert repository.creator_search(222, "зелёные") == []
+        assert repository.creator_delete(222, second["id"]) is False
+        assert repository.creator_delete(111, second["id"]) is True
+
+        # Removing the latest version exposes the previous immutable version.
+        after_delete = repository.creator_list(111)
+        assert len(after_delete) == 1
+        assert after_delete[0]["id"] == first["id"]
+        assert after_delete[0]["version"] == 1
+    finally:
+        repository.close()
+
+
+def test_creator_library_rejects_invalid_owner_title_and_oversized_content(tmp_path):
+    repository = StateRepository(tmp_path / "creator-validation.sqlite3")
+    try:
+        import pytest
+
+        with pytest.raises(ValueError):
+            repository.creator_save(0, "Название", "Текст")
+        with pytest.raises(ValueError):
+            repository.creator_save(123, "x", "Текст")
+        with pytest.raises(ValueError):
+            repository.creator_save(123, "Название", "x" * 12001)
     finally:
         repository.close()
