@@ -19,6 +19,7 @@
 import os
 import json
 import asyncio
+import copy
 import logging
 import urllib.parse
 import datetime
@@ -47,6 +48,9 @@ from aiogram.types import (
 from dotenv import load_dotenv
 from zoneinfo import ZoneInfo
 
+from optimist_persona import choose_ambient_action, consume_inline_keyboard, effective_user_activity, safe_edit_or_reply
+from optimist_image_utils import MAX_GENERATED_IMAGE_BYTES, create_public_https_connector, decode_base64_image, extract_aspect_ratio, image_dimensions_for_prompt, is_safe_public_image_url, validate_image_bytes
+
 # ==================== ЛОГИРОВАНИЕ ====================
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 logger = logging.getLogger("OPTIMIST_COMPLETE_FINAL")
@@ -67,10 +71,13 @@ GITHUB_MODELS_ENDPOINT = os.getenv("GITHUB_MODELS_ENDPOINT", "https://models.git
 GITHUB_MODELS_MODEL = os.getenv("GITHUB_MODELS_MODEL", "openai/gpt-4o-mini")
 GITHUB_REASONING_MODEL = os.getenv("GITHUB_REASONING_MODEL", "deepseek/DeepSeek-R1-0528")
 
-IMAGE_PROVIDER = os.getenv("IMAGE_PROVIDER", "pixazo,pollinations").lower().strip()
+IMAGE_PROVIDER = os.getenv("IMAGE_PROVIDER", "pixazo,gemini,pollinations").lower().strip()
 IMAGE_FALLBACK_PROVIDER = os.getenv("IMAGE_FALLBACK_PROVIDER", "huggingface,horde,pollinations").lower().strip()
-POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "flux").lower().strip()
-GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+POLLINATIONS_API_KEY = os.getenv("POLLINATIONS_API_KEY", "").strip()
+POLLINATIONS_BASE_URL = os.getenv("POLLINATIONS_BASE_URL", "https://gen.pollinations.ai").rstrip("/")
+POLLINATIONS_IMAGE_MODEL = os.getenv("POLLINATIONS_IMAGE_MODEL", "black-forest-labs/flux.1-schnell").strip() or "black-forest-labs/flux.1-schnell"
+GEMINI_IMAGE_MODEL = os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image")
+IMAGE_ALLOW_PAID_GEMINI = os.getenv("IMAGE_ALLOW_PAID_GEMINI", "0").strip().lower() in {"1", "true", "yes", "on"}
 AI_HORDE_API_KEY = os.getenv("AI_HORDE_API_KEY", "0000000000")
 AI_HORDE_MODEL = os.getenv("AI_HORDE_MODEL", "stable_diffusion_xl")
 AI_HORDE_TIMEOUT_SECONDS = int(os.getenv("AI_HORDE_TIMEOUT_SECONDS", "120"))
@@ -131,8 +138,8 @@ SETTINGS_FILE = "bot_settings_complete_final.json"
 
 DEFAULT_CHAT_SETTINGS = {
     "mood": "optimist",
-    "response_length": "medium",
-    "activity_level": 0.10,
+    "response_length": "adaptive",
+    "activity_level": 0.25,
     "request_only": False,
     "sleep_mode": False,
     "allow_profanity": False,
@@ -146,9 +153,16 @@ DEFAULT_CHAT_SETTINGS = {
     "summary_schedule_enabled": False,
     "summary_interval_hours": 6,
     "last_summary_sent_ts": 0.0,
+    "last_ambient_reply_ts": 0.0,
+    "ambient_daily_date": "",
+    "ambient_daily_count": 0,
+    "ambient_daily_cap": 4,
+    "ambient_reaction_daily_count": 0,
+    "ambient_sticker_daily_count": 0,
+    "ambient_user_modes": {},
 }
 
-chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: dict(DEFAULT_CHAT_SETTINGS))
+chat_settings: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: copy.deepcopy(DEFAULT_CHAT_SETTINGS))
 chat_stats: defaultdict[str, Dict[str, Any]] = defaultdict(lambda: {
     "total_messages": 0,
     "participants": set(),
@@ -166,7 +180,7 @@ def load_settings():
             data = json.load(f)
 
         for cid, s in data.get("chat_settings", {}).items():
-            merged = dict(DEFAULT_CHAT_SETTINGS)
+            merged = copy.deepcopy(DEFAULT_CHAT_SETTINGS)
             merged.update(s)
             chat_settings[cid].update(merged)
 
@@ -220,6 +234,9 @@ def update_chat_stats(
     username: str = "",
     reply_to_user_id: Optional[int] = None,
     reply_to_user_name: str = "",
+    message_id: Optional[int] = None,
+    reply_to_message_id: Optional[int] = None,
+    reply_to_message_text: str = "",
 ):
     cid = str(chat_id)
     stats = chat_stats[cid]
@@ -234,8 +251,11 @@ def update_chat_stats(
         "user": user_name[:80],
         "username": username[:80],
         "user_id": user_id,
+        "message_id": message_id,
         "reply_to_user_id": reply_to_user_id,
         "reply_to_user": reply_to_user_name[:80],
+        "reply_to_message_id": reply_to_message_id,
+        "reply_to_message_text": (reply_to_message_text or "")[:500],
         "ts": datetime.datetime.now().timestamp(),
     })
     if len(stats["messages"]) > SUMMARY_MAX_MESSAGES:
@@ -287,7 +307,7 @@ MOODS = {
 
 RESPONSE_LENGTHS = {
     "short": {"name": "Короткий", "max_tokens": 220, "rule": "Ответь очень коротко: 1-2 предложения."},
-    "medium": {"name": "Средний", "max_tokens": 550, "rule": "Ответь одним компактным абзацем: 4-7 предложений."},
+    "medium": {"name": "Средний", "max_tokens": 550, "rule": "Обычно ответь в 1-3 естественных предложениях. Для простого small talk достаточно одной короткой реплики; разворачивайся только когда вопрос или тема этого требуют."},
     "long": {"name": "Развёрнутый", "max_tokens": 950, "rule": "Дай развёрнутый ответ: 2-3 абзаца."},
 }
 
@@ -692,6 +712,31 @@ def detect_context_kind(text: str) -> str:
     return "neutral"
 
 
+_AMBIENT_INVITATIONS = (
+    "как думаете", "что скажете", "кто знает", "кто сталкивался",
+    "посоветуйте", "подскажите", "есть идеи", "как вам", "что делать",
+    "что выбрать", "угадайте", "прикиньте", "представляете",
+)
+_AMBIENT_SOCIAL_CUES = (
+    "ахах", "хаха", "😂", "🤣", "😭", "жесть", "вот это", "охуеть",
+    "пиздец", "кайф", "обидно", "рад сообщить", "не могу",
+)
+
+
+def is_ambient_candidate(text: str) -> bool:
+    """Cheap signal filter: do not ask an LLM to judge every group message."""
+    value = (text or "").strip().lower()
+    if len(value) < 8:
+        return False
+    if "?" in value or any(phrase in value for phrase in _AMBIENT_INVITATIONS):
+        return True
+    if len(value) >= 20 and any(cue in value for cue in _AMBIENT_SOCIAL_CUES):
+        return True
+    if len(value) >= 70 and detect_context_kind(value) in {"positive", "negative"}:
+        return True
+    return False
+
+
 async def set_context_reaction(message: types.Message, kind: Optional[str] = None) -> bool:
     kind = kind or detect_context_kind(message.text or "")
     # Пробуем несколько реакций: если конкретная запрещена настройками чата, fallback может пройти.
@@ -773,74 +818,110 @@ async def translate_to_english_for_image(text: str) -> str:
 
 
 async def gemini_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
-    """Генерация изображения через Gemini/Nano Banana. Возвращает bytes PNG/JPEG или None."""
+    """Standalone Gemini Image provider; paid use is explicitly disabled by default."""
     if not GEMINI_API_KEY:
         return None
+    if not IMAGE_ALLOW_PAID_GEMINI:
+        logger.info("Gemini Image skipped: set IMAGE_ALLOW_PAID_GEMINI=1 after reviewing pricing")
+        return None
 
-    en_prompt = await translate_to_english_for_image(prompt)
-    style_text = style or "high quality, detailed, square image"
+    width, height = image_dimensions_for_prompt(prompt)
+    requested_ratio = extract_aspect_ratio(prompt)
+    style_text = style or "high quality, detailed"
+    composition = f"Use an aspect ratio of {requested_ratio}." if requested_ratio else "Use a square composition."
     full_prompt = (
-        f"Create one image from this prompt: {en_prompt}. "
-        f"Style: {style_text}. Square composition, high quality, no text unless explicitly requested."
+        f"Create one image from this prompt: {prompt}. "
+        f"Style: {style_text}. {composition} High quality, no text unless explicitly requested."
     )
 
     model_candidates = []
-    for model in [GEMINI_IMAGE_MODEL, "gemini-3.1-flash-image-preview", "gemini-2.5-flash-image"]:
+    for model in [GEMINI_IMAGE_MODEL, "gemini-3.1-flash-image"]:
         if model and model not in model_candidates:
             model_candidates.append(model)
 
+    generation_config = {"responseModalities": ["TEXT", "IMAGE"]}
+    if requested_ratio:
+        generation_config["imageConfig"] = {"aspectRatio": requested_ratio}
     payload = {
         "contents": [{"parts": [{"text": full_prompt}]}],
-        "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+        "generationConfig": generation_config,
     }
 
-    async with aiohttp.ClientSession() as session:
-        for model in model_candidates:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-            try:
-                async with session.post(
-                    url,
-                    headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=90),
-                ) as resp:
-                    raw = await resp.text()
-                    if resp.status != 200:
-                        logger.warning(f"Gemini image {model} status {resp.status}: {raw[:300]}")
-                        continue
-                    data = json.loads(raw)
-
-                for cand in data.get("candidates", []):
-                    content = cand.get("content") or {}
-                    for part in content.get("parts", []):
-                        inline_data = part.get("inlineData") or part.get("inline_data")
-                        if not inline_data:
+    try:
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
+            for model in model_candidates:
+                url = (
+                    "https://generativelanguage.googleapis.com/v1beta/models/"
+                    f"{urllib.parse.quote(model, safe='')}:generateContent"
+                )
+                try:
+                    async with session.post(
+                        url,
+                        headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+                        json=payload,
+                        timeout=aiohttp.ClientTimeout(total=120, connect=8),
+                    ) as resp:
+                        if resp.status != 200:
+                            raw = await resp.content.read(512)
+                            logger.warning("Gemini image %s status %s: %r", model, resp.status, raw)
                             continue
-                        image_b64 = inline_data.get("data")
-                        if image_b64:
-                            return base64.b64decode(image_b64)
-                logger.warning(f"Gemini image {model}: ответ без inlineData")
-            except Exception as e:
-                logger.warning(f"Gemini image {model} error: {e}")
+                        raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES * 2 + 1)
+                        if len(raw) > MAX_GENERATED_IMAGE_BYTES * 2:
+                            logger.warning("Gemini image %s response exceeds safety limit", model)
+                            continue
+                        data = json.loads(raw.decode("utf-8"))
+                    for cand in data.get("candidates", []):
+                        content = cand.get("content") or {}
+                        for part in content.get("parts", []):
+                            inline_data = part.get("inlineData") or part.get("inline_data")
+                            if not isinstance(inline_data, dict):
+                                continue
+                            image_b64 = inline_data.get("data")
+                            if image_b64:
+                                image, _mime, error = decode_base64_image(
+                                    str(image_b64), max_bytes=MAX_GENERATED_IMAGE_BYTES
+                                )
+                                if image:
+                                    return image
+                                logger.warning("Gemini image %s payload rejected: %s", model, error)
+                    logger.warning("Gemini image %s: response without valid inlineData", model)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as exc:
+                    logger.warning("Gemini image %s error: %s", model, exc)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("Gemini image client error: %s", exc)
     return None
 
 
-async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool = False) -> str:
-    """Невидимо улучшает запрос пользователя для генерации картинки.
 
-    Важно: улучшенный prompt не показывается пользователю.
-    Сначала пробуем Groq/Gemini, потом бесплатный Pollinations text, потом локальный усилитель.
+async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool = False) -> str:
+    """Невидимо улучшает запрос, не подменяя заданную пользователем сцену и стиль.
+
+    Важно: улучшенный prompt не показывается пользователю. Используется одна попытка
+    LLM-улучшения; при её недоступности включается локальная сборка без второго вызова.
     """
-    sticker_rule = "It must look like a Telegram sticker, clean silhouette, expressive emotion, simple background." if sticker_mode else ""
+    sticker_rule = (
+        "Telegram sticker, clean readable silhouette, expressive emotion, simple uncluttered background."
+        if sticker_mode else ""
+    )
     base_quality = (
-        "masterpiece, high quality, detailed, sharp focus, professional composition, "
-        "beautiful lighting, rich colors, clean background, no watermark, no logo, no extra text"
+        "high-quality rendering, coherent composition, clear subject, crisp details, "
+        "no watermark, no logo, no unintended text"
     )
     system = (
-        "You are a professional prompt engineer for FLUX/Stable Diffusion/Imagen. "
-        "Translate the user idea to English and rewrite it as one powerful image prompt. "
-        "Add concrete visual details: subject, composition, lighting, camera, mood, background, quality. "
-        "Do not add text/watermarks unless explicitly requested. Return only the final prompt."
+        "You are a careful professional prompt engineer for FLUX, Stable Diffusion and Imagen. "
+        "Translate the user's idea to clear English and return one production-ready image prompt. "
+        "Preserve the user's exact intent and every explicit constraint: subject count, identity cues, "
+        "pose, clothing, object placement, background, setting, colors, camera angle, lighting, aspect "
+        "ratio and requested art style. Never replace a specified background with a different one. "
+        "Do not add people, animals, logos, props, text, watermarks or story elements unless requested. "
+        "Do not remove requested details or contradict negative instructions. "
+        "You may clarify visual wording and add only restrained technical quality details where the "
+        "user left them unspecified. Keep named people, brands and quoted text unchanged. "
+        "Return only the final prompt with no explanation."
     )
     user = f"User idea: {prompt}\nStyle: {style}\nExtra: {sticker_rule}"
 
@@ -852,26 +933,9 @@ async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool 
             logger.info(f"Image prompt improved by LLM: {final_prompt[:300]}")
             return final_prompt
 
-    # Бесплатная попытка улучшить/перевести через Pollinations text API без ключа.
-    try:
-        polli_task = (
-            "Translate to English and improve this image prompt for FLUX/Stable Diffusion. "
-            "Return only the final prompt, no explanations. User idea: " + prompt +
-            f". Style: {style}. {sticker_rule}"
-        )
-        url = "https://text.pollinations.ai/" + urllib.parse.quote(polli_task)
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url, timeout=aiohttp.ClientTimeout(total=20)) as resp:
-                if resp.status == 200:
-                    text = (await resp.text()).strip().strip('"')
-                    if 10 <= len(text) <= 1200 and "<!DOCTYPE" not in text:
-                        final_prompt = f"{text}, {base_quality}"
-                        logger.info(f"Image prompt improved by Pollinations text: {final_prompt[:300]}")
-                        return final_prompt
-    except Exception as e:
-        logger.info(f"Pollinations prompt improve failed: {e}")
-
-    en_prompt = await translate_to_english_for_image(prompt)
+    # Avoid the retired text.pollinations.ai endpoint and a second LLM call here.
+    # A provider outage should not multiply latency or make image generation fail.
+    en_prompt = prompt.strip()
     final_prompt = (
         f"Subject: {en_prompt}. Style: {style or 'realistic, cinematic'}. "
         f"{sticker_rule} {base_quality}"
@@ -880,21 +944,67 @@ async def enhance_image_prompt(prompt: str, style: str = "", sticker_mode: bool 
     return final_prompt
 
 
-async def pollinations_image_url(prompt: str, style: str = "realistic, high detail") -> str:
-    """Бесплатный fallback: URL-картинка Pollinations/FLUX без API-ключа."""
-    full = f"{prompt}, {style}"
-    encoded = urllib.parse.quote(full)
-    return f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&model={POLLINATIONS_IMAGE_MODEL}&safe=false&nologo=true&enhance=true"
+async def pollinations_generate_image_bytes(
+    prompt: str,
+    style: str = "realistic, high detail",
+) -> Optional[bytes]:
+    """Legacy standalone path now uses the current authenticated Pollinations API."""
+    if not POLLINATIONS_API_KEY:
+        logger.info("Pollinations skipped: POLLINATIONS_API_KEY is not configured")
+        return None
+    full_prompt = f"{prompt}, {style}"
+    width, height = image_dimensions_for_prompt(prompt)
+    encoded = urllib.parse.quote(full_prompt, safe="")
+    url = (
+        f"{POLLINATIONS_BASE_URL}/image/{encoded}"
+        f"?model={urllib.parse.quote(POLLINATIONS_IMAGE_MODEL, safe='')}"
+        f"&width={width}&height={height}"
+    )
+    try:
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
+            async with session.get(
+                url,
+                headers={"Authorization": f"Bearer {POLLINATIONS_API_KEY}"},
+                timeout=aiohttp.ClientTimeout(total=120, connect=8),
+            ) as resp:
+                if resp.status != 200:
+                    raw = await resp.content.read(512)
+                    logger.warning("Pollinations image status %s: %r", resp.status, raw)
+                    return None
+                content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES + 1)
+                valid, _mime, error = validate_image_bytes(
+                    raw, max_bytes=MAX_GENERATED_IMAGE_BYTES, declared_mime=content_type
+                )
+                if valid:
+                    return valid
+                logger.warning("Pollinations image rejected: %s", error)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("Pollinations image error: %s", exc)
+    return None
 
 
-async def ai_horde_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
-    """Бесплатная community-генерация через AI Horde / Stable Diffusion. Может быть медленной."""
+async def ai_horde_generate_image_bytes(
+    prompt: str,
+    style: str = "",
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+) -> Optional[bytes]:
+    """Community-generation through AI Horde, with bounded output and ratio-aware dimensions."""
+    requested_width, requested_height = image_dimensions_for_prompt(prompt)
+    width = width or requested_width
+    height = height or requested_height
+    # Stable Horde works best with multiples of 64 and a 256–2048 dimension range.
+    width = max(256, min(2048, int(round(int(width) / 64) * 64)))
+    height = max(256, min(2048, int(round(int(height) / 64) * 64)))
     payload = {
         "prompt": f"{prompt}, {style or 'high quality, detailed'}",
         "params": {
             "n": 1,
-            "width": 1024,
-            "height": 1024,
+            "width": width,
+            "height": height,
             "steps": 28,
             "cfg_scale": 7.5,
             "sampler_name": "k_euler_a",
@@ -911,7 +1021,7 @@ async def ai_horde_generate_image_bytes(prompt: str, style: str = "") -> Optiona
         "Content-Type": "application/json",
     }
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
             async with session.post("https://aihorde.net/api/v2/generate/async", json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=30)) as resp:
                 raw = await resp.text()
                 if resp.status not in {200, 202}:
@@ -937,10 +1047,38 @@ async def ai_horde_generate_image_bytes(prompt: str, style: str = "") -> Optiona
                     if not img:
                         return None
                     if img.startswith("http://") or img.startswith("https://"):
-                        async with session.get(img, timeout=aiohttp.ClientTimeout(total=30)) as img_resp:
-                            if img_resp.status == 200:
-                                return await img_resp.read()
-                    return base64.b64decode(img)
+                        image_url = img
+                        for redirect_number in range(4):
+                            if not is_safe_public_image_url(image_url):
+                                logger.warning("AI Horde returned unsafe image URL; refusing download")
+                                break
+                            async with session.get(
+                                image_url,
+                                timeout=aiohttp.ClientTimeout(total=30),
+                                allow_redirects=False,
+                            ) as img_resp:
+                                if img_resp.status in {301, 302, 303, 307, 308}:
+                                    location = img_resp.headers.get("Location")
+                                    next_url = urllib.parse.urljoin(image_url, location or "")
+                                    if not location or not is_safe_public_image_url(next_url) or redirect_number >= 3:
+                                        logger.warning("AI Horde returned unsafe image redirect; refusing download")
+                                        break
+                                    image_url = next_url
+                                    continue
+                                final_url = str(getattr(img_resp, "url", image_url) or image_url)
+                                if img_resp.status == 200 and is_safe_public_image_url(final_url):
+                                    raw_image = await img_resp.content.read(MAX_GENERATED_IMAGE_BYTES + 1)
+                                    valid, _mime, _error = validate_image_bytes(
+                                        raw_image,
+                                        max_bytes=MAX_GENERATED_IMAGE_BYTES,
+                                        declared_mime=(img_resp.headers.get("Content-Type") or "").split(";", 1)[0],
+                                    )
+                                    return valid
+                                break
+                    raw_image, _mime, _error = decode_base64_image(
+                        img, max_bytes=MAX_GENERATED_IMAGE_BYTES
+                    )
+                    return raw_image
                 if data.get("done") is True:
                     return None
     except Exception as e:
@@ -998,16 +1136,58 @@ def find_first_base64(obj: Any) -> Optional[str]:
 
 
 
+async def _download_public_provider_image(
+    session: aiohttp.ClientSession,
+    url: str,
+    *,
+    max_bytes: int = MAX_GENERATED_IMAGE_BYTES,
+) -> Optional[bytes]:
+    """Download a provider-returned image URL with manual redirects and DNS-safe connector."""
+    current_url = str(url or "").strip()
+    if not is_safe_public_image_url(current_url):
+        logger.warning("Rejected unsafe provider image URL")
+        return None
+    for redirect_number in range(4):
+        async with session.get(
+            current_url,
+            timeout=aiohttp.ClientTimeout(total=45, connect=8),
+            allow_redirects=False,
+        ) as resp:
+            if resp.status in {301, 302, 303, 307, 308}:
+                location = resp.headers.get("Location")
+                next_url = urllib.parse.urljoin(current_url, location or "")
+                if not location or not is_safe_public_image_url(next_url) or redirect_number >= 3:
+                    logger.warning("Rejected unsafe provider image redirect")
+                    return None
+                current_url = next_url
+                continue
+            final_url = str(getattr(resp, "url", current_url) or current_url)
+            if resp.status != 200 or not is_safe_public_image_url(final_url):
+                return None
+            content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+            if not content_type.startswith("image/"):
+                return None
+            raw = await resp.content.read(max_bytes + 1)
+            valid, _mime, error = validate_image_bytes(
+                raw, max_bytes=max_bytes, declared_mime=content_type
+            )
+            if not valid:
+                logger.warning("Rejected provider image download: %s", error)
+            return valid
+    return None
+
+
 async def pixazo_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
-    """Pixazo Flux/SDXL provider. Требует PIXAZO_API_KEY. Поддерживает разные форматы ответа."""
+    """Pixazo Flux provider with bounded response parsing and verified image downloads."""
     if not PIXAZO_API_KEY:
         return None
+    width, height = image_dimensions_for_prompt(prompt)
     negative = "low quality, blurry, deformed, bad anatomy, watermark, logo, text artifacts, extra fingers"
     final_prompt = f"{prompt}, {style or 'high quality'}"
     payload_variants = [
-        {"prompt": final_prompt, "negative_prompt": negative, "steps": 28, "width": 1024, "height": 1024, "guidance_scale": 7.5},
-        {"prompt": final_prompt, "negativePrompt": negative, "model": PIXAZO_MODEL, "width": 1024, "height": 1024},
-        {"prompt": final_prompt, "model": PIXAZO_MODEL, "num_images": 1, "size": "1024x1024"},
+        {"prompt": final_prompt, "negative_prompt": negative, "steps": 28, "width": width, "height": height, "guidance_scale": 7.5},
+        {"prompt": final_prompt, "negativePrompt": negative, "model": PIXAZO_MODEL, "width": width, "height": height},
+        {"prompt": final_prompt, "model": PIXAZO_MODEL, "num_images": 1, "size": f"{width}x{height}"},
     ]
     headers = {
         "Content-Type": "application/json",
@@ -1016,45 +1196,72 @@ async def pixazo_generate_image_bytes(prompt: str, style: str = "") -> Optional[
         "Authorization": f"Bearer {PIXAZO_API_KEY}",
     }
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
             for payload in payload_variants:
-                async with session.post(PIXAZO_ENDPOINT, json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=PIXAZO_TIMEOUT_SECONDS)) as resp:
-                    raw_bytes = await resp.read()
-                    content_type = (resp.headers.get("Content-Type") or "").lower()
+                async with session.post(
+                    PIXAZO_ENDPOINT,
+                    json=payload,
+                    headers=headers,
+                    timeout=aiohttp.ClientTimeout(total=PIXAZO_TIMEOUT_SECONDS, connect=8),
+                ) as resp:
                     if resp.status != 200:
-                        logger.warning(f"Pixazo image status {resp.status}: {raw_bytes[:300]!r}")
+                        raw_error = await resp.content.read(512)
+                        logger.warning("Pixazo image status %s: %r", resp.status, raw_error)
+                        continue
+                    content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                    raw_bytes = await resp.content.read(MAX_GENERATED_IMAGE_BYTES * 2 + 1)
+                    if len(raw_bytes) > MAX_GENERATED_IMAGE_BYTES * 2:
+                        logger.warning("Pixazo response exceeds safety limit")
                         continue
                     if content_type.startswith("image/"):
-                        return raw_bytes
-                    try:
-                        data = json.loads(raw_bytes.decode("utf-8", errors="ignore"))
-                    except Exception:
+                        valid, _mime, error = validate_image_bytes(
+                            raw_bytes,
+                            max_bytes=MAX_GENERATED_IMAGE_BYTES,
+                            declared_mime=content_type,
+                        )
+                        if valid:
+                            return valid
+                        logger.warning("Pixazo image rejected: %s", error)
                         continue
-                    url = find_first_url(data)
-                    if url:
-                        async with session.get(url, timeout=aiohttp.ClientTimeout(total=45)) as img_resp:
-                            if img_resp.status == 200:
-                                return await img_resp.read()
-                    b64 = find_first_base64(data)
-                    if b64:
-                        return base64.b64decode(b64.split(",")[-1])
-    except Exception as e:
-        logger.warning(f"Pixazo image error: {e}")
+                    try:
+                        data = json.loads(raw_bytes.decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError):
+                        logger.warning("Pixazo returned neither a valid image nor JSON")
+                        continue
+                image_url = find_first_url(data)
+                if image_url:
+                    downloaded = await _download_public_provider_image(session, image_url)
+                    if downloaded:
+                        return downloaded
+                encoded = find_first_base64(data)
+                if encoded:
+                    decoded, _mime, error = decode_base64_image(
+                        encoded, max_bytes=MAX_GENERATED_IMAGE_BYTES
+                    )
+                    if decoded:
+                        return decoded
+                    logger.warning("Pixazo base64 image rejected: %s", error)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("Pixazo image error: %s", exc)
     return None
 
 
 async def huggingface_generate_image_bytes(prompt: str, style: str = "") -> Optional[bytes]:
-    """Hugging Face Inference Providers text-to-image. Требует HF_TOKEN."""
+    """Hugging Face Inference Providers with bounded output and verified downloads."""
     if not HF_TOKEN:
         return None
+    width, height = image_dimensions_for_prompt(prompt)
     endpoint = HF_IMAGE_ENDPOINT.format(model=urllib.parse.quote(HF_IMAGE_MODEL, safe=""))
+    is_schnell = "schnell" in HF_IMAGE_MODEL.lower()
     payload = {
         "inputs": f"{prompt}, {style or 'high quality, detailed'}",
         "parameters": {
-            "width": 1024,
-            "height": 1024,
-            "num_inference_steps": 4 if "schnell" in HF_IMAGE_MODEL.lower() else 25,
-            "guidance_scale": 0.0 if "schnell" in HF_IMAGE_MODEL.lower() else 7.0,
+            "width": width,
+            "height": height,
+            "num_inference_steps": 4 if is_schnell else 25,
+            "guidance_scale": 0.0 if is_schnell else 7.0,
             "negative_prompt": "watermark, logo, blurry, low quality, distorted, extra fingers, bad anatomy",
         },
         "options": {"wait_for_model": True},
@@ -1065,26 +1272,52 @@ async def huggingface_generate_image_bytes(prompt: str, style: str = "") -> Opti
         "Accept": "image/png",
     }
     try:
-        async with aiohttp.ClientSession() as session:
-            async with session.post(endpoint, json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=120)) as resp:
-                raw = await resp.read()
-                content_type = (resp.headers.get("Content-Type") or "").lower()
-                if resp.status == 200 and content_type.startswith("image/"):
-                    return raw
-                if resp.status == 200:
-                    try:
-                        data = json.loads(raw.decode("utf-8", errors="ignore"))
-                        url = find_first_url(data)
-                        if url:
-                            async with session.get(url, timeout=aiohttp.ClientTimeout(total=45)) as img_resp:
-                                if img_resp.status == 200:
-                                    return await img_resp.read()
-                    except Exception:
-                        pass
-                logger.warning(f"HF image {HF_IMAGE_MODEL} status {resp.status}: {raw[:300]!r}")
-    except Exception as e:
-        logger.warning(f"HF image error: {e}")
+        async with aiohttp.ClientSession(connector=create_public_https_connector()) as session:
+            async with session.post(
+                endpoint,
+                json=payload,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=120, connect=8),
+            ) as resp:
+                status = resp.status
+                content_type = (resp.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+                raw = await resp.content.read(MAX_GENERATED_IMAGE_BYTES * 2 + 1)
+            if len(raw) > MAX_GENERATED_IMAGE_BYTES * 2:
+                logger.warning("Hugging Face response exceeds safety limit")
+                return None
+            if status == 200 and content_type.startswith("image/"):
+                valid, _mime, error = validate_image_bytes(
+                    raw, max_bytes=MAX_GENERATED_IMAGE_BYTES, declared_mime=content_type
+                )
+                if valid:
+                    return valid
+                logger.warning("Hugging Face image rejected: %s", error)
+                return None
+            if status == 200:
+                try:
+                    data = json.loads(raw.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    data = {}
+                image_url = find_first_url(data)
+                if image_url:
+                    downloaded = await _download_public_provider_image(session, image_url)
+                    if downloaded:
+                        return downloaded
+                encoded = find_first_base64(data)
+                if encoded:
+                    decoded, _mime, error = decode_base64_image(
+                        encoded, max_bytes=MAX_GENERATED_IMAGE_BYTES
+                    )
+                    if decoded:
+                        return decoded
+                    logger.warning("Hugging Face base64 image rejected: %s", error)
+            logger.warning("HF image %s status %s: %r", HF_IMAGE_MODEL, status, raw[:300])
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        logger.warning("HF image error: %s", exc)
     return None
+
 
 
 async def generate_image(prompt: str, style: str = "", sticker_mode: bool = False) -> Tuple[Optional[bytes], Optional[str], str]:
@@ -1113,11 +1346,11 @@ async def generate_image(prompt: str, style: str = "", sticker_mode: bool = Fals
             if image_bytes:
                 return image_bytes, None, f"HuggingFace/{HF_IMAGE_MODEL}"
         elif provider in {"pollinations", "pollination", "flux", "sd", "stable-diffusion"}:
-            try:
-                url = await pollinations_image_url(improved_prompt, style or "high quality, detailed")
-                return None, url, f"Pollinations/{POLLINATIONS_IMAGE_MODEL}"
-            except Exception as e:
-                logger.warning(f"Pollinations image error: {e}")
+            image_bytes = await pollinations_generate_image_bytes(
+                improved_prompt, style or "high quality, detailed"
+            )
+            if image_bytes:
+                return image_bytes, None, f"Pollinations/{POLLINATIONS_IMAGE_MODEL}"
         elif provider in {"horde", "ai_horde", "stablehorde", "stable-horde"}:
             image_bytes = await ai_horde_generate_image_bytes(improved_prompt, style)
             if image_bytes:
@@ -1140,18 +1373,35 @@ DRAW_PREFIXES = [
     "сгенерируй стикер",
     "покажи картинку",
 ]
+EDIT_PREFIXES = [
+    "отредактируй фото",
+    "отредактируй изображение",
+    "измени фото",
+    "измени изображение",
+    "измени фон",
+    "поменяй фон",
+    "замени фон",
+    "убери фон",
+]
 
 
 def parse_draw_prompt(text: str) -> Tuple[str, str, bool]:
-    raw = text.strip()
+    raw = (text or "").strip()
     lower = raw.lower()
     sticker_mode = "стикер" in lower
-    prompt = raw
-    for prefix in DRAW_PREFIXES:
-        if lower.startswith(prefix):
-            prompt = raw[len(prefix):].strip()
-            break
     style = "sticker, clean background, high quality" if sticker_mode else "realistic, high detail, high quality"
+
+    # Editing verbs are semantic instructions, not command wrappers. Preserve
+    # them in full so "поменяй фон" does not degrade into the fragment "на море".
+    if any(lower.startswith(prefix) for prefix in EDIT_PREFIXES):
+        prompt = raw
+    else:
+        prompt = raw
+        for prefix in DRAW_PREFIXES:
+            if lower.startswith(prefix):
+                prompt = raw[len(prefix):].strip()
+                break
+
     if " в стиле " in prompt.lower():
         parts = re.split(r"\s+в стиле\s+", prompt, maxsplit=1, flags=re.IGNORECASE)
         if len(parts) == 2:
@@ -1192,13 +1442,12 @@ def main_menu_keyboard() -> InlineKeyboardMarkup:
 def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
     s = chat_settings[str(chat_id)]
     length_name = RESPONSE_LENGTHS.get(s.get("response_length"), RESPONSE_LENGTHS["medium"])["name"]
-    activity_name = get_activity_name(float(s.get("activity_level", 0.1)))
+    activity_name = get_activity_name(float(s.get("activity_level", 0.25)))
     request_only = "✅ Вкл" if s.get("request_only") else "❌ Выкл"
     sleep = "😴 Спит" if s.get("sleep_mode") else "✅ Бодрствует"
     reactions = "✅ Вкл" if s.get("context_reactions") else "❌ Выкл"
     stickers = "✅ Вкл" if s.get("stickers_enabled") else "❌ Выкл"
     sticker_chance = get_sticker_chance_name(float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE)))
-    prof = "✅ Вкл" if s.get("allow_profanity") else "❌ Выкл"
     morning = "✅ Вкл" if s.get("morning_enabled") else "❌ Выкл"
     auto_summary = "✅ Вкл" if s.get("summary_schedule_enabled") else "❌ Выкл"
     summary_int = s.get("summary_interval_hours", 6)
@@ -1211,19 +1460,16 @@ def settings_keyboard(chat_id: int) -> Tuple[str, InlineKeyboardMarkup]:
         f"💤 Состояние: <b>{sleep}</b>\n"
         f"💬 Реакции на сообщения: <b>{reactions}</b>\n"
         f"🎭 Стикеры из чата: <b>{stickers}</b> / шанс <b>{sticker_chance}</b>\n"
-        f"🤬 Мат: <b>{prof}</b>\n"
         f"🌅 Утро: <b>{morning}</b>\n"
         f"📝 Авто-summary: <b>{auto_summary}</b> каждые {summary_int} ч"
     )
     kb = InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=f"📝 Длина: {length_name}", callback_data="toggle_length")],
         [InlineKeyboardButton(text=f"📊 Активность: {activity_name}", callback_data="activity_menu")],
         [InlineKeyboardButton(text=f"🎯 Только по запросу: {request_only}", callback_data="toggle_request_only")],
         [InlineKeyboardButton(text=f"💤 Сон: {sleep}", callback_data="toggle_sleep")],
         [InlineKeyboardButton(text=f"💬 Реакции: {reactions}", callback_data="toggle_reactions")],
         [InlineKeyboardButton(text=f"🎭 Стикеры: {stickers}", callback_data="toggle_stickers")],
         [InlineKeyboardButton(text=f"🎲 Шанс стикера: {sticker_chance}", callback_data="sticker_chance_menu")],
-        [InlineKeyboardButton(text=f"🤬 Мат: {prof}", callback_data="toggle_profanity")],
         [InlineKeyboardButton(text=f"🌅 Утро: {morning}", callback_data="toggle_morning")],
         [InlineKeyboardButton(text=f"📝 Авто-summary: {auto_summary}", callback_data="toggle_summary_schedule")],
         [InlineKeyboardButton(text=f"⏱ Интервал summary: {summary_int}ч", callback_data="summary_interval_menu")],
@@ -1288,13 +1534,17 @@ HELP_TEXT = (
     "🎨 <b>Рисование:</b>\n"
     "нарисуй кота в киберпанке\n"
     "сгенерируй стикер грустный хомяк\n"
-    "сделай картинку город будущего в стиле неон\n\n"
+    "сделай картинку город будущего в стиле неон\n"
+    "ответь на фото командой «Оптимист, нарисуй новый фон» — попробую изменить исходное фото, сохраняя внешность людей\n\n"
     "🤫 <b>Тишина:</b>\n"
     "помолчи / тихо / молчи 15 — тишина на 15 минут\n"
     "оптимист спи / оптимист спать — полный сон до обращения\n"
     "оптимист проснись — разбудить\n\n"
-    "🎭 Стикеры: я запоминаю стикеры из чата и могу редко отправлять их по контексту; шанс настраивается в /menu.\n"
-    "💡 В группе я гарантированно отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
+    "🎭 Стикеры: запоминаю стикеры чата и могу отправлять подходящий по контексту; шанс настраивается в меню.\n"
+    "🎭 Манера: отдельно настраиваются тон, длина ответа, юмор, сарказм, эмодзи и уровень мата.\n"
+    "📊 Активность: отдельно настраиваются вероятность текстовых реплик, дневной лимит и частота реакций.\n"
+    "🤫 Лично для себя: /quiet — тише; /chatty — активнее; /ambient auto — сбросить настройку.\n"
+    "💡 В группе я отвечаю на упоминание, ответ на моё сообщение или слово «оптимист»."
 )
 
 @router.message(Command("start"))
@@ -1315,7 +1565,7 @@ async def close_menu(call: CallbackQuery):
 
 @router.callback_query(F.data == "help_menu")
 async def help_menu(call: CallbackQuery):
-    await call.message.edit_text(HELP_TEXT, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, HELP_TEXT, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")]
     ]))
     await call.answer()
@@ -1330,7 +1580,7 @@ async def change_mood(call: CallbackQuery):
         return
     chat_settings[str(call.message.chat.id)]["mood"] = mood_key
     save_settings()
-    await call.message.edit_text(f"✅ Режим изменён на {MOODS[mood_key]['name']}", reply_markup=None)
+    await safe_edit_or_reply(call, f"✅ Режим изменён на {MOODS[mood_key]['name']}", reply_markup=None)
     await call.answer()
     if MENU_DELETE_SECONDS > 0:
         asyncio.create_task(delete_message_later(call.message.chat.id, call.message.message_id, MENU_DELETE_SECONDS))
@@ -1340,14 +1590,22 @@ async def show_settings(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
     text, kb = settings_keyboard(call.message.chat.id)
-    await call.message.edit_text(text, reply_markup=kb)
+    await safe_edit_or_reply(call, text, reply_markup=kb)
     await call.answer()
 
 @router.callback_query(F.data == "activity_menu")
 async def show_activity_menu(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    await call.message.edit_text("📊 <b>Выбери точную активность без обращения</b>\n\n0% — бот молчит без прямого обращения.\n10% — реагирует редко.\n100% — реагирует почти всегда.", reply_markup=activity_keyboard())
+    await safe_edit_or_reply(call, 
+        "📊 <b>Активность без обращения</b>\n\n"
+        "0% — не вступаю самостоятельно и не ставлю реакции/стикеры.\n"
+        "10% — низкая вероятность текстового ответа на подходящую реплику.\n"
+        "25–50% — умеренное участие в разговорах с явным поводом.\n"
+        "100% — отвечаю на каждый подходящий разговорный повод, пока не достигнут дневной лимит и пауза.\n\n"
+        "Я не комментирую каждое сообщение подряд. Реакции и стикеры имеют отдельные настройки и не перехватывают выбранный текстовый ответ.",
+        reply_markup=activity_keyboard(),
+    )
     await call.answer()
 
 @router.callback_query(F.data.startswith("set_activity_"))
@@ -1413,7 +1671,7 @@ async def toggle_stickers(call: CallbackQuery):
 async def show_sticker_chance_menu(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    await call.message.edit_text(
+    await safe_edit_or_reply(call, 
         "🎲 <b>Шанс отправки стикера без обращения</b>\n\n"
         "По умолчанию 5%. Бот сначала запоминает стикеры, которые участники кидают в чат, "
         "а потом иногда отправляет подходящий по эмоции стикер.",
@@ -1442,6 +1700,7 @@ async def toggle_profanity(call: CallbackQuery):
         return
     s = chat_settings[str(call.message.chat.id)]
     s["allow_profanity"] = not s.get("allow_profanity", False)
+    s["profanity_level"] = "mild" if s["allow_profanity"] else "off"
     save_settings()
     await show_settings(call)
 
@@ -1468,7 +1727,7 @@ async def toggle_summary_schedule(call: CallbackQuery):
 async def summary_interval_menu(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    await call.message.edit_text("⏱ <b>Выбери интервал авто-summary</b>", reply_markup=summary_interval_keyboard())
+    await safe_edit_or_reply(call, "⏱ <b>Выбери интервал авто-summary</b>", reply_markup=summary_interval_keyboard())
     await call.answer()
 
 @router.callback_query(F.data.startswith("set_summary_interval_"))
@@ -1482,28 +1741,30 @@ async def set_summary_interval(call: CallbackQuery):
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(call: CallbackQuery):
-    await call.message.edit_text("🎭 <b>Меню Оптимиста</b>", reply_markup=main_menu_keyboard())
+    await safe_edit_or_reply(call, "🎭 <b>Меню Оптимиста</b>", reply_markup=main_menu_keyboard())
     await call.answer()
 
 @router.callback_query(F.data == "summary_menu")
 async def show_summary_menu(call: CallbackQuery):
-    await call.message.edit_text("📝 <b>За какой период сделать резюме?</b>", reply_markup=summary_keyboard())
+    await safe_edit_or_reply(call, "📝 <b>За какой период сделать резюме?</b>", reply_markup=summary_keyboard())
     await call.answer()
 
 @router.callback_query(F.data.startswith("summary_"))
 async def summary_callback(call: CallbackQuery):
     hours = int(call.data.replace("summary_", ""))
     await call.answer("Составляю резюме...")
+    await consume_inline_keyboard(call)
     summary = await build_summary(call.message.chat.id, hours)
-    await call.message.edit_text(summary, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, summary, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔙 Периоды", callback_data="summary_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")]
     ]))
 
 @router.callback_query(F.data == "rates_menu")
 async def rates_menu_callback(call: CallbackQuery):
     await call.answer("Получаю курсы...")
+    await consume_inline_keyboard(call)
     rates = await get_rates()
-    await call.message.edit_text(format_rates_message(rates), reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, format_rates_message(rates), reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🔄 Обновить", callback_data="rates_menu")],
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ]))
@@ -1512,8 +1773,9 @@ async def rates_menu_callback(call: CallbackQuery):
 @router.callback_query(F.data == "my_rating_menu")
 async def my_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг...")
+    await consume_inline_keyboard(call)
     text = await build_relationship_rating(call.message.chat.id, target_user_id=call.from_user.id)
-    await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🌐 Рейтинг чата", callback_data="chat_rating_menu")],
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ]))
@@ -1522,8 +1784,9 @@ async def my_rating_menu_callback(call: CallbackQuery):
 @router.callback_query(F.data == "chat_rating_menu")
 async def chat_rating_menu_callback(call: CallbackQuery):
     await call.answer("Считаю рейтинг чата...")
+    await consume_inline_keyboard(call)
     text = await build_relationship_rating(call.message.chat.id, target_user_id=None)
-    await call.message.edit_text(text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
+    await safe_edit_or_reply(call, text, reply_markup=InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
         [InlineKeyboardButton(text="🔙 Назад", callback_data="back_to_menu"), InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
     ]))
@@ -1538,7 +1801,7 @@ async def cmd_stats(message: types.Message):
     cid = str(message.chat.id)
     stats = chat_stats[cid]
     today = datetime.date.today().isoformat()
-    activity = get_activity_name(float(chat_settings[cid].get("activity_level", 0.1)))
+    activity = get_activity_name(float(chat_settings[cid].get("activity_level", 0.25)))
     text = (
         "📊 <b>Статистика чата</b>\n\n"
         f"Всего сообщений: <b>{stats.get('total_messages', 0)}</b>\n"
@@ -1871,6 +2134,75 @@ def is_wake_command(text: str) -> bool:
     lower = text.lower().strip()
     return bool(re.search(r"\bоптимист\b.*\b(проснись|вставай|пробуждайся|хватит спать)\b", lower))
 
+# ==================== ПЕРСОНАЛЬНОЕ УПРАВЛЕНИЕ АКТИВНОСТЬЮ ====================
+def _set_user_ambient_mode(chat_id: int, user_id: int, mode: str) -> None:
+    settings = chat_settings[str(chat_id)]
+    modes = settings.get("ambient_user_modes")
+    if not isinstance(modes, dict):
+        modes = {}
+        settings["ambient_user_modes"] = modes
+    if mode == "auto":
+        modes.pop(str(user_id), None)
+    else:
+        modes[str(user_id)] = mode
+    save_settings()
+
+
+def _get_user_ambient_mode(chat_id: int, user_id: int) -> str:
+    modes = chat_settings[str(chat_id)].get("ambient_user_modes", {})
+    if not isinstance(modes, dict):
+        return "auto"
+    mode = modes.get(str(user_id), "auto")
+    return mode if mode in {"auto", "quiet", "chatty"} else "auto"
+
+
+@router.message(Command("quiet"))
+async def cmd_personal_quiet(message: types.Message):
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Команда /quiet работает в группе и влияет только на твоё участие в ней.")
+        return
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
+        return
+    _set_user_ambient_mode(message.chat.id, message.from_user.id, "quiet")
+    await message.reply("🤫 Для тебя включена личная тишина: не буду сам вступать в разговор и ставить реакции на твои сообщения. На прямое обращение к Оптимисту отвечу.")
+
+
+@router.message(Command("chatty"))
+async def cmd_personal_chatty(message: types.Message):
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Команда /chatty работает в группе и влияет только на твоё участие в ней.")
+        return
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
+        return
+    _set_user_ambient_mode(message.chat.id, message.from_user.id, "chatty")
+    await message.reply("🗣 Для тебя включён активный режим: шанс самостоятельного ответа выше в полтора раза, но общий лимит и паузы группы остаются.")
+
+
+@router.message(Command("ambient"))
+async def cmd_personal_ambient(message: types.Message):
+    if message.chat.type not in {"group", "supergroup"}:
+        await message.reply("Команда /ambient работает в группе. Используй /ambient auto, чтобы вернуть общие настройки.")
+        return
+    if not message.from_user:
+        await message.reply("Не удалось определить участника. Используй команду от своего аккаунта.")
+        return
+    parts = (message.text or "").split(maxsplit=1)
+    requested = parts[1].strip().lower() if len(parts) > 1 else ""
+    if requested and requested not in {"auto", "quiet", "chatty"}:
+        await message.reply("Используй: /ambient auto, /ambient quiet или /ambient chatty.")
+        return
+    if requested:
+        _set_user_ambient_mode(message.chat.id, message.from_user.id, requested)
+    current = _get_user_ambient_mode(message.chat.id, message.from_user.id)
+    labels = {"auto": "Общий режим чата", "quiet": "Личная тишина", "chatty": "Повышенная активность"}
+    await message.reply(
+        f"🎛 Твой режим: <b>{labels[current]}</b>\\n"
+        "Команды: /quiet — тише, /chatty — активнее, /ambient auto — сбросить персональную настройку."
+    )
+
+
 # ==================== ОСНОВНОЙ ОБРАБОТЧИК ====================
 @router.message()
 async def main_handler(message: types.Message):
@@ -1911,9 +2243,15 @@ async def main_handler(message: types.Message):
 
     reply_to_user_id = None
     reply_to_user_name = ""
-    if message.reply_to_message and message.reply_to_message.from_user:
-        reply_to_user_id = message.reply_to_message.from_user.id
-        reply_to_user_name = message.reply_to_message.from_user.first_name or "участник"
+    reply_to_message_id = None
+    reply_to_message_text = ""
+    if message.reply_to_message:
+        parent = message.reply_to_message
+        if parent.from_user:
+            reply_to_user_id = parent.from_user.id
+            reply_to_user_name = parent.from_user.first_name or "участник"
+        reply_to_message_id = parent.message_id
+        reply_to_message_text = parent.text or parent.caption or ""
     update_chat_stats(
         chat_id,
         message.from_user.id,
@@ -1922,7 +2260,14 @@ async def main_handler(message: types.Message):
         username=message.from_user.username or "",
         reply_to_user_id=reply_to_user_id,
         reply_to_user_name=reply_to_user_name,
+        message_id=message.message_id,
+        reply_to_message_id=reply_to_message_id,
+        reply_to_message_text=reply_to_message_text,
     )
+    # Group history used to live only in RAM unless the bot replied or another
+    # scheduled task saved settings. Flush periodically so restarts do not erase context.
+    if chat_stats[cid]["total_messages"] % 10 == 0:
+        await asyncio.to_thread(save_settings)
 
     if any(trigger in lower for trigger in ABOUT_TRIGGERS):
         await message.reply(ABOUT_BOT_TEXT)
@@ -1959,36 +2304,80 @@ async def main_handler(message: types.Message):
         await message.reply(f"🤫 Молчу {minutes} мин.")
         return
 
-    # Группа: режим только по запросу полностью запрещает самовольную активность.
+    # Самостоятельное поведение в группе. Сначала выбираем ОДНО действие:
+    # текстовый ответ имеет приоритет, реакции и стикеры не перехватывают его.
     if chat_id < 0 and not direct:
         if s.get("request_only", False):
             return
 
-        kind = detect_context_kind(text)
-        activity = max(0.0, min(1.0, float(s.get("activity_level", 0.1))))
+        activity = max(0.0, min(1.0, float(s.get("activity_level", 0.25))))
+        activity = effective_user_activity(s, message.from_user.id, activity)
+        if activity <= 0.0:
+            return
         sticker_chance = max(0.0, min(0.25, float(s.get("sticker_chance", DEFAULT_STICKER_CHANCE))))
+        today = datetime.datetime.now(ZoneInfo(MORNING_TZ)).date().isoformat()
+        if s.get("ambient_daily_date") != today:
+            s["ambient_daily_date"] = today
+            s["ambient_daily_count"] = 0
+            s["ambient_reaction_daily_count"] = 0
+            s["ambient_sticker_daily_count"] = 0
 
-        # 1) Стикер — отдельная редкая логика. По умолчанию 5%, если стикеры в чате уже запомнены.
-        if s.get("stickers_enabled", True) and random() < sticker_chance:
-            sent = await send_context_sticker(message, kind)
-            if sent:
-                return
-
-        # 2) Реакция — не текстовый ответ, поэтому можно чаще, но строго в рамках активности.
-        if s.get("context_reactions", True) and random() < activity:
-            reacted = await set_context_reaction(message, kind)
+        now_ts = datetime.datetime.now().timestamp()
+        last_ambient = float(s.get("last_ambient_reply_ts", 0.0) or 0.0)
+        daily_count = int(s.get("ambient_daily_count", 0) or 0)
+        daily_cap = max(0, min(20, int(s.get("ambient_daily_cap", 4) or 0)))
+        action = choose_ambient_action(
+            candidate=is_ambient_candidate(text),
+            activity=activity,
+            seconds_since_last_reply=max(0.0, now_ts - last_ambient),
+            daily_count=daily_count,
+            daily_cap=daily_cap,
+            stickers_enabled=bool(s.get("stickers_enabled", True)),
+            sticker_chance=sticker_chance,
+            sticker_daily_count=int(s.get("ambient_sticker_daily_count", 0) or 0),
+            sticker_daily_cap=10,
+            reactions_enabled=bool(s.get("context_reactions", True)),
+            reaction_chance=max(0.0, min(0.50, float(s.get("reaction_chance", 0.12)))),
+            reaction_daily_count=int(s.get("ambient_reaction_daily_count", 0) or 0),
+            reaction_daily_cap=20,
+            rng=random,
+        )
+        if action == "sticker":
+            sent_sticker = await send_context_sticker(message, detect_context_kind(text))
+            if sent_sticker:
+                s["ambient_sticker_daily_count"] = int(s.get("ambient_sticker_daily_count", 0) or 0) + 1
+                save_settings()
+            return
+        if action == "reaction":
+            reacted = await set_context_reaction(message, detect_context_kind(text))
             if reacted:
-                return
-
-        # 3) Самовольный текстовый ответ — самый редкий, чтобы бот не флудил.
-        text_answer_chance = min(0.12, activity * 0.25)
-        if random() >= text_answer_chance:
+                s["ambient_reaction_daily_count"] = int(s.get("ambient_reaction_daily_count", 0) or 0) + 1
+                save_settings()
+            return
+        if action != "reply":
             return
 
     await bot.send_chat_action(chat_id, ChatAction.TYPING)
     response = await get_llm_response(text, chat_id, user_name)
+    if not response:
+        if direct:
+            await message.reply(
+                "Сейчас AI-провайдеры не ответили. Не буду подсовывать шаблон вместо нормального ответа — попробуй ещё раз чуть позже."
+            )
+        return
     try:
         await message.reply(response)
+        if chat_id < 0 and not direct:
+            sent_at = datetime.datetime.now(ZoneInfo(MORNING_TZ))
+            s["last_ambient_reply_ts"] = sent_at.timestamp()
+            today = sent_at.date().isoformat()
+            if s.get("ambient_daily_date") != today:
+                s["ambient_daily_date"] = today
+                s["ambient_daily_count"] = 0
+                s["ambient_reaction_daily_count"] = 0
+                s["ambient_sticker_daily_count"] = 0
+            s["ambient_daily_count"] = int(s.get("ambient_daily_count", 0) or 0) + 1
+            save_settings()
     except Exception as e:
         logger.error(f"reply error: {e}")
 
@@ -2154,6 +2543,9 @@ async def on_startup():
         BotCommand(command="summary", description="Резюме чата за N часов"),
         BotCommand(command="analyze", description="Мафиозный анализ чата"),
         BotCommand(command="horoscope", description="Гороскоп на сегодня"),
+        BotCommand(command="quiet", description="Личная тишина в этой группе"),
+        BotCommand(command="chatty", description="Повысить свою активность в группе"),
+        BotCommand(command="ambient", description="Проверить или сбросить свой режим активности"),
     ]
     await bot.set_my_commands(commands)
 
