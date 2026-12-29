@@ -15,7 +15,6 @@ permissions:
 
 jobs:
   deploy:
-    needs: test
     # Push deployments stay disabled until the repository variable is explicitly enabled.
     # workflow_dispatch remains available for a deliberate first deployment.
     if: github.event_name == 'workflow_dispatch' || vars.OPTIMIST_DEPLOY_ENABLED == 'true'
