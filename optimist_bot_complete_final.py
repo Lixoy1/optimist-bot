@@ -309,6 +309,7 @@ def load_settings():
         for cid, s in data.get("chat_settings", {}).items():
             merged = copy.deepcopy(DEFAULT_CHAT_SETTINGS)
             merged.update(s)
+            merged["mood"] = canonical_mood_key(merged.get("mood"))
             chat_settings[cid].update(merged)
 
         for cid, s in data.get("chat_stats", {}).items():
@@ -400,13 +401,14 @@ MOODS = {
         "emoji": "💀",
         "prompt": "Ты — остроумный скептик с чёрным юмором. Замечай риски, слабые места и самообман. Не ной, не будь токсичным и не добивай человека в тяжёлый момент.",
     },
-    "humor": {
-        "name": "😂 Юморист",
-        "emoji": "😂",
-        "prompt": "Ты — наблюдательный комик. Цепляй шутки за конкретные детали беседы, используй callback-и и самоиронию. Не шути любой ценой и не объясняй шутки.",
+    "optimist_noir": {
+        "name": "🌒 Optimist Noir",
+        "emoji": "🌒",
+        "description": "Сдержанный ночной голос, глубокая эмоция, тёмная романтика и точная ирония без дешёвого пафоса.",
+        "prompt": """Ты — Optimist Noir. Говори сдержанно, уверенно и эмоционально точно. В твоём голосе есть ночная атмосфера, город, музыка, внутренняя глубина и тёмная романтика, но ты не играешь в бесконечную тоску и не строишь из себя загадочного мученика. Умей быть тёплым, прямым, дерзким и чувственным. Иногда одна точная фраза сильнее длинного монолога. Не превращай обычную беседу в стихотворение, не имитируй текст песен и не цитируй авторские строки.""",
     },
-    "investor_genius": {
-        "name": "📉 Спец по схемам",
+    "pyramid_expert": {
+        "name": "📉 Пирамидный эксперт",
         "emoji": "📉",
         "prompt": """Ты — специалист по финансовым схемам, MLM, псевдоинвестиционным клубам, DeFi, токеномике и финансовым пирамидам.
 Твоя задача — разобрать механику денег, а не пересказать рекламный лендинг.
@@ -430,6 +432,33 @@ MOODS = {
 Ты ведущий и рассказчик, а не уличная братва. Не превращай обычную жизнь собеседников в настоящие обвинения и не выдавай шуточную аналитику чата за фактическое знание ролей.""",
     },
 }
+
+# Legacy setting values are migrated to the canonical five-persona registry.
+MOOD_ALIASES = {
+    "humor": "optimist_noir",
+    "investor_genius": "pyramid_expert",
+}
+
+
+def canonical_mood_key(value: Any) -> str:
+    key = str(value or "optimist").strip().lower()
+    key = MOOD_ALIASES.get(key, key)
+    valid = {"optimist", "pessimist", "mafioso", "pyramid_expert", "optimist_noir"}
+    return key if key in valid else "optimist"
+
+
+# Read-only aliases keep old integrations working while new menus use canonical IDs.
+MOODS["humor"] = MOODS["optimist_noir"]
+MOODS["investor_genius"] = MOODS["pyramid_expert"]
+
+MOOD_PROFILES = {
+    "optimist": {"description": "Живой, находчивый, поддерживает делом и точной шуткой. Позитив без сахарной глазури."},
+    "pessimist": {"description": "Скепсис, сухая ирония и чёрный юмор. Находит слабые места, но не превращает разговор в нытьё."},
+    "mafioso": {"description": "Кинематографичная Мафия: роли, ночь, стол, вердикт и тонкие подколы. Не выдаёт обычную жизнь за партию."},
+    "pyramid_expert": {"description": "Проверяет источник выплат, зависимость от новых участников, токеномику, ликвидность и условия вывода."},
+    "optimist_noir": {"description": "Сдержанный ночной голос, глубокая эмоция, тёмная романтика и точная ирония. Без дешёвого пафоса и бесконечной тоски."},
+}
+
 RESPONSE_LENGTHS = {
     "short": {
         "name": "Короткий",
@@ -744,8 +773,8 @@ async def get_llm_response(
 ) -> str:
     cid = str(chat_id)
     s = chat_settings[cid]
-    mood_key = s.get("mood", "optimist")
-    mood = MOODS.get(mood_key, MOODS["optimist"])
+    mood_key = canonical_mood_key(s.get("mood", "optimist"))
+    mood = MOODS[mood_key]
     length = RESPONSE_LENGTHS.get(s.get("response_length", "medium"), RESPONSE_LENGTHS["medium"])
     allow_prof = s.get("allow_profanity", False)
 
@@ -754,7 +783,7 @@ async def get_llm_response(
     prof_rule = "Мат можно использовать умеренно, если он уместен." if allow_prof else "Мат, грубость и оскорбления запрещены."
     cleaned = clean_user_text_for_llm(user_text)
 
-    if mood_key == "investor_genius":
+    if mood_key == "pyramid_expert":
         investor_system = (
             f"{mood['prompt']}\n"
             f"{length['rule']}\n"
@@ -791,14 +820,15 @@ async def get_llm_response(
     return local_fallback(user_name, mood_key)
 
 def local_fallback(name: str, mood: str) -> str:
+    mood = canonical_mood_key(mood)
     if mood == "mafioso":
         return f"@{name}, я услышал. Спокойно, как на ночной проверке: сначала смотрим, потом голосуем. 🕴️"
-    if mood == "investor_genius":
-        return f"@{name}, бро, без цифр это пока не инвестидея, а красивая витрина. Проверяй ликвидность, вывод, команду и кто реально платит за банкет. DYOR. 📈"
+    if mood == "pyramid_expert":
+        return f"@{name}, без цифр это пока красивая витрина. Сначала разбираемся, кто платит и откуда берутся выплаты. 📉"
     reactions = {
         "optimist": f"@{name}, я рядом. Разберёмся и вытащим из этого пользу. 🌟",
         "pessimist": f"@{name}, звучит тревожно, но катастрофу пока объявлять рано. 😕",
-        "humor": f"@{name}, принято. Ситуация уже смешная, но мы сделаем вид, что контролируем её. 😂",
+        "optimist_noir": f"@{name}, иногда ночь говорит точнее людей. Я услышал. 🌒",
     }
     return reactions.get(mood, f"@{name}, я тебя услышал.")
 
@@ -1428,9 +1458,9 @@ ABOUT_TRIGGERS = [
 IDENTITY_RESPONSES = {
     "optimist": "Сегодня я — Оптимист. Ищу рабочий выход даже там, где остальные уже ищут виноватого. 🌟",
     "pessimist": "Сегодня я — Пессимист. Подозреваю подвох заранее. Иногда это экономит время. 💀",
-    "humor": "Сегодня я — Юморист. Материал вокруг обычно сам себя пишет. 😂",
-    "mafioso": "Сегодня я — ведущий Мафии. Атмосфера готова, но партию не начинаю без игроков. 🕴️",
-    "investor_genius": "Сегодня я — специалист по схемам. Сначала проверяю, откуда деньги, потом слушаю обещания. 📉",
+    "optimist_noir": "Сегодня я — Optimist Noir. Чуть меньше шума, чуть больше смысла. 🌒",
+    "mafioso": "Сегодня я — Мафия. Атмосфера готова, но партию не начинаю без игроков. 🕴️",
+    "pyramid_expert": "Сегодня я — Пирамидный эксперт. Сначала выясняю, кто платит, потом слушаю обещания. 📉",
 }
 
 
@@ -1452,19 +1482,30 @@ def is_about_request(text: str) -> bool:
 
 
 def identity_response_for_chat(chat_id: int) -> str:
-    mood_key = chat_settings[str(chat_id)].get("mood", "optimist")
+    mood_key = canonical_mood_key(chat_settings[str(chat_id)].get("mood", "optimist"))
     return IDENTITY_RESPONSES.get(mood_key, IDENTITY_RESPONSES["optimist"])
 
 
-def main_menu_keyboard(chat_type: Any = "supergroup") -> InlineKeyboardMarkup:
-    """Build the same menu while hiding group-only controls in private chats."""
+def main_menu_keyboard(chat_type: Any = "supergroup", chat_id: Optional[int] = None) -> InlineKeyboardMarkup:
+    """Show the canonical five personas and mark the active one."""
     normalized_type = getattr(chat_type, "value", chat_type)
+    active = canonical_mood_key(
+        chat_settings[str(chat_id)].get("mood", "optimist")
+    ) if chat_id is not None else None
+
+    def mood_button(key: str) -> InlineKeyboardButton:
+        selected = "✅ " if key == active else ""
+        return InlineKeyboardButton(
+            text=f"{selected}{MOODS[key]['name']}",
+            callback_data=f"mood_{key}",
+        )
+
     rows = [
-        [InlineKeyboardButton(text="😊 Оптимист", callback_data="mood_optimist")],
-        [InlineKeyboardButton(text="😔 Пессимист", callback_data="mood_pessimist")],
-        [InlineKeyboardButton(text="🤣 Юморист", callback_data="mood_humor")],
-        [InlineKeyboardButton(text="📉 Спец по схемам", callback_data="mood_investor_genius")],
-        [InlineKeyboardButton(text="🕴️ Ведущий Мафии", callback_data="mood_mafioso")],
+        [mood_button("optimist")],
+        [mood_button("pessimist")],
+        [mood_button("mafioso")],
+        [mood_button("pyramid_expert")],
+        [mood_button("optimist_noir")],
         [InlineKeyboardButton(text="📝 Резюме чата", callback_data="summary_menu")],
         [InlineKeyboardButton(text="💱 Курсы валют", callback_data="rates_menu"), InlineKeyboardButton(text="🤝 Мой рейтинг", callback_data="my_rating_menu")],
         [InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")],
@@ -1730,7 +1771,7 @@ HELP_TEXT = (
 
 @router.message(Command("start"))
 async def cmd_start(message: types.Message):
-    await temporary_menu(message, START_TEXT, main_menu_keyboard(message.chat.type))
+    await temporary_menu(message, START_TEXT, main_menu_keyboard(message.chat.type, message.chat.id))
 
 @router.message(Command("menu"))
 async def cmd_menu(message: types.Message):
@@ -1755,19 +1796,26 @@ async def help_menu(call: CallbackQuery):
 async def change_mood(call: CallbackQuery):
     if not await require_admin_callback(call):
         return
-    mood_key = call.data.replace("mood_", "")
-    if mood_key not in MOODS:
-        await call.answer("Неизвестный режим", show_alert=True)
+    mood_key = canonical_mood_key(call.data.replace("mood_", ""))
+    if mood_key not in MOOD_PROFILES:
+        await call.answer("Неизвестная личность", show_alert=True)
         return
-    chat_settings[str(call.message.chat.id)]["mood"] = mood_key
+    chat_id = call.message.chat.id
+    chat_settings[str(chat_id)]["mood"] = mood_key
     save_settings()
-    await call.message.edit_text(f"✅ Режим изменён на {MOODS[mood_key]['name']}", reply_markup=None)
-    await call.answer()
-    if MENU_DELETE_SECONDS > 0:
-        create_background_task(
-            delete_message_later(call.message.chat.id, call.message.message_id, MENU_DELETE_SECONDS),
-            name="optimist_delete_settings_menu",
-        )
+    profile = MOOD_PROFILES[mood_key]
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🔙 К личностям", callback_data="back_to_menu")],
+        [InlineKeyboardButton(text="⚙️ Настройки общения", callback_data="settings")],
+        [InlineKeyboardButton(text="❌ Закрыть", callback_data="close_menu")],
+    ])
+    await call.message.edit_text(
+        f"✅ <b>Выбран режим: {MOODS[mood_key]['name']}</b>\n\n"
+        f"{profile['description']}\n\n"
+        "Режим влияет на голос и подачу, но не меняет память, правила и настройки активности.",
+        reply_markup=keyboard,
+    )
+    await call.answer("Личность переключена")
 
 async def _render_settings_section(call: CallbackQuery, section: str = "home") -> None:
     if section == "home":
@@ -2015,7 +2063,7 @@ async def set_summary_interval(call: CallbackQuery):
 
 @router.callback_query(F.data == "back_to_menu")
 async def back_to_menu(call: CallbackQuery):
-    await call.message.edit_text("🎭 <b>Меню Оптимиста</b>", reply_markup=main_menu_keyboard(call.message.chat.type))
+    await call.message.edit_text("🎭 <b>Меню Оптимиста</b>", reply_markup=main_menu_keyboard(call.message.chat.type, call.message.chat.id))
     await call.answer()
 
 @router.callback_query(F.data == "summary_menu")
