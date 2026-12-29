@@ -174,14 +174,10 @@ def polina_easter_egg_hint(user_text: str) -> str:
         "банши",
         "зеленые глаза",
         "green eyes",
-        "луна",
-        "луну",
-        "луне",
-        "луной",
-        "moon",
     )
     has_name = bool(re.search(r"\bполин(?:а|е|у|ы|ой)?\b|\bpolin(?:a|e|u|y)?\b", value))
-    has_marker = any(marker in value for marker in markers)
+    has_luna_marker = bool(re.search(r"\b(?:луна|луну|луне|луной|moon)\b", value))
+    has_marker = any(marker in value for marker in markers) or has_luna_marker
     if not (has_name or has_marker):
         return ""
     return (
