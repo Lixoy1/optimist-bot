@@ -122,3 +122,19 @@ def test_railway_config_present_and_points_to_entrypoint():
     assert 'startCommand = "python optimist_entrypoint.py"' in cfg
     assert 'healthcheckPath = "/health"' in cfg
     assert 'restartPolicyType = "ALWAYS"' in cfg
+
+
+def test_main_handler_ignores_anonymous_and_bot_authored_messages():
+    import asyncio
+    from types import SimpleNamespace
+
+    anonymous_message = SimpleNamespace(text="Анонимное сообщение", from_user=None)
+    bot_message = SimpleNamespace(
+        text="Сообщение другого бота",
+        from_user=SimpleNamespace(is_bot=True),
+    )
+
+    # The guard must return before accessing chat, first_name or user ID.
+    asyncio.run(app.main_handler(anonymous_message))
+    asyncio.run(app.main_handler(bot_message))
+
