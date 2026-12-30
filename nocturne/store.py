@@ -245,6 +245,44 @@ class SQLiteStore:
             CREATE INDEX IF NOT EXISTS idx_user_registry_last_seen
                 ON user_registry(last_seen_at DESC);
 
+            CREATE TABLE IF NOT EXISTS broadcast_recipients (
+                chat_id INTEGER PRIMARY KEY,
+                chat_type TEXT NOT NULL CHECK(chat_type IN ('private','group','supergroup')),
+                active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+                source TEXT NOT NULL DEFAULT 'interaction',
+                title TEXT NOT NULL DEFAULT '',
+                username TEXT NOT NULL DEFAULT '',
+                first_seen_at REAL NOT NULL,
+                last_seen_at REAL NOT NULL,
+                inactive_reason TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_broadcast_recipients_active
+                ON broadcast_recipients(active,chat_type,last_seen_at DESC);
+            CREATE TABLE IF NOT EXISTS broadcast_campaigns (
+                campaign_key TEXT PRIMARY KEY,
+                scheduled_at REAL NOT NULL,
+                status TEXT NOT NULL DEFAULT 'scheduled'
+                    CHECK(status IN ('scheduled','running','completed')),
+                created_at REAL NOT NULL,
+                started_at REAL,
+                targets_prepared_at REAL,
+                completed_at REAL
+            );
+            CREATE TABLE IF NOT EXISTS broadcast_deliveries (
+                campaign_key TEXT NOT NULL,
+                chat_id INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK(status IN ('pending','photo_sent','complete','failed')),
+                attempts INTEGER NOT NULL DEFAULT 0,
+                retry_after REAL NOT NULL DEFAULT 0,
+                photo_sent_at REAL,
+                completed_at REAL,
+                updated_at REAL NOT NULL,
+                last_error TEXT,
+                PRIMARY KEY(campaign_key,chat_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_broadcast_deliveries_due
+                ON broadcast_deliveries(campaign_key,status,retry_after);
             CREATE TABLE IF NOT EXISTS private_welcome_deliveries (
                 user_ref TEXT PRIMARY KEY,
                 status TEXT NOT NULL CHECK(status IN ('legacy','pending','sent')),
@@ -1548,6 +1586,204 @@ class SQLiteStore:
                 (normalized,),
             )
         return cursor.rowcount == 1
+
+    def register_broadcast_recipient(
+        self, chat_id: int, chat_type: str, *, active: bool = True,
+        source: str = "interaction", title: str = "", username: str = "",
+        inactive_reason: str | None = None,
+    ) -> bool:
+        """Register a chat that can receive an explicitly scheduled broadcast."""
+        try:
+            chat_id = int(chat_id)
+        except (TypeError, ValueError):
+            return False
+        chat_type = str(chat_type or "").strip().casefold()
+        if chat_type not in {"private", "group", "supergroup"} or chat_id == 0:
+            return False
+        if chat_type == "private" and chat_id < 0:
+            return False
+        if chat_type in {"group", "supergroup"} and chat_id > 0:
+            return False
+        now = time.time()
+        with self.connection:
+            self.connection.execute(
+                """
+                INSERT INTO broadcast_recipients(
+                    chat_id,chat_type,active,source,title,username,first_seen_at,last_seen_at,inactive_reason
+                ) VALUES(?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(chat_id) DO UPDATE SET
+                    chat_type=excluded.chat_type,active=excluded.active,source=excluded.source,
+                    title=CASE WHEN excluded.title<>'' THEN excluded.title ELSE broadcast_recipients.title END,
+                    username=CASE WHEN excluded.username<>'' THEN excluded.username ELSE broadcast_recipients.username END,
+                    last_seen_at=excluded.last_seen_at,
+                    inactive_reason=CASE WHEN excluded.active=1 THEN NULL
+                                         ELSE COALESCE(excluded.inactive_reason,broadcast_recipients.inactive_reason) END
+                """,
+                (chat_id,chat_type,1 if active else 0,str(source or "interaction")[:64],
+                 str(title or "")[:160],str(username or "").lstrip("@")[:64],now,now,
+                 str(inactive_reason)[:160] if inactive_reason else None),
+            )
+        return True
+
+    def seed_broadcast_recipients_from_existing_registry(self) -> dict[str, int]:
+        """Backfill recipients from previously recorded private users and bot memberships."""
+        with self.connection:
+            private = self.connection.execute(
+                """
+                INSERT OR IGNORE INTO broadcast_recipients(
+                    chat_id,chat_type,active,source,title,username,first_seen_at,last_seen_at
+                )
+                SELECT telegram_user_id,'private',1,'legacy_private_registry','',
+                       telegram_username,first_seen_at,last_seen_at
+                FROM user_registry WHERE telegram_user_id>0 AND private_messages>0
+                """
+            )
+            groups = self.connection.execute(
+                """
+                INSERT OR IGNORE INTO broadcast_recipients(
+                    chat_id,chat_type,active,source,title,username,first_seen_at,last_seen_at,inactive_reason
+                )
+                SELECT chat_id,chat_type,active,'legacy_membership_registry',title,username,
+                       first_seen_at,last_seen_at,
+                       CASE WHEN active=0 THEN 'previously_inactive' ELSE NULL END
+                FROM usage_entities
+                WHERE chat_type IN ('group','supergroup') AND chat_id IS NOT NULL AND chat_id<>0
+                """
+            )
+        return {"private": int(private.rowcount), "groups": int(groups.rowcount)}
+
+    def seed_new_year_broadcast_campaign(self, campaign_key: str, scheduled_at: float) -> bool:
+        """Create a durable one-time campaign without resetting existing delivery state."""
+        key = str(campaign_key or "").strip()
+        if not key:
+            raise ValueError("campaign_key is required")
+        with self.connection:
+            cursor = self.connection.execute(
+                """
+                INSERT OR IGNORE INTO broadcast_campaigns(campaign_key,scheduled_at,status,created_at)
+                VALUES(?,?,'scheduled',?)
+                """,
+                (key,float(scheduled_at),time.time()),
+            )
+        return cursor.rowcount == 1
+
+    def get_broadcast_campaign(self, campaign_key: str) -> dict[str, Any] | None:
+        row = self.connection.execute(
+            "SELECT * FROM broadcast_campaigns WHERE campaign_key=?",(str(campaign_key),)
+        ).fetchone()
+        return dict(row) if row else None
+
+    def prepare_broadcast_campaign_targets(self, campaign_key: str) -> int:
+        """Freeze the active recipient snapshot once so retries cannot duplicate targets."""
+        key, now = str(campaign_key), time.time()
+        with self.connection:
+            campaign = self.connection.execute(
+                "SELECT targets_prepared_at FROM broadcast_campaigns WHERE campaign_key=?",(key,)
+            ).fetchone()
+            if campaign is None:
+                raise ValueError("Broadcast campaign has not been seeded")
+            if campaign["targets_prepared_at"] is not None:
+                return 0
+            self.connection.execute(
+                """
+                INSERT OR IGNORE INTO broadcast_deliveries(campaign_key,chat_id,status,updated_at)
+                SELECT ?,chat_id,'pending',? FROM broadcast_recipients
+                WHERE active=1 ORDER BY chat_type,chat_id
+                """,(key,now)
+            )
+            self.connection.execute(
+                """
+                UPDATE broadcast_campaigns
+                SET targets_prepared_at=?,status='running',started_at=COALESCE(started_at,?)
+                WHERE campaign_key=? AND targets_prepared_at IS NULL
+                """,(now,now,key)
+            )
+            count = self.connection.execute(
+                "SELECT COUNT(*) FROM broadcast_deliveries WHERE campaign_key=?",(key,)
+            ).fetchone()[0]
+        return int(count)
+
+    def list_due_broadcast_deliveries(self, campaign_key: str, *, now: float | None = None) -> list[dict[str, Any]]:
+        current = time.time() if now is None else float(now)
+        rows = self.connection.execute(
+            """
+            SELECT d.chat_id,d.status,d.attempts,d.retry_after,r.chat_type,r.title,r.username
+            FROM broadcast_deliveries d JOIN broadcast_recipients r ON r.chat_id=d.chat_id
+            WHERE d.campaign_key=? AND d.status IN ('pending','photo_sent') AND d.retry_after<=?
+            ORDER BY CASE r.chat_type WHEN 'private' THEN 0 ELSE 1 END,d.chat_id
+            """,(str(campaign_key),current)
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def get_broadcast_delivery_summary(self, campaign_key: str) -> dict[str, int]:
+        rows = self.connection.execute(
+            "SELECT status,COUNT(*) AS amount FROM broadcast_deliveries WHERE campaign_key=? GROUP BY status",
+            (str(campaign_key),)
+        ).fetchall()
+        result = {"total":0,"pending":0,"photo_sent":0,"complete":0,"failed":0}
+        for row in rows:
+            status,amount = str(row["status"]),int(row["amount"])
+            result[status] = amount
+            result["total"] += amount
+        return result
+
+    def mark_broadcast_photo_sent(self, campaign_key: str, chat_id: int) -> None:
+        now = time.time()
+        with self.connection:
+            self.connection.execute(
+                """
+                UPDATE broadcast_deliveries SET status='photo_sent',photo_sent_at=?,retry_after=0,
+                    updated_at=?,last_error=NULL
+                WHERE campaign_key=? AND chat_id=? AND status='pending'
+                """,(now,now,str(campaign_key),int(chat_id))
+            )
+
+    def mark_broadcast_delivery_complete(self, campaign_key: str, chat_id: int) -> None:
+        now = time.time()
+        with self.connection:
+            self.connection.execute(
+                """
+                UPDATE broadcast_deliveries SET status='complete',completed_at=?,retry_after=0,
+                    updated_at=?,last_error=NULL
+                WHERE campaign_key=? AND chat_id=? AND status IN ('pending','photo_sent')
+                """,(now,now,str(campaign_key),int(chat_id))
+            )
+
+    def retry_broadcast_delivery(self, campaign_key: str, chat_id: int, *, retry_after: float, error: str) -> None:
+        with self.connection:
+            self.connection.execute(
+                """
+                UPDATE broadcast_deliveries SET attempts=attempts+1,retry_after=?,updated_at=?,last_error=?
+                WHERE campaign_key=? AND chat_id=? AND status IN ('pending','photo_sent')
+                """,(float(retry_after),time.time(),str(error or "temporary_error")[:240],
+                     str(campaign_key),int(chat_id))
+            )
+
+    def fail_broadcast_delivery(self, campaign_key: str, chat_id: int, *, error: str) -> None:
+        with self.connection:
+            self.connection.execute(
+                """
+                UPDATE broadcast_deliveries SET status='failed',attempts=attempts+1,retry_after=0,
+                    updated_at=?,last_error=?
+                WHERE campaign_key=? AND chat_id=? AND status IN ('pending','photo_sent')
+                """,(time.time(),str(error or "delivery_failed")[:240],str(campaign_key),int(chat_id))
+            )
+
+    def deactivate_broadcast_recipient(self, chat_id: int, *, reason: str) -> None:
+        with self.connection:
+            self.connection.execute(
+                "UPDATE broadcast_recipients SET active=0,inactive_reason=?,last_seen_at=? WHERE chat_id=?",
+                (str(reason or "inactive")[:160],time.time(),int(chat_id))
+            )
+
+    def complete_broadcast_campaign(self, campaign_key: str) -> None:
+        with self.connection:
+            self.connection.execute(
+                """
+                UPDATE broadcast_campaigns SET status='completed',completed_at=?
+                WHERE campaign_key=? AND targets_prepared_at IS NOT NULL
+                """,(time.time(),str(campaign_key))
+            )
 
     def get_usage_summary(self, days: int = 7) -> dict[str, Any]:
         """Return lifetime and recent totals plus named groups; never expose private IDs."""

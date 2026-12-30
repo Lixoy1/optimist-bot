@@ -42,6 +42,7 @@ from .game.calculator import GameCalculator
 from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
+from .new_year_broadcast import run_new_year_2027_broadcast
 from .stickers import CuratedStickerEngine, is_serious_sticker_context
 from .reactions import ContextReactionEngine
 from .sync import GuideSyncEngine
@@ -603,6 +604,17 @@ class NocturneApplication:
 
         @self.dispatcher.message(CommandStart())
         async def start(message: Message) -> None:
+            if message.chat.type == "private" and message.from_user and not message.from_user.is_bot:
+                self.store.register_broadcast_recipient(
+                    message.chat.id,"private",source="private_start",
+                    username=str(getattr(message.from_user,"username","") or ""),
+                )
+            elif message.chat.type in {"group","supergroup"}:
+                self.store.register_broadcast_recipient(
+                    message.chat.id,message.chat.type,source="group_start",
+                    title=str(getattr(message.chat,"title","") or ""),
+                    username=str(getattr(message.chat,"username","") or ""),
+                )
             if message.chat.type == "private":
                 # Only first-time private users receive the cinematic introduction.
                 # The store keeps an HMAC-derived ref, never the raw Telegram user ID.
@@ -2242,6 +2254,12 @@ class NocturneApplication:
                     )
                     old_admin = old_status in {"administrator", "creator"}
                     new_admin = new_status in {"administrator", "creator"}
+                    self.store.register_broadcast_recipient(
+                        chat.id,chat.type,active=new_active,source="my_chat_member",
+                        title=str(getattr(chat,"title","") or ""),
+                        username=str(getattr(chat,"username","") or ""),
+                        inactive_reason=None if new_active else "bot_removed_or_restricted",
+                    )
                     if not old_active and new_active:
                         action = "added"
                     elif old_active and not new_active:
@@ -4537,6 +4555,12 @@ class NocturneApplication:
 
     async def run(self) -> None:
         self.settings.validate_for_startup()
+        recipient_seed = self.store.seed_broadcast_recipients_from_existing_registry()
+        if recipient_seed["private"] or recipient_seed["groups"]:
+            log.info(
+                "NOCTURNE_BROADCAST_REGISTRY seeded private=%d groups=%d",
+                recipient_seed["private"],recipient_seed["groups"],
+            )
         seeded_calendar_items = 0
         for item in initial_in_game_calendar_observations():
             try:
@@ -4615,6 +4639,10 @@ class NocturneApplication:
             run_reminder_loop(self.bot, self.store, log),
             name="nocturne-game-reminders",
         )
+        new_year_broadcast_task = asyncio.create_task(
+            run_new_year_2027_broadcast(self.bot,self.store,log),
+            name="nocturne-new-year-2027-broadcast",
+        )
         metrics_task = asyncio.create_task(
             self._usage_metrics_loop(),
             name="nocturne-internal-usage-metrics",
@@ -4655,7 +4683,9 @@ class NocturneApplication:
             reminder_task.cancel()
             metrics_task.cancel()
             calendar_digest_task.cancel()
-            tasks_to_stop = [reminder_task, metrics_task, calendar_digest_task]
+            tasks_to_stop = [
+                reminder_task,metrics_task,calendar_digest_task,new_year_broadcast_task
+            ]
             if public_feed_task is not None:
                 public_feed_task.cancel()
                 tasks_to_stop.append(public_feed_task)
