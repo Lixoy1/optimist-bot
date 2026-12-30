@@ -15,7 +15,7 @@ from aiogram.types import FSInputFile
 
 CAMPAIGN_KEY = "nocturne-new-year-2027"
 SCHEDULED_AT_UTC = datetime(2026,12,31,21,0,tzinfo=timezone.utc).timestamp()
-PHOTO_CAPTION = "🌙 <b>С Новым 2027 годом!</b>\\n🦇 <i>NOCTURNE · Архив Алой Луны</i>"
+PHOTO_CAPTION = "🌙 <b>С Новым 2027 годом!</b>\n🦇 <i>NOCTURNE · Архив Алой Луны</i>"
 MAX_TELEGRAM_PHOTO_BYTES = 10 * 1024 * 1024
 
 
