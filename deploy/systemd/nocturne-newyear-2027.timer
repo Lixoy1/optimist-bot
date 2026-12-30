@@ -1,0 +1,11 @@
+[Unit]
+Description=Send NOCTURNE New Year 2027 greeting at Moscow midnight
+
+[Timer]
+OnCalendar=2026-12-31 21:00:00 UTC
+AccuracySec=1s
+Persistent=false
+Unit=nocturne-newyear-2027.service
+
+[Install]
+WantedBy=timers.target
