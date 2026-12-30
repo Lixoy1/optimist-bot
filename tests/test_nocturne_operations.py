@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from nocturne.store import SQLiteStore
@@ -342,9 +343,17 @@ class GameCalendarPersistenceTests(unittest.TestCase):
             "published_at": "2026-12-20T10:00:00+03:00",
         }
 
+    def future_window(self, start_days=2, end_days=3):
+        moscow = timezone(timedelta(hours=3))
+        now = datetime.now(moscow)
+        starts_at = (now + timedelta(days=start_days)).isoformat(timespec="seconds")
+        ends_at = (now + timedelta(days=end_days)).isoformat(timespec="seconds")
+        return starts_at, ends_at
+
 
     def test_identical_calendar_event_from_another_channel_is_not_duplicated(self):
-        first = self.item("event-official", "2026-12-21T07:00:00+03:00", "2026-12-23T22:00:00+03:00")
+        starts_at, ends_at = self.future_window()
+        first = self.item("event-official", starts_at, ends_at)
         first.update({
             "source_id": "gov_announcements",
             "source_url": "https://t.me/gov_announcements/100",
@@ -367,15 +376,17 @@ class GameCalendarPersistenceTests(unittest.TestCase):
         self.assertEqual(rows[0]["confidence"], "confirmed")
 
     def test_updated_ranking_replaces_old_window_without_promoting_forecast(self):
+        moscow = timezone(timedelta(hours=3))
+        start = datetime.now(moscow) + timedelta(days=2)
         first = self.item(
             "ranking-window-1",
-            "2027-01-01T00:00:00+03:00",
-            "2027-01-02T22:00:00+03:00",
+            start.isoformat(timespec="seconds"),
+            (start + timedelta(days=1)).isoformat(timespec="seconds"),
         )
         second = self.item(
             "ranking-window-2",
-            "2027-01-02T00:00:00+03:00",
-            "2027-01-03T22:00:00+03:00",
+            (start + timedelta(days=1)).isoformat(timespec="seconds"),
+            (start + timedelta(days=2)).isoformat(timespec="seconds"),
         )
         self.assertTrue(self.store.upsert_game_calendar_item(first))
         self.assertTrue(self.store.upsert_game_calendar_item(second))
@@ -385,11 +396,8 @@ class GameCalendarPersistenceTests(unittest.TestCase):
         self.assertEqual(items[0]["confidence"], "forecast")
 
     def test_duplicate_calendar_item_is_idempotent(self):
-        item = self.item(
-            "ranking-window",
-            "2027-01-01T00:00:00+03:00",
-            "2027-01-02T22:00:00+03:00",
-        )
+        starts_at, ends_at = self.future_window()
+        item = self.item("ranking-window", starts_at, ends_at)
         self.assertTrue(self.store.upsert_game_calendar_item(item))
         self.assertFalse(self.store.upsert_game_calendar_item(item))
         self.assertEqual(len(self.store.list_game_calendar_items()), 1)
