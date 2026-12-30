@@ -504,8 +504,8 @@ class NocturneApplication:
                 await self._reply_message(
                     message,
                     f"Твой Telegram user ID: <code>{message.from_user.id}</code>\n"
-                    "Добавь этот числовой ID в NOCTURNE_ADMIN_USER_IDS в .env, "
-                    "чтобы разрешить себе управление обновлениями."
+                    f"ID этого чата: <code>{message.chat.id}</code>\n"
+                    "Первый ID нужен для NOCTURNE_ADMIN_USER_IDS; второй — для адресной публикации в этот чат."
                 )
 
         @self.dispatcher.message(Command("sync"))
