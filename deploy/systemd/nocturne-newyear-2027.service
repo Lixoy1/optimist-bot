@@ -1,0 +1,18 @@
+[Unit]
+Description=NOCTURNE one-time New Year 2027 Telegram broadcast
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=optimist
+Group=optimist
+WorkingDirectory=/opt/nocturne
+EnvironmentFile=/etc/nocturne/nocturne.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/nocturne/.venv/bin/python -u /opt/nocturne/deploy/nocturne_newyear_2027.py
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/nocturne
