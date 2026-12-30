@@ -25,9 +25,9 @@ Telegram ограничивает подпись к фотографии 1024 с
 2. Загрузить открытку в репозиторий по пути `nocturne/assets/new-year-2027.png`.
 3. После безопасного обновления перезапустить только `nocturne.service`, чтобы команда `/myid` начала показывать ID чата. OPTIMIST не трогать.
 4. В группе «Архив Алой Луны» отправить Ноктюрну `/myid`. Из ответа скопировать строку «ID этого чата».
-5. Добавить в приватный EnvironmentFile, указанный в `systemctl cat nocturne.service` (в шаблоне репозитория это `/etc/nocturne/nocturne.env`):
+5. В приватный EnvironmentFile, который использует работающий `nocturne.service`, добавить:
    `NOCTURNE_NEW_YEAR_CHAT_ID=-100...`
-   Для конкретной форумной темы дополнительно задать `NOCTURNE_NEW_YEAR_THREAD_ID=...`. Если публикация должна идти в общий чат, вторую переменную не задавать.
+   Для конкретной форумной темы дополнительно задать `NOCTURNE_NEW_YEAR_THREAD_ID=...`. Если публикация должна идти в общий чат, вторую переменную не задавать. В `nocturne-newyear-2027.service` строка `EnvironmentFile=` должна указывать на тот же файл (в шаблоне репозитория это `/etc/nocturne/nocturne.env`).
 6. Перед копированием oneshot unit сравнить `systemctl show -p User -p Group nocturne.service` с `User=` и `Group=` в `nocturne-newyear-2027.service`; они должны совпадать. Затем установить и активировать таймер:
 
 ```bash
