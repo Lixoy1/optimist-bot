@@ -13,14 +13,22 @@ Telegram ограничивает подпись к фотографии 1024 с
 
 ## Настройка на VPS
 
-1. Убедиться, что рабочая копия обновляется из ветки `deploy/nocturne-launch`. Сначала проверить `git status` и текущую ветку; не делать reset и не перезаписывать локальные изменения.
+1. На VPS проверить рабочую копию:
+
+   ```bash
+   cd /opt/nocturne
+   git status --short
+   git branch --show-current
+   ```
+
+   Обновлять её командой `git pull --ff-only origin deploy/nocturne-launch` только если рабочее дерево чистое и текущая ветка уже `deploy/nocturne-launch`. Если ветка другая или есть локальные изменения, не переключать ветку и не делать reset: сначала определить фактическую production-ветку.
 2. Загрузить открытку в репозиторий по пути `nocturne/assets/new-year-2027.png`.
-3. Обновить рабочую копию NOCTURNE и перезапустить только `nocturne.service`, чтобы команда `/myid` начала показывать ID чата. OPTIMIST не трогать.
+3. После безопасного обновления перезапустить только `nocturne.service`, чтобы команда `/myid` начала показывать ID чата. OPTIMIST не трогать.
 4. В группе «Архив Алой Луны» отправить Ноктюрну `/myid`. Из ответа скопировать строку «ID этого чата».
-5. Добавить в приватный файл `/etc/nocturne/nocturne.env`:
+5. Добавить в приватный EnvironmentFile, указанный в `systemctl cat nocturne.service` (в шаблоне репозитория это `/etc/nocturne/nocturne.env`):
    `NOCTURNE_NEW_YEAR_CHAT_ID=-100...`
    Для конкретной форумной темы дополнительно задать `NOCTURNE_NEW_YEAR_THREAD_ID=...`. Если публикация должна идти в общий чат, вторую переменную не задавать.
-6. Установить и активировать таймер:
+6. Перед копированием oneshot unit сравнить `systemctl show -p User -p Group nocturne.service` с `User=` и `Group=` в `nocturne-newyear-2027.service`; они должны совпадать. Затем установить и активировать таймер:
 
 ```bash
 sudo cp /opt/nocturne/deploy/systemd/nocturne-newyear-2027.service /etc/systemd/system/
