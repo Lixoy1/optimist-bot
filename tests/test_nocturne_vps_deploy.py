@@ -619,5 +619,45 @@ class NocturneVpsDeployTests(unittest.TestCase):
             self.assertTrue(release.is_dir())
 
 
+    def test_runtime_data_upgrade_keeps_broadcast_template_in_release_code(self):
+        import tempfile
+
+        previous_commit = "a" * 40
+        target_commit = "b" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            release = root / "release"
+            release_data = release / "nocturne" / "data"
+            release_data.mkdir(parents=True)
+            (release_data / "items.json").write_text('{"items": []}', encoding="utf-8")
+
+            # Static campaign copy ships with the immutable release, not with
+            # mutable runtime-data that must be migrated between deployments.
+            code_template = release / "nocturne" / "broadcasts" / "new-year-2027.html"
+            code_template.parent.mkdir(parents=True)
+            code_template.write_text("<b>New Year</b>", encoding="utf-8")
+
+            previous = root / "runtime-data" / previous_commit
+            previous.mkdir(parents=True)
+            (previous / ".nocturne-release.json").write_text(
+                json.dumps({"commit": previous_commit}), encoding="utf-8"
+            )
+            (previous / "items.json").write_text('{"items": []}', encoding="utf-8")
+
+            target = root / "runtime-data" / target_commit
+            with patch.object(deploy, "RELEASE_COMMIT", target_commit), patch.object(
+                deploy.os, "chown"
+            ):
+                deploy.prepare_runtime_data_from_previous(
+                    release, previous, target, previous_commit,
+                    service_uid=1000, service_gid=1234,
+                )
+
+            self.assertTrue(code_template.is_file())
+            self.assertTrue((target / "items.json").is_file())
+            self.assertFalse((release_data / "broadcasts").exists())
+            self.assertFalse((target / "broadcasts").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

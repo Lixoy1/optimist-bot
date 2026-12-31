@@ -57,7 +57,7 @@ async def run_new_year_2027_broadcast(bot: Bot, store: Any, logger: Any) -> None
     """Wait for Moscow midnight, snapshot recipients once, and resume partial sends."""
     root = Path(__file__).resolve().parent
     image_path = root/"assets"/"a_cinematic_highly_detailed_dark_fantasy_new_year.png"
-    text_path = root/"data"/"broadcasts"/"new-year-2027.html"
+    text_path = root/"broadcasts"/"new-year-2027.html"
     try:
         if not image_path.is_file():
             raise FileNotFoundError(f"New Year poster is missing: {image_path}")

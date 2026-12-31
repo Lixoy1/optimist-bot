@@ -32,7 +32,7 @@ Telegram не предоставляет ключ идемпотентности
 ## Файлы
 
 - Открытка: `nocturne/assets/a_cinematic_highly_detailed_dark_fantasy_new_year.png`
-- Текст: `nocturne/data/broadcasts/new-year-2027.html`
+- Текст: `nocturne/broadcasts/new-year-2027.html`
 - Реестр и scheduler: `nocturne/store.py`, `nocturne/new_year_broadcast.py`
 - Точка запуска: `nocturne/bot.py`
 
