@@ -48,6 +48,65 @@ class ContextReactionDeliveryTests(unittest.IsolatedAsyncioTestCase):
             "private_context_reaction_sent",
         )
 
+    async def test_private_reaction_is_not_lost_to_probability_roll(self):
+        app = self.make_app()
+        message = SimpleNamespace(
+            chat=SimpleNamespace(id=123, type="private"),
+            from_user=SimpleNamespace(id=42),
+            message_id=78,
+        )
+        with patch("nocturne.bot.random.random", return_value=0.99):
+            sent = await app._maybe_set_group_context_reaction(
+                message, "Ага, точно, договорились!",
+                {"mode": "companion"},
+                addressed=True, reply_to_human=False,
+            )
+
+        self.assertTrue(sent)
+        self.assertEqual(
+            app.bot.set_message_reaction.await_args.kwargs["reaction"][0].emoji,
+            "👍",
+        )
+
+    async def test_group_reaction_remains_probability_limited(self):
+        app = self.make_app()
+        message = SimpleNamespace(
+            chat=SimpleNamespace(id=-100123, type="supergroup"),
+            from_user=SimpleNamespace(id=42),
+            message_id=79,
+        )
+        with patch("nocturne.bot.random.random", return_value=0.99):
+            sent = await app._maybe_set_group_context_reaction(
+                message, "Спасибо, очень помог!",
+                {"mode": "companion", "reactions_enabled": True},
+                addressed=False, reply_to_human=False,
+            )
+
+        self.assertFalse(sent)
+        app.bot.set_message_reaction.assert_not_awaited()
+
+    async def test_telegram_rejection_is_logged_with_actionable_description(self):
+        app = self.make_app()
+        app.bot.set_message_reaction.side_effect = RuntimeError("REACTION_NOT_ALLOWED")
+        message = SimpleNamespace(
+            chat=SimpleNamespace(id=123, type="private"),
+            from_user=SimpleNamespace(id=42),
+            message_id=80,
+        )
+        with patch("nocturne.bot.random.random", return_value=0.99), patch(
+            "nocturne.bot.log.warning"
+        ) as warning:
+            sent = await app._maybe_set_group_context_reaction(
+                message, "Спасибо, очень помог!",
+                {"mode": "companion"},
+                addressed=True, reply_to_human=False,
+            )
+
+        self.assertFalse(sent)
+        self.assertTrue(
+            any("REACTION_NOT_ALLOWED" in str(call) for call in warning.call_args_list)
+        )
+
     async def test_private_serious_context_never_receives_reaction(self):
         app = self.make_app()
         message = SimpleNamespace(

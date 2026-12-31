@@ -44,7 +44,7 @@ from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .new_year_broadcast import run_new_year_2027_broadcast
 from .stickers import CuratedStickerEngine, is_serious_sticker_context, resolve_sticker_catalog_path
-from .reactions import ContextReactionEngine
+from .reactions import ContextReactionEngine, classify_context_reaction
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
 from .expert.private_memory_gate import may_access_private_memory
@@ -451,9 +451,9 @@ class NocturneApplication:
             )
         self.context_reactions = ContextReactionEngine(
             chance=0.25,
-            chat_cooldown_seconds=75,
-            user_cooldown_seconds=180,
-            hourly_limit=6,
+            chat_cooldown_seconds=45,
+            user_cooldown_seconds=90,
+            hourly_limit=10,
         )
         chronicle_path = getattr(settings, "polina_chronicle_path", None)
         if chronicle_path is None:
@@ -3547,13 +3547,23 @@ class NocturneApplication:
             return False
         if is_serious_sticker_context(user_text):
             return False
+        if not message.from_user:
+            log.debug("NOCTURNE_CONTEXT_REACTION skipped reason=missing_sender chat_type=%s", chat_type)
+            return False
         state = self.store.get_egg_state(message.chat.id)
+        category_match = classify_context_reaction(user_text)
+        # In private chats, strong contextual signals should reliably receive a
+        # reaction. Keep probability-based selection in groups to avoid noise.
         selection = self.context_reactions.select(
             user_text, state,
-            user_id=message.from_user.id if message.from_user else None,
-            random_value=random.random(),
+            user_id=message.from_user.id,
+            random_value=0.0 if is_private else random.random(),
         )
         if selection is None:
+            log.debug(
+                "NOCTURNE_CONTEXT_REACTION not_selected chat_type=%s signal=%s",
+                chat_type, category_match[0] if category_match else "none",
+            )
             return False
         try:
             applied = await self.bot.set_message_reaction(
@@ -3563,13 +3573,22 @@ class NocturneApplication:
                 is_big=False,
             )
             if applied is False:
+                log.warning(
+                    "NOCTURNE_CONTEXT_REACTION rejected chat_type=%s category=%s emoji=%s result=false",
+                    chat_type, selection.category, selection.emoji,
+                )
                 return False
         except Exception as exc:
-            log.info(
-                "NOCTURNE_CONTEXT_REACTION skipped chat_type=%s error=%s",
-                chat_type, type(exc).__name__,
+            description = str(getattr(exc, "message", "") or str(exc))[:240]
+            log.warning(
+                "NOCTURNE_CONTEXT_REACTION failed chat_type=%s category=%s error=%s description=%s",
+                chat_type, selection.category, type(exc).__name__, description,
             )
             return False
+        log.info(
+            "NOCTURNE_CONTEXT_REACTION sent chat_type=%s category=%s emoji=%s",
+            chat_type, selection.category, selection.emoji,
+        )
         self.store.save_context_reaction_state(
             message.chat.id,
             selection.next_state.get("context_reactions", {}),
