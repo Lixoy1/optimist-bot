@@ -39,7 +39,7 @@ class CuratedStickerEngineTests(unittest.TestCase):
         )
         self.engine = CuratedStickerEngine(
             self.catalog_path,
-            user_cooldown_seconds=900,
+            user_cooldown_seconds=300,
             chat_cooldown_seconds=120,
         )
 
@@ -164,9 +164,39 @@ class CuratedStickerEngineTests(unittest.TestCase):
             "Сначала проверим условия.",
             first.next_state,
             user_id=101,
-            now=10_899,
+            now=10_299,
         )
         self.assertIsNone(blocked)
+
+    def test_catalogue_diagnostics_report_missing_and_rejected_entries(self):
+        self.catalog_path.write_text(
+            json.dumps(
+                {
+                    "stickers": [
+                        {"index": 1, "file_id": "valid-1"},
+                        {"index": 2, "file_id": ""},
+                        {"index": 3, "file_id": "animated-3", "is_animated": True},
+                        {"index": 99, "file_id": "unknown"},
+                        {"index": 4, "file_id": "duplicate-a"},
+                        {"index": 4, "file_id": "duplicate-b"},
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        engine = CuratedStickerEngine(self.catalog_path)
+        diagnostics = engine.diagnostics
+
+        self.assertEqual(diagnostics["catalog_entries"], 6)
+        self.assertEqual(diagnostics["loaded_indices"], [1, 4])
+        self.assertEqual(diagnostics["rejected"]["missing_file_id"], 1)
+        self.assertEqual(diagnostics["rejected"]["unsupported_format"], 1)
+        self.assertEqual(diagnostics["rejected"]["unknown_index"], 1)
+        self.assertEqual(diagnostics["rejected"]["duplicate_index"], 1)
+        self.assertIn(2, diagnostics["missing_indices"])
+        self.assertTrue(engine.quarantine(4))
+        self.assertEqual(engine.diagnostics["quarantined_indices"], [4])
+        self.assertNotIn(4, engine.diagnostics["loaded_indices"])
 
     def test_chat_cooldown_is_shared_but_user_cooldown_is_per_participant(self):
         first = self.engine.select(

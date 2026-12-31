@@ -438,12 +438,23 @@ class NocturneApplication:
                 Path(__file__).resolve().parent / "assets" / "stickers" / "nocturne_stickers.json",
             ),
         )
-        self.curated_stickers = CuratedStickerEngine(sticker_catalog_path)
+        self.curated_stickers = CuratedStickerEngine(
+            sticker_catalog_path,
+            user_cooldown_seconds=300,
+            chat_cooldown_seconds=120,
+        )
+        sticker_diagnostics = self.curated_stickers.diagnostics
         log.info(
-            "NOCTURNE_STICKERS catalog=%s available=%s loaded=%d",
+            "NOCTURNE_STICKERS catalog=%s available=%s loaded=%d entries=%d "
+            "indices=%s missing=%s rejected=%s catalog_error=%s",
             sticker_catalog_path,
             self.curated_stickers.available,
-            len(self.curated_stickers.stickers),
+            sticker_diagnostics["loaded_count"],
+            sticker_diagnostics["catalog_entries"],
+            ",".join(str(item) for item in sticker_diagnostics["loaded_indices"]) or "-",
+            ",".join(str(item) for item in sticker_diagnostics["missing_indices"]) or "-",
+            json.dumps(sticker_diagnostics["rejected"], sort_keys=True),
+            sticker_diagnostics["catalog_error"] or "-",
         )
         if not self.curated_stickers.available:
             log.warning(
@@ -3615,78 +3626,226 @@ class NocturneApplication:
     async def _send_context_sticker_locked(
         self, message: Message, answer: str, *, user_text: str = ""
     ) -> None:
-        """Prefer a curated NOCTURNE reaction; retain learned chat stickers as fallback."""
-        if is_serious_sticker_context(user_text or message.text or message.caption or ""):
-            return
-        media = self.store.get_chat_media_settings(message.chat.id)
-        chance = float(media.get("sticker_chance", 0.20))
-        if not media.get("stickers_enabled", True) or chance <= 0 or random.random() >= chance:
+        """Send a contextual pack sticker, then fall back to a learned chat sticker."""
+        chat_id = int(message.chat.id)
+        chat_type = str(getattr(message.chat, "type", "unknown"))
+        is_private = chat_type == "private"
+        sender = getattr(message, "from_user", None)
+        source_text = str(
+            user_text
+            or getattr(message, "text", None)
+            or getattr(message, "caption", None)
+            or ""
+        )
+
+        if is_serious_sticker_context(source_text):
+            log.debug(
+                "NOCTURNE_STICKER_SEND skipped reason=serious_context chat_type=%s",
+                chat_type,
+            )
             return
 
-        selection = self.curated_stickers.select(
-            user_text or message.text or message.caption or "",
-            answer,
-            self.store.get_egg_state(message.chat.id),
-            user_id=message.from_user.id if message.from_user else None,
-        )
-        if selection:
-            kwargs = {
-                "chat_id": message.chat.id,
-                "sticker": selection.file_id,
-            }
-            if message.message_thread_id:
-                kwargs["message_thread_id"] = message.message_thread_id
-            if message.message_id:
+        media = self.store.get_chat_media_settings(chat_id)
+        try:
+            chance = max(0.0, min(0.25, float(media.get("sticker_chance", 0.20))))
+        except (TypeError, ValueError):
+            chance = 0.20
+        if not media.get("stickers_enabled", True):
+            log.debug(
+                "NOCTURNE_STICKER_SEND skipped reason=disabled chat_type=%s",
+                chat_type,
+            )
+            return
+        if chance <= 0:
+            log.debug(
+                "NOCTURNE_STICKER_SEND skipped reason=zero_chance chat_type=%s",
+                chat_type,
+            )
+            return
+
+        selection = None
+        if sender is not None:
+            selection = self.curated_stickers.select(
+                source_text,
+                answer,
+                self.store.get_egg_state(chat_id),
+                user_id=sender.id,
+            )
+
+        # A strong curated match in a private conversation should not disappear
+        # behind the old 20% roll. Groups and learned-sticker fallbacks stay selective.
+        if not is_private and random.random() >= chance:
+            log.debug(
+                "NOCTURNE_STICKER_SEND skipped reason=group_probability "
+                "chat_type=%s chance=%.3f curated_match=%s",
+                chat_type, chance, bool(selection),
+            )
+            return
+        if is_private and selection is None and random.random() >= chance:
+            log.debug(
+                "NOCTURNE_STICKER_SEND skipped reason=fallback_probability "
+                "chat_type=%s chance=%.3f",
+                chat_type, chance,
+            )
+            return
+
+        def build_send_kwargs(file_id: str) -> dict:
+            kwargs = {"chat_id": chat_id, "sticker": file_id}
+            thread_id = getattr(message, "message_thread_id", None)
+            message_id = getattr(message, "message_id", None)
+            if thread_id:
+                kwargs["message_thread_id"] = thread_id
+            if message_id:
                 kwargs["reply_parameters"] = ReplyParameters(
-                    message_id=message.message_id,
+                    message_id=message_id,
                     allow_sending_without_reply=True,
                 )
-            try:
-                await self.bot.send_sticker(**kwargs)
-                self.store.save_curated_sticker_state(
-                    message.chat.id,
-                    selection.next_state.get("curated_stickers", {}),
+            return kwargs
+
+        def error_details(exc: Exception) -> tuple[str, str, str]:
+            description = str(getattr(exc, "message", "") or str(exc))[:320]
+            error_code = str(getattr(exc, "error_code", "") or "unknown")
+            parameters = getattr(exc, "parameters", None)
+            retry_after = str(getattr(parameters, "retry_after", "") or "-")
+            return error_code, description, retry_after
+
+        def record_delivery(source: str, *, index: int | None = None, category: str | None = None) -> None:
+            fields = self._usage_chat_fields(message.chat)
+            if is_private and sender is not None:
+                fields["user_ref"] = self._usage_user_ref(int(sender.id))
+            self._emit_usage_event(
+                "reply_sent",
+                **fields,
+                message_kind="sticker",
+            )
+            log.info(
+                "NOCTURNE_STICKER_SEND sent chat_type=%s source=%s index=%s category=%s",
+                chat_type, source, index if index is not None else "-", category or "-",
+            )
+
+        async def send_learned_fallback(
+            *,
+            exclude_file_id: str | None = None,
+            cooldown_state: dict | None = None,
+        ) -> bool:
+            answer_text = str(answer or "").casefold()
+            if re.search(r"(?:груст|жаль|скуч|обид|тяжело|😔|💔)", answer_text):
+                preferred = ("😔", "🥺", "💔", "😭")
+            elif re.search(r"(?:поздрав|побед|отличн|красав|супер|круто|🔥|❤️)", answer_text):
+                preferred = ("😎", "🥳", "🔥", "❤️", "👍")
+            elif re.search(r"(?:думаю|возможно|провер|не уверен|🤔)", answer_text):
+                preferred = ("🤔", "🧐", "🙄")
+            else:
+                preferred = ("🙂", "😉", "😏", "🦇")
+
+            learned = self.store.list_chat_stickers(chat_id, preferred)
+            if exclude_file_id:
+                learned = [
+                    item for item in learned
+                    if str(item.get("file_id") or "") != exclude_file_id
+                ]
+            if not learned:
+                log.debug(
+                    "NOCTURNE_STICKER_SEND fallback_unavailable chat_type=%s",
+                    chat_type,
                 )
-                fields = self._usage_chat_fields(message.chat)
-                if message.chat.type == "private" and message.from_user:
-                    fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
-                self._emit_usage_event(
-                    "reply_sent", **fields, message_kind="sticker"
+                return False
+
+            selected = random.choice(learned)
+            learned_file_id = str(selected.get("file_id") or "")
+            if not learned_file_id:
+                log.warning(
+                    "NOCTURNE_STICKER_SEND fallback_skipped reason=empty_file_id chat_type=%s",
+                    chat_type,
+                )
+                return False
+            try:
+                await self.bot.send_sticker(**build_send_kwargs(learned_file_id))
+            except Exception as exc:
+                error_code, description, retry_after = error_details(exc)
+                log.warning(
+                    "NOCTURNE_STICKER_SEND failed source=learned chat_type=%s "
+                    "error=%s error_code=%s retry_after=%s description=%s",
+                    chat_type, type(exc).__name__, error_code, retry_after, description,
+                )
+                return False
+
+            if cooldown_state is not None:
+                try:
+                    self.store.save_curated_sticker_state(
+                        chat_id, cooldown_state.get("curated_stickers", {})
+                    )
+                except Exception as exc:
+                    log.warning(
+                        "NOCTURNE_STICKER_SEND cooldown_save_failed source=curated_fallback "
+                        "error=%s description=%s",
+                        type(exc).__name__, str(exc)[:240],
+                    )
+            record_delivery("learned_fallback")
+            return True
+
+        if selection is not None:
+            try:
+                await self.bot.send_sticker(**build_send_kwargs(selection.file_id))
+            except Exception as exc:
+                error_code, description, retry_after = error_details(exc)
+                description_lower = description.casefold()
+                invalid_file_reference = any(
+                    marker in description_lower
+                    for marker in (
+                        "wrong file identifier",
+                        "file identifier is invalid",
+                        "invalid file identifier",
+                        "sticker is invalid",
+                        "sticker not found",
+                    )
+                )
+                quarantined = False
+                if invalid_file_reference:
+                    quarantined = self.curated_stickers.quarantine(selection.index)
+                log.warning(
+                    "NOCTURNE_STICKER_SEND failed source=curated chat_type=%s "
+                    "index=%s category=%s file_tag=%s error=%s error_code=%s "
+                    "retry_after=%s quarantined=%s description=%s",
+                    chat_type,
+                    selection.index,
+                    selection.category,
+                    hashlib.sha256(selection.file_id.encode("utf-8")).hexdigest()[:10],
+                    type(exc).__name__,
+                    error_code,
+                    retry_after,
+                    quarantined,
+                    description,
+                )
+                await send_learned_fallback(
+                    exclude_file_id=selection.file_id,
+                    cooldown_state=selection.next_state,
+                )
+                return
+
+            try:
+                self.store.save_curated_sticker_state(
+                    chat_id,
+                    selection.next_state.get("curated_stickers", {}),
                 )
             except Exception as exc:
                 log.warning(
-                    "NOCTURNE_STICKER_SEND failed catalogue_index=%s error=%s",
-                    selection.index,
-                    type(exc).__name__,
+                    "NOCTURNE_STICKER_SEND cooldown_save_failed source=curated "
+                    "error=%s description=%s",
+                    type(exc).__name__, str(exc)[:240],
                 )
+            record_delivery(
+                "curated",
+                index=selection.index,
+                category=selection.category,
+            )
             return
 
-        text = str(answer or "").casefold()
-        if re.search(r"(?:груст|жаль|скуч|обид|тяжело|😔|💔)", text):
-            preferred = ("😔", "🥺", "💔", "😭")
-        elif re.search(r"(?:поздрав|побед|отличн|красав|супер|круто|🔥|❤️)", text):
-            preferred = ("😎", "🥳", "🔥", "❤️", "👍")
-        elif re.search(r"(?:думаю|возможно|провер|не уверен|🤔)", text):
-            preferred = ("🤔", "🧐", "🙄")
-        else:
-            preferred = ("🙂", "😉", "😏", "🦇")
-        stickers = self.store.list_chat_stickers(message.chat.id, preferred)
-        if not stickers:
-            return
-        selected = random.choice(stickers)
-        kwargs = {"chat_id": message.chat.id, "sticker": selected["file_id"]}
-        if message.message_thread_id:
-            kwargs["message_thread_id"] = message.message_thread_id
-        try:
-            await self.bot.send_sticker(**kwargs)
-            fields = self._usage_chat_fields(message.chat)
-            if message.chat.type == "private" and message.from_user:
-                fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
-            self._emit_usage_event("reply_sent", **fields, message_kind="sticker")
-        except Exception as exc:
-            log.warning("NOCTURNE_STICKER_SEND failed source=learned error=%s", type(exc).__name__)
-
-
+        log.debug(
+            "NOCTURNE_STICKER_SEND no_curated_match chat_type=%s sender_present=%s",
+            chat_type, sender is not None,
+        )
+        await send_learned_fallback()
     @staticmethod
     def _format_player_context(profile: dict | None, memories: list[dict]) -> str:
         blocks = []
