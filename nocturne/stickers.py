@@ -170,41 +170,105 @@ class CuratedStickerEngine:
         self,
         catalog_path: str | Path,
         *,
-        user_cooldown_seconds: int = 900,
+        user_cooldown_seconds: int = 300,
         chat_cooldown_seconds: int = 120,
     ) -> None:
         self.catalog_path = Path(catalog_path)
         self.user_cooldown_seconds = max(60, int(user_cooldown_seconds))
         self.chat_cooldown_seconds = max(10, int(chat_cooldown_seconds))
+        self.catalog_entries = 0
+        self.catalog_error: str | None = None
+        self.rejected_items: dict[str, int] = {}
+        self.quarantined_indices: set[int] = set()
         self.stickers = self._load_catalog()
 
     @property
     def available(self) -> bool:
         return bool(self.stickers)
 
+    @property
+    def diagnostics(self) -> dict[str, Any]:
+        loaded_indices = sorted(self.stickers)
+        expected_indices = set(STICKER_DEFINITIONS)
+        return {
+            "path": str(self.catalog_path),
+            "exists": self.catalog_path.is_file(),
+            "catalog_entries": self.catalog_entries,
+            "loaded_count": len(loaded_indices),
+            "loaded_indices": loaded_indices,
+            "missing_indices": sorted(expected_indices.difference(loaded_indices)),
+            "rejected": dict(self.rejected_items),
+            "catalog_error": self.catalog_error,
+            "quarantined_indices": sorted(self.quarantined_indices),
+        }
+
+    def quarantine(self, index: int) -> bool:
+        """Disable a catalog entry for this process after Telegram rejects its file reference."""
+        try:
+            normalized_index = int(index)
+        except (TypeError, ValueError):
+            return False
+        if normalized_index not in self.stickers:
+            return False
+        self.stickers.pop(normalized_index, None)
+        self.quarantined_indices.add(normalized_index)
+        return True
+
     def _load_catalog(self) -> dict[int, dict[str, Any]]:
+        self.catalog_entries = 0
+        self.catalog_error = None
+        self.rejected_items = {
+            "non_object": 0,
+            "invalid_index": 0,
+            "unknown_index": 0,
+            "duplicate_index": 0,
+            "missing_file_id": 0,
+            "unsupported_format": 0,
+            "duplicate_file_id": 0,
+        }
         try:
             payload = json.loads(self.catalog_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError, TypeError):
+        except (OSError, ValueError, TypeError) as exc:
+            self.catalog_error = f"{type(exc).__name__}: {exc}"[:180]
             return {}
         raw_items = payload.get("stickers") if isinstance(payload, dict) else None
         if not isinstance(raw_items, list):
+            self.catalog_error = "invalid_catalog_structure: expected an object with a stickers array"
             return {}
 
+        self.catalog_entries = len(raw_items)
         loaded: dict[int, dict[str, Any]] = {}
+        seen_indices: set[int] = set()
+        seen_file_ids: set[str] = set()
         for item in raw_items:
             if not isinstance(item, dict):
+                self.rejected_items["non_object"] += 1
                 continue
             try:
                 index = int(item.get("index"))
             except (TypeError, ValueError):
+                self.rejected_items["invalid_index"] += 1
                 continue
+            if index in seen_indices:
+                self.rejected_items["duplicate_index"] += 1
+                continue
+            seen_indices.add(index)
+
             definition = STICKER_DEFINITIONS.get(index)
+            if not definition:
+                self.rejected_items["unknown_index"] += 1
+                continue
             file_id = str(item.get("file_id") or "").strip()
-            if not definition or not file_id:
+            if not file_id:
+                self.rejected_items["missing_file_id"] += 1
                 continue
             if item.get("is_animated") or item.get("is_video"):
+                self.rejected_items["unsupported_format"] += 1
                 continue
+            if file_id in seen_file_ids:
+                self.rejected_items["duplicate_file_id"] += 1
+                continue
+            seen_file_ids.add(file_id)
             loaded[index] = {
                 **item,
                 "index": index,
