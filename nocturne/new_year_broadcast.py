@@ -17,6 +17,7 @@ CAMPAIGN_KEY = "nocturne-new-year-2027"
 SCHEDULED_AT_UTC = datetime(2026,12,31,21,0,tzinfo=timezone.utc).timestamp()
 PHOTO_CAPTION = "🌙 <b>С Новым 2027 годом!</b>\n🦇 <i>NOCTURNE · Архив Алой Луны</i>"
 MAX_TELEGRAM_PHOTO_BYTES = 10 * 1024 * 1024
+PHOTO_TO_TEXT_DELAY_SECONDS = 1.1
 
 
 def _is_unreachable_chat(error: Exception) -> bool:
@@ -103,15 +104,21 @@ async def run_new_year_2027_broadcast(bot: Bot, store: Any, logger: Any) -> None
         for recipient in due:
             chat_id = int(recipient["chat_id"])
             status = str(recipient["status"])
+            photo_sent_in_this_pass = False
             if status == "pending":
                 try:
                     await bot.send_photo(chat_id=chat_id,photo=FSInputFile(image_path),caption=PHOTO_CAPTION)
                 except Exception as exc:
                     await _handle_delivery_error(store,logger,chat_id,exc,part="photo")
                     continue
-                store.mark_broadcast_photo_sent(CAMPAIGN_KEY,chat_id)
+                store.mark_broadcast_photo_sent(
+                    CAMPAIGN_KEY,chat_id,next_part_delay=PHOTO_TO_TEXT_DELAY_SECONDS
+                )
                 status = "photo_sent"
+                photo_sent_in_this_pass = True
             if status == "photo_sent":
+                if photo_sent_in_this_pass:
+                    await asyncio.sleep(PHOTO_TO_TEXT_DELAY_SECONDS)
                 try:
                     await bot.send_message(
                         chat_id=chat_id,text=greeting,disable_web_page_preview=True
