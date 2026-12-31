@@ -12,7 +12,7 @@ class GroupReactionSettingsTests(unittest.TestCase):
         self.store = SQLiteStore(Path(self.temp_dir.name) / "nocturne.sqlite3")
         self.addCleanup(self.store.connection.close)
 
-    def test_reactions_are_off_by_default_and_toggle_without_enabling_history(self):
+    def test_reactions_are_on_by_default_and_toggle_without_enabling_history(self):
         chat_id = -100123
         defaults = self.store.get_group_settings(chat_id)
         self.assertTrue(defaults["reactions_enabled"])

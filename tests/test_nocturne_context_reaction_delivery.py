@@ -10,6 +10,7 @@ class ContextReactionDeliveryTests(unittest.IsolatedAsyncioTestCase):
     def make_app(self):
         app = NocturneApplication.__new__(NocturneApplication)
         app.store = Mock()
+        app.store.get_egg_state.return_value = {}
         app.bot = SimpleNamespace(set_message_reaction=AsyncMock(return_value=True))
         app.context_reactions = ContextReactionEngine(
             chance=0.25,
