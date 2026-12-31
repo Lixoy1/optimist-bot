@@ -548,7 +548,7 @@ class NocturneVpsDeployTests(unittest.TestCase):
         with patch.object(deploy, "systemd_properties", return_value=props), patch.object(
             Path, "read_bytes", return_value=b"/usr/bin/python3\0"
         ), patch.object(
-            deploy.subprocess, "run", return_value=SimpleNamespace(stdout="NOCTURNE_STICKERS catalog=/opt/nocturne/data/stickers/nocturne_stickers.json available=True loaded=18\\nNOCTURNE ready.")
+            deploy.subprocess, "run", return_value=SimpleNamespace(stdout="NOCTURNE_STICKERS catalog=/opt/nocturne/data/stickers/nocturne_stickers.json available=True loaded=18\nNOCTURNE ready.")
         ), patch("builtins.print") as mocked_print:
             healthy, detail = deploy.wait_for_service(
                 expected, "2026-12-20 16:40:00 UTC", timeout=1
