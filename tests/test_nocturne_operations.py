@@ -203,7 +203,7 @@ class NocturneOperationsStoreTests(unittest.TestCase):
     def test_chat_stickers_are_isolated_and_limited_per_chat(self):
         self.assertEqual(
             self.store.get_chat_media_settings(-100),
-            {"stickers_enabled": True, "sticker_chance": 0.05},
+            {"stickers_enabled": True, "sticker_chance": 0.20},
         )
         for index in range(85):
             self.store.remember_chat_sticker(-100, f"file-{index}", "🙂", "set")

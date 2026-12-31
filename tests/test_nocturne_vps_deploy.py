@@ -548,14 +548,17 @@ class NocturneVpsDeployTests(unittest.TestCase):
         with patch.object(deploy, "systemd_properties", return_value=props), patch.object(
             Path, "read_bytes", return_value=b"/usr/bin/python3\0"
         ), patch.object(
-            deploy.subprocess, "run", return_value=SimpleNamespace(stdout="NOCTURNE ready.")
-        ):
+            deploy.subprocess, "run", return_value=SimpleNamespace(stdout="NOCTURNE_STICKERS catalog=/opt/nocturne/data/stickers/nocturne_stickers.json available=True loaded=18\nNOCTURNE ready.")
+        ), patch("builtins.print") as mocked_print:
             healthy, detail = deploy.wait_for_service(
                 expected, "2026-12-20 16:40:00 UTC", timeout=1
             )
 
         self.assertTrue(healthy)
         self.assertEqual(detail, "0")
+        mocked_print.assert_any_call(
+            "NOCTURNE_STARTUP_DIAGNOSTIC=NOCTURNE_STICKERS catalog=/opt/nocturne/data/stickers/nocturne_stickers.json available=True loaded=18"
+        )
 
     def test_incomplete_release_is_quarantined_without_deleting_it(self):
         import stat

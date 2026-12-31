@@ -43,7 +43,7 @@ from .personality import build_system_prompt
 from .providers import LLMRouter, ProviderError
 from .store import SQLiteStore
 from .new_year_broadcast import run_new_year_2027_broadcast
-from .stickers import CuratedStickerEngine, is_serious_sticker_context
+from .stickers import CuratedStickerEngine, is_serious_sticker_context, resolve_sticker_catalog_path
 from .reactions import ContextReactionEngine
 from .sync import GuideSyncEngine
 from .memory import extract_game_memory_candidates
@@ -428,12 +428,29 @@ class NocturneApplication:
         self._web_search_last_at: dict[int, float] = {}
         self.llm = LLMRouter(settings)
         self.easter_eggs = EasterEggEngine()
-        sticker_catalog_path = getattr(settings, "sticker_catalog_path", None)
-        if sticker_catalog_path is None:
-            sticker_catalog_path = Path("/opt/nocturne/data/stickers/nocturne_stickers.json")
+        configured_sticker_catalog = getattr(settings, "sticker_catalog_path", None)
+        default_sticker_catalog = Path("/opt/nocturne/data/stickers/nocturne_stickers.json")
+        sticker_catalog_path = resolve_sticker_catalog_path(
+            configured_sticker_catalog or default_sticker_catalog,
+            (
+                settings.data_dir / "stickers" / "nocturne_stickers.json",
+                settings.assets_dir / "stickers" / "nocturne_stickers.json",
+                Path(__file__).resolve().parent / "assets" / "stickers" / "nocturne_stickers.json",
+            ),
+        )
         self.curated_stickers = CuratedStickerEngine(sticker_catalog_path)
+        log.info(
+            "NOCTURNE_STICKERS catalog=%s available=%s loaded=%d",
+            sticker_catalog_path,
+            self.curated_stickers.available,
+            len(self.curated_stickers.stickers),
+        )
+        if not self.curated_stickers.available:
+            log.warning(
+                "NOCTURNE_STICKERS catalogue is missing or invalid; curated pack reactions are disabled."
+            )
         self.context_reactions = ContextReactionEngine(
-            chance=0.12,
+            chance=0.25,
             chat_cooldown_seconds=75,
             user_cooldown_seconds=180,
             hourly_limit=6,
@@ -3516,15 +3533,19 @@ class NocturneApplication:
         addressed: bool,
         reply_to_human: bool,
     ) -> bool:
-        if (
-            message.chat.type not in {"group", "supergroup"}
-            or not bool(group_settings.get("reactions_enabled"))
+        chat_type = str(getattr(message.chat, "type", ""))
+        is_private = chat_type == "private"
+        is_group = chat_type in {"group", "supergroup"}
+        if not (is_private or is_group) or not message.message_id:
+            return False
+        if is_group and (
+            not bool(group_settings.get("reactions_enabled"))
             or addressed
             or reply_to_human
             or str(group_settings.get("mode") or "companion") == "quiet"
-            or not message.message_id
-            or is_serious_sticker_context(user_text)
         ):
+            return False
+        if is_serious_sticker_context(user_text):
             return False
         state = self.store.get_egg_state(message.chat.id)
         selection = self.context_reactions.select(
@@ -3544,9 +3565,9 @@ class NocturneApplication:
             if applied is False:
                 return False
         except Exception as exc:
-            log.debug(
-                "Could not set NOCTURNE context reaction in chat %s: %s",
-                message.chat.id, type(exc).__name__,
+            log.info(
+                "NOCTURNE_CONTEXT_REACTION skipped chat_type=%s error=%s",
+                chat_type, type(exc).__name__,
             )
             return False
         self.store.save_context_reaction_state(
@@ -3554,7 +3575,7 @@ class NocturneApplication:
             selection.next_state.get("context_reactions", {}),
         )
         self._emit_usage_event(
-            "group_context_reaction_sent",
+            "private_context_reaction_sent" if is_private else "group_context_reaction_sent",
             **self._usage_chat_fields(message.chat),
             category=selection.category,
             emoji=selection.emoji,
@@ -3579,7 +3600,7 @@ class NocturneApplication:
         if is_serious_sticker_context(user_text or message.text or message.caption or ""):
             return
         media = self.store.get_chat_media_settings(message.chat.id)
-        chance = float(media.get("sticker_chance", 0.05))
+        chance = float(media.get("sticker_chance", 0.20))
         if not media.get("stickers_enabled", True) or chance <= 0 or random.random() >= chance:
             return
 
@@ -3614,8 +3635,8 @@ class NocturneApplication:
                     "reply_sent", **fields, message_kind="sticker"
                 )
             except Exception as exc:
-                log.debug(
-                    "Could not send curated NOCTURNE sticker %s: %s",
+                log.warning(
+                    "NOCTURNE_STICKER_SEND failed catalogue_index=%s error=%s",
                     selection.index,
                     type(exc).__name__,
                 )
@@ -3644,7 +3665,7 @@ class NocturneApplication:
                 fields["user_ref"] = self._usage_user_ref(int(message.from_user.id))
             self._emit_usage_event("reply_sent", **fields, message_kind="sticker")
         except Exception as exc:
-            log.debug("Could not send a learned NOCTURNE sticker: %s", type(exc).__name__)
+            log.warning("NOCTURNE_STICKER_SEND failed source=learned error=%s", type(exc).__name__)
 
 
     @staticmethod
@@ -4525,6 +4546,15 @@ class NocturneApplication:
                 )
             lines.append("\nРешение за тобой. Посмотреть очередь можно через /memory.")
             await self._reply_message(message, "\n".join(lines)[:3000])
+
+        # Private chats are always addressed to NOCTURNE, so their reactions
+        # are attached after the answer. Group reactions remain passive and
+        # respect the administrator's group toggle.
+        if is_private and not reaction:
+            await self._maybe_set_group_context_reaction(
+                message, user_text, group_settings,
+                addressed=True, reply_to_human=False,
+            )
 
         if not media_target and not reaction:
             await self._maybe_send_context_sticker(
