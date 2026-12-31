@@ -7,6 +7,7 @@ from nocturne.stickers import (
     CuratedStickerEngine,
     STICKER_DEFINITIONS,
     is_serious_sticker_context,
+    resolve_sticker_catalog_path,
  )
 
 
@@ -41,6 +42,19 @@ class CuratedStickerEngineTests(unittest.TestCase):
             user_cooldown_seconds=900,
             chat_cooldown_seconds=120,
         )
+
+    def test_catalogue_path_falls_back_to_first_existing_release_or_data_path(self):
+        root = Path(self.temp_dir.name)
+        missing = root / "missing" / "nocturne_stickers.json"
+        fallback = root / "assets" / "stickers" / "nocturne_stickers.json"
+        fallback.parent.mkdir(parents=True)
+        fallback.write_text('{"stickers": []}', encoding="utf-8")
+
+        self.assertEqual(
+            resolve_sticker_catalog_path(missing, (root / "data" / "stickers" / "nocturne_stickers.json", fallback)),
+            fallback,
+        )
+        self.assertEqual(resolve_sticker_catalog_path(missing, ()), missing)
 
     def test_all_verified_stickers_are_classified_from_the_contact_sheet(self):
         self.assertTrue(self.engine.available)

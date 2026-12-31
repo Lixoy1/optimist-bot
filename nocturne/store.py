@@ -43,7 +43,7 @@ class SQLiteStore:
                 enabled INTEGER NOT NULL DEFAULT 0,
                 mode TEXT NOT NULL DEFAULT 'companion'
                     CHECK(mode IN ('quiet','companion','active')),
-                reactions_enabled INTEGER NOT NULL DEFAULT 0,
+                reactions_enabled INTEGER NOT NULL DEFAULT 1,
                 updated_by INTEGER,
                 updated_at REAL NOT NULL
             );
@@ -371,7 +371,7 @@ class SQLiteStore:
             CREATE TABLE IF NOT EXISTS chat_media_settings (
                 chat_id INTEGER PRIMARY KEY,
                 stickers_enabled INTEGER NOT NULL DEFAULT 1,
-                sticker_chance REAL NOT NULL DEFAULT 0.05,
+                sticker_chance REAL NOT NULL DEFAULT 0.20,
                 updated_at REAL NOT NULL
             );
 
@@ -441,7 +441,7 @@ class SQLiteStore:
         }
         if "reactions_enabled" not in group_columns:
             self.connection.execute(
-                "ALTER TABLE group_chat_settings ADD COLUMN reactions_enabled INTEGER NOT NULL DEFAULT 0"
+                "ALTER TABLE group_chat_settings ADD COLUMN reactions_enabled INTEGER NOT NULL DEFAULT 1"
             )
 
         user_registry_columns = {
@@ -466,6 +466,32 @@ class SQLiteStore:
             "CREATE INDEX IF NOT EXISTS idx_messages_chat_thread_created "
             "ON messages(chat_id, thread_id, created_at DESC)"
         )
+        # Enable context reactions for groups that never made an explicit choice.
+        # An admin who previously switched reactions off has updated_by set and
+        # keeps that preference.
+        with self.connection:
+            reaction_migration = self.connection.execute(
+                "INSERT OR IGNORE INTO runtime_feature_migrations(migration_key,applied_at) "
+                "VALUES(?,?)",
+                ("context_reactions_default_on_v1", time.time()),
+            )
+            if reaction_migration.rowcount == 1:
+                self.connection.execute(
+                    "UPDATE group_chat_settings SET reactions_enabled=1 "
+                    "WHERE reactions_enabled=0 AND updated_by IS NULL"
+                )
+
+            sticker_migration = self.connection.execute(
+                "INSERT OR IGNORE INTO runtime_feature_migrations(migration_key,applied_at) "
+                "VALUES(?,?)",
+                ("curated_sticker_chance_v2", time.time()),
+            )
+            if sticker_migration.rowcount == 1:
+                self.connection.execute(
+                    "UPDATE chat_media_settings SET sticker_chance=0.20 "
+                    "WHERE ABS(sticker_chance - 0.05) < 0.000001"
+                )
+
         # Seed existing private users once so this feature does not replay the
         # introduction to people who already used NOCTURNE before this release.
         with self.connection:
@@ -537,7 +563,7 @@ class SQLiteStore:
                 "chat_id": int(chat_id),
                 "enabled": False,
                 "mode": "companion",
-                "reactions_enabled": False,
+                "reactions_enabled": True,
                 "updated_by": None,
                 "updated_at": None,
             }
@@ -1874,7 +1900,7 @@ class SQLiteStore:
             (int(chat_id),),
         ).fetchone()
         if not row:
-            return {"stickers_enabled": True, "sticker_chance": 0.05}
+            return {"stickers_enabled": True, "sticker_chance": 0.20}
         return {
             "stickers_enabled": bool(row["stickers_enabled"]),
             "sticker_chance": max(0.0, min(0.25, float(row["sticker_chance"]))),

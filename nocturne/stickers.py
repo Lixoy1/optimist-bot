@@ -142,6 +142,27 @@ def is_serious_sticker_context(user_text: str) -> bool:
     return bool(_SERIOUS_CONTEXT.search(str(user_text or "")))
 
 
+
+def resolve_sticker_catalog_path(
+    primary_path: str | Path | None,
+    fallback_paths: tuple[str | Path, ...] | list[str | Path] = (),
+) -> Path:
+    """Choose the first existing sticker catalogue, preferring explicit configuration."""
+    candidates: list[Path] = []
+    for value in (primary_path, *fallback_paths):
+        if value is None:
+            continue
+        path = Path(value).expanduser()
+        if path not in candidates:
+            candidates.append(path)
+    for path in candidates:
+        if path.is_file():
+            return path
+    if candidates:
+        return candidates[0]
+    return Path("/opt/nocturne/data/stickers/nocturne_stickers.json")
+
+
 class CuratedStickerEngine:
     """Load a verified sticker pack and select rare, context-matched reactions."""
 
