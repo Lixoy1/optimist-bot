@@ -3841,9 +3841,10 @@ class NocturneApplication:
             )
             return
 
-        log.debug(
-            "NOCTURNE_STICKER_SEND no_curated_match chat_type=%s sender_present=%s",
-            chat_type, sender is not None,
+        log.info(
+            "NOCTURNE_STICKER_SEND no_curated_match chat_type=%s sender_present=%s "
+            "fallback_chance=%.3f",
+            chat_type, sender is not None, chance,
         )
         await send_learned_fallback()
     @staticmethod
@@ -4651,6 +4652,7 @@ class NocturneApplication:
             message,
             html.escape(answer),
         )
+        media_sent = False
         if media_target:
             display_name = self.knowledge._display_name(
                 media_target.kind, dict(media_target.entity)
@@ -4693,6 +4695,7 @@ class NocturneApplication:
                     caption = f"<b>{html.escape(display_name)}</b> · портрет из игрового архива."
 
                 await self._reply_photo(message, image_path, caption=caption)
+                media_sent = True
                 media_record = (
                     f"[Изображение отправлено: {display_name}; "
                     f"тип={media_target.kind}; назначение={media_target.purpose}]"
@@ -4734,9 +4737,19 @@ class NocturneApplication:
                 addressed=True, reply_to_human=False,
             )
 
-        if not media_target and not reaction:
+        if not reaction and not media_sent:
             await self._maybe_send_context_sticker(
                 message, answer, user_text=user_text
+            )
+        elif reaction:
+            log.info(
+                "NOCTURNE_STICKER_SEND skipped reason=easter_egg chat_type=%s",
+                message.chat.type,
+            )
+        elif media_sent:
+            log.info(
+                "NOCTURNE_STICKER_SEND skipped reason=media_delivered chat_type=%s",
+                message.chat.type,
             )
 
     async def _usage_metrics_loop(self, interval_seconds: int = 6 * 60 * 60) -> None:
