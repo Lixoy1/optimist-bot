@@ -766,6 +766,14 @@ def wait_for_service(expected_entrypoint: str, started_at: str, timeout: int = 1
                 capture_output=True, text=True, check=False, timeout=15, errors="replace",
             ).stdout
             if (process_matches or unit_matches) and "NOCTURNE ready." in logs:
+                for diagnostic in logs.splitlines():
+                    if (
+                        "NOCTURNE_STICKERS catalog=" in diagnostic
+                        or "NOCTURNE_STICKERS catalogue is missing" in diagnostic
+                    ):
+                        # Expose only the non-secret startup asset diagnostic in the
+                        # deployment report so a healthy process cannot hide a missing pack.
+                        print("NOCTURNE_STARTUP_DIAGNOSTIC=" + diagnostic[-1000:])
                 return True, props.get("NRestarts", "0")
             if argv and not process_matches and not unit_matches:
                 last_mismatch = (
