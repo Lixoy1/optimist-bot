@@ -95,5 +95,38 @@ class BroadcastRecipientRegistryTests(unittest.TestCase):
             store.close()
 
 
+    def test_photo_to_text_delay_survives_a_process_restart(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store=self.make_store(temp)
+            chat_id=70031
+            store.register_broadcast_recipient(chat_id,"private",source="private_start")
+            store.seed_new_year_broadcast_campaign("new-year-test",123.0)
+            store.prepare_broadcast_campaign_targets("new-year-test")
+
+            store.mark_broadcast_photo_sent(
+                "new-year-test",chat_id,next_part_delay=1.1
+            )
+            row=store.connection.execute(
+                "SELECT photo_sent_at,retry_after FROM broadcast_deliveries "
+                "WHERE campaign_key=? AND chat_id=?",
+                ("new-year-test",chat_id),
+            ).fetchone()
+            self.assertAlmostEqual(row["retry_after"]-row["photo_sent_at"],1.1,places=3)
+
+            # A restarted worker must not send the text during the persisted cooldown.
+            self.assertEqual(
+                store.list_due_broadcast_deliveries(
+                    "new-year-test",now=row["photo_sent_at"]+1.0
+                ),
+                [],
+            )
+            due=store.list_due_broadcast_deliveries(
+                "new-year-test",now=row["retry_after"]+0.001
+            )
+            self.assertEqual(len(due),1)
+            self.assertEqual(due[0]["status"],"photo_sent")
+            store.close()
+
+
 if __name__=="__main__":
     unittest.main()

@@ -1727,15 +1727,18 @@ class SQLiteStore:
             result["total"] += amount
         return result
 
-    def mark_broadcast_photo_sent(self, campaign_key: str, chat_id: int) -> None:
+    def mark_broadcast_photo_sent(
+        self, campaign_key: str, chat_id: int, *, next_part_delay: float = 0.0
+    ) -> None:
         now = time.time()
+        retry_after = now + max(0.0, float(next_part_delay))
         with self.connection:
             self.connection.execute(
                 """
-                UPDATE broadcast_deliveries SET status='photo_sent',photo_sent_at=?,retry_after=0,
+                UPDATE broadcast_deliveries SET status='photo_sent',photo_sent_at=?,retry_after=?,
                     updated_at=?,last_error=NULL
                 WHERE campaign_key=? AND chat_id=? AND status='pending'
-                """,(now,now,str(campaign_key),int(chat_id))
+                """,(now,retry_after,now,str(campaign_key),int(chat_id))
             )
 
     def mark_broadcast_delivery_complete(self, campaign_key: str, chat_id: int) -> None:
