@@ -19,8 +19,9 @@ class NewYearBroadcastPreflightTests(unittest.IsolatedAsyncioTestCase):
             assets = root / "assets"
             assets.mkdir()
             # The preflight validates the PNG signature and size before sending.
+            png_signature = bytes((137, 80, 78, 71, 13, 10, 26, 10))
             (assets / "a_cinematic_highly_detailed_dark_fantasy_new_year.png").write_bytes(
-                b"\\x89PNG\\r\\n\\x1a\\n" + b"test-image"
+                png_signature + b"test-image"
             )
             broadcasts = root / "broadcasts"
             broadcasts.mkdir()
